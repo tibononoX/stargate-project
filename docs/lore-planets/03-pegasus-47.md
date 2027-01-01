@@ -10,7 +10,7 @@ A part of [LORE_PLANETS.md](../LORE_PLANETS.md), its index.
 | [Asuras](https://www.gateworld.net/wiki/Asuras) |  |  | Pegasus 01-06-25-34-16-30 | rocky\* | `other_galaxy` | The world the Ancients set aside for the Asurans. |
 | [Athos](https://www.gateworld.net/wiki/Athos) |  |  | Pegasus 10-07-34-26-28-20 | forest\* | `other_galaxy` | Athosian homeland, agrarian; ruins of an Ancient city near the village. |
 | [Belkan](https://www.gateworld.net/wiki/Belkan) |  |  |  | plains\* |  | A busy trading post. |
-| [Dagan](https://www.gateworld.net/wiki/Dagan) |  |  | Pegasus 15-03-24-15-05-31 | plains\* | `other_galaxy` | The Daganians; old name Sudaria; a monastery and Quindosim ruins. |
+| [Dagan](https://www.gateworld.net/wiki/Dagan) |  |  | Pegasus 15-03-24-15-05-31 | forest\* | `other_galaxy` | The Daganians; old name Sudaria; a monastery and Quindosim ruins. |
 | [Dorandan homeworld](https://www.gateworld.net/wiki/Dorandan_homeworld) |  |  |  | rocky\* |  | Project Arcturus ran out of control there; its people were wiped out. |
 | [Eldred's planet](https://www.gateworld.net/wiki/Eldred's_planet) |  |  | Pegasus 02-08-11-32-05-? | forest\* | `other_galaxy` | Villages around a mostly buried Ancient city ship that fires drones. |
 | [Ford's outpost](https://www.gateworld.net/wiki/Ford's_outpost) |  |  | Pegasus 09-18-12-18-21-? | forest | `other_galaxy` | Plenty of plants and a cave network near the gate. |
@@ -38,7 +38,7 @@ A part of [LORE_PLANETS.md](../LORE_PLANETS.md), its index.
 | [M6H-491](https://www.gateworld.net/wiki/M6H-491) |  |  |  | plains\* |  | The only place the herbs for Lucius's potion grow; three Wraith hives moved in. |
 | [M6R-125](https://www.gateworld.net/wiki/M6R-125) |  |  |  | rocky\* |  | On the outer edge of Pegasus; backup link of the gate bridge. |
 | [M6R-867](https://www.gateworld.net/wiki/M6R-867) |  |  |  | rocky\* |  | Almost levelled by the Wraith; some warehouses still stand. |
-| [M7G-677](https://www.gateworld.net/wiki/M7G-677) |  |  |  | forest\* |  | Villages under an Ancient shield that stops Wraith technology. |
+| [M7G-677](https://www.gateworld.net/wiki/M7G-677) |  |  |  | forest\* |  | Children's villages in the trees, under an Ancient field that stops every machine. |
 | [M85-393](https://www.gateworld.net/wiki/M85-393) |  |  |  | desert |  | Seen only at night; the daytime heat would be a real problem. |
 | [M8R-169](https://www.gateworld.net/wiki/M8R-169) |  |  |  | ice |  | Its ocean lies under thick ice. |
 | [Manaria](https://www.gateworld.net/wiki/Manaria) |  |  |  | plains\* |  | Refuge from a hurricane on Lantea; Satedans live there. |
@@ -48,7 +48,7 @@ A part of [LORE_PLANETS.md](../LORE_PLANETS.md), its index.
 | [P3M-736](https://www.gateworld.net/wiki/P3M-736) |  |  |  | jungle |  | A UV index near 1,000 by day; dense flowering foliage holds so much light it blurs scanners at night. |
 | [P3X-447](https://www.gateworld.net/wiki/P3X-447) |  |  |  | plains\* |  | A Wraith hive landed there. |
 | [Planet of the Cloister](https://www.gateworld.net/wiki/Planet_of_the_Cloister) |  |  | Pegasus 31-13-08-07-34-02 | forest\* | `other_galaxy` | A time-dilation field (250 to 1) inside a crater; a refuge for those seeking ascension. |
-| [Proculus](https://www.gateworld.net/wiki/Proculus) |  |  | Pegasus 09-09-08-31-15-? | mediterranean | `other_galaxy` | Mild and well watered; protected by Chaya; its gate orbits the planet. |
+| [Proculus](https://www.gateworld.net/wiki/Proculus) |  |  | Pegasus 09-09-08-31-15-? | mediterranean | `other_galaxy` | Mild and well watered; protected by Chaya, an Ancient who may guard no other world; its gate orbits the planet. |
 | [Sateda](https://www.gateworld.net/wiki/Sateda) |  |  | Pegasus 01-21-18-15-20-34 | rocky\* | `other_galaxy` | Ruins of an advanced society culled by the Wraith. |
 | [Taranis](https://www.gateworld.net/wiki/Taranis) |  |  | Pegasus 02-09-05-09-18-07 | geothermal | `other_galaxy` | An Ancient shield ran on a super-volcano's heat, which erupted from overuse. |
 | [Wraith homeworld](https://www.gateworld.net/wiki/Wraith_homeworld) |  |  | Pegasus 26-12-01-24-24-08 | forest | `other_galaxy` | Rings of gas round the planet tint its light blue; trees grow on a half-buried hive ship; the gate orbits in space. |

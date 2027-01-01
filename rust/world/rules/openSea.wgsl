@@ -97,6 +97,11 @@ fn floorHere_(high: f32, top: f32, deep: f32, off: f32) -> f32 {
   return mix(high, fr.u_land.x - deep, floorTold_);
 }
 
+// Whether they tell it whole (`floorTold_` 1), so that neither its map nor its relief is asked.
+fn floorWhole_(top: f32, deep: f32, off: f32) -> bool {
+  return top <= fr.u_land.x + 0.5 && deep > -59.0 && deep <= 150.0 && off <= 500.0;
+}
+
 // The colour there, and how much of it is open water: `groundAt` there, its land left out. high: how high its floor stands, m, where `seaFirst` has it needed.
 fn openSea(s: Sea_, high: f32, d: vec3f, q: vec3f, px: f32, m: vec4f, w: vec4f) -> vec4f {
   if (s.told) {
@@ -104,7 +109,11 @@ fn openSea(s: Sea_, high: f32, d: vec3f, q: vec3f, px: f32, m: vec4f, w: vec4f) 
   }
   let raw: f32 = mix(high - w.x - fr.u_land.x, m.x - w.x, s.lakes);
   if (!s.icy) {
-    let under: f32 = shallowsUnder(raw, m, s.k, w, d, s.lakes);
+    // (With its banks and its reefs for today's look and a lake's alone, which `seaSeen` asks them of.)
+    var under: f32 = raw;
+    if (s.lakes > 0.0 || fr.u_globe.w < 1.5) {
+      under = shallowsUnder(raw, m, s.k, w, d, s.lakes);
+    }
     return vec4f(mix(seaSeen(raw, under, px, m, s.k, w, d, s.lakes), vec3f(0.2, 0.46, 0.48), 0.7 * s.salt), 1.0);
   }
   let warm: f32 = m.y - fr.u_land.z * (high - m.x - fr.u_land.x);

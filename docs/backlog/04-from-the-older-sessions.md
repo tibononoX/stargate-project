@@ -15,6 +15,8 @@ speak of is the web's; the ideas are for the Rust game. **Nothing here is starte
 - **The open air is dry** (the owner's ear, 2026-12-13): never a copy of the sound off the ground, never a late echo in the open.
 - **The steady wind stands in** for a true weather ("not dynamic (we don't have 3d weather engine yet)", the owner).
 - **The wormhole's last two sounds** (the gate's own sound for the arrival, the white flash with it) were never judged by the owner.
+- **People who speak** (the owner, 2027-01-01, of VoiceStudio: "note somewhere if we can use it later on"; not from an older session): we can, as a tool that makes the files ahead,
+  with a model whose terms are free. What for, which, the terms, a first try: [the sound, 13](../rust-plan/21-the-sound/13-spoken-voices.md). Waits on: a mission that needs voices, or the owner's word.
 - To know when making it: the gate's recorded travels (teleport_1 to 7) are silent for their first 0.15 to 0.22 s, so start them that much ahead; at the gate's own level
   they were 5 to 18 dB under the tunnel. Chrome's compressor adds some 6 dB of its own. Measure a recording at the rate its file says, 44,100 or 48,000.
 
@@ -50,6 +52,7 @@ In hand since 2026-12-29 in [the maps made anew](../rust-plan/31-the-maps.md): t
 
 ## The missions
 
+- **What they would be part of**, since 2027-01-01: [a proper Stargate RPG](../STARGATE_RPG.md).
 - **Whether there will be missions, and which first**: 126 ideas and fifteen rules for writing one are ready ([SCENARIOS](../SCENARIOS.md), [STORY_STUDY](../STORY_STUDY.md)); none was ever chosen. The session's own
   five: Somewhere cold, The same ten minutes, The castle in the storm, The stolen weather, The second sunrise.
 - **What to build first for any of them** ([scenarios/01](../scenarios/01-the-patterns.md), "What is worth building first"): a mission's frame (the group, its steps, a clock, how it ends, kept by the

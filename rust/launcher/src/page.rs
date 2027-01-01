@@ -12,8 +12,8 @@ use painted::gate;
 use ui::look::{self, UNIT};
 
 use crate::folders::Which;
-use crate::list::Branch;
-use crate::work::{At, Do, Offer, State};
+use crate::list::{Branch, Kind, New};
+use crate::work::{At, Do, Offer, Said, State};
 
 /// The window, units: a unit is `PIXELS` of the screen's own.
 pub const SIZE: [f32; 2] = [72.0, 43.0];
@@ -24,6 +24,8 @@ const SEGMENTS: usize = 40;
 /// What is pressed, and the menu of the two games under it, from the gate's middle: the two together are in its middle. Where the menu is in the window.
 const PRESSED: [f32; 2] = [-1.85, 3.6];
 const UNDER: [f32; 2] = [2.45, 2.7];
+/// Under both, once another version is out.
+const UPDATE: [f32; 2] = [5.9, 2.3];
 pub const BRANCH: [f32; 2] = [MIDDLE[0], MIDDLE[1] + UNDER[0]];
 
 /// What the window itself is asked.
@@ -119,7 +121,7 @@ pub fn draw(ui: &mut Ui, s: &State, way: [u64; 2], shown: &mut Shown) {
     let share = if way[1] == 0 { 0.0 } else { way[0] as f32 / way[1] as f32 };
     let open = matches!(s.at, At::Ready | At::Playing);
     // (Nothing to tell beside it yet: it stands alone.)
-    let beside = shown.settings || shown.runs.ask || s.release.as_ref().is_some_and(|r| !r.2.is_empty()) || s.at == At::New;
+    let beside = shown.settings || shown.runs.ask || told(s).is_some_and(|r| r.2.iter().any(|v| !v.news.is_empty())) || s.at == At::New;
     let middle = at(all, if beside { MIDDLE[0] } else { SIZE[0] / 2.0 }, MIDDLE[1]);
     lit(&p, middle, open);
     if open {
@@ -201,6 +203,11 @@ fn horizon(p: &Painter, c: Pos2, radius: f32) {
     p.add(Shape::mesh(m));
 }
 
+/// The release whose changelog is told: the one that is out, else the one here.
+fn told(s: &State) -> Option<&Said> {
+    s.next.as_ref().or(s.release.as_ref())
+}
+
 /// A button as large as its place: the one thing to press, a thin line round it.
 fn great(ui: &mut Ui, r: Rect, text: &str) -> bool {
     let seen = ui.interact(r, Id::unique(text), Sense::click()).on_hover_cursor(CursorIcon::PointingHand);
@@ -210,6 +217,20 @@ fn great(ui: &mut Ui, r: Rect, text: &str) -> bool {
     p.add(PathShape::convex_polygon(look::cut_two(r, 0.7 * UNIT), if lit { look::WHITE } else { look::CYAN }, PathStroke::NONE));
     p.add(PathShape::closed_line(look::cut_two(r.expand(0.3 * UNIT), 0.85 * UNIT), Stroke::new(1.0, look::faded(look::CYAN, if lit { 1.0 } else { 0.55 }))));
     p.text(r.center(), Align2::CENTER_CENTER, text, look::titled(1.35), look::ON_CYAN);
+    seen.clicked()
+}
+/// A small one that is to be seen: lit as what is live, and throwing some of it round itself.
+fn bright(ui: &mut Ui, r: Rect, text: &str) -> bool {
+    let seen = ui.interact(r, Id::unique(text), Sense::click()).on_hover_cursor(CursorIcon::PointingHand);
+    let lit = seen.hovered() || seen.has_focus();
+    seen.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, text));
+    let p = ui.painter();
+    for k in (1..=8).rev() {
+        let far = k as f32 * 0.11 * UNIT;
+        p.add(PathShape::convex_polygon(look::cut_two(r.expand(far), 0.5 * UNIT + 0.6 * far), look::faded(look::LIME, if lit { 0.07 } else { 0.045 }), PathStroke::NONE));
+    }
+    p.add(PathShape::convex_polygon(look::cut_two(r, 0.5 * UNIT), if lit { look::WHITE } else { look::LIME }, PathStroke::NONE));
+    p.text(r.center(), Align2::CENTER_CENTER, text, look::titled(0.95), look::ON_CYAN);
     seen.clicked()
 }
 /// A lesser one: its line alone, filled as it is pointed at.
@@ -236,6 +257,10 @@ fn within(ui: &mut Ui, c: Pos2, s: &State, way: [u64; 2], share: f32, shown: &mu
             return;
         }
         At::Ready => {
+            // (Another is out: the player's to choose.)
+            if s.next.is_some() && bright(ui, Rect::from_center_size(place(UPDATE).center(), vec2(8.4, UPDATE[1]) * UNIT), "Update") {
+                shown.asked.push(Asked::Work(Do::Update));
+            }
             if great(ui, button, "Play") {
                 let seed = shown.seed.parse().ok().filter(|_| shown.custom);
                 if shown.custom && seed.is_none() {
@@ -251,8 +276,9 @@ fn within(ui: &mut Ui, c: Pos2, s: &State, way: [u64; 2], share: f32, shown: &mu
             }
         }
         At::Stuck(why) => {
-            if why != crate::work::UNABLE && great(ui, button, "Try again") {
-                shown.asked.push(Asked::Work(Do::Look));
+            let (text, does) = if s.next.is_some() { ("Update", Do::Update) } else { ("Try again", Do::Look) };
+            if why != crate::work::UNABLE && great(ui, button, text) {
+                shown.asked.push(Asked::Work(does));
             }
         }
         At::Coming | At::Moving if way[1] > 0 => {
@@ -376,24 +402,63 @@ fn column(ui: &mut Ui, r: Rect, inside: impl FnOnce(&mut Ui)) {
         inside(ui);
     });
 }
+/// The changelog: each version, the newest first, what it brought by its kind; which is the one here, while another is out.
 fn news(ui: &mut Ui, r: Rect, s: &State) {
     column(ui, r, |ui| {
-        look::heading(ui, "What is new");
+        look::heading(ui, "Changelog");
         ui.add_space(0.8 * UNIT);
-        let Some((_, _, news)) = &s.release else { return };
+        let Some((_, _, log)) = told(s) else { return };
+        let here = s.release.as_ref().filter(|_| s.next.is_some()).and_then(|r| log.iter().position(|v| v.version == r.0));
         look::list(ui, ScrollArea::vertical().id_salt("news").auto_shrink([false, false]), |ui| {
-            for n in news {
-                let wide = ui.available_width() - 1.2 * UNIT;
-                let name = laid(ui.painter(), &n.name, look::strong(1.1), look::WHITE, wide, 2);
-                let says = laid(ui.painter(), &n.says, look::read(1.0), look::TEXT, wide, 6);
-                let (r, _) = ui.allocate_exact_size(vec2(wide, name.size().y + says.size().y + 1.5 * UNIT), Sense::hover());
-                let under = name.size().y + 0.25 * UNIT;
-                ui.painter().galley(r.min, name, look::WHITE);
-                ui.painter().galley(r.min + vec2(0.0, under), says, look::TEXT);
-                ui.painter().hline(r.x_range(), r.bottom() - 0.6 * UNIT, Stroke::new(1.0, look::faded(look::LINE, 0.25)));
+            let wide = ui.available_width() - 1.2 * UNIT;
+            for (k, v) in log.iter().enumerate() {
+                let (r, _) = ui.allocate_exact_size(vec2(wide, 2.0 * UNIT), Sense::hover());
+                let p = ui.painter();
+                let y = r.top() + 0.7 * UNIT;
+                let name = p.text(pos2(r.left(), y), Align2::LEFT_CENTER, &v.version, look::titled(1.15), look::CYAN);
+                let tag = match here {
+                    Some(h) if k < h => Some(("Available", look::LIME)),
+                    Some(h) if k == h => Some(("Installed", look::GREEN)),
+                    _ => None,
+                };
+                if let Some((text, colour)) = tag {
+                    p.text(pos2(name.right() + 1.0 * UNIT, y), Align2::LEFT_CENTER, text, look::strong(0.9), colour);
+                }
+                p.text(pos2(r.right(), y), Align2::RIGHT_CENTER, day(v.at), look::read(0.95), look::SECOND);
+                p.hline(r.x_range(), r.bottom() - 0.5 * UNIT, Stroke::new(1.0, look::faded(look::LINE, 0.45)));
+                if v.news.is_empty() {
+                    entry(ui, wide, &New { kind: Kind::Fixed, name: String::new(), says: "Small repairs".into() });
+                }
+                for (kind, title) in [(Kind::New, "New"), (Kind::Smoother, "Smoother"), (Kind::Fixed, "Fixed")] {
+                    let of: Vec<&New> = v.news.iter().filter(|n| n.kind == kind).collect();
+                    if of.is_empty() {
+                        continue;
+                    }
+                    let (r, _) = ui.allocate_exact_size(vec2(wide, 1.6 * UNIT), Sense::hover());
+                    ui.painter().text(r.left_center(), Align2::LEFT_CENTER, title, look::strong(1.0), look::HEADING);
+                    of.into_iter().for_each(|n| entry(ui, wide, n));
+                    ui.add_space(0.3 * UNIT);
+                }
+                ui.add_space(0.9 * UNIT);
             }
         });
     });
+}
+/// One thing of a version: a small square, its name, what it changes for who plays.
+fn entry(ui: &mut Ui, wide: f32, n: &New) {
+    let (left, wide_in) = (1.0 * UNIT, wide - 1.0 * UNIT);
+    let says = laid(ui.painter(), &n.says, look::read(0.95), look::TEXT, wide_in, 8);
+    let name = (!n.name.is_empty()).then(|| laid(ui.painter(), &n.name, look::strong(1.0), look::WHITE, wide_in, 3));
+    let under = name.as_ref().map_or(0.0, |g| g.size().y + 0.1 * UNIT);
+    let first = name.as_ref().unwrap_or(&says).rows.first().map_or(UNIT, |r| r.height());
+    let high = under + if n.says.is_empty() { 0.0 } else { says.size().y };
+    let (r, _) = ui.allocate_exact_size(vec2(wide, high + 0.55 * UNIT), Sense::hover());
+    let p = ui.painter();
+    p.rect_filled(Rect::from_center_size(r.min + vec2(0.3 * UNIT, 0.5 * first), Vec2::splat(0.3 * UNIT)), 0.0, look::LINE);
+    if let Some(name) = name {
+        p.galley(r.min + vec2(left, 0.0), name, look::WHITE);
+    }
+    p.galley(r.min + vec2(left, under), says, look::TEXT);
 }
 /// A line of the settings: its name, what it is behind a "?", the width of both.
 fn named(ui: &mut Ui, at: Pos2, name: &str, does: &str) -> f32 {
@@ -589,10 +654,12 @@ fn foot(ui: &mut Ui, all: Rect, (s, shown): (&State, &Shown), way: [u64; 2], sha
         }
         return;
     }
+    let out = s.next.as_ref().map(|n| format!("Version {} is available", n.0));
     let (colour, words) = match (&s.at, &s.word) {
         _ if picked.is_some() => (look::AMBER, picked.unwrap_or_default()),
         (At::Stuck(why), _) => (look::AMBER, why.as_str()),
         (_, Some(w)) => (look::AMBER, w.as_str()),
+        (At::Ready, None) if out.is_some() => (look::LIME, out.as_deref().unwrap_or_default()),
         (At::Ready | At::Playing, None) => (look::GREEN, "Up to date"),
         (At::New, None) => (look::LINE, "Not installed yet"),
         _ => return,

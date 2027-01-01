@@ -9,6 +9,17 @@ var<private> v_at: vec3f;
 var<private> o: vec4f;
 
 
+// What stands in the way of the light: near, the sun's maps; the land's own shadow.
+fn openTo_(h: f32, n: vec3f, d: vec3f, off: f32) -> f32 {
+  let near_: f32 = 1.0 - smoothstep(fr.u_nearGround.y, fr.u_nearGround.y * 1.25, off);
+  var open_: f32 = 1.0;
+  if (near_ > 0.0) {
+    open_ = mix(1.0, openAt(v_at, n), near_);
+  }
+  // (Its land, which the pages hold, by its own slopes: held to level ground, a steep wall turned from a low sun lay in its own shade, in stripes, ticket 299.)
+  return open_ * landOrSea_(waterKept() && h < fr.u_land.x + 0.5, v_rel, n, d);
+}
+
 fn main_() {
   grainAt_ = gl_FragCoord.xy;
   let p: vec2i = vec2i(gl_FragCoord.xy);
@@ -35,18 +46,7 @@ fn main_() {
   v_rel = (v_q - fr.u_lift + (select(max(h, fr.u_land.x), h, h < fr.u_land.x - dips_ - 0.01) - world_.R_ * bent / (long_ * (1.0 + long_))) * v_way) * fr.u_eyeFrame;
   let off: f32 = length(v_rel);
   let way: vec3f = normalize(v_rel);
-  // What stands in the way of the light: near, the sun's maps; the land's own shadow.
-  let near_: f32 = 1.0 - smoothstep(fr.u_nearGround.y, fr.u_nearGround.y * 1.25, off);
-  var open_: f32 = 1.0;
-  if (near_ > 0.0) {
-    open_ = mix(1.0, openAt(v_at, n), near_);
-  }
-  // (Its land, which the pages hold, by its own slopes: held to level ground, a steep wall turned from a low sun lay in its own shade, in stripes, ticket 299.)
-  if (waterKept() && h < fr.u_land.x + 0.5) {
-    open_ *= seaOpen(v_rel, normalize(d * fr.u_eyeFrame));
-  } else {
-    open_ *= landFaced_(v_rel, n, d);
-  }
+  let open_: f32 = openTo_(h, n, d, off);
   mapWide_ = px;
   gullyUp_ = d;
   var w: vec4f;
@@ -66,7 +66,9 @@ fn main_() {
   var floor_: f32 = fr.u_land.x;
   if (!select(first.told, under, held)) {
     let deep_: f32 = waterFrom(fetch_u_g(vec3i(p, 1), 0).y).x;
-    floor_ = craterFloor_(reliefAt(v_q, vec2f(m.w * fr.u_land.y, ruggedAt(d, m)), px) + overAt(d, v_at.xz, m, px), h, deep_, apart_, m);
+    if (!floorWhole_(h, deep_, off)) {
+      floor_ = craterFloor_(reliefAt(v_q, vec2f(m.w * fr.u_land.y, ruggedAt(d, m)), px) + overAt(d, v_at.xz, m, px), h, deep_, apart_, m);
+    }
     floor_ = floorHere_(floor_, h, deep_, off);
   }
   var g: vec4f;
