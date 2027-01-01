@@ -127,6 +127,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The gate at work: [01](01-t
 - **Every gate that is dialled blows up**: an old machine at work elsewhere fills each with power, in a minute and a half, and it will not shut. Around one, the city's shield is closed like a fist, and the ring is gone all the same (Atl 5.10).
 - **A gate in orbit keeps its own place**: a small ship struck it, and little engines in the ring pushed it back (Atl 5.05).
 - **There are spares**: the city's new gate comes from the string that no longer leads anywhere (Atl 5.11).
+- **An arm in the surface holds the gate open**, and with it the ship that waits at the other end (Uni 1.03).
+- **A flare on the way sends one to the same world, some time before**: a camera lost so came back full of their own deaths, and was thrown in again with the lesson (Uni 1.08).
 
 ## Where the episodes disagree
 

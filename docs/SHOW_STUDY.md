@@ -3,7 +3,7 @@
 What Stargate tells of its gate, its worlds, its ships and devices, its peoples and its missions, gathered by subject. Asked for by the owner on 2027-01-01: "analyze the show's transcripts (we already have some of it done from long
 ago, but I want to go further)". The earlier readings asked other things: what happens in the side stories ([SCENARIOS](SCENARIOS.md)) and how they are written ([STORY_STUDY](STORY_STUDY.md)). **What our game lacks of all this, for the owner to choose from: [MISSING_FEATURES](MISSING_FEATURES.md).** Nothing here is planned or started.
 
-**How far it is**: the whole of SG-1 (its ten seasons, 214 episodes) and the whole of Atlantis (its five seasons, 100 episodes), 2027-01-01. Then Universe (the owner, that day: "Include Atlantis and Universe as well"). Each season is added to the same pages as it is read.
+**How far it is**: the whole of SG-1 (its ten seasons, 214 episodes) the whole of Atlantis (its five seasons, 100 episodes) and the first season of Universe (20 episodes), 2027-01-01. Then its second (the owner, that day: "Include Atlantis and Universe as well"). Each season is added to the same pages as it is read.
 From season 2 on three things more are noted, for [the RPG direction](STARGATE_RPG.md): each kind of place (who made it, why there, what happened, what is left), what ordinary people do and ask, and every way an address is found or lost;
 season 1 is gone through again for them at the end.
 
@@ -32,6 +32,7 @@ what is seen; not the picture, the music or the light. Everything is in our own 
 | [11-addresses.md](show-study/11-addresses.md) | Every way an address is found, given, stolen, hidden or lost |
 | [12-pegasus-worlds.md](show-study/12-pegasus-worlds.md) | Atlantis's worlds one by one, as in 03 · What they have in common |
 | [13-atlantis-and-its-people.md](show-study/13-atlantis-and-its-people.md) | The city · The Wraith · The peoples of Pegasus, and how each lives with them |
+| [14-destiny-and-its-worlds.md](show-study/14-destiny-and-its-worlds.md) | Universe: the ship · How a stop goes · Its worlds · Who is aboard · Who else is out there |
 
 ## What the reading put right elsewhere
 
