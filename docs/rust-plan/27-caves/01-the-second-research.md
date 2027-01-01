@@ -21,6 +21,9 @@ Marks: **[R]** a page read, in whole or in the part that holds the figure; **[S]
 | [10. Mouths, paint, networks, water, light](10-the-rest-built.md) | How each of the other things is built on it |
 | [11. The steps](11-the-steps.md) | C12 to C19: files, what is checked, hours |
 | [12. Choices and sources](12-choices-and-sources.md) | Five choices for the owner; what could not be verified; sources |
+| [13. The photographs, looked at large](13-the-photographs.md) | What real walls have that C12's lack, and how it is made: their skin |
+| [14. A lava tube's photographs](14-lava-photographs.md) | What makes a tube a tube: runs, combed lining, peeled plates, stripes; how its own rock is to be made |
+| [15. Entrances](15-mouths-photographs.md) | What a real mouth looks like, what ours lack, the steps of C13 |
 
 ## In short
 

@@ -47,22 +47,24 @@ camp, a village's trust, never an empire, and late in one's story. Nobody has to
 
 ## Atlantis and Universe [proposed]
 
-The owner, 2027-01-01: "How could we implement the Atlantis and Universe part of this into the game tho?" Ours: **not two more maps, but two other ways to play on the same planets.** The show's facts here are from memory [M]; the
-transcripts' session checks them.
+The owner, 2027-01-01: "How could we implement the Atlantis and Universe part of this into the game tho?" Ours: **not two more maps, but two other ways to play on the same planets.** The show's facts here were
+put right on 2027-01-01 by the three shows read whole ([SHOW_STUDY](SHOW_STUDY.md)); what is from memory still says [M].
 
 | | Milky Way | Pegasus (Atlantis) | Destiny (Universe) |
 |---|---|---|---|
 | **The game it is** | An RPG of rival powers | An expedition far from home, holding one city | A ship that decides where it stops, and a countdown |
-| **What presses** | Wars between the powers | The Wraith, who come, take people and go back to sleep | Air, water, food, power; the ship leaves without you |
-| **Its simulation** | Who holds which world | Herds and hunters: how many live on a world, who was culled, who hides how advanced they are | None: each stop is new, and left for good |
-| **How one gets there** | From the start | An address of eight signs, and the power to dial it | Nine signs, from a world with enough power, one way |
+| **What presses** | Wars between the powers | The Wraith, all awake at once, too many for their food, and soon at war with each other | Air, water, food, power; the ship leaves without you |
+| **Its simulation** | Who holds which world | Herds and hunters: how many live on a world, who was culled, who hides how advanced they are; the human worlds may band together and ask the expedition to account (Atl 5.13) | Small: nearly each stop is new and left behind, but those who hunt the ship follow it |
+| **How one gets there** | From the start | An address of eight signs, and the power to dial it | Nine signs, from a world with enough power, which is usually lost by it; one way |
 | **New to make** | Places, people | Its gate and DHD, the city, the Wraith, its own worlds | Its gate, which turns whole, and the ship's inside |
 
 - **They are the two greatest addresses to find.** Nobody is told they exist: pieces of them lie in the Milky Way's ruins.
-- **Destiny is the smaller of the two to make**: no peoples, no powers, no memory; our made worlds are what it needs, a new one each time. One goes through, reads the land to find what the ship lacks (ice, lime, a plant), and is
+- **Destiny is the smaller of the two to make**: few peoples (the blue ones who hunt the ship, the Ursini, war machines whose makers are dead), none of whom has to be there at first; our made worlds are what it needs, a new one each time. One goes through, reads the land to find what the ship lacks (ice, lime, a plant), and is
   back before the clock ends. Alone or with friends; a run one can lose.
-- **Atlantis is the larger**: a second living galaxy, a city to draw. After the Milky Way's works, by the same code with other rules.
-- **The dates**: the show reaches Atlantis in 2004 and Destiny in 2009. Since our galaxy goes its own way from its beginning, whoever finds the address first goes first.
+  **More than a run of stops**: the ship has a great library, and a purpose, a message from the beginning of the universe (Uni 2.07): a story to follow. It stops by itself at first, and is steered later (2.07): a thing to earn. One can walk back
+  along the line of gates (1.15).
+- **Atlantis is the larger**: a second living galaxy, a city to draw (which can fly, and moves to another world). Its gate alone dials the Earth; a ship takes some 18 days. After the Milky Way's works, by the same code with other rules.
+- **The dates**: the show reaches Atlantis in 2004 and Destiny in 2009 [M: the episodes do not say]. Since our galaxy goes its own way from its beginning, whoever finds the address first goes first.
 
 **What we have for it**: land, weather, suns, volcanoes (planned) that follow rules; who ruled which worlds, in seven eras ([LORE_FACTIONS](LORE_FACTIONS.md), as data, unused); 126 ideas and fifteen rules for a story
 ([SCENARIOS](SCENARIOS.md), [STORY_STUDY](STORY_STUDY.md)); spoken voices looked at ([the sound, 13](rust-plan/21-the-sound/13-spoken-voices.md)); playing together, agreed. **What we have not**: buildings, people who live
@@ -70,7 +72,7 @@ somewhere, things to carry ([the person](rust-plan/30-the-person.md)), harm (put
 
 ## An order [proposed]
 
-1. **Places with nobody in them**: addresses to find first ([plan 34](rust-plan/34-gates-to-find.md)), then ruins, a gate that can fail, a thing to carry. Worth playing alone, and it tries the places' maker.
+1. **Places with nobody in them**: addresses to find first ([plan 34](rust-plan/34-gates-to-find.md), built by [plan 35](rust-plan/35-the-first-loop.md)), then ruins, a gate that can fail, a thing to carry. Worth playing alone, and it tries the places' maker.
 2. **Jobs**, and a world that keeps what was done.
 3. **One village**, a dozen people who remember.
 4. **The living galaxy**: first run unseen and read on the map alone, to tune it; then felt on the ground. Groups to join.

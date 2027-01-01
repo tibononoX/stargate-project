@@ -46,6 +46,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The gate at work: [01](01-t
 - **Face down on the ground**: its opening digs a pit beneath it. The probe falls in; people climb out by a ladder, and the pit shelters them (7.16).
 - **Under melted rock**: an address tried two years before, without an answer. The star had swollen and the land run like water; one goes by ship (7.22).
 - **Lost in lava**: the ground opens before it, it falls forward and sinks, red, with a queue of people running back. From the other side it cannot be called any more; what was coming through strikes the raised shield (Atl 2.19).
+- **Dug out by hand**: a gate under a crater is found because one stands on it; the remote shows no address while it is buried. When somebody dials it, the ring shakes off the last stones, and the address comes up (Uni 2.02).
 
 ## The iris, and the base's door
 
@@ -127,6 +128,11 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The gate at work: [01](01-t
 - **Every gate that is dialled blows up**: an old machine at work elsewhere fills each with power, in a minute and a half, and it will not shut. Around one, the city's shield is closed like a fist, and the ring is gone all the same (Atl 5.10).
 - **A gate in orbit keeps its own place**: a small ship struck it, and little engines in the ring pushed it back (Atl 5.05).
 - **There are spares**: the city's new gate comes from the string that no longer leads anywhere (Atl 5.11).
+- **An arm in the surface holds the gate open**, and with it the ship that waits at the other end (Uni 1.03).
+- **A flare on the way sends one to the same world, some time before**: a camera lost so came back full of their own deaths, and was thrown in again with the lesson (Uni 1.08).
+- **The opening burst as a weapon**: dialled over and over, three people lying flat under it, while it cuts the roots that come for them (Uni 2.05).
+- **A broken gate still speaks.** Its faint signal, put off and on by hand in short and long, is read aboard the ship (Uni 2.17).
+- **An open gate is heard from far**, by machines that come for it. So one does not dial; or one plays a gate's call elsewhere, to draw them off (Uni 2.17, 2.20).
 
 ## Where the episodes disagree
 

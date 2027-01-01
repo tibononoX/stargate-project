@@ -1,4 +1,4 @@
-//! uses: apart, beds, bound, made/blocks, made/inputs, piece, seaWaves, topped, world
+//! uses: apart, beds, bound, made/blocks, made/inputs, piece, ranAt, seaWaves, topped, world
 
 // The water's top near the eye, moved by its own waves (docs/rust-plan/28-water, WA6; draw/src/waters.rs): seven squares one round the other, each with edges twice as long, on a net that
 // stays where it is as the eye goes. A ring's last corners slide onto the next one's net, so that no edge opens between them; a wave under four edges long there is not moved, only lit.
@@ -20,10 +20,21 @@ fn corners(@builtin(vertex_index) n: u32, @builtin(instance_index) ring: u32) ->
   // (Where nothing is known of it, none of it is in view: level.)
   var rel: vec3f = vec3f(at.x, select(-eyeOver_(), bed.top, bed.is_), at.y);
   var lift: f32 = 0.0;
-  if (bed.is_ && bed.sunk > 0.0 && bed.here > 0.0 && rel.y < 0.0) {
+  let ran: Ran_ = ranAt_(at);
+  if (bed.is_ && bed.sunk > 0.0 && (bed.here > 0.0 || ran.keep < 1.0) && rel.y < 0.0) {
     let off: f32 = max(abs(at.x), abs(at.y));
     let lake: f32 = select(0.0, 1.0, abs(rel.y + eyeOver_()) > 0.5);
-    let moved: vec3f = bed.sunk * waveMoved_(at, max(off / f32(SIDE_ / 2), edge), lake, bed.here);
+    // (Near the eye the long ones by what is simulated, as much as it has of them, the short ones on it: ran.wgsl. Dry ground lies over it by a hand: the water's edge is the pixel's to find.)
+    let fine: f32 = max(off / f32(SIDE_ / 2), edge);
+    var moved: vec3f;
+    if (ran.is_) {
+      let deep: f32 = max(mix(ran.deep, bed.here, ran.keep), 0.0);
+      moved = ran.keep * waveMovedOf_(at, fine, lake, deep, vec2i(0, 2)) + waveMovedOf_(at, fine, lake, deep, vec2i(2, 4));
+      moved.y += ran.high - 0.3 * (1.0 - smoothstep(0.0, 0.02, deep));
+      moved *= bed.sunk;
+    } else {
+      moved = bed.sunk * waveMoved_(at, fine, lake, bed.here);
+    }
     lift = min(moved.y, max(-KEEPS_ + max(length(at) - 2.0, 0.0) - rel.y, 0.0));
     rel += vec3f(moved.x, lift, moved.z);
   }

@@ -214,6 +214,11 @@ pub(crate) fn first_eye(over: &mut Over, from: &From) -> (At, Option<f64>) {
 }
 
 impl Flown {
+    /// Only a copy that takes orders stands one in a cave (driven/be.rs).
+    #[cfg(not(feature = "driven"))]
+    pub(crate) fn in_a_cave(&mut self, _: f64, _: [f64; 2]) -> Result<(), String> {
+        Err("cave= asks for a game that takes orders".into())
+    }
     /// Where a run begins, by the gate of the world one is on: on foot there, through one's own eyes (as a run begins, the owner, 2026-12-21).
     pub(crate) fn stands_at_start(&mut self) {
         self.at = started(self.start, self.over.radius());
