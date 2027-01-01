@@ -4,7 +4,7 @@ Part of [the lore](../LORE.md), whose page tells the marks.
 
 ## The ship
 
-- **Destiny** *(ship)*: Launched by the Ancients without a crew, about a million years ago, to follow a thing they had found in the first light of the world: signs of a mind older than the stars (Uni 1.01, 2.07). It was to be joined later; ascension came first. It feeds on suns, by flying through them (Uni 1.05).
+- **Destiny** *(ship)*: Launched by the Ancients without a crew, about a million years ago, to follow a thing they had found in the first light of the world: signs of a mind older than the stars (Uni 1.01, 1.04, 2.07). It was to be joined later; ascension came first. It feeds on suns, by flying through them (Uni 1.05).
 - **The seed ships** *(ships)*: Sent ahead, they make gates and leave them on worlds as they pass (Uni 1.01, 2.03).
 - **The ninth chevron** *(address)*: Nine signs are no place, but a code for this one ship (Uni 1.01).
 - **Icarus Base** *(base; also Icarus, P4X-351)*: On a world whose heart is naquadria: the only source strong enough for nine signs. It was attacked, and blew up behind those who left (Uni 1.01). A second was made ready on another (Uni 2.15).
