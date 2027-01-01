@@ -225,6 +225,7 @@ impl Scene {
         }
         if let Some(waves) = &mut self.waves {
             waves.told(queue, &m.waves);
+            waves.ran.told(queue, &m.ran);
         }
         // (Its ground from afar on a cube, once, for the star map.)
         w.globed.bake(encoder, &self.programs, &self.groups.shared, self.groups.own.get("globed"));

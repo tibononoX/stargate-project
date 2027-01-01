@@ -4,7 +4,7 @@ use base::sums::mix;
 use core::cell::OnceCell;
 
 use super::build::{Build, FAR, Post, toward};
-use super::sheets::{Hollowed, STEP, Sheets};
+use super::sheets::{Hollowed, STEP, Sheets, length_of};
 
 /// The most it goes past its sheets' room, m.
 pub const MOST: f64 = FAR;
@@ -15,6 +15,8 @@ const EDGED: usize = 7;
 /// Under so much rock, m, none of it went back; under more, at the most so much a metre.
 const THIN: f64 = 0.3;
 const WEARS: f64 = 0.5;
+/// A hole in its roof and its ragged edge end so far from its middle, of how wide it is.
+const CLEAR: f64 = 1.35;
 
 /// The land over a cave, as high as told each `APART` along x and z.
 pub struct Land {
@@ -78,9 +80,15 @@ impl<'a> Field<'a> {
         core::array::from_fn(|i| mix(self.mids[k][i], self.mids[k + 1][i], on - k as f64))
     }
     /// What is the same all the way up over a place.
-    pub fn column(&self, [x, _, z]: [f64; 3]) -> Column {
+    pub fn column(&self, at: [f64; 3]) -> Column {
+        self.along(at, self.of.line().beside([at[0], at[2]]))
+    }
+    /// The same a step or two from another, looked for by that one's stretch of its middle line alone.
+    pub fn column_by(&self, c: &Column, at: [f64; 3]) -> Column {
+        self.along(at, self.of.line().beside_near(c.s, [at[0], at[2]]))
+    }
+    fn along(&self, [x, _, z]: [f64; 3], [s, right]: [f64; 2]) -> Column {
         let line = self.of.line();
-        let [s, right] = line.beside([x, z]);
         let [mx, mz] = line.place([s, 0.0]);
         let own = self.of.here([s, right]);
         Column { at: [x, z], own, right, ledge: OnceCell::new(), land: self.land.at([x, z]), s, middle: [mx, mz], mid: self.mid(s), hall: ((self.of.half_at(s) / self.of.high() - 1.0) / 1.5).clamp(0.0, 1.0), post: self.build.post([x, z]) }
@@ -98,16 +106,6 @@ impl<'a> Field<'a> {
         }
         floor
     }
-    /// How high its roof is over a place that had one so high, all that went of it gone.
-    pub fn roof(&self, at: [f64; 2], from: f64) -> f64 {
-        const UP: f64 = 0.05;
-        let c = self.column([at[0], 0.0, at[1]]);
-        let mut y = from;
-        while y < from + 2.0 * MOST && self.room(&c, y + UP) {
-            y += UP;
-        }
-        y
-    }
     /// Whether there is room over a place at a height.
     pub fn room(&self, c: &Column, y: f64) -> bool {
         // (Its floor past its sheets' edge is long to find: asked for last.)
@@ -123,7 +121,9 @@ impl<'a> Field<'a> {
         let at = [c.at[0], y, c.at[1]];
         let (way, far) = toward(at, [c.middle[0], mid, c.middle[1]]);
         // (Little of it went where little rock lies over it, and none at its mouth: its edge there is its sheets'.)
-        let back = self.build.back(&c.post, y, (floor, c.hall)).min((c.land - y - THIN) * WEARS);
+        // (Nor beside a hole in its roof: between the two a thin curtain of rock was left hanging.)
+        let hole = self.of.hole().map_or(f64::MAX, |h| length_of([c.s - h.on[0], c.right - h.on[1]]) - h.wide * CLEAR);
+        let back = self.build.back(&c.post, y, (floor, c.hall)).min((c.land - y - THIN).min(hole) * WEARS);
         if back <= 0.0 {
             return What::Rock;
         }

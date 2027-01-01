@@ -1,9 +1,9 @@
 //! How a cave's rock is built (docs/rust-plan/27-caves/09-the-walls-field.md): its beds, its cracks, the blocks that fell from between them. From its seed alone.
 use base::stream::{Stream, cell};
-use base::sums::{length, mix, sin_cos, smooth};
+use base::sums::{mix, sin_cos, smooth};
 use core::f64::consts::{FRAC_PI_2, TAU};
 
-use super::sheets::over;
+use super::sheets::{length_of, over};
 
 /// Its rule's own number (`Stream`), and that of the blocks that fell (`cell`).
 const SALT: u32 = 272;
@@ -33,7 +33,7 @@ pub const STEP: f64 = 0.5;
 /// The farthest any goes back, m.
 pub const FAR: f64 = 1.2;
 const LIMESTONE: Rock = Rock {
-    thick: [[0.5, 0.8], [0.8, 2.0]],
+    thick: [[0.5, 1.5], [0.6, 3.0]],
     dips: 0.14,
     went: 0.24,
     joint: [[0.02, 0.2], [0.12, 0.3]],
@@ -70,10 +70,12 @@ struct Planes {
     of: [f64; MANY],
 }
 impl Planes {
+    /// (Most of them near the least, a few far more: all as far apart, they were courses of bricks.)
     fn new(r: &mut Stream, apart: [f64; 2], of: impl Fn(&mut Stream) -> f64) -> Planes {
         let mut ends = [0.0; MANY + 1];
         for k in 0..MANY {
-            ends[k + 1] = ends[k] + r.between(apart[0], apart[1]);
+            let t = r.share();
+            ends[k + 1] = ends[k] + mix(apart[0], apart[1], t * t);
         }
         Planes { ends, of: core::array::from_fn(|_| of(r)) }
     }
@@ -191,6 +193,16 @@ impl Build {
         let [[ax, az], [bx, bz]] = [self.cracks[0].0, self.cracks[1].0];
         ax * bz - az * bx < 0.0
     }
+    /// How fast its beds climb along x and along z, m a m.
+    pub fn climbs(&self) -> [f32; 2] {
+        self.dips.map(|d| d as f32)
+    }
+    /// Where so many of its beds begin, from the one the lowest of these places is in up, as high in them as `told` tells.
+    pub fn from<const N: usize>(&self, places: &[[f32; 3]]) -> [f32; N] {
+        let low = places.iter().map(|p| self.told(p.map(f64::from))[1]).fold(f64::MAX, f64::min);
+        let (first, _) = self.beds.at(low - self.from);
+        core::array::from_fn(|k| (self.beds.end(first + k as i32) + self.from) as f32)
+    }
     /// The rows of cells along one of those ways, from before one place to past another.
     pub fn rows(&self, way: usize, [from, to]: [f64; 2]) -> Rows {
         let planes = [&self.cracks[0].1, &self.beds, &self.cracks[1].1][way];
@@ -216,7 +228,10 @@ impl Build {
     fn went(&self, c: Cell, dips: f64, (floor, hall): (f64, f64)) -> (bool, f64) {
         let rock = self.rock;
         let high = self.beds.end(c.bed) + self.from - dips - floor > self.head;
-        let far = if high && self.block(c)[0] < mix(rock.gone[0], rock.gone[1], hall) { rock.far } else if self.beds.of(c.bed) < rock.went { STEP } else { 0.0 };
+        let [falls, own] = self.block(c);
+        // (A soft bed went back along most of its length, a hard one here and there: whole, it was a shelf as long as the cave.)
+        let goes = if self.beds.of(c.bed) < rock.went { 0.62 } else { 0.35 * rock.went };
+        let far = if high && falls < mix(rock.gone[0], rock.gone[1], hall) { rock.far } else if (own * 7.31) % 1.0 < goes { STEP } else { 0.0 };
         (high, far)
     }
     /// How far its wall went back over there at a height, m; its floor; how much of a hall it is in.
@@ -255,6 +270,6 @@ impl Build {
 /// How far from one place to another, and the way there.
 pub(super) fn toward(from: [f64; 3], to: [f64; 3]) -> ([f64; 3], f64) {
     let v: [f64; 3] = core::array::from_fn(|k| to[k] - from[k]);
-    let far = length(v);
+    let far = length_of(v);
     (v.map(|c| c / far.max(1e-9)), far)
 }

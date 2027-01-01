@@ -3,6 +3,7 @@
 pub mod build;
 pub mod drips;
 pub mod field;
+pub mod finer;
 pub mod halls;
 pub mod mesh;
 pub mod nets;

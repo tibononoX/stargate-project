@@ -11,6 +11,10 @@ struct CaveOf {
   rock: vec4f,
   dust: vec4f,
   how: vec4f,
+  // How fast its beds climb along its x and its z; the first layer of its own rock's pictures (cave_skin.wgsl; none: under 0), how wet it is; where each of its
+  // beds begins, from the lowest up.
+  beds: vec4f,
+  ends: array<vec4f, 32>,
   // Its mouth, and a hole in its roof where it has one.
   open: array<Open, 2>,
 }
@@ -29,4 +33,6 @@ struct CaveSeen {
   @location(4) air: vec4f,
   @location(5) shine: vec4f,
   @location(6) @interpolate(flat) which: u32,
+  // The way out of all that meets by there; its edges are worn by it.
+  @location(7) soft: vec3f,
 }

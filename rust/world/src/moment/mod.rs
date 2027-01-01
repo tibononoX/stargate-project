@@ -8,6 +8,7 @@ mod light;
 mod meadow;
 pub use meadow::Blows;
 mod place;
+pub mod ran;
 pub mod suns;
 mod things;
 pub mod trodden;
@@ -94,6 +95,8 @@ pub struct Moment {
     pub airs: [[V4<f32>; AIR_TEXELS]; PLANETS],
     /// The sea's waves: what makes them, what reads them.
     pub waves: (waves::Ask, waves::Told),
+    /// The water simulated near the eye.
+    pub ran: ran::Ask,
     /// From the eye to the picture of the land's shadow the far air asks, and how much of it shows (`AirShade`).
     pub air_sees: ([f32; 16], f32),
 }
@@ -136,6 +139,7 @@ pub struct Over {
     pub woods: Woods,
     pub back: Back,
     pub waves: waves::Waves,
+    pub ran: ran::Ran,
     /// What its ground is painted of (`Mapped::stuff`).
     pub stuff: (i32, f32),
     /// Seconds told so far.
@@ -146,7 +150,7 @@ pub struct Over {
 impl Over {
     /// None: its system cannot say where it is. Some tenth of a second's work: aside.
     pub fn new(place: Arc<Placed>, land: Land) -> Option<Over> {
-        Some(Over { light: Light::new(&place)?, stuff: place.mapped.stuff(), waves: waves::Waves::new(place.mapped.map.size), under: Under::new(place), land, shade: Shade::default(), air_shade: AirShade::default(), woods: Woods::default(), back: Back::default(), clock: 0.0, suns: Default::default() })
+        Some(Over { light: Light::new(&place)?, stuff: place.mapped.stuff(), waves: waves::Waves::new(place.mapped.map.size), ran: ran::Ran::default(), under: Under::new(place), land, shade: Shade::default(), air_shade: AirShade::default(), woods: Woods::default(), back: Back::default(), clock: 0.0, suns: Default::default() })
     }
     pub fn place(&self) -> &Arc<Placed> {
         &self.under.place
@@ -217,6 +221,9 @@ impl Over {
         let water = at.y - if here.0.water > 0.0 { here.0.bed + here.0.water } else { self.under.sea().unwrap_or(self.under.high) };
         self.waves.beat(&self.under.place, (&self.under.chart, at.up, water), squares, (self.under.lean, self.under.storm), (when.time, when.since));
         out.waves = (self.waves.ask, self.waves.told);
+        let (globe, pull) = (&self.under.place.globe, waves::Body::of(&self.under.place).pull);
+        self.ran.beat(&self.waves, (&self.under.chart, at.up), [water, at.y - globe.land[0]], self.under.deep > 0.0, [globe.radius, pull], when.since);
+        out.ran = self.ran.ask;
         self.land.apart = self.waves.reach(water);
         self.woods.give((here.0, self.under.high), when.since, f);
         (f.u_paint_rock, f.u_paint_life) = self.stuff;
@@ -309,6 +316,7 @@ impl Default for Moment {
             opened: 1.0,
             airs: planet_airs(&[]),
             waves: Default::default(),
+            ran: Default::default(),
             air_sees: ([0.0; 16], 0.0),
         }
     }

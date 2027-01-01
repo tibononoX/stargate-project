@@ -137,6 +137,16 @@ fn by_the_gate(f: &mut Flown) -> Result<(), String> {
     Ok(())
 }
 
+impl Flown {
+    /// He stands so far in the cave nearest to him, m, his flashlight on, turned from the way in, degrees: a list's `cave=45` (views.rs).
+    pub(crate) fn in_a_cave(&mut self, far: f64, turned: [f64; 2]) -> Result<(), String> {
+        in_the_cave(self, far)?;
+        self.kit.put(sim::kit::Thing::Flashlight, true);
+        let [yaw, pitch] = turned.map(f64::to_radians);
+        (self.at.yaw, self.at.pitch) = (self.at.yaw + yaw, pitch);
+        Ok(())
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;
