@@ -88,19 +88,18 @@ impl Turf {
         let most = |of: fn(&(usize, f64, f64)) -> f64| corners.iter().map(of).fold(f64::NEG_INFINITY, f64::max).floor() + 1.0;
         let (i0, j0, i1, j1) = (least(|c| c.1), least(|c| c.2), most(|c| c.1), most(|c| c.2));
         let room = (BLOCK - 1) as f64;
-        let high: [f64; BLOCK * BLOCK];
-        if corners.iter().all(|c| c.0 == o.0) && i1 - i0 <= room && j1 - j0 <= room && i0 >= 0.0 && j0 >= 0.0 && i0 + room <= whole && j0 + room <= whole {
+        let high: [f64; BLOCK * BLOCK] = if corners.iter().all(|c| c.0 == o.0) && i1 - i0 <= room && j1 - j0 <= room && i0 >= 0.0 && j0 >= 0.0 && i0 + room <= whole && j0 + room <= whole {
             let told = [(ex.1 - o.1) / PATCH, (ex.2 - o.2) / PATCH, (ez.1 - o.1) / PATCH, (ez.2 - o.2) / PATCH, o.1 - i0, o.2 - j0];
             for (k, v) in told.into_iter().enumerate() {
                 out[4 + k] = v as f32;
             }
             let way = |n: usize| p.globe.from_map(face_way(o.0, (i0 + (n % BLOCK) as f64) / whole, (j0 + (n / BLOCK) as f64) / whole));
-            high = self.beds(p, way, squares)?;
+            self.beds(p, way, squares)?
         } else {
             let step = PATCH / room;
             (out[4], out[7]) = ((1.0 / step) as f32, (1.0 / step) as f32);
-            high = self.beds(p, |n| chart.way([x0 + (n % BLOCK) as f64 * step, z0 + (n / BLOCK) as f64 * step], r), squares)?;
-        }
+            self.beds(p, |n| chart.way([x0 + (n % BLOCK) as f64 * step, z0 + (n / BLOCK) as f64 * step], r), squares)?
+        };
         out[10..].iter_mut().zip(high).for_each(|(o, h)| *o = h as f32);
         let four = [(i, j), (i + 1, j), (i, j + 1), (i + 1, j + 1)].map(|at| self.corner(p, chart, squares, at));
         let [Some(a), Some(b), Some(c), Some(d)] = four else { return None };

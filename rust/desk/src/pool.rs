@@ -262,7 +262,7 @@ impl Grown {
                 k += 1;
                 continue;
             }
-            let (which, state) = (self.asked[k].0, self.asked[k].1.take(card, played, laid));
+            let (which, state) = (self.asked[k].0, self.asked[k].1.take(card, played.map(|p| (p, Need::Ahead)), laid));
             match state {
                 State::Waiting => {
                     laying |= played.is_some() && self.asked[k].1.is_laid();

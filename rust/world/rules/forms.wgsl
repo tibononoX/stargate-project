@@ -396,15 +396,17 @@ fn openForms_(q: vec3f, d: vec3f, px: f32) -> f32 {
   let on_: vec2f = formsMean_();
   formLow_ = on_.x;
   formHigh_ = on_.y;
-  if (plain + moor + mound + creep + desertBy_ + sandSeaBy_ + badBy_ + savannaBy_ <= 0.0) {
-    return meadowsOn_(0.0, q, d, px);
-  }
+  let deserts: bool = desertBy_ + sandSeaBy_ + badBy_ + savannaBy_ > 0.0;
+  // (Its valleys at one place, under the badlands: asked for by each way out of here, the compiler copied them in four times over, 2027-01-01.)
+  var high: f32 = 0.0;
+  var p: vec2f = vec2f(0.0);
+  var edge_: f32 = 0.0;
   // (The deserts by themselves: what they are made of is wide enough to be seen from far higher. Little else is where one is.)
-  if (desertBy_ + sandSeaBy_ + badBy_ + savannaBy_ > 0.0) {
-    let p: vec2f = sheetAt_(q, d);
-    var high: f32 = sandSeaBy_ * SAND_LIES_ + savannaBy_ * SAVANNA_LIES_;
+  if (deserts) {
+    p = sheetAt_(q, d);
+    high = sandSeaBy_ * SAND_LIES_ + savannaBy_ * SAVANNA_LIES_;
     // (Where there is much sand and where little, the old flats and the young: told from as far as such a country can be seen, its rows and its beds long lost.)
-    let edge_: f32 = smoothstep(100.0, 400.0, sheetEdge_);
+    edge_ = smoothstep(100.0, 400.0, sheetEdge_);
     let wide_: f32 = edge_ * (1.0 - lost(px, 3000.0));
     var floor_: f32 = SAND_FLOOR_;
     var old_: f32 = DESERT_MEAN_.y;
@@ -438,15 +440,24 @@ fn openForms_(q: vec3f, d: vec3f, px: f32) -> f32 {
         high += there * savannaBy_ * (its.x - SAVANNA_LIES_);
       }
     }
-    high = badsOver_(meadowsOn_(high, q, d, px), q, d, p, edge_, px);
+  } else if (plain + moor + mound + creep > 0.0 && lost(px, 16.5) < 1.0) {
+    high = others_(q, d, px);
+  }
+  high = meadowsOn_(high, q, d, px);
+  if (deserts) {
+    high = badsOver_(high, q, d, p, edge_, px);
     formLow_ = clamp(formLow_, 0.0, 1.0);
     formHigh_ = clamp(formHigh_, 0.0, 1.0);
-    return high;
   }
+  return high;
+}
+// Its plains, its moors, its mounds and its creeping slopes (formsBy_), where there is any of them and one is near enough.
+fn others_(q: vec3f, d: vec3f, px: f32) -> f32 {
+  let plain: f32 = formsBy_.x;
+  let moor: f32 = formsBy_.y;
+  let mound: f32 = formsBy_.z;
+  let creep: f32 = formsBy_.w;
   let left_: f32 = 1.0 - lost(px, 16.5);
-  if (left_ <= 0.0) {
-    return meadowsOn_(0.0, q, d, px);
-  }
   let p: vec2f = sheetAt_(q, d);
   let edge: f32 = smoothstep(100.0, 400.0, sheetEdge_);
   var its: vec3f = vec3f(0.0);
@@ -469,5 +480,5 @@ fn openForms_(q: vec3f, d: vec3f, px: f32) -> f32 {
   its *= edge;
   formLow_ = mix(formLow_, min(its.y, 1.0), left_);
   formHigh_ = mix(formHigh_, min(its.z, 1.0), left_);
-  return meadowsOn_(left_ * its.x, q, d, px);
+  return left_ * its.x;
 }

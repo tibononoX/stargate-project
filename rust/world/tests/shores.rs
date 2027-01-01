@@ -23,7 +23,7 @@ fn a_lake_s_shore_is_its_land_s() {
         let m = &p.mapped;
         let (w, size) = (&m.plan.water, m.map.size);
         let mut lakes: Vec<_> = w.lakes.iter().enumerate().filter(|(_, l)| l.cells.iter().any(|c| w.stands(*c as usize))).collect();
-        lakes.sort_by(|a, b| b.1.cells.len().cmp(&a.1.cells.len()));
+        lakes.sort_by_key(|(_, l)| std::cmp::Reverse(l.cells.len()));
         // (The third level's squares are each a map's cell: a lake's own and all those round it.)
         let level = (0..5).find(|l: &u32| level_size(*l) as usize == size * TILE as usize).expect("a square a cell");
         let (mut cells, mut asked) = (0, Vec::new());

@@ -240,7 +240,8 @@ mod tests {
                 let old = bob_eye(Eye { at: [m.x, m.y + w.eyes_of(m), m.z], yaw: e.yaw, pitch: 0.0, roll: 0.0 }, w.bob.as_ref(), m.facing, HEAD_BOB);
                 let had = from.replace([m.x, m.y, m.z]);
                 if t > 1.0 && had.is_some() {
-                    (now.push(e.at), was.push(old.at));
+                    now.push(e.at);
+                    was.push(old.at);
                     let head = w.person.as_ref().and_then(|p| p.own_head(sim::bob::EYES)).expect("his head");
                     strays = [(strays[0], e.at), (strays[1], old.at)].map(|(most, at)| most.max(length([0, 1, 2].map(|k| head[k] - at[k]))));
                 }
