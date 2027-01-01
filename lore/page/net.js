@@ -123,7 +123,7 @@ export function net(into, back, press) {
       on.globalAlpha = shown(i) ? 1 : beside?.has(i) ? 0.45 : 0.13;
       on.beginPath();
       on.arc(x, y, r, 0, 7);
-      if (r < 8) {
+      if (r < 6.5) {
         on.fillStyle = RACES[o.race][1];
         on.fill();
       } else {
@@ -162,7 +162,7 @@ export function net(into, back, press) {
     on.lineJoin = 'round';
     for (const i of ring ? [lit, ...nodes[lit].near] : first) {
       const o = nodes[i];
-      if (!shown(i) || !seen(o, 0) || (!ring && only === null && size(o) < 7)) continue;
+      if (!shown(i) || !seen(o, 0) || (!ring && only === null && size(o) < 5.2)) continue;
       const high = i === lit ? 17 : Math.max(12, Math.min(17, 10 + o.r * 0.28));
       on.font = `${i === lit ? 600 : 500} ${high}px Chakra, sans-serif`;
       const t = short(o.e.name);
