@@ -1,24 +1,11 @@
-//! The common kind of point of origin: strokes as of stars joined up. Its lines first (`kinds`), then set in its square, then as thick as each star has
+//! A point of origin as strokes of stars joined up. Its lines first (`kinds`), then set in its square, then as thick as each star has
 //! it (so many corners a piece).
 use super::kinds::{Stroke, lines_of};
 use super::stroke::{Flare, Piece, far, gap, least, most, on, pieces, stroke_of, way_of};
 use super::{Chance, OriginShape, P, ROUND};
 
-/// So many of each in a hundred, as the ring has them, more or less.
-const MANY: [(&str, f64); 12] = [
-    ("path", 20.0),
-    ("branch", 15.0),
-    ("loop", 10.0),
-    ("arc", 8.0),
-    ("wedge", 8.0),
-    ("broken", 11.0),
-    ("ring", 7.0),
-    ("twin", 7.0),
-    ("bone", 14.0),
-    ("body", 5.0),
-    ("wedges", 3.0),
-    ("glass", 3.0),
-];
+/// Its kinds, and how many of each in a hundred.
+const MANY: [(&str, f64); 4] = [("branch", 40.0), ("loop", 26.0), ("wedge", 21.0), ("body", 13.0)];
 
 /// A stroke out of a solid piece starts well inside it, or it would touch it by a corner alone.
 fn rooted(lines: &mut [Stroke], kind: &str) {
@@ -31,12 +18,12 @@ fn rooted(lines: &mut [Stroke], kind: &str) {
     }
 }
 /// Set in its square, as large as it goes; false: too long and thin a thing.
-fn set(lines: &mut [Stroke], kind: &str) -> bool {
+fn set(lines: &mut [Stroke]) -> bool {
     let [x0, y0, x1, y1] = super::stroke::box_of(lines.iter().map(|l| l.path.as_slice()));
-    if !["arc", "twin", "wedges"].contains(&kind) && least(x1 - x0, y1 - y0) < 0.3 * most(x1 - x0, y1 - y0) {
+    if least(x1 - x0, y1 - y0) < 0.3 * most(x1 - x0, y1 - y0) {
         return false;
     }
-    let k = least(if kind == "wedges" { 1.1 } else { 9.0 }, 80.0 / most(x1 - x0, y1 - y0));
+    let k = least(9.0, 80.0 / most(x1 - x0, y1 - y0));
     for p in lines.iter_mut().flat_map(|l| &mut l.path) {
         *p = [50.0 + (p[0] - (x0 + x1) / 2.0) * k, 50.0 + (p[1] - (y0 + y1) / 2.0) * k];
     }
@@ -55,28 +42,14 @@ fn meet(a: Piece, b: Piece) -> Option<f64> {
     None
 }
 /// Whether a piece is too near another it does not touch, or too short, or a bend too sharp: blots.
-fn blots(lines: &[Stroke], kind: &str) -> bool {
-    // (How near two of its pieces may come, and how short one may be.)
-    let (near, short) = match kind {
-        "twin" => (13.0, 12.0),
-        "bone" => (11.0, 8.0),
-        "ring" => (13.0, 7.0),
-        "broken" => (8.0, 9.0),
-        _ => (17.0, 16.0),
-    };
-    let bits: Vec<Piece> = lines.iter().filter(|l| !l.full && kind != "arc").flat_map(|l| pieces(&l.path, l.closed)).collect();
-    let touches = |a: Piece, b: Piece| meet(a, b).map_or_else(|| gap(a, b) < near, |w| w < 0.78);
-    bits.iter().enumerate().any(|(i, a)| far(a[0], a[1]) < short || bits[..i].iter().any(|b| touches(*a, *b)))
+fn blots(lines: &[Stroke]) -> bool {
+    let bits: Vec<Piece> = lines.iter().filter(|l| !l.full).flat_map(|l| pieces(&l.path, l.closed)).collect();
+    let touches = |a: Piece, b: Piece| meet(a, b).map_or_else(|| gap(a, b) < 17.0, |w| w < 0.78);
+    bits.iter().enumerate().any(|(i, a)| far(a[0], a[1]) < 16.0 || bits[..i].iter().any(|b| touches(*a, *b)))
 }
 /// As thick as it is at each star, uneven; its ends flared, some cut aslant.
-fn thick(lines: &[Stroke], kind: &str, r: &mut Chance) -> Vec<OriginShape> {
-    let by = match kind {
-        "twin" => 0.85,
-        "bone" => 0.75,
-        "ring" | "broken" => 0.9,
-        _ => 1.0,
-    };
-    let thick = r.between(9.0, 12.0) * by;
+fn thick(lines: &[Stroke], r: &mut Chance) -> Vec<OriginShape> {
+    let thick = r.between(9.0, 12.0);
     let mut shapes = Vec::new();
     for l in lines {
         if l.full {
@@ -84,9 +57,7 @@ fn thick(lines: &[Stroke], kind: &str, r: &mut Chance) -> Vec<OriginShape> {
             continue;
         }
         let n = l.path.len();
-        let (first, last) = (thick * r.between(0.75, 1.3), thick * r.between(0.75, 1.3));
-        // (A curve from one thickness to another, smoothly; else each star its own.)
-        let wide: Vec<f64> = (0..n).map(|i| if kind == "arc" { first + ((last - first) * i as f64) / (n as f64 - 1.0) } else { thick * r.between(0.78, 1.3) }).collect();
+        let wide: Vec<f64> = (0..n).map(|_| thick * r.between(0.78, 1.3)).collect();
         let mut end = |w: f64| {
             let big = if r.under(0.8) { most(w / 2.0, r.between(8.0, 10.5)) } else { w / 2.0 };
             Flare { back: 9.0, out: 3.0, big, lean: r.between(-3.5, 3.5) }
@@ -98,7 +69,7 @@ fn thick(lines: &[Stroke], kind: &str, r: &mut Chance) -> Vec<OriginShape> {
     shapes
 }
 /// Whether a place is in an area.
-fn holds(area: &[P], x: f64, y: f64) -> bool {
+pub(super) fn holds(area: &[P], x: f64, y: f64) -> bool {
     let (n, mut inside) = (area.len(), false);
     for (i, a) in area.iter().enumerate() {
         let b = area[(i + n - 1) % n];
@@ -131,24 +102,24 @@ fn apart(shapes: &mut Vec<OriginShape>, r: &mut Chance) {
     }
 }
 
-/// The common kind's shapes; none: no draw of sixty would do.
+/// Its shapes; none: no draw of sixty would do.
 pub(super) fn stars_of(r: &mut Chance) -> Option<Vec<OriginShape>> {
     let mut u = r.share() * MANY.iter().fold(0.0, |a, b| a + b.1);
     let pick = |(name, many): &(&'static str, f64)| {
         u -= many;
         (u < 0.0).then_some(*name)
     };
-    let kind = MANY.iter().find_map(pick).unwrap_or("path");
+    let kind = MANY.iter().find_map(pick).unwrap_or("branch");
     for _ in 0..60 {
         let way = r.between(0.0, ROUND);
         let mut lines = lines_of(kind, r, way);
         rooted(&mut lines, kind);
-        if !set(&mut lines, kind) || blots(&lines, kind) {
+        if !set(&mut lines) || blots(&lines) {
             continue;
         }
-        let mut shapes = thick(&lines, kind, r);
+        let mut shapes = thick(&lines, r);
         // One in six: a small wedge apart, where there is room.
-        if r.under(1.0 / 6.0) && !["wedges", "broken", "bone"].contains(&kind) {
+        if r.under(1.0 / 6.0) {
             apart(&mut shapes, r);
         }
         return Some(shapes);

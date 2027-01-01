@@ -1,5 +1,5 @@
 // The laptop's side of the fourth place for jobs (docs/workflow/16-the-laptop.md): it is sent there and started by scripts/laptop.mjs, over the home network, as a user with no rights but its folder.
-//   node there.mjs open                       whether it takes a job: yes, no (paused there), closed (its own overview is), full (its mode lets one at a time)
+//   node there.mjs open                       whether it takes a job: yes, no (paused there), closed (its own overview is), full (its mode lets one at a time), short (of memory, just now)
 //   node there.mjs joined                     the desktop's overview holds this one open: a line each way as anything changes (`joined`)
 //   node there.mjs has <checkout> <about>      a job begins: what is held of its checkout, and with what it is built; `about`, its ticket
 //   node there.mjs take <checkout>             what changed of it, from its input (`pack` of scripts/laptop.mjs)
@@ -133,8 +133,10 @@ export const watched = (base, now = Date.now()) => Math.abs(now - (statSync(path
 const SHUT_MS = 15_000;
 /** How much of it the jobs may take, as its owner picked it in its own overview ("add the same "Slower, Slow, Normal" modes on the laptop too"), by scripts/turnLoad.mjs's words. */
 const slower = (base) => json(text(path.join(turns(base), 'mode.json')), {}).mode === 'slow';
-/** Whether it takes a job now; `mine`, not counted. */
-export const opens = (base, mine) => (!watched(base) ? 'closed' : paused(base) ? 'no' : slower(base) && tickets(base).some((t) => t.id !== mine) ? 'full' : 'yes');
+/** GB of memory free, under which no job begins here (`FREE_GB` of scripts/laptop.mjs). */
+const FREE_GB = 4;
+/** Whether it takes a job now; `mine`, not counted. `short`, its memory is taken for the moment: none is sent to be refused (the owner, 2027-01-01: "Laptop's idle again"). */
+export const opens = (base, mine, memory = os.freemem() / 2 ** 30) => (!watched(base) ? 'closed' : paused(base) ? 'no' : slower(base) && tickets(base).some((t) => t.id !== mine) ? 'full' : memory < FREE_GB ? 'short' : 'yes');
 /** The desktop is there: each of its calls says so, for the laptop's own overview (the owner, 2026-12-29: "add a "connected" status in the header of the laptop's overview"). */
 export function called(base, now = Date.now()) {
   try {
@@ -160,7 +162,16 @@ export const nobodys = (base, id, now = Date.now()) => now - (json(text(path.joi
  *  truth: kept in `desktop-joined.json` for the overview here, and a job that neither it nor the job's own turn speaks of (`says`) any more is ended and put away. */
 export function joined(base, say, now = Date.now) {
   const file = path.join(turns(base), 'desktop-joined.json');
-  let [heard, at, last] = [now(), 0, ''];
+  let [heard, at, last, sent] = [now(), 0, '', 0];
+  // (What its overview took last of its processor and the rest, as it writes it: the owner, 2027-01-01, "live laptop stats display on the desktop".)
+  const live = () => {
+    const from = path.join(turns(base), 'overview-live.json');
+    const since = statSync(from, { throwIfNoEntry: false })?.mtimeMs ?? 0;
+    if (since === sent || Math.abs(now() - since) > LIVE_MS) return;
+    const is = json(text(from), undefined);
+    if (is) sent = since;
+    return is;
+  };
   return {
     hears(line) {
       const { jobs, paused: rests } = json(line, {}) ?? {};
@@ -176,12 +187,13 @@ export function joined(base, say, now = Date.now) {
         over(base, t.id, 1, heard, { lost: true });
       }
     },
-    /** Says how it is, if that is new or was said a while ago. Whether the desktop is still there. */
+    /** Says how it is, if that is new or was said a while ago, and what it is at as that comes. Whether the desktop is still there. */
     looks() {
       const is = opens(base);
-      if (is !== last || now() - at >= SAYS_MS) {
+      const dials = live();
+      if (is !== last || dials || now() - at >= SAYS_MS) {
         [last, at] = [is, now()];
-        say(JSON.stringify({ opens: is }));
+        say(JSON.stringify({ opens: is, ...(dials && { live: dials }) }));
       }
       return now() - heard < GONE_MS;
     },
@@ -189,7 +201,7 @@ export function joined(base, say, now = Date.now) {
     ends: () => rmSync(file, { force: true }),
   };
 }
-const [LEFT_MS, SAYS_MS, GONE_MS] = [45_000, 5000, 30_000];
+const [LEFT_MS, SAYS_MS, GONE_MS, LIVE_MS] = [45_000, 5000, 30_000, 10_000];
 const drawn = (kind) => ['open', 'pictures'].includes(kind);
 /** A job begins, beside those of `about.with`: what any other left behind, lost, is ended and put away. */
 export function begins(base, about, now = Date.now()) {
