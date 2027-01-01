@@ -72,13 +72,13 @@ fn hammer(b: &mut Pen) {
 }
 /// The Icarus planet: a wing, and the sun too near.
 fn icarus(b: &mut Pen) {
-    for (a, long) in [(-102.0, 74.0), (-76.0, 88.0), (-50.0, 84.0), (-24.0, 68.0)] {
-        let foot = at([12.0, 96.0], 24.0, a);
+    for (a, long) in [(-100.0, 86.0), (-60.0, 98.0), (-20.0, 80.0)] {
+        let foot = at([12.0, 96.0], 28.0, a);
         let tip = at([12.0, 96.0], long, a);
-        b.area(&[at(foot, 4.5, a - 90.0), at(tip, 9.5, a - 90.0), at(tip, 9.5, a + 90.0), at(foot, 4.5, a + 90.0)]);
+        b.area(&[at(foot, 6.5, a - 90.0), at(tip, 12.0, a - 90.0), at(tip, 12.0, a + 90.0), at(foot, 6.5, a + 90.0)]);
     }
-    b.disc([12.0, 96.0], 9.0);
-    b.disc([92.0, 12.0], 12.0);
+    b.disc([12.0, 96.0], 12.0);
+    b.disc([92.0, -12.0], 15.0);
 }
 /// Dakara: the temple that holds the Ancients' weapon.
 fn dakara(b: &mut Pen) {
@@ -140,10 +140,10 @@ fn fireflies(b: &mut Pen) {
 }
 /// The Nox: their wood, and what flies over it.
 fn nox(b: &mut Pen) {
-    b.line(&[[50.0, 84.0], [50.0, 114.0]]);
-    b.line(&[[12.0, 84.0], [50.0, 58.0], [88.0, 84.0]]);
-    b.line(&[[20.0, 52.0], [50.0, 30.0], [80.0, 52.0]]);
-    b.line(&[[24.0, -4.0], [40.0, -6.0], [50.0, 8.0], [60.0, -6.0], [76.0, -4.0]]);
+    b.area(&[[50.0, 20.0], [72.0, 50.0], [28.0, 50.0]]);
+    b.area(&[[36.0, 61.0], [64.0, 61.0], [84.0, 90.0], [16.0, 90.0]]);
+    b.line_of(&[[50.0, 100.0], [50.0, 120.0]], 0, 11.0);
+    b.line(&[[62.0, -6.0], [78.0, -8.0], [88.0, 6.0], [98.0, -8.0], [114.0, -6.0]]);
 }
 /// P2X-338: the ziggurat in the heat.
 fn ziggurat(b: &mut Pen) {

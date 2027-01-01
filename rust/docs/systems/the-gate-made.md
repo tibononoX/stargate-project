@@ -38,6 +38,9 @@ The Stargate's own shape and the DHD's, as today's game makes them: the gate's n
 - `rules/src/origin/life.rs`
 - `rules/src/origin/built.rs`
 - `rules/src/origin/signs.rs`
+- `rules/src/origin/special.rs`
+- `rules/src/origin/places.rs`
+- `rules/src/origin/shown.rs`
 - `rules/src/origin/crowd.rs`
 - `rules/src/origin/seen.rs`
 - `rules/src/origin/clean.rs`
@@ -56,7 +59,7 @@ The Stargate's own shape and the DHD's, as today's game makes them: the gate's n
 - `forms/src/dhd/pose.rs`
 - `forms/src/dhd/rise.rs`
 
-**Door**: `gate` (its `lit`: [the displays'](the-jumpers-hud-displays.md)): `sector_mesh`, `side_mesh`, `back_mesh` (`back`: `EDGE_CUTS`, `edge_cut`), `ring_mesh` (its signs: `signs::ring_signs` a gate's, from `sign_of` a letter's and `origin_sign` a point of origin's), `rules::ring` (`ring_of`, `ring_slot_of`, `ring_angle_of`, `origin_key`, `GateSymbols`), `rules::origin` (`origin_of`, `outline_of`, `turned_origin`, `how_alike`, `address_seed`), `blade_mesh`, `blade_edges`, `raise`, `Build`, `Mesh`, `cut_angle`, `past_edge`, `SIGN`, `part`, `moves`, `stone`, `CORNER`, `LINE`, `LIT`, `joined`, `JOINED`; its pieces for the gate's back (`frame`, `chevron`, `maze`, `rim`). `dhd`: `mesh::dhd_mesh` (its keys given: `layout::dhd_keys`, `symbols::dhd_glyphs`), `DhdMesh`, `PART`; `look`, `place`, `pose`, `rise`.
+**Door**: `gate` (its `lit`: [the displays'](the-jumpers-hud-displays.md)): `sector_mesh`, `side_mesh`, `back_mesh` (`back`: `EDGE_CUTS`, `edge_cut`), `ring_mesh` (its signs: `signs::ring_signs` a gate's, from `sign_of` a letter's and `origin_sign` a point of origin's), `rules::ring` (`ring_of`, `ring_slot_of`, `ring_angle_of`, `origin_key`, `GateSymbols`), `rules::origin` (`origin_of`, `tells_of_its_world`, `by_hand`, `outline_of`, `turned_origin`, `how_alike`, `address_seed`), `blade_mesh`, `blade_edges`, `raise`, `Build`, `Mesh`, `cut_angle`, `past_edge`, `SIGN`, `part`, `moves`, `stone`, `CORNER`, `LINE`, `LIT`, `joined`, `JOINED`; its pieces for the gate's back (`frame`, `chevron`, `maze`, `rim`). `dhd`: `mesh::dhd_mesh` (its keys given: `layout::dhd_keys`, `symbols::dhd_glyphs`), `DhdMesh`, `PART`; `look`, `place`, `pose`, `rise`.
 
 Door sum: `a6ad8475`
 
@@ -68,7 +71,7 @@ In: for the ring, a gate's signs as outlines; for the DHD, its keys' glyphs (a g
 
 Today's `lib/gate3d/` (`mesh.ts`, `layout.ts`, `carving.ts`, `signs.ts`, the stone's numbers of `texture.ts`) and `lib/triangulate.ts`, and `lib/dhd/` (`mesh.ts`, `layout.ts`, `symbols.ts`, `look.ts`, `place.ts`, `pose.ts`, `rise.ts`), moved line for line: every sum in today's order, in doubles, made single only where today's keeps them so. The gate is built in radii by a `Build` that takes faces, plates, bands round the middle and lines; the ring's signs are outlines grown and raised (`raise`), triangulated by ear cutting as today's.
 
-Which signs a gate's ring bears: `rules::ring`. Its own point of origin: `rules::origin`, a picture of something, drawn from the gate's address by a seeded chance and kept unlike the other signs, any way round (docs/GATE_PLAN.md, "Each gate's own point of origin"). Another figure: a function in `sky`, `life`, `built` or `signs`, drawn with `pen`, and its line in `figures::FIGURES` (which moves every gate's sign). Not moved: the symbols' pictures (drawn by the browser's own text today); the gate's back (`models/gateBack.ts`), whose pieces are here.
+Which signs a gate's ring bears: `rules::ring`. Its own point of origin: `rules::origin`, a picture of something, drawn from the gate's address by a seeded chance and kept unlike the other signs, any way round (docs/GATE_PLAN.md, "Each gate's own point of origin"). Another figure: a function in `sky`, `life`, `built` or `signs`, drawn with `pen`, and its line in `figures::FIGURES` (which moves every gate's sign). What a world is known for and its picture: `special`, `places`; a show world's picked by hand: a line in `shown::SHOWN`. So a sign is asked for with its gate's address and its world's seed. Not moved: the symbols' pictures (drawn by the browser's own text today); the gate's back (`models/gateBack.ts`), whose pieces are here.
 
 ## What is modular
 
@@ -78,7 +81,7 @@ A gate's own ring: other signs given to `ring_mesh`. A DHD's own keys: other gly
 
 - Its engraved lines as drawn (`joined.rs`): a hole's six pieces go round a circle, a corner stays one, every piece knows what it meets: `engraved_curves_are_smooth_and_meet`.
 - A scale is smooth on both sides of its fold, and sharp at it: `a_scale_is_smooth_but_for_its_fold`.
-- A ring bears each sign once, its own point of origin the first, each brought to the top by its own angle: `a_ring_bears_each_sign_once_its_own_first`; a gate's own point of origin is drawn from its address, as no other's: `a_point_of_origin_is_its_own_gate_s`; of many, none is like a glyph or a bent cross and few like another's: `many_gates_each_have_their_own_sign`; the line round its pieces: `pieces_that_meet_have_one_line_round_them`.
+- A ring bears each sign once, its own point of origin the first, each brought to the top by its own angle: `a_ring_bears_each_sign_once_its_own_first`; a gate's own point of origin is drawn from its address, as no other's: `a_point_of_origin_is_its_own_gate_s`; of many, none is like a glyph or a bent cross and few like another's: `many_gates_each_have_their_own_sign`; some one world in four has one of what it is known for: `special_places_tell_of_themselves`; those picked by hand: `the_signs_picked_by_hand_are_drawn`, `p7j_989_has_its_stripes`; the line round its pieces: `pieces_that_meet_have_one_line_round_them`.
 
 ## Why so
 

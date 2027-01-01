@@ -61,7 +61,8 @@ fn many_gates_each_have_their_own_sign() {
 /// The Gamekeeper's world has its own of the show: six stripes, each narrower than the one over it.
 #[test]
 fn p7j_989_has_its_stripes() {
-    let broad: Vec<f64> = origin_of("BkRFWX", 1_700_009_430).iter().map(|(line, _)| line.iter().fold(-1e9, |m, p| p[0].max(m)) - line.iter().fold(1e9, |m, p| p[0].min(m))).collect();
+    let broad: Vec<f64> =
+        origin_of("BkRFWX", 1_700_009_430).iter().map(|(line, _)| line.iter().fold(-1e9, |m, p| p[0].max(m)) - line.iter().fold(1e9, |m, p| p[0].min(m))).collect();
     assert!(broad.len() == 6 && broad.windows(2).all(|w| w[1] < w[0]), "{broad:?}");
 }
 

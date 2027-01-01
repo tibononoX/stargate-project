@@ -100,11 +100,7 @@ fn of(address: &str, seed: u32, world: u32) -> Of {
         return Of::Place(place);
     }
     let mut r = Chance((seed ^ 0x3c6e_f372).wrapping_mul(0x9e37_79b1));
-    if r.under(STARS) {
-        Of::Stars
-    } else {
-        Of::Figure(figures::picked(&mut r))
-    }
+    if r.under(STARS) { Of::Stars } else { Of::Figure(figures::picked(&mut r)) }
 }
 /// Its draw so many tries on, whatever it looks like; none: this try draws nothing.
 fn draw(of: &Of, seed: u32, tries: u32) -> Option<Vec<OriginShape>> {

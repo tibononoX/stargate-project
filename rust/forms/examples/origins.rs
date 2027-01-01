@@ -45,6 +45,7 @@ fn main() {
     for (n, (address, world)) in gates.iter().enumerate() {
         drawn(&mut out, &origin_sign(&origin_of(address, *world)), first + n, across, "#f0e6d2");
     }
+    eprintln!("{}", gates.iter().map(|(address, world)| format!("{address} {world}")).collect::<Vec<_>>().join(", "));
     let (wide, tall) = (across as f64 * CELL, (first + gates.len()).div_ceil(across) as f64 * CELL);
     println!("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 {wide} {tall}' width='{wide}' height='{tall}'><rect width='100%' height='100%' fill='#1b1e22'/>{out}</svg>");
 }

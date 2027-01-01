@@ -473,14 +473,3 @@ fn full(b: &mut Pen, which: usize, c: P, s: f64, r: &mut Chance) {
         }
     }
 }
-
-/// P7J-989's, as the show has it: a leaning cone of slanted stripes, broad at its top.
-pub(super) fn stripes(b: &mut Pen) {
-    for i in 0..6 {
-        let t = f64::from(i) / 5.0;
-        let (y, h, x) = (8.0 + 84.0 * t, 34.0 - 25.0 * t, 46.0 + 10.0 * t);
-        let rise = h * 0.14;
-        b.area(&[[x - h, y - 4.9 + rise], [x + h, y - 4.9 - rise], [x + h * 0.93, y + 4.9 - rise], [x - h * 0.93, y + 4.9 + rise]]);
-    }
-    b.lean = Some(10.0);
-}
