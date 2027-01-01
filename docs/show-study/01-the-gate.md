@@ -13,6 +13,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index (how it was read, the marks)
 - **It closes by itself** soon after the last one is through. What is half in when it closes is cut clean (1.03).
 - **Fire and noise follow through it**: a glider's shot comes out on the ramp behind the last man (2.18), bullets too (2.21).
 - **Opened by someone who needs no dialling**, it fills at once, with no plume and no turning (2.21).
+- **One leaves it at the speed one went in** (4.03). Wind, sand and shots blow out of an open gate into the room or the land behind it (4.15, 4.17).
 
 ## How one dials
 
@@ -28,6 +29,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index (how it was read, the marks)
 - **The DHD keeps the last address it dialled**: the Asgard read it there, and so found a hidden base (3.18).
 - **The base's computer dials its old failures again**, by itself, from time to time. One that had been silent answered, because somebody there had just dug the gate out (3.19).
 - **With what power is left in it**, a gate lifted off its world still turns by hand for one address (3.22).
+- **A thousand failures are ordinary**: a new list is dialled day after day, one address after the other, and most give nothing (4.07, 4.20).
 
 ## How one finds an address
 
@@ -60,3 +62,4 @@ Its own page now: [11, addresses](11-addresses.md).
 - A call from outside blocks the base's own; the first to lock its seventh symbol wins, even if the other has begun (1.20).
 - Radio, pictures, a probe's figures and objects cross while it is open (1.09, 1.11, 1.18). People cross one way only, from the one who dialled (*worked out* from all of season 1; said of the matter's flow in 1.18).
 - The Nox open it from afar with nobody at the DHD (1.08, 1.17).
+- **Of two gates on one world, the one with a DHD rules.** Joined to it, it answers for the whole world and the other goes dumb; its owners joined it only when they used it, and nobody noticed for over a month (4.07).

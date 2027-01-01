@@ -19,6 +19,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 - **A place to flee to** is chosen beforehand, far off, and its people picked (2.01).
 - **The base searches too**: a lost friend's prayer is an address tried every day, a beam built in months, a world asked for help (3.17).
 - **Tracks are read**: how many, what they carried, who limps, how long ago (3.07, 3.20).
+- **A search for one who was taken**: an aircraft overhead, his radio's trace, boot marks, his own arrows on a cave's wall (4.08).
+- **A place is kept for strangers' goods and a question is asked before**: who is your enemy? Nobody had asked (4.02).
 
 ## Times told
 
@@ -38,6 +40,10 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 | Cut off on a world, before the way was dug out | some 3 months | 3.17 |
 | Nobody remembers | 15 h | 3.16 |
 | Under a false lord's mercy, until two of the same person fall ill | 48 h | 3.06 |
+| The same day, lived again | ten hours, for three months | 4.06 |
+| Before the fire reaches the village | 26 h | 4.09 |
+| Air left in a small craft adrift | some hours | 4.12 |
+| To be free of the light | two to three weeks | 4.18 |
 
 ## Orders, and who gives them
 
@@ -60,3 +66,6 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 - **They are the bait**: an easy flying scout, a pretty beach on the camera, a friend's voice (3.07, 3.16, 3.14).
 - **Someone they let go free** did it again elsewhere: a whole people paid (3.11).
 - **Asked to take from friends**, one of them refuses and another seems to agree; friends find out (3.18).
+- **They helped the wrong side**, for what it offered (4.02). **They brought a harm without knowing**: a probe's radio, a probe in living water, a light in a cage (4.07, 4.19, 4.20).
+- **A people they had freed was left alone**, and paid (4.21).
+- **The gift was the trap** (4.16); the gear had an old master's order in it (4.12).

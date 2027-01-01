@@ -29,6 +29,12 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The worlds one by one: [03]
 | A mind that is no longer alone | Songs, hunger, remarks nobody else hears | Its maker, and a kind word | 3.16 |
 | A mine left for others | Sounds and sights one alone has | Found, and turned on its maker's true enemy | 3.04 |
 | Home in other hands | A friend who forgets a habit; a light spilled-chemical story | One who got away; a tone that makes the false faces flicker | 3.14 |
+| The day that begins again | The same accident in the same corridor | One who remembers, and learns a little more each time | 4.06 |
+| Living water | A reflection that moves against the swell; the hull creaks | To give back what was taken from it | 4.07 |
+| A world being remade | A line of fire on the horizon, so many hours from the village | To leave, or to offer its makers something better | 4.09 |
+| A pleasure one cannot leave | Hours gone like minutes; at home, all is grey | The thing is turned down a notch a day, for weeks, and one stays near | 4.18 |
+| Lights that go through walls | They rest on a hand for weeks; then a swarm | Walls with a current in them, an open gate; to let go the one in the cage | 4.19 |
+| A sun about to burst | None, for those who are not told | To have left | 4.22 |
 
 - **A probe's word is only good for its moment**: calm before the ash (1.17), a whole DHD that was broken (1.11), black pictures because the lamps broke (1.05) or the place is unlit (1.22).
 - The air, the temperature and the radiation are the three figures given before every crossing (1.05).
@@ -73,3 +79,5 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The worlds one by one: [03]
 - **Small building blocks that walk**, eat metal and make more of themselves, each knowing what the others know. They take a whole ship, and are in no hurry (3.22).
 - **Beings that wear others' faces**, with a disc on the chest and a small piece on the sleeper's brow, who stays hung up in the dark (3.14).
 - **A being of light** that keeps a temple, calls a storm down on an army, and leaves the patient alone (3.20).
+- **The first hosts**, big, horned, in caves: a young one takes a captive home to prove himself, draws arrows on the walls, guards his neck with a collar of bone, and learns to share food. A word for no, a word for food, and one can begin (4.08).
+- **The same small machines, grown from rust**: made of what they have eaten, they have its colour and its weakness (4.01).

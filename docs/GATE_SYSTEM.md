@@ -57,7 +57,7 @@ gate that is there answers.
   the universe's growth, which is too weak within a galaxy: ours is the stars' own turning. An address holds for a **place**: a gate on a ship answers while the ship is at that world, and no more once it has left (1.22). The seventh
   symbol is the one sign that differs from gate to gate (1.18, 1.20), as in section 1, point 6.
 - **Two gates in one area** (the owner's remark, 2026-12-07): they share an address, so they conflict, and only one can work at a
-  time. The show agrees: on Earth, while the Russians' gate was open the SGC's could do nothing ("Watergate"), and a
+  time. The show agrees: on Earth, while the Russians' gate was joined to its DHD the SGC's could do nothing: the one with a DHD rules (4.07), and a
   wormhole hit by too much energy came out of the Antarctic gate, the next closest ("Solitudes"). There, dialling Earth from Earth's
   other gate gives a busy signal: the chevrons light, the ground shakes, the seventh does not hold, and the first gate trembles too (1.18).
 

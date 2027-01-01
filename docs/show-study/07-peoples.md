@@ -17,12 +17,14 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Who ruled what, era by era:
 - **They meet and sign**: three lords come to the very planet they speak of, unarmed, by turns rude and courteous. A list of worlds nobody may attack, as long as those never grow into a danger; any of its people caught elsewhere are fair prey (3.03).
 - **They are some dozens of lords** over thousands of their kind (3.02). One lived among us, as the head of a small sect, in a big house with tunnels (3.02).
 - **They are afraid of one place**, and forbid its name (3.20).
+- **They meet where no weapon can be carried**, and a prisoner is the gift one brings (4.14). One believed dead comes out of a jar, and is not out of date for long (4.13).
 
 ## The Jaffa
 
 - Soldiers from father to son. A boy receives his first parasite in a tent, by a priest, when he comes of age; from then he cannot live without one, heals fast and grows old very slowly: 133, and still a fighter (1.12).
 - **A master** teaches the young; many doubt in silence (1.12). **A traitor's** house is burnt and marked, his family put out of the town (1.12).
 - They carry a sign on the forehead, one in gold for the first among them. They pass the alarm by horn (1.12).
+- **Some can hear what they carry**, in a deep sleep near death: a doubtful news, and dear (4.04). **Their secret camp is a place of tents**, and someone in it talks (4.14).
 
 ## Those who are stronger than both
 
@@ -41,6 +43,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Who ruled what, era by era:
 | The Asgard, pressed | At home they have a worse enemy, and bluff here | A protection is a treaty, no more; they ask for help in return | 3.03, 3.22 |
 | The one at Kheb | Alone, in a light | Riddles; boots off, weapons outside | 3.20 |
 | The giants | In a cavern | One question | 3.21 |
+| The Aschen | A rich people, calm, without humour | They give everything and ask nothing; ten years later one sees what it was for | 4.16 |
+| A people of signals | A ruin that is not one | They take our probe for an attack, and answer | 4.20 |
+| The water | A whole sea | It wants its own back, and then lets go | 4.07 |
 
 ## People taken from Earth
 
@@ -64,6 +69,10 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Who ruled what, era by era:
 | Edora | Not told | A hundred days of mourning, then one may marry again | To keep their fields | 3.17 |
 | Bedrosia and its enemy | Not told | One must believe the right story of where people come from | To win | 3.19 |
 | The cave people | Not told | | To stay hidden from a beast | 3.18 |
+| Euronda | Not told | They did away with those who were not like them | To win the war they began | 4.02 |
+| The Enkarans | Not told | They can live under one kind of sky alone | To keep the new home | 4.09 |
+| The dome | Not told | Below, people who are proud to serve and were given false names | To keep warm, and nobody to know at what price | 4.10 |
+| Juna | Not told | They buried nothing of what they were told to bury | Never to be freed again | 4.21 |
 
 ## How a meeting goes
 

@@ -10,6 +10,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 - Leave what a dead man liked best on his grave (2.06).
 - Set out tables for a feast, cut hay, fish from a boat, brew their own drink, make nails again one by one after the fire (3.17).
 - Dig in the evenings for a past that is forbidden (3.19). Learn, for twelve years, on behalf of everyone (3.05).
+- Keep a furnace by shifts and be proud of the number on the wall (4.10). Build a town out of tents by a lake, and give a stranger the first bread of it (4.09).
 
 ## What they need and fear
 
@@ -27,6 +28,10 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 | Farmers under the fire rain | To be back in their fields | Strangers who want the ground under them | 3.17 |
 | A young scholar | One proof | His own officer | 3.19 |
 | A hunter | The drug his people cannot live without | To come back with nothing | 3.07 |
+| Besieged, underground | Heavy water, much, often | That one asks who the enemy is | 4.02 |
+| Settlers with weak eyes | This sky and no other | To be moved once more | 4.09 |
+| A boy alone | Somebody to play with | To say what he did | 4.18 |
+| The freed | To be left in peace | Those who freed them | 4.21 |
 
 ## What they ask of a stranger
 
@@ -43,6 +48,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 - Hidden in plain speech: a place's name that only the other knows is not where it is said to be (2.08).
 - From a house at dawn, a speech to a few; most leave, some stay (3.01). Through an old tale of the temple guards (3.20).
 - The fall of a god does not bring joy at first: one fears the heir (3.01).
+- By a voice on the radio, then a picture, before anybody passes (4.02). By a captive's tale, and by one who carries a friend's code (4.04, 4.14).
 
 ## How trust is won
 
@@ -58,6 +64,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 | Bringing back the thing stolen by one's own people, and the thieves | 3.18 |
 | Giving a word, both ways, and a fair trade | 3.07 |
 | Speaking for a stranger in front of his maker | 3.16 |
+| Learning their words one at a time, food shared, a wound tended | 4.08 |
+| Giving back what one has taken, before asking | 4.07 |
+| A present for a birthday | 4.18 |
 
 ## How it is lost
 
@@ -67,3 +76,4 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 - Trust given too soon: an old woman who heals everyone was the one who killed half a world (2.03).
 - Stealing from friends, even for a good cause: three peoples were ready to shut the door the same week (3.18).
 - Saving one person, and leaving the others to pay for it (3.08). Being the proof that an officer is wrong (3.19).
+- Freeing them and going home (4.21). Not answering a plain question (4.02). Losing friends' men in a friend's war (4.05).
