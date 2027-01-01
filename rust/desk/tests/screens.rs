@@ -38,7 +38,7 @@ fn here() -> Here {
         camera: None,
         toast: None,
         fits: Some(MapLevel::Ground),
-        compass: Some(ui::ground::Compass { heading: 30.0, to: Some(ui::ground::Pointed { bearing: 60.0, far: 4200.0, rise: 0.0, sign: ui::going::Sign::Gate }) }),
+        compass: Some(ui::ground::Compass { heading: 30.0, to: Some(ui::ground::Pointed { bearing: 60.0, far: 4200.0, rise: 0.0, sign: ui::going::Sign::Gate }), beside: Default::default() }),
         loading: None,
         tunnel: false,
     }

@@ -15,7 +15,6 @@ fn offSun_(p: vec2f) -> f32 { return degrees(length((p - shafts.sun) * vec2f(sha
 fn pixels(@builtin(position) at: vec4f) -> @location(0) vec4f {
   let uv = at.xy / ceil(shafts.window / 4.0);
   let to = (shafts.sun - uv) * 0.9;
-  let size = vec2f(textureDimensions(u_smoothed));
   // (Each point's steps started a little apart from its neighbours': no bands.)
   let jitter = fract(52.9829189 * fract(dot(at.xy, vec2f(0.06711056, 0.00583715))));
   var sum = 0.0;
@@ -24,7 +23,7 @@ fn pixels(@builtin(position) at: vec4f) -> @location(0) vec4f {
     let inside = step(0.0, p.x) * step(p.x, 1.0) * step(0.0, p.y) * step(p.y, 1.0);
     var x = unevened(textureSampleLevel(u_smoothed, held, p, 0.0).rgb);
     // (Under water, what is left of it there: the last pass alone lays the sea over the view.)
-    if (fr.u_seaWaves.w > 0.0) { x = throughWater(x, deep(vec2i(p * size), vec2i(size) - 1), 2.0 * p - 1.0); }
+    if (fr.u_seaWaves.w > 0.0) { x = throughWater(x, deepAt_(p), 2.0 * p - 1.0); }
     sum += inside * offPool_(p) * bright_(whitened_(x)) * exp(-offSun_(p) / 16.0);
   }
   return vec4f(sum / f32(STEPS_) * exp(-offSun_(uv) / 18.0), 0.0, 0.0, 1.0);

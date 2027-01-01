@@ -18,7 +18,9 @@ use crate::hud_places::Here;
 
 /// No farther than so far, m; no more steps than so many.
 pub const FAR: f64 = 120_000.0;
-const STEPS: usize = 400;
+pub const STEPS: usize = 400;
+/// The same for who stands on the ground and looks level: nearly along it, half of so little as his eyes are high at each.
+pub const STEPS_ON_FOOT: usize = 3000;
 /// Its whole map's land is what is read so high over it, m: near it the ground itself.
 const COARSE: f64 = 1_500.0;
 
@@ -132,10 +134,10 @@ fn length(a: V3) -> f64 {
 /// The job: along the way in steps of about half as far as the ground is, till it is under it; then the place between the last two.
 fn look(r: &mut Room, wanted: &Wanted<'_>) {
     let Some((place, ray)) = r.ask.take() else { return };
-    r.met = met_along(&mut r.reads, &place, ray, wanted).map(|(far, way, g)| Met { way, high: g.bed + g.water.max(0.0), far, cover: g.cover, sea: g.sea, wet: g.water > 0.0 });
+    r.met = met_along(&mut r.reads, &place, ray, (wanted, STEPS)).map(|(far, way, g)| Met { way, high: g.bed + g.water.max(0.0), far, cover: g.cover, sea: g.sea, wet: g.water > 0.0 });
 }
 /// Where a way looked along meets the ground: how far, the way there from the planet's middle, what is there. None: nowhere so near, or not to be read.
-pub fn met_along(reads: &mut Reads, place: &Placed, (eye, way): Ray, wanted: &Wanted<'_>) -> Option<(f64, V3, world::worlds::Here)> {
+pub fn met_along(reads: &mut Reads, place: &Placed, (eye, way): Ray, (wanted, steps): (&Wanted<'_>, usize)) -> Option<(f64, V3, world::worlds::Here)> {
     let radius = place.globe.radius;
     let at = |t: f64| -> (V3, f64) {
         let p: V3 = core::array::from_fn(|k| eye[k] + way[k] * t);
@@ -147,14 +149,14 @@ pub fn met_along(reads: &mut Reads, place: &Placed, (eye, way): Ray, wanted: &Wa
         let coarse = high - place.high(d) - place.globe.land[0];
         if coarse > COARSE { Some(coarse - 0.5 * COARSE) } else { reads.at(place, d).map(|h| high - h.0) }
     };
-    let t = met(&mut over, &|| wanted.still())?;
+    let t = met(&mut over, (&|| wanted.still(), steps))?;
     let (d, _) = at(t);
     reads.here(place, d).map(|g| (t, d, g))
 }
 /// How far along a way the ground is met, `over` how high the way is over it there; none: it is not, or it cannot be read.
-fn met(over: &mut dyn FnMut(f64) -> Option<f64>, still: &dyn Fn() -> bool) -> Option<f64> {
+fn met(over: &mut dyn FnMut(f64) -> Option<f64>, (still, steps): (&dyn Fn() -> bool, usize)) -> Option<f64> {
     let (mut was, mut t) = (0.0, 2.0);
-    for _ in 0..STEPS {
+    for _ in 0..steps {
         if t > FAR || !still() {
             return None;
         }
@@ -177,17 +179,24 @@ fn met(over: &mut dyn FnMut(f64) -> Option<f64>, still: &dyn Fn() -> bool) -> Op
 mod tests {
     use super::*;
 
+    /// From a man's eyes, nearly level, the land is met some kilometres off.
+    #[test]
+    fn a_level_look_meets_the_land_far_off() {
+        let level = |t: f64| Some(1.7 - 0.0004 * t);
+        let t = met(&mut { level }, (&|| true, STEPS_ON_FOOT)).expect("met");
+        assert!((t - 4_250.0).abs() < 2.0, "{t}");
+    }
     /// A way that goes down meets flat land where it should; one over it goes on; a hill between is met first.
     #[test]
     fn the_land_is_met_where_the_way_goes() {
         let flat = |t: f64| Some(500.0 - 0.1 * t);
-        let t = met(&mut { flat }, &|| true).expect("met");
+        let t = met(&mut { flat }, (&|| true, STEPS)).expect("met");
         assert!((t - 5_000.0).abs() < 2.0, "{t}");
-        assert!(met(&mut |_| Some(300.0), &|| true).is_none());
+        assert!(met(&mut |_| Some(300.0), (&|| true, STEPS)).is_none());
         let hill = |t: f64| Some(500.0 - 0.1 * t - 400.0 * (-((t - 2_500.0) / 400.0f64).powi(2)).exp());
-        let t = met(&mut { hill }, &|| true).expect("met");
+        let t = met(&mut { hill }, (&|| true, STEPS)).expect("met");
         assert!(t < 2_600.0, "{t}");
-        assert!(met(&mut { flat }, &|| false).is_none(), "not wanted any more");
+        assert!(met(&mut { flat }, (&|| false, STEPS)).is_none(), "not wanted any more");
         assert_eq!(small("Taiga").as_str(), "taiga");
     }
 }
