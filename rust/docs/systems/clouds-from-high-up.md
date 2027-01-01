@@ -2,19 +2,19 @@
 
 ## Job
 
-A world's clouds as one sees them from orbit, from very high, and, a stand-in till weather 5, from the ground as one flat sheet, with their shade on the land, from its weather's map. Behind the weather's switch, on by itself since 2026-12-27 (the owner). [The weather's plan, 07 and weather 4](../../../docs/rust-weather-plan/12-phases.md).
-**Not its job**: what the weather is ([weather and wet ground](weather-and-ground.md)); the map it reads ([its map on the card](the-weathers-map.md)); clouds with a thickness, seen from near or flown through (weather 5 and 6).
+A world's clouds as one sees them from orbit and from very high, and far off from anywhere, with their shade on the land, from its weather's map. Behind the weather's switch, on by itself since 2026-12-27 (the owner). [The weather's plan, 07 and weather 4](../../../docs/rust-weather-plan/12-phases.md).
+**Not its job**: what the weather is ([weather and wet ground](weather-and-ground.md)); the map it reads ([its map on the card](the-weathers-map.md)); clouds with a thickness, seen from near or flown through ([the clouds near](the-clouds-near.md)).
 
 ## Owns
 
-- `draw/src/clouds.rs`, `draw/src/clouds/shapes.rs`
+- `draw/src/clouds.rs`, `draw/src/clouds/shapes.rs`, `draw/src/clouds/columns.rs`
 - `draw/shaders/clouded.wgsl`, `draw/shaders/cloud_met.wgsl`, `draw/shaders/pass/clouds.wgsl`, `draw/shaders/pass/cloudCast.wgsl`
 - `desk/src/clouded.rs`, `desk/src/clouded_before.rs`, `desk/src/clouded_balls.rs`, `desk/src/clouded_home.rs`
 - `desk/tests/clouds.rs`
 
-**Door**: `draw::clouds`: `Block`, `Clouds`, `Laid` (one world's put on the card by a job, no scene's yet); `shapes`: `SIDE`, `COARSE`, `PARTS`, `part`, `whole_of`, `coarser`; `Scene::clouds_put`, `clouds_has`, `clouds_drawn`, `clouds_failed`, `clouds_from`, `clouds_gone`, `clouds_told`, `clouds_late` (its map still to be made finer round the eye), `clouds_wait` (what of it and of its passes is not there, in words). `desk::clouded`: `Clouded` (`on`); `Flown::clouds_beat`. `desk::clouded_balls`: `Cloudy`, `Picture`; `Afar::cloudy_of`. `desk::clouded_home`: `Home`; `Afar::home_beat`, `home_or`.
+**Door**: `draw::clouds`: `Block`, `Clouds`, `Laid` (one world's put on the card by a job, no scene's yet); `shapes`: `SIDE`, `COARSE`, `PARTS`, `part`, `whole_of`, `coarser`; `columns`: `Columns` (the windows of [the clouds near](the-clouds-near.md)); `Scene::clouds_put`, `clouds_has`, `clouds_drawn`, `clouds_failed`, `clouds_from`, `clouds_gone`, `clouds_told`, `clouds_late` (its map still to be made finer round the eye), `clouds_wait` (what of it and of its passes is not there, in words). `desk::clouded`: `Clouded` (`on`); `Flown::clouds_beat`. `desk::clouded_balls`: `Cloudy`, `Picture`; `Afar::cloudy_of`. `desk::clouded_home`: `Home`; `Afar::home_beat`, `home_or`.
 
-Door sum: `e8331caa`
+Door sum: `67a59955`
 
 ## In and out
 
@@ -24,7 +24,7 @@ In, each frame: the moment, the eye's way on its world's map and its height; the
 
 **One pass over the finished frame, by its depth** (`pass/clouds.wgsl`, before what is seen through): a pixel's way meets the ball the clouds lie on; what is nearer than that (a peak, the jumper) keeps them off. The land under them is dimmed by what they hide and by their shade; the air before them is never dimmed.
 
-**What else it asks of them is worked out at half the size** (`pass/cloudCast.wgsl`, `u_cloudCast`, since 2026-12-30): their shade on what stands there, by the depth of every other pixel each way, and how high their tops stand towards the sun, which lights their sides. Both are softer than a pixel (the shade is read no finer than the pixel or 60 m, the next tops 4 km off) and were some 60 of the 110 picture reads a pixel had from 2,500 km. The clouds' own cover is still each pixel's. `castAt_` takes the four points round a pixel that are as far off as it is, within a tenth; at an edge where none is, it works the shade out itself. What both passes ask, where a way meets the sheet and the shade, is said once (`cloud_met.wgsl`).
+**What else it asks of them is worked out at half the size** (`pass/cloudCast.wgsl`, `u_cloudCast`, since 2026-12-30): their shade on what stands there, by the depth of every other pixel each way, and how high their tops stand towards the sun, which lights their sides. Both are softer than a pixel (the shade is read no finer than the pixel or 60 m, the next tops 4 km off) and were some 60 of the 110 picture reads a pixel had from 2,500 km. The clouds' own cover is still each pixel's. `castAt_` takes the four points round a pixel that are as far off as it is, within a tenth or 60 m; at an edge where none is, it works the shade out itself. What both passes ask, where a way meets the sheet and the shade, is said once (`cloud_met.wgsl`).
 
 **How much of a place they cover is the map's word; where in it they lie, the shapes'** (`clouded.wgsl`): a block of four noises, each evened (`shapes.rs`), so that one cut at a cover leaves that cover. Four sizes: masses (610 km), groups (227), heaps (83), edges (11). **The map is read over some 60 km** (its own patches end within a point of it: cut out of those, the clouds were plates with rims), and a cloud is thin at its edge and thicker inwards (`Cloud_.deep`), its light with it. As a pixel grows too wide for the shapes, the plain cover takes their place. Low clouds lie in cells, middle ones in sheets, towers in heaps; the high ones' streaks are a mean of five places down the wind.
 

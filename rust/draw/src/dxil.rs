@@ -1,4 +1,4 @@
-use crate::bound::{Bind, made};
+use crate::bound::Bind;
 
 /// Direct3D 12's own code kept between starts: wgpu keeps none there, and compiles each text anew. Who keeps it, and who compiles it, is the program's affair.
 pub trait Dxil: Send + Sync {
@@ -25,6 +25,8 @@ pub(crate) struct Text<'a> {
     pub constants: &'a [(&'static str, f64)],
     /// What its vertices go on to: what it does not read is not handed over.
     pub pixels: Option<&'a str>,
+    /// What its first three groups bind, then its fourth.
+    pub shared: [&'a [Bind]; 3],
     pub own: &'a [Bind],
     pub unchecked: bool,
 }
@@ -49,7 +51,7 @@ impl Text<'_> {
     }
 
     fn key(&self) -> u64 {
-        let more = format!("{MADE_BY} {:?} {} {:?} {:?} {:?} {}", self.stage, self.entry, self.constants, self.own, made::SHARED, self.unchecked);
+        let more = format!("{MADE_BY} {:?} {} {:?} {:?} {:?} {}", self.stage, self.entry, self.constants, self.own, self.shared, self.unchecked);
         [self.text, self.pixels.unwrap_or(""), &more]
             .iter()
             .flat_map(|t| t.bytes().chain([0]))
@@ -64,7 +66,7 @@ mod hlsl {
     use wgpu::naga::back::hlsl;
 
     use super::{Stage, Text};
-    use crate::bound::{Bind, What, made};
+    use crate::bound::{Bind, What};
 
     pub(super) fn written(t: &Text<'_>) -> Result<(String, String), String> {
         let stage = match t.stage {
@@ -79,7 +81,7 @@ mod hlsl {
         let (module, info) = naga::back::pipeline_constants::process_overrides(&module, &info, Some((stage, t.entry)), &constants).map_err(|e| e.to_string())?;
         let pixels = t.pixels.map(read).transpose()?;
         let next = pixels.as_ref().and_then(|m| hlsl::FragmentEntryPoint::new(m, "pixels"));
-        let options = registers(t.own, !t.unchecked);
+        let options = registers(t, !t.unchecked);
         let pipeline = hlsl::PipelineOptions { entry_point: Some((stage, t.entry.into())), multisampled: false };
         let mut out = String::new();
         let told = hlsl::Writer::new(&mut out, &options, &pipeline).write(&module, &info, next.as_ref()).map_err(|e| e.to_string())?;
@@ -88,7 +90,7 @@ mod hlsl {
     }
 
     /// Which register each bound thing is in: as wgpu numbers them (wgpu-hal 31, dx12/device.rs `create_pipeline_layout`), which it tells nobody.
-    fn registers(own: &[Bind], checks: bool) -> hlsl::Options {
+    fn registers(t: &Text<'_>, checks: bool) -> hlsl::Options {
         let mut o =
             hlsl::Options { shader_model: hlsl::ShaderModel::V6_0, fake_missing_bindings: false, restrict_indexing: checks, force_loop_bounding: checks, ..Default::default() };
         let target = |register| hlsl::BindTarget { register, ..Default::default() };
@@ -98,7 +100,7 @@ mod hlsl {
             *n += 1;
             target(*n - 1)
         };
-        for (group, binds) in made::SHARED.iter().copied().chain([own]).enumerate() {
+        for (group, binds) in t.shared.iter().copied().chain([t.own]).enumerate() {
             let group = group as u32;
             let at = |b: &Bind| naga::ResourceBinding { group, binding: b.at };
             for b in binds {

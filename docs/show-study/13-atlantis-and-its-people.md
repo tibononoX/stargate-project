@@ -78,7 +78,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The Milky Way's peoples are
 | The Taranans | A shield of the Ancients, left on for a year out of fear | Somebody who can mend it; then a world | Atl 2.19 |
 | Lucius's village | They had no quarrel left, and no will | That one stay | Atl 3.03 |
 | The village of the tents | They were promised peace if they gave up one man, and gave him up; they were all taken within the hour | Him | Atl 3.04 |
-| The Asurans | Machines made by the Ancients against the Wraith, burned by them for being too angry, and built again in their makers' likeness | Nothing one has; then revenge | Atl 3.05, 3.10, 3.20 |
+| The Asurans | Machines made by the Ancients against the Wraith, burned by them when they gave up hope of the weapon they wanted, and built again in their makers' likeness | Nothing one has; then revenge | Atl 3.05, 3.10, 3.20 |
 | The fair traders | One hero does all that is needed | That he be believed | Atl 3.13 |
 | Geldar and Hallona | They do as an oracle bids, and dare no more | To win over the other | Atl 3.15 |
 | The people of the hollow moon | They killed themselves so that nothing would be left to take, and kept a thousand asleep above | To be let down again | Atl 3.16 |

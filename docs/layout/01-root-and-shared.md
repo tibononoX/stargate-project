@@ -28,6 +28,7 @@ scripts/turnCheck.mjs whether a job's Rust code compiles, looked at while it wai
 scripts/turnList.mjs a driven copy's list of orders read before its job waits; one not understood, or whose pictures do not say what they must show, is told at once (docs/workflow/1, 18); turnList.test.mjs
 scripts/turnReady.mjs whether a job is ready, looked at before it takes its place: its files, its build folder, a build that would fail unseen (docs/workflow/18); turnReady.test.mjs
 scripts/job.mjs       a job described in a few lines: makes its script and its list of orders, and asks for the turn (docs/workflow/18); job.test.mjs
+scripts/turnCut.mjs   the places in line kept through a power cut, given back to the jobs asked for again (docs/workflow/1); turnCut.test.mjs
 scripts/turnRenew.mjs a turn that waits goes on by the turns' own scripts as they change, in the place it has in line; turnRenew.test.mjs
 scripts/planTurn.mjs  waits, in the background, until the Claude plan has room for a session told to wait, and wakes it by ending (docs/workflow/9); planTurn.test.mjs
 scripts/turnSteps.mjs the steps a turn's scripts are to go through, and those it went through (seen by turnCap.ps1), for the bars of the owner's overview; turnSteps.test.mjs

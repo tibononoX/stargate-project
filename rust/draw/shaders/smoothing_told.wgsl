@@ -7,7 +7,7 @@ struct Smoothing {
   went: vec3f,
   // 0 nothing; 1 this frame alone; 2 over the frames before; 3 the same, with no frame before.
   mode: f32,
-  // The tangents of half the window's width and height, now and then.
+  // The tangents of half the window's width and height, now and then; `was` nought where no frame before is known. This and the way from it are told whatever `mode` is.
   wide: vec2f,
   was: vec2f,
   // The way up, as the eye has its right, up and back.

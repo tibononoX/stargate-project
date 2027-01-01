@@ -46,8 +46,8 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 ## 4. The weather
 
 - **Wind that moves the plants**: trees, bushes, reeds and grass sway in it, and it is heard; it blows as each place's climate and season have it, the sea's waves too; on windy ridges and shores trees have grown leaning away from it
-- **Clouds, from the ground up to orbit**: a flat sheet high overhead for now, its shade over the land; each shower cloud near one grows, drifts and dies by itself, most after noon over warm land, more up a range than down its lee; from high up, great systems and bands combed by the wind, on the world below and on those in its sky, by each world's own weather; orange at a low sun, and the land under them lit so; they dim the sun and hide the stars
-- To come: deep clouds, rain, fog and storms (The weather)
+- **Clouds, from the ground up to orbit**: with a thickness, in three layers, storm towers through them: one flies through them, between them and over them; their shade over the land; each shower cloud near one grows, drifts and dies by itself, most after noon over warm land, more up a range than down its lee; from high up, great systems and bands combed by the wind, on the world below and on those in its sky, by each world's own weather; orange at a low sun, and the land under them lit so; they dim the sun and hide the stars
+- To come: rain, fog and storms (The weather)
 
 ## 5. The gate and its travellers
 
@@ -100,5 +100,6 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - **Keyboard, controller, stick or throttle**: each bound as one likes
 - **Options for picture, sound and controls**: game and interface too; it starts full screen, at the screen's own size (F11: a window); the graphics in plain groups, a preset for all of them or each by itself; edges smoothed over several frames, in each alone, or none
 - **An encyclopedia of the show**: some 1,200 entries from the pause menu, each leading to the next, with a search, a timeline and a map of who is tied to whom
+- **A console to type commands in**: the key left of 1 opens it, Tab completes what one types: another world, the hour, the weather, the gate dialled, a seat; help lists them
 - **Crash reports kept on the computer**: written when the game stops
 - To come: more frames a second (Speed); a web version (In the browser); a launcher (A launcher for friends); DLSS (Smooth edges, DLSS, crash reports)
