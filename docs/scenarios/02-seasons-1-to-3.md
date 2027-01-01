@@ -6,7 +6,7 @@ A part of [SCENARIOS.md](../SCENARIOS.md), its index.
 
 **1.01-02 Children of the Gods** (arc). **The wall of addresses.** A ruin near a gate has a wall of carved symbols, some worn away. Players copy the readable rows before a sandstorm buries the door until the next calm day. A whole row opens a hidden world; a damaged one leaves a symbol or two to work out between friends. *1 or more. Has: hidden worlds, dust storms, dialling. Needs: a ruin, clues made by the server.*
 
-**1.03 The Enemy Within** (Earth). Nothing for a world of its own.
+**1.03 The Enemy Within** (Earth). **The gate that keeps ringing.** Every two hours someone calls your gate from outside, and nobody comes through. While it is held you cannot leave. Work out from the hours, and from what is thrown in, who wants in and why, then use the gap between two calls. *1 or more. Has: a gate dialled from outside, its 38 minutes. Needs: a shield or a door, something to read on what arrives.*
 
 **1.04 Emancipation** `CUSTOM` `RESCUE`. **The steppe's guest law.** A camp of riders welcomes you, but one of you breaks a rule nobody explained and becomes a guest who may not leave. The others learn the law by watching and asking, then find the clause that lets a stranger speak for another. A wrong guess costs a favour to work off; the right one makes the camp friendly on every later visit. *2 to 4. Has: plains worlds, characters. Needs: people to talk to, rules of conduct.*
 

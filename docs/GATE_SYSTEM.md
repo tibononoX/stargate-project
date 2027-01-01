@@ -53,15 +53,20 @@ gate that is there answers.
 
 - **Stellar drift** (the show's): in 10,000 years about half the worlds leave their area, 84 % in 30,000; Abydos, which
   turns round the galaxy with us, has a 3 % chance of it in 10,000. A DHD keeps the delays up to date.
+- **Read in the show's first season** ([SHOW_STUDY](SHOW_STUDY.md)): only Earth and Abydos, the nearest pair, worked without correction (1.01), and a world beside Abydos (1.11); the rest have moved over 50,000 years. It blames
+  the universe's growth, which is too weak within a galaxy: ours is the stars' own turning. An address holds for a **place**: a gate on a ship answers while the ship is at that world, and no more once it has left (1.22). The seventh
+  symbol is the one sign that differs from gate to gate (1.18, 1.20), as in section 1, point 6.
 - **Two gates in one area** (the owner's remark, 2026-12-07): they share an address, so they conflict, and only one can work at a
   time. The show agrees: on Earth, while the Russians' gate was open the SGC's could do nothing ("Watergate"), and a
-  wormhole hit by too much energy came out of the Antarctic gate, the next closest ("Solitudes").
+  wormhole hit by too much energy came out of the Antarctic gate, the next closest ("Solitudes"). There, dialling Earth from Earth's
+  other gate gives a busy signal: the chevrons light, the ground shakes, the seventh does not hold, and the first gate trembles too (1.18).
 
 ## 2. Where the Ancients put them
 
 **What the shows say** (pages read on 2026-12-07; GateWorld's wiki could not be opened, so more may exist):
 - Universe: unmanned seed ships went ahead of Destiny, galaxy after galaxy, made gates and set them down on worlds people
   could live on. Those early gates have a limited range: one hops from gate to gate.
+- The Goa'uld did not build them: a working gate stands on a world that their own map, near Abydos, leaves out (1.11).
 - No page read gives any other criterion, nor one for the Milky Way, nor why some of Pegasus's gates are in orbit.
 - Gates do get moved: the Giza gate by the Americans, then aboard Thor's ship, then by the Russians; more than a dozen
   stolen by Ba'al for a network of his own ("Off the Grid").
@@ -75,6 +80,8 @@ gate that is there answers.
    strange star, a resource).
 4. **Then others moved some**: the Goa'uld and the rest took gates to their own domains. Tight crowds that don't follow the
    roads, and gaps where the gates were.
+
+**Fewer since 2027-01-01** (the owner): 10,000 to 15,000, in the Rust game's [plan 34](rust-plan/34-gates-to-find.md).
 
 **Tried**: 21,376 gates, 82 % on hubs, roads and branches (210 hubs), 12 % alone, 6 % moved into 11 domains. A net along the
 spiral arms, with voids; the next gate is 200 light years away (median). Today's are even, as their addresses are drawn at

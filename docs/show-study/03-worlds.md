@@ -1,0 +1,70 @@
+# The show, read whole: the worlds, one by one
+
+A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Dangers and places by kind: [04](04-dangers-and-places.md). Our list of them: [LORE_PLANETS](../LORE_PLANETS.md).
+Where: what the gate stands in. First: what the team notices on stepping out. The transcripts tell little of a land: what is missing was not told.
+
+| World | Where its gate stands | First sight | Land and sky | What makes it dangerous |
+|---|---|---|---|---|
+| Abydos 1.01 | A pillared hall inside a pyramid | Boys on guard with rifles, a meal | Desert; days of 36 h; a town of 5,000; a storm of sand shuts one in until it passes | The storm; ships that call |
+| Chulak 1.01, 1.12 | A stone platform with steps, in a hollow under a ridge | Night, bitter cold, robed pilgrims | Two suns; woods, a trail over a mountain with fresh tracks; the walled town seen from a height; camps of outcasts round it | Guards, flyers, a horn |
+| Simarka 1.04 | Tall green woods, in the rubble of a temple | Quiet, then a boy chased by dogs | Meadows and steppe; each camp behind its wood, a day's ride apart; a desert further off | A law nobody explained |
+| Land of Light, P3X-797 1.05 | Under trees, in full dark, 4 °C | Nothing: the probe's lamps broke | One half always dark, one always light, the wood's edge between them; a white palace in the sun | A sickness that makes one wild |
+| Jamala's planet 1.06 | Woods, no road, nothing near | Plants too well for such a sun | A strong sun that burns through cloud and shade; no birds, no animals; a valley between two ruined temples; old mines | The sun; a man who plays god |
+| P3X-562 1.07 | Sand | Blinding yellow sand, blue sky, a pit of blue crystals | No road, no village in 10 km; nobody in a thousand years | The whole crystal throws one across the sand |
+| The Nox's world, P3X-774 1.08 | A meadow in the woods | Green hills, mountains in mist, birds | Thunder, thick woods, huts of branches; a city hidden in the air | A flying hunter with teeth; others who hunt it |
+| Argos 1.09 | A small temple with columns | A birth, in front of everyone | A village by a beach, mild, a fountain in the square | Machines too small to see, in the cake |
+| Cimmeria 1.10 | Open ground, before a tall carved stone | Farmers with a cart, who laugh | Rocky slopes, mountains; a dry year; deep snow in winter; water led down in channels | The stone takes one away |
+| Heliopolis 1.11 | A hall of a castle on a sea cliff | An old man, alone for fifty years | Hot; nobody for days on foot; each year a great storm | The cliff falls into the sea, and the gate with it |
+| Oannes 1.13 | Dunes by a shore | Small cones of fire in the sand, two moons | Blue sky, a salt sea, holes that breathe gas and catch fire; rooms under the water | The one who lives in the sea |
+| Hanka, PX8-987 1.15 | Fields, a dirt road, a welcome board | A basket in the road, then a body | Windmills, a village, an observatory put up by our side; a black hole seen when it covers the sun | A plague in water and ground; a ship |
+| Cartago, P3X-1279 1.16 | The middle of a village, up some steps | Food still on the fire, nobody | Pillars, a hall; woods, caves and tunnels on all sides | Those who have been robbed of people before |
+| Tollan 1.17 | Open ground near a volcano | Ash falling, bodies in it | Hot air in pockets, lava on its way; no animals for generations | The air first, then the lava |
+| Antarctica 1.18 | A cave in a glacier | Blue ice, light from far above | Ice to the horizon | Cold, and nobody who knows |
+| Altair, P3X-989 1.19 | A dark works underground | A hanging ball of light, old machines that hum when touched | A dead surface: radiation, acid rain on the wind | The caretaker's present |
+| P3R-233 1.20 | Dark rooms | Marks of an old battle, no bodies, a great black sign on the wall | The whole surface is radioactive | One may not stay; the mirror |
+| P4A-771 1.18 | Not told | Fire from far off on all sides | Not told | Whoever is shooting: never seen |
+| Nasya 2.02 | Steps by the sea | Gliders, and a village burning | A beach village; no lord for 300 years | Being found |
+| P3X-775 2.03 | Deep rain forest, moss | A hurt man running | "Ancient grounds" nobody may enter; island states beyond | Help the wrong man, and a light takes you |
+| Hadante 2.03 | A dark hall under the ground, roots through the walls | Whistles from the dark | A dead world, never seen | Hunger; no way out |
+| P7J-989 2.04 | A garden | Everything in flower, a great dome | One garden, no one in it | The chairs inside the dome |
+| P3R-636 2.05 | Cliffs, a road between trees | A procession carrying crates to the gate | A palace, a mine, a ship on the ground | A king who fears strangers |
+| Cimmeria 2.06 | Where the stone stood | Lights in a line in the sky, without a sound, then thunder | Farms burning, pyramids rising in the valley | What we broke the last time |
+| P5C-353 2.07 | Beside a small hall, no air | Craters, a black sky | A pedestal with a ball on it, 100,000 years old | What one carries home |
+| BP6-3Q1 2.10 | The square of a modern town | Nobody, and yellow droppings | Clean air, standing buildings | Big stinging insects |
+| Vorash 2.11 | Dunes | Sand and no tracks; men rise out of it | Desert; rooms deep below | Those who hide |
+| PXY-887 2.13 | Pine woods by a mountain, mist | A camp of ours, coffee boiled dry, tracks that stop | A river, a lodge, racks, a tall carved post | Breaking one's word |
+| Madrona, PX7-941 2.14 | A temple by the water | Warm wind, guards with bows | Farms; within three days a blizzard at 130 km/h, rivers frozen | The stone that kept the weather is gone |
+| P3R-272 2.15 | A closed room, lit, no door | A ring of writing on the floor | Nothing else | Curiosity |
+| P9Q-281 2.15 | Sand, a pedestal | A pleasant morning | Two suns; over 90 °C once the second is up; nobody lives there | The second sunrise, and a DHD that has seized |
+| P3W-451 2.16 | Sand, below a hill | A team running, and what is above them | A double star, one of them fallen in on itself; everything alive died lately | A black hole |
+| Ma'chello's hiding place 2.17 | A hall hung with red cloth | Machines under veils, an old man waking | Not seen | What he shows you |
+| A meeting place 2.18 | Steps, in a desert | Nobody where someone should be | Dunes; a glider comes down behind the hill | Whoever is chasing it |
+| PJ2-445 2.19 | A meadow with low trees | White growths, a hum too low to hear | Round huts in groves, hours on foot from the gate | Headaches, tempers; for them, death |
+| The rebels' camp 2.20 | Open ground | Nothing at all | Over the ridge, hundreds: seen only by a special light | Those one cannot see |
+| Hathor's world 3.01 | A clearing | Trees; then guards out of the ground | A low pyramid, old Tok'ra tunnels deep below | The unseen wall and the towers |
+| The sealed room 3.04 | A dark corridor | A door of red stone, shut | Nine of them dead round a table, starved | What they died of |
+| Orban 3.05 | A hall of the city | A floor of pictures under the plaster | A city with a step pyramid; children dig up its past | Nothing but a custom |
+| The hunter's wood 3.07 | Forest, a clearing | A flying scout, easily shot down: the bait | A dry river bed, a cave | The trap is for whoever comes |
+| The Christian village 3.08 | Green wood, a trodden muddy path | A woman tied to a post | 11 km to a church in a valley | A priest who chooses |
+| The training camp 3.09 | A wood | Shots, and uniforms like ours | Tents, loudspeakers, a cave with true weapons | Boys who obey an old order |
+| P8X-873 3.10 | Grassland | A battle | A hill, tents, a pen of captives | Guards |
+| Vyus 3.11 | A dark store, under sheets | People with no memory, in their thirties all | Works, an airship; winter near and the fields left | None; they have only forgotten |
+| Netu 3.12, 3.13 | None | Red gas, rivers of fire, the planet filling the sky | A moon bored with holes; an old mine's rooms below | Everything, and its master |
+| P3X-118 3.14 | By a ruined temple | Rain, wind, lightning, hail | Little seen | Those who came home in their place |
+| Tollana 3.15 | A lawn by the city | A white light that kills every weapon | A pond, sculptures, few light buildings, woods; guns that reach orbit | Those who mark the guns |
+| P4X-884 3.16 | A closed laboratory | On the camera, a beach under palms | No window; 15 hours nobody remembers | What one brings home in one's head |
+| Edora 3.17 | A meadow by a village | Two moons, people setting out a feast | Fields, a river, a bridge, boats; caves above with old pots | The sky, once a year |
+| P2X-416 3.19 | Chipped out of a rock face | A dig, two young people | Woods, a land at war for decades | An officer who will not be wrong |
+| Kheb 3.20 | Forest by a river | Burnt bodies, and nothing near them burnt | High mountains, a temple in a valley, far off | For those who come with weapons |
+| P7X-377 3.21 | The end of an endless causeway | A pyramid over 1,000 m high | Inside, a dark with no floor, a narrow bridge, a stone table | The air: 15 minutes |
+
+## What they have in common
+
+- **The first sight contradicts itself**: food and nobody, plants and no birds, a welcome board and a body. It is one thing, and it can be seen from the gate's steps.
+- **Most gates stand in the open** or in a ruin that belongs to them. Of season 1's 18: nine in the open or in woods, five in a hall, a temple or a works, one each in a village, on a shore and in a cave, one not told (*worked out*).
+- **The village is not at the gate**: a walk away, often too far to fetch help in time (1.09), a day on horseback (1.04). The two exceptions pay for it (1.10 has a stone on guard, 1.16 is raided).
+- **A world is one place in the show**, a valley or a shore. What is beyond is told by its people: a sea far away, a desert lord, towns where one looks for work (1.04, 1.10).
+- **The sky is a fact of life, not scenery**: days of 36 hours, a sun that kills, a half always dark, a black hole that people have prophecies about.
+- Trees on so many worlds have a reason: the Goa'uld made the worlds fit to live on (1.06).
+- **Season 2 adds the closed place**: three of its new ones give no view of a land at all (2.03, 2.15, 2.17); the world is the room, and the question is how to leave it.
+- **The clock is set by the sky or the land**: a second sunrise, a freezing river, a star that falls in (2.14, 2.15, 2.16).
