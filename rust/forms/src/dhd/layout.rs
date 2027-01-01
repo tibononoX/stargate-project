@@ -83,9 +83,7 @@ pub const OWN_ORIGIN: u32 = 41;
 /// The glyphs a planet's DHD shows (today's `state.ts` `dhdGlyphs`, over all the glyphs): an exclusive one only on its own planet, told whose it is.
 pub fn dhd_glyphs(poo: u32, gate: Option<(&str, u32)>) -> Vec<KeyGlyph> {
     let all = GLYPHS.iter().map(|g| (g.id, g.letter, g.exclusive)).chain([(OWN_ORIGIN, 'o', true)]);
-    all.filter(|g| !g.2 || g.0 == poo)
-        .map(|(id, letter, exclusive)| KeyGlyph { id, letter, exclusive, origin: if exclusive { gate.map(|(address, world)| (address.into(), world)) } else { None } })
-        .collect()
+    all.filter(|g| !g.2 || g.0 == poo).map(|(id, letter, exclusive)| KeyGlyph { id, letter, exclusive, origin: if exclusive { gate.map(|(address, world)| (address.into(), world)) } else { None } }).collect()
 }
 
 /// A key: the middle of it (`angle`, radians clockwise from the front as seen from above), half of what it takes of its ring, how far its symbol is
@@ -102,46 +100,12 @@ pub struct DhdKey {
 
 /// The prop's keys, clockwise from the front: each one's symbol, by its letter, and how it is turned there.
 const PROP_OUTER: [(char, f64); 19] = [
-    ('D', 270.0),
-    ('T', 24.0),
-    ('I', 348.0),
-    ('E', 192.0),
-    ('f', 264.0),
-    ('M', 0.0),
-    ('S', 324.0),
-    ('V', 156.0),
-    ('G', 121.0),
-    ('l', 234.0),
-    ('F', 348.0),
-    ('c', 180.0),
-    ('X', 190.0),
-    ('h', 260.0),
-    ('L', 270.0),
-    ('k', 180.0),
-    ('K', 78.0),
-    ('U', 318.0),
-    ('C', 165.0),
+    ('D', 270.0), ('T', 24.0), ('I', 348.0), ('E', 192.0), ('f', 264.0), ('M', 0.0), ('S', 324.0), ('V', 156.0), ('G', 121.0), ('l', 234.0),
+    ('F', 348.0), ('c', 180.0), ('X', 190.0), ('h', 260.0), ('L', 270.0), ('k', 180.0), ('K', 78.0), ('U', 318.0), ('C', 165.0),
 ];
 const PROP_INNER: [(char, f64); 19] = [
-    ('Y', 342.0),
-    ('j', 60.0),
-    ('H', 264.0),
-    ('a', 84.0),
-    ('e', 252.0),
-    ('O', 211.0),
-    ('i', 61.0),
-    ('d', 270.0),
-    ('P', 4.0),
-    ('b', 78.0),
-    ('J', 174.0),
-    ('g', 242.0),
-    ('m', 198.0),
-    ('Z', 108.0),
-    ('W', 33.0),
-    ('R', 252.0),
-    ('N', 258.0),
-    ('Q', 264.0),
-    ('B', 153.0),
+    ('Y', 342.0), ('j', 60.0), ('H', 264.0), ('a', 84.0), ('e', 252.0), ('O', 211.0), ('i', 61.0), ('d', 270.0), ('P', 4.0), ('b', 78.0),
+    ('J', 174.0), ('g', 242.0), ('m', 198.0), ('Z', 108.0), ('W', 33.0), ('R', 252.0), ('N', 258.0), ('Q', 264.0), ('B', 153.0),
 ];
 /// Whose place is the point of origin's on the prop: Earth's goes there, before it.
 const ORIGIN: char = 'M';
@@ -168,8 +132,7 @@ pub fn dhd_keys(glyphs: &[KeyGlyph]) -> Vec<DhdKey> {
     let place = own.and_then(|own| own.origin.as_ref().and_then(|address| origin_key(address, own.id)).or_else(on_prop));
     let mut all = Vec::new();
     for (ring, prop) in [(Ring::Outer, &PROP_OUTER), (Ring::Inner, &PROP_INNER)] {
-        let mut keys: Vec<(&KeyGlyph, f64, bool)> =
-            prop.iter().flat_map(|(letter, turn)| glyphs.iter().filter(move |g| g.letter == *letter).map(move |g| (g, *turn, false))).collect();
+        let mut keys: Vec<(&KeyGlyph, f64, bool)> = prop.iter().flat_map(|(letter, turn)| glyphs.iter().filter(move |g| g.letter == *letter).map(move |g| (g, *turn, false))).collect();
         if let (Some(own), Some((its, before))) = (own, place)
             && its == ring
         {
