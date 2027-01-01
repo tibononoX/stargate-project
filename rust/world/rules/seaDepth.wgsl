@@ -108,12 +108,23 @@ fn seaSeen(raw: f32, under: f32, px: f32, m: vec4f, k: vec4f, w: vec4f, d: vec3f
   let warm: f32 = shallowsWarm(cold);
   // (Its floor's heights of 6 to 80 km, seaBy's, as a share of its depth, some two fifths up or down: a shelf 15 m deep from some 10 to 22 m, never out
   // of its water, which seaBy's laid on any depth alike made of a shallow shelf's half; its banks' and reefs' tops laid flat on them.)
-  let u: f32 = min(raw, 0.0) * exp((1.0 - floorTold_) * farRough(d, px) / 400.0);
+  // (Neither asked where its land's own points tell its floor whole: both were worked out there and came to nothing, over a bank seen from the air.)
+  var u: f32 = min(raw, 0.0);
   let deep: f32 = w.x - m.x;
-  let down: f32 = select(mix(shallowsLift(-u, deep, cold, 0.0, d, 1.0), -u, floorTold_), -u, world_.shallows_ <= 0.0);
+  if (floorTold_ < 1.0) {
+    u *= exp((1.0 - floorTold_) * farRough(d, px) / 400.0);
+  }
+  var down: f32 = -u;
+  if (floorTold_ < 1.0 && world_.shallows_ > 0.0) {
+    down = mix(shallowsLift(-u, deep, cold, 0.0, d, 1.0), -u, floorTold_);
+  }
   // (Its reefs where they grow, as shallowsFar has them, before a pixel.)
-  let along: f32 = (deep - shallowsFringe(d)) / 3.0;
-  let reef: f32 = select(shallowsWarm(cold) * shallowsPatchy(d) * exp(-along * along), 0.0, world_.shallows_ <= 0.0);
+  // (None 8 m down, where no coral is laid below, but for a pixel too wide to show one.)
+  var reef: f32 = 0.0;
+  if (world_.shallows_ > 0.0 && warm > 0.0 && (down < 8.0 || px >= 300.0)) {
+    let along: f32 = (deep - shallowsFringe(d)) / 3.0;
+    reef = warm * shallowsPatchy(d) * exp(-along * along);
+  }
   // (The heights within a pixel too wide to show them, seaBy's.)
   let s: f32 = (15.0 + 150.0 * mountains) * hiddenForms(px);
   // (Its floor only where any of its light comes back: from 160 m down, e^-10 of the blue, the last to go.)

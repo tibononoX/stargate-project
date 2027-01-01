@@ -4,7 +4,7 @@ Part of [RUST_PLAN](../RUST_PLAN.md). Asked by the owner on 2027-01-01, as the f
 humans NPCs for now, but a way to discover new planets/addresses / That'd also mean some world won't have ships, and that ships can be found stranded somewhere, unlock exploration etc / ... we need to properly seed the galaxy, have an empty address book from the
 start and go from here / ... Seeding the gates and making them dialable in game when its address is dialed". Written the same day. **A proposal: nothing is built.** Hours are guesses.
 
-**Gone over again with the owner the same day**: fewer gates, a scanning on foot, places to walk to and go through. In parts: [1. The device, and scanning](34-gates-to-find/01-the-device.md), [2. The places by the gate](34-gates-to-find/02-the-places.md).
+**Gone over again with the owner the same day**: fewer gates, a scanning on foot, places to walk to and go through. In parts: [1. Scanning, with two tools](34-gates-to-find/01-the-device.md), [2. The places by the gate](34-gates-to-find/02-the-places.md), [3. Transport rings, and places that are each their own](34-gates-to-find/03-rings-and-unique-places.md).
 
 Marks: **[C]** read in the code; **[D]** in our pages; **[sum]** tried or worked out here; **[M]** my judgement or memory.
 
@@ -36,7 +36,7 @@ same and nothing else. **Free travel, as today, stays**, chosen at the start: ev
 | | Beat | |
 |---|---|---|
 | 1 | **Arrive** | A sight, and something by the gate that says people were here |
-| 2 | **Look** | The device raised: what does not belong ([part 1](34-gates-to-find/01-the-device.md)) |
+| 2 | **Look** | The reader raised: what does not belong ([part 1](34-gates-to-find/01-the-device.md)) |
 | 3 | **Walk** | 300 m to 3 km, things to see and read on the way |
 | 4 | **Go through** | A ruin, a cave: its dark, its sounds, who they were ([part 2](34-gates-to-find/02-the-places.md)) |
 | 5 | **Solve** | One thing, learnt at the door |
@@ -55,7 +55,7 @@ Never two alike running; a quick one after a long one. **Always at least one add
 **6. Where they lead: along the roads.** A world names the next gates of its road; a hub names several; a gate that stands alone is named in one place only, and is the finer for it. So one travels somewhere, by neighbours, and the Goa'uld's stolen gates are a place
 one comes upon. Checked for the whole list: **no world without a way on**.
 
-**7. Ships.** In a journey no gate has a ship beside it. Some worlds, one in twelve to begin with, have one stranded: found, it is one's own. A jumper goes through the gates with you; a Tel'tak is too big for them and stays in its system until ships can jump.
+**7. Ships.** In a journey no gate has a ship beside it. Some worlds, one in twelve to begin with, have one stranded: found, it is one's own. **A jumper also holds the Ancients' device** (the owner), the second and better of the two tools. It goes through the gates with you; a Tel'tak is too big for them and stays in its system until ships can jump; it is found dark, by [transport rings](34-gates-to-find/03-rings-and-unique-places.md).
 That it needs a crystal or some repair first: later, when things can be carried.
 
 ## The steps
@@ -65,16 +65,18 @@ That it needs a crystal or some repair first: later, when things can be carried.
 | FN1 | **The gates' list**: the net brought to Rust (from `net.ts`), drawn again for fewer gates, the seeds fitted to it | Each gate within 200 light years of its place in the net; the show's and 3000 among them; its picture beside the explorer's | 8 to 14 | |
 | FN2 | **Any of them answers when dialled** | A gate of the list, never listed, opens by hand on the DHD; a wrong address fails only at its last symbol | 4 to 8 | FN1 |
 | FN3 | **The journey**: an empty book, what is found written in it, the map showing that alone; free travel beside it; **a plain carved stone by each gate**, to play it at once | **Playable, bare**: start, find, dial, arrive, find again | 12 to 20 | FN2 |
-| FN4 | **The device**: raised, its pulse, one thing read, its page kept; names for every family first | Ten minutes on a world, and one knows it a little | 24 to 40 | FN3; the catalogue (MP16), the kit (PE7) |
+| FN4 | **The reader**, the first tool: raised, its pulse, one thing read, its page kept; names for every family first | Ten minutes on a world, and one knows it a little | 24 to 40 | FN3; the catalogue (MP16), the kit (PE7) |
 | FN5 | **Traces**: what does not belong, laid round a place, that leads there | Somebody who knows nothing finds the place, five worlds of six | 12 to 20 | FN4 |
-| FN6 | **The first family of ruins**: the stone temple, by rule, outside and in, with its light and sound | Twenty of them side by side, none a copy; no slower to draw than a wood | 40 to 70 | FN3 |
+| FN6 | **The places' maker, and its first family**: the stone temple, by rule in seven layers, outside and in, with its light and sound; its page in the editor; the judge | Twenty side by side in the editor, which the owner finds unlike; no slower to draw than a wood | 50 to 85 | FN3 |
 | FN7 | **Something to solve, a story to read**: three riddles, forty pieces | **The round whole.** Every riddle solved by a program on thousands of worlds | 18 to 30 | FN5, FN6 |
 | FN8 | **The other ways**: the DHD's memory, camps, pieces, caves lived in | Ten worlds in a row, none the same way as the one before | 14 to 24 | FN7; caves |
-| FN9 | **Worlds without ships, and ships found** | A jumper found far from a gate flies home through it | 8 to 14 | FN3 |
+| FN9 | **Worlds without ships, and ships found; the Ancients' device in a jumper**: its farther reach, what lies under the ground | A jumper found far from a gate flies home through it, and the next world is read with new eyes | 16 to 28 | FN3, FN5 |
+| FN12 | **Transport rings**, and a dark Tel'tak found by them | One stands on a round of stone in the grass, and is in a cold ship over the world; waking it makes it one's own | 12 to 20 | FN3; the Tel'tak |
+| FN13 | **The second family**: the Goa'uld's rooms under the ground, a laboratory, a store, reached by rings | Twenty side by side, as FN6 | 25 to 45 | FN6, FN12 |
 | FN10 | **Names**: P3X-421 in place of "World 51234" ([PLANET_NAMES](../PLANET_NAMES.md), its choices settled first) | Every gate of the list has its own | 5 to 8 | FN1 |
 | FN11 | **An evening's journey**, played by the owner, and tuned | Their yes | 6 to 10 | FN8 |
 
-**151 to 258 hours.** FN1 to FN3, 24 to 42, can be played bare: it tells early whether finding one's way from world to world holds, before the ruins, the longest piece, are made. Meets: [the maps](31-the-maps.md) (the book, the
+**206 to 352 hours**, all guesses. More families after (caves, tombs, mines, the Ancients'), each a piece of its own. FN1 to FN3, 24 to 42, can be played bare: it tells early whether finding one's way from world to world holds, before the ruins, the longest piece, are made. Meets: [the maps](31-the-maps.md) (the book, the
 catalogue: Game - UI), [the person](30-the-person.md) (what is in one's hand), [caves](27-caves.md), [playing together](23-playing-together.md) (the server then holds the list).
 
 ## What must hold
@@ -88,6 +90,6 @@ catalogue: Game - UI), [the person](30-the-person.md) (what is in one's hand), [
 
 1. **The same galaxy for everybody, or a new one at each journey?** Ours: the same. Friends can give one another an address, and a world has one story for all. There are more than anyone will see.
 2. **Where one starts**: ours, a world one could live on, on a road, a few gates from a hub, drawn for each player.
-3. What the device is, and where it comes from: ours, an Ancient's, found by the first gate ([part 1](34-gates-to-find/01-the-device.md)).
+3. **Who one is at the start, and so the first tool**: ours, somebody who fled a Goa'uld's mine with a prospector's reader ([part 1](34-gates-to-find/01-the-device.md)). The second tool is settled: an Ancients' device, found in a jumper (the owner, 2027-01-01).
 4. Whether things are gathered: not decided (the owner). Nothing here needs it.
 5. How many worlds have a ship; how long a round lasts.
