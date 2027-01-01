@@ -10,6 +10,8 @@ use crate::grow::cross;
 const APART: f64 = 0.4;
 const FINE: f64 = 0.2;
 const COLUMNS: usize = 48;
+/// One whose mouth is wider than all of it has more: what its face is broken in is seen close by.
+const AT_MOUTH: usize = 64;
 /// So far past its mouth's opening they lie as near as at it, m.
 const PAST: f64 = 6.0;
 /// How many points a wall has between its floor and its roof, where they do not meet.
@@ -56,7 +58,7 @@ pub fn met_over((corners, faces): (&[Corner], &[[u32; 3]]), [x, z]: [f64; 2], fr
 }
 /// How far to one side (−1, 1) its room goes there, m: to where its floor and its roof meet, or its wall stands.
 fn wall(t: &dyn Hollowed, s: f64, side: f64) -> f64 {
-    let half = t.half_at(s);
+    let half = t.wide_at(s);
     let there = |out: f64| t.here([s, side * out * half]).is_some();
     let mut within = 0.0;
     while within < 1.0 && there(within + OUT) {
@@ -102,7 +104,7 @@ fn rings(t: &dyn Hollowed, open: f64) -> Vec<f64> {
 impl Mesh {
     /// A tube's, its mouth lying open for so many m (its ramp, or till the hill has risen over it).
     pub fn of(t: &dyn Hollowed, open: f64) -> Mesh {
-        let columns = ((2.0 * t.half() / APART) as usize).clamp(12, COLUMNS);
+        let columns = ((2.0 * t.widest() / APART) as usize).clamp(12, if t.widest() > 1.5 * t.half() { AT_MOUTH } else { COLUMNS });
         let ring = 2 * (columns + 1) + 2 * WALL;
         let mut mesh = Mesh { ring, columns, ..Mesh::default() };
         let mut round: Vec<[f64; 3]> = Vec::with_capacity(ring);

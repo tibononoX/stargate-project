@@ -23,7 +23,46 @@ Ours, world 1, 10.474227S 147.855198E, from 6 m in and from the land: a hole cut
 4. **The rock there is a cave's**, clean and pale; in the open it is weathered: darker, greyer, mossed on top where the land is green.
 5. From 30 m it is not seen at all.
 
+## A lava tube's (the owner, 2027-01-01, of world 3000's: "This specific cave entry looks very bad and unatural")
+
+It was a trench with two straight walls, its sides one smooth sheet. Looked at, on Commons again:
+
+| Photograph | What it shows |
+|---|---|
+| [Skull Cave, Lava Beds](https://commons.wikimedia.org/wiki/File:Skull_Cave_Entrance.JPG) | A pit in the plain, its back a wall of broken blocks as high as wide, brown grey; a wide low dark under it; earth and brush slope in from the other side |
+| [Vulture Cave, Horse Lava Tube System](https://commons.wikimedia.org/wiki/File:Vulture_Cave_of_the_Horse_Lava_Tube_System.jpg) | Two or three thick layers over a low slit as wide as the pit; sand to its foot |
+| Redmond Caves ([two](https://commons.wikimedia.org/wiki/File:Redmond_Caves_(28187684272).jpg) [of them](https://commons.wikimedia.org/wiki/File:Redmond_Caves_(28257515356).jpg)) | Blocks a metre and two wide in rows, others fallen at their foot, grass between |
+
+So: wide and shallow, no straight side, a wall of blocks two to four metres high round its back alone.
+
 ## The steps
+
+**Changed on 2027-01-01, after the second look**: a rim of rock on a ditch stayed a ditch. First its shape, a bowl (`forms/src/caves/mouths.rs`): the land's earth slid in on three sides at 30 to 39 degrees, up to 13 m out, rock here and there; a face of rock across its inner end, which the cave goes in under, blocks at its foot. The brow stands on that face alone.
+
+**Changed again that day, after the bowl's first pictures**: it looked like a dam with a tunnel at its foot. Three faults, and what was done:
+
+- **Too much rock over the opening**, 2 to 7 m of it over an arch 3 m high, where the photographs have 1 to 4: a cave lies less deep now (`world/src/caves.rs`, `deep`), and its roof thins towards its edge, to 1.3 m (`mouths.rs`, `ROCK`, `roofed`).
+- **An opening as narrow as its passage**: it is wider there by 1.6 to 3.5 m each side, as high as before, so a low wide dark (`flares`).
+- **Sides as straight as a roof's**: round at their foot and at their lip, steepest between, steeper and gentler along them, humps of a hand to half a metre (`widened`).
+
+A hillside's mouth is the same shape now (M7): a hollow that goes in level and widens, its face of rock where the hill has risen over the roof, 5 to 20 m in (`Mouth::Hillside { face }`); from 18 degrees of slope, 15 before.
+
+**And after the next ones** (the same day): its face was flat, with a top as straight as a bridge's. It hangs over in beds now, each broken into blocks of its own, back by half a metre or so from the one over it, its edge ragged along the way (`mouths.rs`, `Face`, `hangs`). Limestone's looked right at once; lava's did not, its walls being still the old smooth rings in the old smeared paint. So a tube's walls are built as limestone's are (`build.rs`, `LAVA`: a flow's blocks, in beds that fall as the tube does) and wear the same skin, in black rock that broke (`cave_skin.wgsl`, `skinMelted_`). That is the ground of the next step, [lava's own rock](14-lava-photographs.md), whose melted lining is still to come.
+
+**Its sides know how the land leans** (`Mouth`, `aside`, `leans`): made for level land, they stood over the grass on the low side.
+
+**And the last, the same day** (looked at on worlds 3000, 1 and 3, four mouths):
+
+- **A bay, not a wall across**: the edge comes nearer by half a metre for each metre aside in lava, an eighth in limestone (`Face::bay`), and a lava pit's sides are mostly rock, so steeper and the pit narrower.
+- **A thin roof over a wide dark**: over the way in its beds hang out three times as far as elsewhere (`THIN`), where it was a tall wall with a hole in its foot.
+- **Its face has the light a pit's side has** (`walled.rs` `PIT`, `BEFORE`), and the ramp's lip the sun (`pass/cave.wgsl`): half of the one and a strip before the other were black.
+- **No bog's pool painted on its ramp** (`cave_mouth.wgsl`).
+- **M6 done, ticket 298**: the land that stands behind an opening is drawn there (`cavePack`, [as built](../../../rust/docs/systems/caves-made.md)).
+
+**Checked**: in an open copy, four mouths from over, before, on the lip and within; the shapes', the worlds' and the drawing's tests, a landing, the globe, the ball. **Its timing** (before a mouth, in its bowl, inside) waits in line: told here once it has run.
+
+**Put off**: M5, plants down to the lip and on the bowl's earth: its ground is painted as the land's and nothing stands on it.
+
 
 - **M1. A brow of rock** (`world/src/caves/brows.rs`, new, made with the lid from its line, `lids::Ended::rim`, in place of a bare cut): along the rim but at its floor, beds of rock that stand 0.1 to 0.9 m out of the land, overhang the hole by up to half a metre, and go under the turf 0.5 to 2.5 m out, ragged by their cracks, higher across from the way in; none where one walks in.
 - **M2. Boulders round it**: half sunk, 0.3 to 2 m, thick by the brow and thinning out to some 12 m; the grass keeps off them as off any stone.
