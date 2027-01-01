@@ -22,6 +22,7 @@ use base::jobs::Pool;
 use base::num::{V2, V4};
 use world::given::{Frame, Lattices};
 use world::ground::one::State;
+use world::other_world::lat_lon_on_planet;
 use world::map::crew::Crew;
 use world::map::ways::{V3, aside, cell_of, dot, face_way, way_face};
 use world::patch::held::Reader;
@@ -115,10 +116,12 @@ impl Window<'_> {
         let way = p.globe.to_map(up);
         let mountains = map.cells[4 * cell_of(aside(way, radius / 1000.0), map.size) + 3];
         written(folder, &format!("ground_{}.f32", self.name), high)?;
+        // (And where that is on its planet, as `spot` takes it.)
+        let [lat, lon] = lat_lon_on_planet(seed, way).map(f64::to_degrees);
         let far = dot(self.way(0, radius, up), self.way(n * n - 1, radius, up)).acos() * radius / 1000.0;
         fs::write(
             folder.join(format!("ground_{}.txt", self.name)),
-            format!("seed={seed} at={} n={n} step_m={} across_km={far:.0} middle={way:.5?} mountains={mountains:.2}\n", self.at, self.step),
+            format!("seed={seed} at={} n={n} step_m={} across_km={far:.0} middle={way:.5?} mountains={mountains:.2} spot={lat:.5},{lon:.5}\n", self.at, self.step),
         )?;
         Ok(())
     }

@@ -110,6 +110,25 @@ fn rimAt(wd: vec3f) {
   v_rim = select(-BIG, g_round.y, g_round.x > 0.1);
   v_out = vec3f(BIG, 0.0, 0.0);
 }
+// A range's crests rise and fall into summits and passes (rust-plan/18, A8), so many km from one to the next, by so much of its relief either way: all of it on a crest, nothing on a
+// stream's bed (`high`: how far up from the one to the other, 0 to 1), none where its cells are too wide to show it.
+const PASSES_: array<vec2f, 2> = array<vec2f, 2>(vec2f(5.2, 0.2), vec2f(2.7, 0.1));
+fn passesAt(d: vec3f, h: f32, high: f32) -> f32 {
+  var by: f32 = 0.0;
+  for (var i: i32 = 0; i < 2; i++) {
+    let p: vec2f = PASSES_[i];
+    if (tile_.meant <= 0 || tile_.cellM > 400.0 * p.x) { continue; }
+    by += p.y * (2.0 * noise3(TURN[(5 * i + 3) % 24] * d * (tile_.radiusKm / p.x), 2101 + i) - 1.0);
+  }
+  // (By the sea no more than it stands over it: no island of it, no bay.)
+  return by * min(300.0 + 2700.0 * min(1.0, g_mount), max(0.0, h)) * high * sqrt(high) * smooth_(0.05, 0.3, g_mount);
+}
+// Its side valleys' depth is not the same all along a slope: so wide a country at a time, km, from so much of it to so much.
+const UNEVEN_: vec3f = vec3f(6.5, 0.35, 1.45);
+fn unevenAt(d: vec3f) -> f32 {
+  if (tile_.meant <= 0) { return 1.0; }
+  return mix(UNEVEN_.y, UNEVEN_.z, smooth_(0.2, 0.8, noise3(d * (tile_.radiusKm / UNEVEN_.x), 2103)));
+}
 // How much of a canyon it lies in: none on its rim, whole a step under it.
 var<private> g_canyon: f32;
 fn carvedAt(d: vec3f) {
@@ -129,8 +148,9 @@ fn carvedAt(d: vec3f) {
   let cut: f32 = g_h - v_low;
   // (On its stream's bed nothing, from half way up to its summits all; as a mean where its cells are too wide for its finest streams.)
   g_over = smooth_(0.0, 0.5, (v_low - v_foot) / max(1.0, g_h - v_foot)) * select(1.0, OVERS, tile_.streams < 2);
-  g_under = max(0.0, g_under + v_low - g_h);
-  g_h = v_low;
+  let passes: f32 = passesAt(d, v_low, clamp((v_low - v_foot) / max(1.0, g_h - v_foot), 0.0, 1.0));
+  g_under = max(0.0, g_under + v_low - g_h) * unevenAt(d);
+  g_h = v_low + passes;
   let s: f32 = abs(v_stepHigh);
   g_canyon = select(0.0, smooth_(0.0, max(1.0, 0.4 * s), cut), v_stepHigh < 0.0);
   if (s > 0.0 && g_h > v_bed) {
