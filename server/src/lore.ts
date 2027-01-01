@@ -26,6 +26,10 @@ export interface Entry {
   section: number;
   /** The entries that speak of it; for an episode, those that rest on it. */
   by: string[];
+  /** The others that one of its names may mean too: a people, its world, the episode of that name. */
+  same: string[];
+  /** Whose it is, by its place in `peoples`; the last of them is nobody's. */
+  whose: number;
 }
 export interface Lore {
   /** Its file's name without its number, its short name, and what it holds. */
@@ -33,8 +37,10 @@ export interface Lore {
   entries: Entry[];
   /** An episode's mark (6.04, Atl 1.01, Ark) -> its entry. */
   episodes: Record<string, string>;
-  /** The peoples whose lines the timeline draws, from left to right, each with its entry. */
-  lines: { name: string; id: string }[];
+  /** The peoples an entry may be of, each with its colour, in the order they stand round the net map; the last is for what is no one people's. */
+  peoples: { name: string; colour: string }[];
+  /** The peoples whose lines the timeline draws, from left to right, each with its entry and its colour. */
+  lines: { name: string; id: string; colour: string }[];
   times: { name: string; rows: Time[] }[];
 }
 export interface Time {
@@ -99,17 +105,6 @@ function facts(words: string): Part[][] {
   return all.filter((f) => f.length);
 }
 
-/** The lines of the timeline, in the order they are drawn, each with its entry's name. */
-const LINES = [
-  ['Ancients', 'Ancients'],
-  ['Ori', 'The Ori'],
-  ['Asgard', 'Asgard'],
-  ["Goa'uld", "Goa'uld"],
-  ['Jaffa', 'Jaffa'],
-  ['Earth', 'Earth'],
-  ['Wraith', 'Wraith'],
-  ['Replicators', 'Replicators'],
-] as const;
 /** The year the show's story stops: years ago are counted from there. */
 const LAST = 2011;
 /** How long ago, in years: "5 to 10 million years ago" is 5 million, "1997" is 14; null where no number is told. */
@@ -139,8 +134,16 @@ const ofWorld = (note: string) =>
 /** Too common a word, with a capital or not, to be a link to somebody's or something's entry. */
 const COMMON = new Set(['Young', 'Park', 'Host', 'Ford', 'First', 'Second', 'Third', 'Fifth', 'Crystals', 'Queens', 'Runners']);
 
-export function readLore(volumes: Page[], timeline = '', worlds: Page[] = []): Lore {
-  const lore: Lore = { volumes: [], entries: [], episodes: {}, lines: [], times: [] };
+/** The peoples, as the lore's index has them ("Whose each entry is"): each one's colour, its own entry, the volumes and sections that are all of it, and what stands elsewhere. */
+export const peoplesOf = (index: string) =>
+  rows(index.split(/^## Whose each entry is$/m)[1]?.split(/^## /m)[0] ?? '')
+    .slice(1)
+    .map(([name = '', colour = '', entry = '', all = '', and = '']) => ({ name, colour: plain(colour), entry, all: new Set(all.split('; ')), and: new Set(and.split('; ')) }));
+
+/** `index` is the lore's own, docs/LORE.md. */
+export function readLore(volumes: Page[], timeline = '', worlds: Page[] = [], index = ''): Lore {
+  const peoples = peoplesOf(index);
+  const lore: Lore = { volumes: [], entries: [], episodes: {}, peoples: peoples.map(({ name, colour }) => ({ name, colour })), lines: [], times: [] };
   const taken = new Map<string, Entry>();
   // ("The city", "The plague": a plain word, which means that one in its own volume alone.)
   // (Of two entries one word may mean, the one of that very name has it, then the one also called so, then the one it is a part of.)
@@ -148,9 +151,9 @@ export function readLore(volumes: Page[], timeline = '', worlds: Page[] = []): L
   const link = (name: string, id: string, volume: number, sure = 3) => {
     if (name.length > 1 && !COMMON.has(name) && sure > (names.get(name)?.sure ?? 0)) names.set(name, { id, sure, ...(/^The [a-z]+$/.test(name) ? { only: volume } : {}) });
   };
-  const add = (e: Omit<Entry, 'id' | 'by' | 'more'>, id = slug(e.name)) => {
+  const add = (e: Omit<Entry, 'id' | 'by' | 'more' | 'same' | 'whose'>, id = slug(e.name)) => {
     while (taken.has(id)) id += '-2';
-    const made: Entry = { ...e, id, more: [], by: [] };
+    const made: Entry = { ...e, id, more: [], by: [], same: [], whose: -1 };
     taken.set(id, made);
     lore.entries.push(made);
     return made;
@@ -158,7 +161,8 @@ export function readLore(volumes: Page[], timeline = '', worlds: Page[] = []): L
 
   for (const { name, short, holds = '', text } of volumes) {
     // (A show whose episodes fill two pages, "SG-1, 1 to 5" and "SG-1, 6 to 10", is one volume.)
-    const called = (short ?? name).replace(/, \d+ to \d+$/, '');
+    // (One the index does not name yet goes by its own title.)
+    const called = (short ?? /^# (.*)$/m.exec(text)?.[1]?.trim() ?? name).replace(/, \d+ to \d+$/, '');
     const open = lore.volumes.findIndex((o) => o.name === called);
     const v = open >= 0 ? open : lore.volumes.push({ key: name.replace(/^\d+-|\.md$/g, ''), name: called, holds, sections: [''] }) - 1;
     for (const l of text.split(/\r?\n/)) {
@@ -236,7 +240,31 @@ export function readLore(volumes: Page[], timeline = '', worlds: Page[] = []): L
     for (const f of [e, ...e.more].flatMap((m) => m.facts)) speaks(e.id, f);
   }
 
-  lore.lines = LINES.map(([name, entry]) => ({ name, id: names.get(entry)?.id ?? '' }));
+  // Whose each is: the people that names it, its section's, its volume's; else the one its own name tells ("Wraith stunner"), if it tells one.
+  const tells = peoples.map((p) => (p.entry ? new RegExp(`(?<![\\w'])${p.name.replace(/s$/, 's?')}(?![\\w'])`) : null));
+  for (const e of lore.entries) {
+    const { name, sections } = lore.volumes[e.volume]!;
+    const find = (is: (p: (typeof peoples)[number]) => boolean) => peoples.findIndex(is);
+    const told = tells.flatMap((t, i) => (t?.test(e.name) ? [i] : []));
+    e.whose = [find((p) => p.and.has(e.name)), find((p) => p.all.has(`${name}: ${sections[e.section]}`)), find((p) => p.all.has(name)), told.length === 1 ? told[0]! : -1].find((i) => i >= 0) ?? peoples.length - 1;
+  }
+
+  // Those one word may mean lead to one another.
+  const meant = new Map<string, Set<Entry>>();
+  for (const e of lore.entries)
+    for (const n of [e.name, ...e.also]) {
+      const word = slug(n).replace(/^the-/, '');
+      meant.set(word, (meant.get(word) ?? new Set()).add(e));
+    }
+  for (const all of meant.values()) for (const e of all) for (const o of all) if (o !== e && !e.same.includes(o.id)) e.same.push(o.id);
+
+  // The timeline's lines: those its page puts in order, then any other people its events name.
+  const inOrder = /^\*\*The lines\*\*, from left to right: (.*)\.$/m.exec(timeline)?.[1]?.split(', ') ?? [];
+  const drawn = timeline.split(/^## /m).slice(1).filter((p) => /^\| When \| Who \| What \| From \|/m.test(p)).flatMap((p) => rows(p).slice(1)).flatMap((r) => (r[1] ?? '').split(', ').map((w) => w.replace(/ \(.*$/, '')));
+  lore.lines = [...new Set([...inOrder, ...drawn])].flatMap((name) => {
+    const p = peoples.find((o) => o.name === name);
+    return p && drawn.includes(name) ? [{ name, id: names.get(p.entry)?.id ?? '', colour: p.colour }] : [];
+  });
   for (const part of timeline.split(/^## /m).slice(1)) {
     const table = rows(part).slice(1);
     // (What is said of our sources is ours alone.)
@@ -246,7 +274,7 @@ export function readLore(volumes: Page[], timeline = '', worlds: Page[] = []): L
       rows: table.map(([when = '', who = '', what = '', from = '']) => {
         const own = from.split(', ').filter((m) => MARK.test(m)).join(', ');
         const [, title = '', told = ''] = /^\*\*(.*?)\.?\*\* (.*)$/.exec(what) ?? [];
-        const at = (name: string) => LINES.findIndex(([n]) => n === name);
+        const at = (name: string) => lore.lines.findIndex((l) => l.name === name);
         const on = who.split(', ').map((w) => {
           const [, name = '', how = ''] = /^([^(]+?)(?: \((.*)\))?$/.exec(w) ?? [];
           return { at: at(name), end: how === 'end', out: how.startsWith('from ') ? at(how.slice(5)) : -1 };
@@ -270,12 +298,16 @@ export function loreOf(docs = path.join(REPO, 'docs')): Lore | null {
   const at = path.join(docs, 'lore');
   if (!existsSync(at)) return null;
   const text = (...f: string[]) => readFileSync(path.join(docs, ...f), 'utf8');
-  const names = shortNames(text('LORE.md'));
+  const index = text('LORE.md');
+  const names = shortNames(index);
+  // (Every list of worlds there is: of its pages, those with such a table alone are read.)
+  const worlds = readdirSync(path.join(docs, 'lore-planets')).filter((f) => f.endsWith('.md')).sort();
   const volumes = readdirSync(at).filter((f) => f.endsWith('.md')).sort();
   return readLore(
     volumes.map((f) => ({ name: f, ...names.get(f), text: text('lore', f) })),
     text('LORE_TIMELINE.md'),
-    [{ name: 'Worlds', holds: 'Every world of the show with a gate, its land and who lives there', text: ['02-milky-way-183.md', '03-pegasus-47.md'].map((f) => text('lore-planets', f)).join('\n') }],
+    [{ name: 'Worlds', holds: 'Every world of the show with a gate, its land and who lives there', text: worlds.map((f) => text('lore-planets', f)).join('\n') }],
+    index,
   );
 }
 

@@ -376,6 +376,11 @@ pub fn heading(ui: &mut Ui, text: &str) {
     ui.painter().rect_filled(Rect::from_center_size(pos2(r.left() + s / 2.0, r.center().y), Vec2::splat(s)), 0.0, LIME);
     ui.painter().text(pos2(r.left() + s * 2.0, r.center().y), Align2::LEFT_CENTER, text.to_uppercase(), font, HEADING);
 }
+/// The same, no wider than its words: others come after it on its line.
+pub fn heading_in(ui: &mut Ui, text: &str) {
+    let wide = ui.painter().layout_no_wrap(text.to_uppercase(), titled(0.82), HEADING).size().x + 1.4 * UNIT;
+    ui.allocate_ui(vec2(wide, 1.4 * UNIT), |ui| heading(ui, text));
+}
 
 /// What a setting does, told as it is pointed at, for the options' box at the top right (kept till another is pointed at).
 pub fn tell(ui: &Ui, name: &str, does: &str) {

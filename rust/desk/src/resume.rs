@@ -83,6 +83,7 @@ pub fn named(w: Which) -> String {
 pub(crate) fn shown_named(s: Shown) -> String {
     match s {
         Shown::Paused => "paused".into(),
+        Shown::Encyclopedia => "encyclopedia".into(),
         Shown::Options(p) => format!("options {}", p.name()),
         Shown::Map(l) => format!("map {}", ["ground", "planet", "system", "galaxy"][l as usize]),
     }
@@ -93,6 +94,7 @@ pub(crate) fn shown_of(text: &str) -> Option<Shown> {
     let (what, which) = text.split_once(' ').unwrap_or((&text, ""));
     match what {
         "paused" => Some(Shown::Paused),
+        "encyclopedia" => Some(Shown::Encyclopedia),
         "options" => Page::ALL.into_iter().find(|p| p.name().to_lowercase() == which).map(Shown::Options),
         "map" => [MapLevel::Ground, MapLevel::Planet, MapLevel::System, MapLevel::Galaxy].into_iter().find(|l| shown_named(Shown::Map(*l)) == text).map(Shown::Map),
         _ => None,

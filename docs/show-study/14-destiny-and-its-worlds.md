@@ -82,7 +82,7 @@ Some eighty people, the wrong ones, thrown by a gate into a very old ship, billi
 - **Whoever made a sun and a world**, never met (Uni 1.13).
 - **The Lucian Alliance**, from home: people freed from the Goa'uld and left with nothing to live on, as they tell it. They find a second world with a core of power, and come in by the gate (Uni 1.18 to 1.20).
 - **The makers of worlds again**: those left on the good world come back in their small ship, in another galaxy, as new, and remember nothing. They had died in that winter. As each remembers, each dies again, the same way, in the same order (Uni 2.09).
-- **The Ursini**, small, thin, with large heads and great eyes, asleep in pods in the ship ahead, then at war and at the end of their people. Talk goes by pictures in the head. The last two ships of theirs open the way for Destiny, and are lost (Uni 2.03, 2.07, 2.10, 2.11).
+- **The Ursini**, small, thin, with large heads and great eyes, asleep in pods in the ship ahead, then at war and at the end of their people. Talk goes by pictures in the head. Their last ship opens the way for Destiny, and is lost (Uni 2.03, 2.10, 2.11).
 - **The machines nobody commands**: round, small, in swarms, each swarm ruled by one large ship. Their makers are long dead; they go on destroying whatever machine is not their own. A field of hundreds of wrecks is their work (Uni 2.10, 2.11).
     - **They hear a gate open**, from far off. No dialling, then, for a time (Uni 2.17).
     - They learn: they wait at the suns the ship must feed on, then at every gate to the edge of the galaxy (Uni 2.19, 2.20).

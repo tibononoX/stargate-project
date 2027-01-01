@@ -1,32 +1,15 @@
 // The net map: every entry another one's words lead to, and every such link, drawn at once. Point at one and its own links light up; press it and the rest goes dark; press a people or a subject and it stands alone.
 // Its colour tells whose it is, its drawing what it is. Near, it shows more names; far, those most is tied to alone.
-import { lay } from './lay.js';
-import { byId, drawingOf, icon, iconOf, link, lore, made, words } from './make.js';
-import { RACES, raceOf } from './races.js';
-import { knots } from './ties.js';
-
-/** The peoples in the order they stand round the map, those who met side by side. */
-const ROUND = ["Goa'uld", "Tok'ra", 'Human worlds', 'Earth', 'Asgard', 'Replicators', 'Other beings', 'Pegasus', 'Wraith', 'Ancients', 'Ori', 'Jaffa'].map((n) => RACES.findIndex(([name]) => name === n));
+import { byId, drawingOf, icon, iconOf, isEpisode, link, lore, made, words } from './make.js';
+import { placed } from './tied.js';
 
 let made1 = null;
 /** The map's own, worked out once: its nodes with where each stands, its links, and for each node those it is tied to, the closest first. */
 export function map() {
   if (made1) return made1;
-  const ties = knots();
-  const ids = [...new Set(ties.flatMap(([a, b]) => [a, b]))];
-  const at = new Map(ids.map((id, i) => [id, i]));
-  const near = ids.map(() => []);
-  const links = ties.map(([a, b, much]) => [at.get(a), at.get(b), much]);
-  for (const [a, b, much] of links) near[a].push([b, much]), near[b].push([a, much]);
-  const volumes = [...new Set(ids.map((id) => byId.get(id).volume))].sort((a, b) => a - b);
-  const nodes = ids.map((id, i) => {
-    const e = byId.get(id);
-    return { e, r: 3.5 + 2.3 * Math.sqrt(near[i].length), volume: e.volume, race: raceOf(lore.volumes[e.volume].key, lore.volumes[e.volume].sections[e.section], e.name), near: near[i].sort((a, b) => b[1] - a[1]).map(([j]) => j) };
-  });
-  // (Each people keeps to a side of its own; what is no one people's goes where its links take it.)
-  for (const o of nodes) o.group = ROUND.indexOf(o.race);
   // (As wide for its height as the screen it is drawn on.)
-  lay(nodes, links, ROUND.length, innerWidth < innerHeight ? 0.75 : 1.75).forEach(([x, y], i) => Object.assign(nodes[i], { x, y }));
+  const { nodes, links, at } = placed(lore, byId, isEpisode, innerWidth < innerHeight ? 0.75 : 1.75);
+  const volumes = [...new Set(nodes.map((o) => o.volume))].sort((a, b) => a - b);
   // (Those most is tied to are named first.)
   const first = nodes.map((_, i) => i).sort((a, b) => nodes[b].near.length - nodes[a].near.length);
   return (made1 = { nodes, links, at, first, volumes });
@@ -53,7 +36,7 @@ export function small(canvas) {
   for (const [a, b] of links) on.moveTo(...at(nodes[a])), on.lineTo(...at(nodes[b]));
   on.stroke();
   for (const o of nodes) {
-    on.fillStyle = RACES[o.race][1];
+    on.fillStyle = lore.peoples[o.race].colour;
     on.beginPath();
     on.arc(...at(o), Math.max(0.8, o.r * v.k), 0, 7);
     on.fill();
@@ -124,14 +107,14 @@ export function net(into, back, press) {
       on.beginPath();
       on.arc(x, y, r, 0, 7);
       if (r < 6.5) {
-        on.fillStyle = RACES[o.race][1];
+        on.fillStyle = lore.peoples[o.race].colour;
         on.fill();
       } else {
         on.fillStyle = '#041421';
         on.fill();
-        on.fillStyle = `${RACES[o.race][1]}40`;
+        on.fillStyle = `${lore.peoples[o.race].colour}40`;
         on.fill();
-        on.strokeStyle = RACES[o.race][1];
+        on.strokeStyle = lore.peoples[o.race].colour;
         on.lineWidth = 2;
         on.stroke();
         const k = Math.min(r * 1.15, 30) / 24;
@@ -317,7 +300,7 @@ export function net(into, back, press) {
     return [b];
   };
   picks.append(
-    made('div', 'races', ...RACES.flatMap(([name, colour], r) => {
+    made('div', 'races', ...lore.peoples.flatMap(({ name, colour }, r) => {
       const dot = made('i');
       dot.style.setProperty('background', colour);
       return pick(name, (o) => o.race === r, dot, name);

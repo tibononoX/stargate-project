@@ -7,7 +7,7 @@ Where: what the gate stands in. First: what the team notices on stepping out. Th
 |---|---|---|---|---|
 | Abydos 1.01 | A pillared hall inside a pyramid | Boys on guard with rifles, a meal | Desert; days of 36 h; a town of 5,000; a storm of sand shuts one in until it passes | The storm; ships that call |
 | Chulak 1.01, 1.12 | A stone platform with steps, in a hollow under a ridge | Night, bitter cold, robed pilgrims | Two suns; woods, a trail over a mountain with fresh tracks; the walled town seen from a height; camps of outcasts round it | Guards, flyers, a horn |
-| Simarka 1.04 | Tall green woods, in the rubble of a temple | Quiet, then a boy chased by dogs | Meadows and steppe; each camp behind its wood, a day's ride apart; a desert further off | A law nobody explained |
+| The Shavadai's world 1.04 | Tall green woods, in the rubble of a temple | Quiet, then a boy chased by dogs | Meadows and steppe; each camp behind its wood, a day's ride apart; a desert further off | A law nobody explained |
 | Land of Light, P3X-797 1.05 | Under trees, in full dark, 4 °C | Nothing: the probe's lamps broke | One half always dark, one always light, the wood's edge between them; a white palace in the sun | A sickness that makes one wild |
 | Jamala's planet 1.06 | Woods, no road, nothing near | Plants too well for such a sun | A strong sun that burns through cloud and shade; no birds, no animals; a valley between two ruined temples; old mines | The sun; a man who plays god |
 | P3X-562 1.07 | Sand | Blinding yellow sand, blue sky, a pit of blue crystals | No road, no village in 10 km; nobody in a thousand years | The whole crystal throws one across the sand |
@@ -37,7 +37,7 @@ Where: what the gate stands in. First: what the team notices on stepping out. Th
 | P3R-272 2.15 | A closed room, lit, no door | A ring of writing on the floor | Nothing else | Curiosity |
 | P9Q-281 2.15 | Sand, a pedestal | A pleasant morning | Two suns; over 90 °C once the second is up; nobody lives there | The second sunrise, and a DHD that has seized |
 | P3W-451 2.16 | Sand, below a hill | A team running, and what is above them | A double star, one of them fallen in on itself; everything alive died lately | A black hole |
-| Ma'chello's hiding place 2.18 | A hall hung with red cloth | Machines under veils, an old man waking | Not seen | What he shows you |
+| Ma'chello's hiding place 2.17 | A hall hung with red cloth | Machines under veils, an old man waking | Not seen | What he shows you |
 | A meeting place 2.18 | Steps, in a desert | Nobody where someone should be | Dunes; a glider comes down behind the hill | Whoever is chasing it |
 | PJ2-445 2.19 | A meadow with low trees | White growths, a hum too low to hear | Round huts in groves, hours on foot from the gate | Headaches, tempers; for them, death |
 | The rebels' camp 2.20 | Open ground | Nothing at all | Over the ridge, hundreds: seen only by a special light | Those one cannot see |
@@ -163,5 +163,5 @@ Where: what the gate stands in. First: what the team notices on stepping out. Th
 - **A world is one place in the show**, a valley or a shore. What is beyond is told by its people: a sea far away, a desert lord, towns where one looks for work (1.04, 1.10).
 - **The sky is a fact of life, not scenery**: days of 36 hours, a sun that kills, a half always dark, a black hole that people have prophecies about.
 - Trees on so many worlds have a reason: the Goa'uld made the worlds fit to live on (1.06).
-- **Season 2 adds the closed place**: three of its new ones give no view of a land at all (2.03, 2.15, 2.18); the world is the room, and the question is how to leave it.
+- **Season 2 adds the closed place**: three of its new ones give no view of a land at all (2.03, 2.15, 2.17); the world is the room, and the question is how to leave it.
 - **The clock is set by the sky or the land**: a second sunrise, a freezing river, a star that falls in (2.14, 2.15, 2.16).
