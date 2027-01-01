@@ -60,6 +60,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 - **A hidden ship is found by a thrown stone**: the air ripples where it strikes (10.04, 10.18).
 - **Near a neutron star or a black hole**: shields are weak, the engine will not start, instruments are blind (10.03, 10.09).
 - **One adrift in a suit, two hours of air left**: the ship slides round them, slowly, with its bay open (10.01).
+- **The Ancients' small ship**: drives through a gate, hides itself, answers what its pilot thinks: asked where somebody is, it draws the map on its window (Atl 1.01).
+- **The dead platform**: a weapon as large as a great ship, last of its kind, round a dead station one enters in a suit: no air, no weight, then light, air and weight again, one after another. One of the crew drifts thirty metres across to mend it (Atl 1.12, 1.19).
 
 ## Weapons
 

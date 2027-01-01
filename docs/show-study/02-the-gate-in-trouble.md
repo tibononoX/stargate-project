@@ -102,6 +102,10 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The gate at work: [01](01-t
 - **Somebody else's weapon as a battery**: a bomb wired to the ring gave it one call, with the ring turned by hand, and was emptied by it (10.16).
 - **Kept busy for ever**: a gate set beside a black hole was made to call an enemy's great gate, which nobody could then use; it ended when the gate at one end was blown up (10.03, 10.14).
 - **A copy for show**: the gate in a museum was real, its DHD plastic. One learns it with a sign coming off in one's hand (10.16).
+- **Shut it from outside**: whoever calls a gate all night keeps its people from leaving (Atl 1.17).
+- **Lead a thing away through it**: a darkness that lived on power followed a working generator out to an empty world (Atl 1.03).
+- **Only whole things come out**: a ship stuck half way has its front nowhere, and its front's people feel no time. One dying is kept there till help is ready. The ring shuts at 38 minutes, and cuts (Atl 1.04).
+- **A shield raised in the middle**: of sixty soldiers on their way, five arrived (Atl 1.11).
 
 ## Where the episodes disagree
 
