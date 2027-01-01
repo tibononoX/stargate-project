@@ -2,7 +2,7 @@
 
 The owner, 2027-01-01: "Keep a whole document precisssely for the stargate Lore, it'll be our reference"; "The lore must be the besst and deepest we can get from the show etc, a SSSsstargate encyclopedia"; then: "We'll have an in-game encyclopedia too, probably with discoverable entries as the player explores and interact with the world/lore, so keep that in mind".
 
-**This is the reference**: whatever the game tells of the show is looked up here first. All of it is in our own words; no line of the show is copied. Where it is read: here; on a page of our site, `/lore`, which reads these very pages (`server/src/lore.ts`, `lore/page/`); later in the game ([how it is found by playing](rust-plan/35-the-first-loop/08-the-encyclopedia.md)).
+**This is the reference**: whatever the game tells of the show is looked up here first. All of it is in our own words; no line of the show is copied. Where it is read: here; on a page of our site, `/lore`, which reads these very pages (`server/src/lore.ts`, `lore/page/`); then in the game, behind an "Encyclopedia" button ([how, and how it is found by playing](rust-plan/35-the-first-loop/08-the-encyclopedia.md)).
 
 ## The volumes
 
