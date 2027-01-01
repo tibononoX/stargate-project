@@ -49,7 +49,8 @@ fn caveOut_(which: u32, col: vec3f, n: vec3f, n0: vec3f, spot: vec3f, dx: vec3f,
   // The land's ground over its floor: what lies flat first, and round what stands out of it; its earth barer the farther in.
   let flat_: f32 = smoothstep(0.5, 0.78, n0.y + 0.16 * (mid.x - 0.5) + 0.1 * (fine.x - 0.5) + 0.12 * (0.5 - high));
   let in_: f32 = smoothstep(0.12, 0.34, told.x + 0.4 * (broad.x - 0.5) + 0.22 * (mid.x - 0.5));
-  let ground: f32 = select(flat_ * in_, 1.0, earth);
+  // (None on its brow, which stands out of it: world/src/caves/brows.rs `BARE`.)
+  let ground: f32 = select(flat_ * in_ * smoothstep(-0.04, -0.02, told.y), 1.0, earth);
   if (ground > 0.0) {
     let cover: i32 = i32(land.x);
     let seen: vec3f = groundAt_(cover, land.y, 0.0, on).xyz;
