@@ -29,7 +29,7 @@ All of [part 9](09-the-walls-field.md).
 
 ## C13. A mouth that belongs
 
-[Part 10](10-the-rest-built.md), "Mouths".
+**Asked for by the owner on 2027-01-01 ("the caves entrances needs to be much improve"): next after C12.** Its steps, M1 to M7, from photographs: [part 15](15-mouths-photographs.md). Its first thoughts: [part 10](10-the-rest-built.md), "Mouths".
 
 - `forms/src/caves/mouths.rs` (new: the funnel, the hollow and its face, the broken end, as shapes of the field); `tube.rs`, `halls.rs` (their floors there: `fell_in`, `Mouth::ramp`, `Hole`); `world/src/caves.rs` (`cave_of`: 22 degrees for a hillside mouth; `open`, `reach`); `world/src/caves/walled.rs` (the skin of bare rock in place of `spilt`), `bare.rs` (the wider outline).
 - **Checked by**: tests: one still walks in and out of every cave of a thousand seeds; nothing stands in the wider outline; the land and the funnel meet with no step over 5 cm. In an open copy: each kind of mouth from 300 m, from 30 m, from its lip, from under it.

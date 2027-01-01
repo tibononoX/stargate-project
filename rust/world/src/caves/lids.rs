@@ -3,7 +3,7 @@
 use base::sums::length;
 use forms::caves::mesh::{Corner, Mesh};
 use forms::caves::nets::Net;
-use std::collections::HashMap;
+use base::quick::QuickMap;
 
 use crate::map::ways::V3;
 
@@ -35,7 +35,7 @@ pub(super) struct Side {
 /// Of a net's walls, by how much land lies over each of its corners, what is under the land.
 pub(super) fn ended(net: &Net, over: &[f32]) -> Ended {
     let mut all = Ended::default();
-    let mut kept: HashMap<[u32; 2], u32> = HashMap::new();
+    let mut kept: QuickMap<[u32; 2], u32> = QuickMap::default();
     for f in &net.faces {
         // (Each of its corners under the land, and where its sides cross it.)
         let mut left = Vec::with_capacity(4);
@@ -194,6 +194,7 @@ pub(super) fn spilt(rim: &[Side], land: impl Fn([f64; 2]) -> f64, (mesh, sky, ov
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::HashMap;
 
     /// A ring of places joined in turn.
     fn ring(many: usize, wide: f64, at: [f64; 2]) -> Vec<Side> {

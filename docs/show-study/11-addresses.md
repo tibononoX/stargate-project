@@ -12,6 +12,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Every way an address is fou
 | A radio message of six numbers: count the symbols from the origin, which one must see on that world's gate | 1.20 |
 | Old film of an experiment from 1945 | 1.11 |
 | One's own notebook: finding the page takes longer than dialling | 1.01 |
+| The sign of one's own world, drawn on the ground, to say where one comes from | 1.01 |
+| Given to guests who can call by a beam of light: a people who shut their gate hear it, and open from their side | 1.17 |
 | Every child of a people is taught one, so as never to dial it | 1.10 |
 | A friend's timetable: one knows on which world a team of ours will be that day, and goes there to borrow a code | 2.03 |
 | A dream: the memory of someone who once lived in one's head | 2.11 |
@@ -93,6 +95,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Every way an address is fou
 | The guest dials, and the host looks away | 2.12, 2.18 |
 | The DHD's lights go out before anyone has read them | 2.14 |
 | The people at the other end bury or shut their gate | 1.01, 2.13 |
+| A gate nobody sees: its keepers hide it, and do not bury it, since that would tell that somebody is there | 1.08 |
+| Written down in good faith, and a bomb is sent there at once | 1.20 |
+| Dialled for hours without an answer: it is the address of the world one stands on | 1.18 |
 | Everyone who hunts us knows ours | 2.18 |
 | Locked out on purpose after an attack, so that nobody dials it again | 3.14 |
 | The gate knocked flat and covered: the address is right, and nothing answers for months | 3.17 |
@@ -124,6 +129,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Every way an address is fou
 | A DHD's memory, useless: fifty addresses read and each one visited, for the thieves had gone on through a second gate | Atl 5.13 |
 | A prisoner's world whose DHD has been carried off: a sentence | Atl 5.13 |
 | It leaves the list as the ship leaves: three people dial it seconds too late | Uni 1.15 |
+| The gate is buried, or has lost a piece: its address is no longer on the list | Uni 2.02, 2.17 |
 
 ## What it means
 

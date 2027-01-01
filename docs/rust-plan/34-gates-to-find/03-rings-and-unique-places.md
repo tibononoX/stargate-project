@@ -52,9 +52,11 @@ for it. Some thirty for the first family.
 
 **4. A judge.** A program makes thousands, compares each with its neighbours on the roads (plan, event, light, image, size), and throws out what is too near. **A player never meets the same image, the same event or the same riddle twice in ten places running.**
 
-**5. Told honestly**: nobody sees 12,800; somebody who plays much sees a hundred. So the aim is **a hundred that feel unlike**, which asks for some six families in time, not for endless numbers of one.
+**5. Told honestly**: nobody sees 12,954; somebody who plays much sees a hundred. So the aim is **a hundred that feel unlike**, which asks for some six families in time, not for endless numbers of one.
 
 ## How it is built, so that more can be added
+
+(In full: [the maker and the temple](../35-the-first-loop/06-places-to-go-through.md), [the rings and the laboratory](04-the-rings-and-the-laboratory.md).)
 
 - **A family is a folder**: its plans, its pieces, its images, its stories, its riddles, its sounds. Another is another folder, nothing else touched. So are an image and a riddle: a file each.
 - **Pieces fit by their doors**: each says where it can be joined, what it bears, what it may lose when it breaks.

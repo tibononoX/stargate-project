@@ -117,3 +117,4 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Weapons: [05](05-ships-and-
 - **It works alone**, long after its makers: nobody is there to explain, so it is understood by what it does.
 - **It has one price**, told late.
 - **A flying ball with an eye** (Universe): thrown through the gate first, it goes where one cannot, pulls a sled, keeps a film of each day, and gets lost (Uni 1.02, 1.06, 1.14).
+- **One remote can show where another is** (Universe): so a man on the run is followed (Uni 2.08).
