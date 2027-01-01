@@ -63,6 +63,23 @@ console takes it too**: `find "a lake"`, `fly to "the gate"` or `do` what a sess
 | CO5. The driving tool's orders, typed | In our own builds the console takes every order of the driving tool | Begun: written |
 | CO6. Tried | In an open copy of our build, and of the game as a player has it | - |
 
+## The developer's panel, mended
+
+The owner, 2027-01-01: "Can you improve  the f3 dev menu too? it has some bugs". Seen in its code and on pictures of it, to mend:
+
+| Step | What is wrong | How it will be |
+|---|---|---|
+| DP1. True in space | By a moon 193,000 km off it told "sun 30° up, rain", the gate 15,368 km away and the height over a sea | In space: the nearest body, how high over it; no weather, sea or gate |
+| DP2. The right ship | The Tel'tak is told as "the jumper" | By its own name |
+| DP3. Nothing off the screen | Its lines are never counted but beside the options: with many of them, or a small window, its buttons go under the screen | Its buttons always there; the costly parts of a frame left out first |
+| DP4. Smaller | Five graphs, a row each, those of the memory empty to the eye; figures that go on a second line and back, the rest jumping | Each graph beside its figure, by its own least and most; a row each |
+| DP5. Buttons that tell | None shows whether it is on | Lit while on: glow, levels, no HUD, waiting for the screen. What a key did is told in the panel, where it went to the terminal alone |
+| DP6. Readable | The HUD and a bright ground show through its words | A darker ground |
+| DP7. One hour | "hour 0.12 at the gate" and "07:57" here | Both as a clock tells them |
+| DP8. Whole in a player's game | With `dev on` there, what F would do, the gate, the seat and what the world waits for are left out | There too |
+
+Begun once the console is handed over, for 0.2.2.
+
 ## To settle
 
 - **Playing together** ([23](23-playing-together.md)): a friend can find the console; alone that is fine. Before any playing together it is locked there, or one player's `hour` is
