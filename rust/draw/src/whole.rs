@@ -80,7 +80,7 @@ impl Scene {
         let shade = Shade::new(device, &self.programs, &mut self.data, shade::LAND)?;
         let aurora = Aurora::new(device, &mut self.data, self.pictures.size);
         self.waves_begun(device);
-        self.live_for(device, queue, &o.place, o.room)?;
+        self.live_for(device, queue, &o.place, (o.room, o.pages))?;
         self.whole = Some(Whole { tables, through, airs, sky, paint, rings: None, over: (0.0, 0.0), shade, air_shade: None, aurora, globed: Globed::new(device), grounds: None });
         self.air_shade_made(device)?;
         self.sky_group(device)
@@ -147,6 +147,13 @@ impl Scene {
         let Some(room) = room.filter(|_| w.rings.is_none()) else { return Ok(()) };
         w.rings = Some(Rings::new(device, &self.programs, (&mut self.data, &self.pictures), room)?);
         self.regroup(device)
+    }
+    /// Those taken out of it, to be let go of once no frame draws from them: its eye far off, on a card of little memory. Made again as at first.
+    pub fn rings_out(&mut self, device: &wgpu::Device) -> Result<Option<Rings>, String> {
+        let Some(rings) = self.whole.as_mut().and_then(|w| w.rings.take()) else { return Ok(None) };
+        crate::data::no_rings(device, &mut self.data.pictures);
+        self.regroup(device)?;
+        Ok(Some(rings))
     }
     /// Whether they are to be made now, its eye so high, and are not there.
     pub fn lacks_rings(&self, high: f64) -> bool {

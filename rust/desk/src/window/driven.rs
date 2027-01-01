@@ -215,7 +215,8 @@ impl Drives for Playing<'_> {
         }
         let App { o, running, .. } = &mut *self.app;
         if let (Order::Held, Some(r)) = (order, running.as_ref()) {
-            return Poll::Ready(crate::memory::by_name(&r.screen.card.device, 60));
+            let card = &r.screen.card;
+            return Poll::Ready(crate::memory::by_name(&card.device, 60).map(|names| format!("{}\n{names}", crate::memory::in_words(&card.name))));
         }
         if let (Order::Passes(n), Some(r)) = (order, running.as_mut()) {
             let Some(scene) = &mut r.scene else { return Poll::Ready(Err("nothing is drawn yet".into())) };

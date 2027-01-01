@@ -521,11 +521,12 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
   lastOffs_ = vec2f(water.r[0].x, water.r[1].x);
   lastRuns_ = vec4f(water.whose.xy, ownOf(water.r[0].y, water.threads[0]), ownOf(water.r[1].y, water.threads[1]));
   seaHere_ = water.a.x > -0.5;
-  h = glacierOn(wet.x);
+  h = glacierOn(wet.x, wet.w < 0.5);
   // (Its ice's open cracks: iceOpens.wgsl.)
   // (No deeper than its ground stands over its water, none at its lake's or its river's edge, but in a glacier, whose ice hides them.)
-  let room: f32 = max(0.9 * overWater(h + fr.u_high, water.a.x, water.calm) * mereBy_ * banks.w, 4.0 * (h - wet.x));
-  let opens: f32 = iceOpens_(own, d, h - wet.x, room, lastMap.y + year.x + glacierCold_ - fr.u_land.z * (h + fr.u_high - lastMap.x), slopes_, px, gate);
+  let iced: f32 = select(h - wet.x, 0.0, lastWater.x > 0.0);
+  let room: f32 = max(0.9 * overWater(h + fr.u_high, water.a.x, water.calm) * mereBy_ * banks.w, 4.0 * iced);
+  let opens: f32 = iceOpens_(own, d, iced, room, lastMap.y + year.x + glacierCold_ - fr.u_land.z * (h + fr.u_high - lastMap.x), slopes_, px, gate);
   h -= opens;
   // (Told, so that its walls are painted as its ice's, from their very lip: ice.wgsl iceWall_; as little bare as is told.)
   if (iceLip_ && lastWater.x < -5.0) {
