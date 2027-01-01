@@ -42,6 +42,8 @@ This answers the question phase 4 opened with (part 03, "Settled as phase 4 star
 - It takes what 2 made: the picture, the depth, how all moved, the eye's small shift. At full size for clean edges, or drawn smaller for speed.
 - **First**: NVIDIA's terms for shipping its files and its name; asked of the owner if they bind the game to anything.
 - The drawing's size is then no longer the screen's: passes ask the list for theirs. Held from phase 4 on, so that nothing is rewritten.
+**The presets and the resolution** (the owner, 2027-01-01): "no, resolution shouldn't change by preset, maybe later with DLSS tho". Until DLSS is in, no preset changes it; once it is, ask the owner whether
+the presets may set how much of the picture DLSS makes.
 
 ## 5. Menus and options
 
