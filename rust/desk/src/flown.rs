@@ -615,6 +615,7 @@ impl Flown {
         self.caved.from_under(self.eye_there(), &mut self.over, &mut self.moment);
         moment_told(&mut self.moment, &self.others, self.over.light.hour.planets.iter().map(|p| p.body), (self.before_air, self.reference));
         self.near_beat((card, pool), scene, view.narrowest())?;
+        let squares = self.made.squares().ok_or("no world")?;
         let there = scene.told(&card.queue, encoder, &self.moment, &self.over);
         card.queue.laps.lap(encoder, "the sky's tables");
         // (The land baked for afar: this beat's pages, its table.)
