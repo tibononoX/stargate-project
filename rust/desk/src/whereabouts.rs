@@ -140,12 +140,13 @@ pub fn compass_of(f: &Flown) -> Option<ui::ground::Compass> {
     let at = f.walking.drawn.filter(|_| f.walks && !f.seated)?;
     let place = f.over.place();
     let way = unit(place.globe.to_map(at.up));
-    let to = f.placed.going.at.map(|a| {
-        let there = unit(place.globe.to_map(a.at));
+    let bearing = |to: [f64; 3]| {
+        let there = unit(place.globe.to_map(to));
         let along: [f64; 3] = core::array::from_fn(|i| there[i] - way[i] * dot3(way, there));
-        ui::ground::Pointed { bearing: bearing_of(way, along, [0.0, 1.0, 0.0]), far: a.far, rise: a.rise, sign: a.sign }
-    });
-    Some(ui::ground::Compass { heading: heading(f, &at), to })
+        bearing_of(way, along, [0.0, 1.0, 0.0])
+    };
+    let to = f.placed.going.at.map(|a| ui::ground::Pointed { bearing: bearing(a.at), far: a.far, rise: a.rise, sign: a.sign });
+    Some(ui::ground::Compass { heading: heading(f, &at), to, beside: f.beside(bearing) })
 }
 /// The compass's way an eye there looks along the ground, degrees from the north, 90 the east.
 pub fn heading(f: &Flown, at: &At) -> f64 {

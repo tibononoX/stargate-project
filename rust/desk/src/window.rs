@@ -116,6 +116,8 @@ struct App {
 struct Running {
     window: Arc<Window>,
     screen: Screen,
+    /// Those who write a frame's orders beside this thread.
+    hands: draw::cuts::Hands,
     scene: Option<Scene>,
     /// A whole world, in the place of a view.
     flown: Option<Flown>,
@@ -223,6 +225,7 @@ impl Running {
         }
         screened.mapping.ask(&screen.card, &o.pool, screen.config.format);
         screened.keys_named();
+        screened.drawn = o.told.drawn;
         screened.full = o.told.full.then_some(screened.ui.settings.graphics.full_screen);
         println!("{}\n{KEYS}", screen.card.name);
         let mut flown = flown;
@@ -250,6 +253,7 @@ impl Running {
         Ok(Running {
             heard,
             window,
+            hands: draw::cuts::Hands::for_this_computer(),
             fly: if flown.is_some() { Fly::over() } else { Fly::new(scene.first_eye(), scene.height()) },
             held: Default::default(),
             grounds: Default::default(),
@@ -373,7 +377,7 @@ impl Running {
         } else if there {
             let _drawn = self.profiler.span(Lane::Frame, &"the scene told the card");
             // (Its beat's orders a part, its passes in parts of a few.)
-            let mut cuts = draw::cuts::Cuts::new(&s.card.device);
+            let mut cuts = draw::cuts::Cuts::by(&s.card.device, &self.hands);
             cuts.cut(&mut encoder);
             scene.cuts = Some(cuts);
             scene.draw(&s.card.queue, &mut encoder, Some(&into), s.times.as_mut());

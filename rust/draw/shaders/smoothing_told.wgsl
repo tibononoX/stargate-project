@@ -22,5 +22,7 @@ struct Smoothing {
   exposed: f32,
   // The paint of the walls of rock (pass/walls.wgsl): which frame it is, 1 to 9, over and over; under nought where none was laid at the last one.
   walls: f32,
+  // How far aside this frame is seen, of its own points: what stands at a place is found so far on from it in the frame's pictures.
+  aside: vec2f,
 }
 @group(3) @binding(40) var<uniform> smoothing: Smoothing;
