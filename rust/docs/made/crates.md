@@ -16,7 +16,7 @@ Made from the code by `tools docs`, never by hand.
 | `land_rest` | `base`, `land_given` |  | 2 | 22 |
 | `launcher` | `painted`, `ui` |  | 18 | 4707 |
 | `make` |  |  | 13 | 2186 |
-| `overview` | `painted`, `ui` |  | 125 | 26400 |
+| `overview` | `painted`, `ui` |  | 125 | 26394 |
 | `packet` |  |  | 4 | 309 |
 | `painted` | `ui` |  | 4 | 678 |
 | `rules` | `base` | `today` | 88 | 17638 |
