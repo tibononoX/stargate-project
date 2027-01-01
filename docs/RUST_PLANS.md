@@ -110,7 +110,7 @@ Quick on every card, installed or in a page, in place of the web game.
 | The console | A line opened by the key left of 1, to type commands in: another world, the hour, the gate dialled, dev mode on or off; the driving tool does the same ones | [steps](rust-plan/36-the-console.md#the-steps) | Asked by the owner on 2027-01-01. In the game, for 0.2.2; the developer's panel (F3) mended next. |
 | The finishing touches | What the first plan left over, the older mended bugs, a lost graphics card | [steps](rust-plan/14-finishing-the-game.md#the-finishing-touches) | |
 | The encyclopedia in the game | An "Encyclopedia" button in the pause menu, and the lore's pages drawn by the game: entries, search, timeline, net map | [steps](rust-plan/35-the-first-loop/08-the-encyclopedia.md#the-steps) | Agreed on 2027-01-01. The one that fills as one explores comes later, with the first loop. |
-| A setting for each costly part | Terrain, plants, water, clouds, shadows and light each with its own settings, in groups, under plain names; Low to Ultra changing them all | [steps](rust-plan/14-finishing-the-game/graphics-settings.md#the-steps) | Asked by the owner on 2027-01-01. Its page with the new names is built (GS0); the new settings are not. |
+| A setting for each costly part | Terrain, plants, water, clouds, shadows and light each with its own settings, in groups, under plain names; Low to Ultra changing them all | [steps](rust-plan/14-finishing-the-game/graphics-settings.md#the-steps) | Asked by the owner on 2027-01-01. Its page with the new names is built (GS0), and the surf's own row; the other new settings are not. |
 
 ## Finished before
 
