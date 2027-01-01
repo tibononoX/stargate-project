@@ -35,6 +35,13 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The worlds one by one: [03]
 | A pleasure one cannot leave | Hours gone like minutes; at home, all is grey | The thing is turned down a notch a day, for weeks, and one stays near | 4.18 |
 | Lights that go through walls | They rest on a hand for weeks; then a swarm | Walls with a current in them, an open gate; to let go the one in the cage | 4.19 |
 | A sun about to burst | None, for those who are not told | To have left | 4.22 |
+| A friend who was never there | The others at home have not heard of him | To ask what he remembers that one did not tell him | 5.04 |
+| The sun we spoilt | The light goes red, all in one hour, just after one arrives | A rare metal dropped into it through the gate | 5.05 |
+| The door that shuts | A step on the platform, and the wall comes down | Another way, under the dust of the floor | 5.08 |
+| A stone from the sky, on purpose | It comes from outside the plane of the planets; it weighs too much | To jump it through the world it would have hit | 5.17 |
+| Toys that make toys | A few odd blocks in the rubble of a dead world | The one who made them, if she is willing | 5.19 |
+| A light nobody sees | Burns in the hand an hour later | None | 5.21 |
+| A great ship's breath | A hiss in the passage, and one falls | To have a friend elsewhere who sees it | 5.22 |
 
 - **A probe's word is only good for its moment**: calm before the ash (1.17), a whole DHD that was broken (1.11), black pictures because the lamps broke (1.05) or the place is unlit (1.22).
 - The air, the temperature and the radiation are the three figures given before every crossing (1.05).
@@ -49,6 +56,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The worlds one by one: [03]
 - **They keep no count of years**, or count by something of their own: days of life, marks of riding (1.09, 1.04).
 - **A feast for a danger**: each year they dance under the fire rain that may one day end them (3.17). A dance with a cloth over the eyes is how two people are promised (3.17).
 - **Shut doors, a path worn to the gate by those who were taken** (3.08).
+- **A market**: pens, a mill, hay carts, barrels of water, a table where bargains are made with a drink. Every stranger is a buyer (5.07).
 
 ## Ruins, and what is in them
 
@@ -61,6 +69,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The worlds one by one: [03]
 - **A chamber behind a chamber** in a pyramid on Earth, with a coffin from another people (1.14).
 - **A hidden drawer or door** opens to a gesture: signs pressed in order, a hand laid in the right outline, a stone passed over a tablet whose writing then changes, a snake pushed then turned (1.09, 1.10, 1.22).
 - What tells the age: a melted edge where a weapon struck (1.07), dust, no bodies (1.20), names in old Earth scripts.
+- **A city under a field**: a farmer's plough has struck an "iron root" all his life. Below it, a street with its lamps, and newspapers that stop on one day (5.10).
+- **A story on a door, told in the wrong order.** Press the pieces that are out of place (5.08).
 
 ## Creatures
 

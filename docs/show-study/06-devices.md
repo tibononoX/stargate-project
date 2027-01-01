@@ -49,6 +49,14 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Weapons: [05](05-ships-and-
 | The moving light | Peace, and no more wish for anything | Under its foot, a small thing with notches | Its hand-piece works near it alone | 4.18 |
 | The ship of a dead people | Carries all they were, and remakes a world for them | By an envoy one day old | It knows 2,634 things a world must have, and millions of worlds | 4.09 |
 | The plates that move one | Step on one, stand elsewhere | A public thing, as a tram | | 4.16 |
+| The green hand on the tree | Lights a dead fire, and calls the rings that lead down | One's hand laid on it | Who stands beside comes too | 5.06 |
+| The false friend | One is remembered by all as an old companion | A breath of something | Only those who were near | 5.04 |
+| The ring of the servant | The master takes one for his own man | A scratch | One gesture wrong, and he doubts | 5.15, 5.16 |
+| Tunnel crystals, by shape | Small square: a short straight; long: a long one; lozenge: up to the open | Pressed into the wall | The wrong one brings down the roof | 5.16 |
+| The four listeners | Hear a ship as it arrives, and warn those who would come | One in each direction, 40 km from the gate | Turned round, they call for help | 5.16 |
+| The flame that lives with its keeper | Burns in the chief's room as long as the guardian's keeper lives | A band on his wrist | One can lie with it | 5.20 |
+| The lock of sounds | A wall of force opens to notes and colours, a hundred patterns that change | Pillars with pieces of coloured glass | Two weeks by force, an hour by ear | 5.20 |
+| One's image sent | One stands and speaks elsewhere, and shots go through | A plate one must not step off | One sees nothing of where one really is | 5.22 |
 
 ## What they have in common
 

@@ -30,6 +30,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index (how it was read, the marks)
 - **The base's computer dials its old failures again**, by itself, from time to time. One that had been silent answered, because somebody there had just dug the gate out (3.19).
 - **With what power is left in it**, a gate lifted off its world still turns by hand for one address (3.22).
 - **A thousand failures are ordinary**: a new list is dialled day after day, one address after the other, and most give nothing (4.07, 4.20).
+- **A DHD refuses what a computer does not**: it gives off 400 signals as it dials and ours ignores 220 of them, so ours forces through addresses a DHD would turn down, such as one whose way passes through a sun (5.05, 5.14).
+- **Without a DHD one reaches some 300 light years at most**; a gate found without one tells how near its owners live (5.10).
 
 ## How one finds an address
 
@@ -56,6 +58,7 @@ Its own page now: [11, addresses](11-addresses.md).
 - **A root with the right salts** glows green and gives enough to open it once, the vine wound round the ring (2.03). **Two lorries' engines** do as well, the ring turned by hand (2.21).
 - **A black hole feeds it.** Opened to a world at a hole's edge it cannot be shut, lasts long past its 38 minutes, and draws on the hole itself; cutting the base's power changes nothing (2.16).
 - **A reactor one can carry**, of naquadah, opens it where no DHD is found (3.19).
+- **It keeps what has not yet come out.** Cut off at the far side in the wrong second, a traveller stays held in the receiving gate, feeling nothing, until the next opening wipes it, whoever dials (5.14).
 
 ## Who can dial whom
 
