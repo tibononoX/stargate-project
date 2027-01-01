@@ -56,12 +56,12 @@ console takes it too**: `find "a lake"`, `fly to "the gate"` or `do` what a sess
 
 | Step | What | State |
 |---|---|---|
-| CO1. The commands out of the driving tool | The orders that act on the world itself in a folder of their own, in every build; the driving tool does them from there | Begun |
-| CO2. The line | The key, the line, what fits it, the lines before, the answers; no key to the game meanwhile; Tab as in a good terminal | Begun: written |
-| CO3. Dev mode by a command | Off in a player's game until `dev on`, remembered; its F keys do nothing without it | Begun: written |
-| CO4. Told in a run | The console's use in the run's log; where one is written by the build | Begun: written |
-| CO5. The driving tool's orders, typed | In our own builds the console takes every order of the driving tool | Begun: written |
-| CO6. Tried | In an open copy of our build, and of the game as a player has it | - |
+| CO1. The commands out of the driving tool | The orders that act on the world itself in a folder of their own, in every build; the driving tool does them from there | Done, 2027-01-01 |
+| CO2. The line | The key, the line, what fits it, the lines before, the answers; no key to the game meanwhile; Tab as in a good terminal | Done, 2027-01-01 |
+| CO3. Dev mode by a command | Off in a player's game until `dev on`, remembered; its F keys do nothing without it | Done, 2027-01-01 |
+| CO4. Told in a run | The console's use in the run's log; where one is written by the build | Done, 2027-01-01 |
+| CO5. The driving tool's orders, typed | In our own builds the console takes every order of the driving tool | Done, 2027-01-01 |
+| CO6. Tried | In an open copy of our build, and of the game as a player has it | Done, 2027-01-01, but for `dev on` in a player's build, in line |
 
 ## The developer's panel, mended
 

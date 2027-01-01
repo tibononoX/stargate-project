@@ -105,11 +105,11 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | afar | 1791 | afar, bound, carries, falls, falls/{lamps, leaves, shade, suns}, flow, fromHigh, glowed, lattice, made/{afar, air, airFar, airNear, blocks, crowns, flora, globe, inputs, pass_afar, pass_afar_corners, sky}, pass/{afar, afar_corners}, piece, relief, shaped, snowed, suns_told, sway, swift, tables, wood_ends, world |
 | dotted | 1467 | afar, bound, carries, dots, dots_told, falls, falls/{airs, lamps, leaves, shade}, fromHigh, glowed, lattice, lowSun, made/{air, airFar, airNear, blocks, crowns, dots, flora, globe, pass_dots_corners, sky}, pass/{dotted, dotted_corners}, relief, shaped, snowed, tables, wood_ends, world |
 | dots | 556 | afar, bound, dots, falls/leaves, glowed, made/{blocks, crowns, dots, flora, globe, pass_dots}, pass/{dots, dots_corners}, piece, snowed, tables |
-| bed | 1607 | apart, beds, bound, fromHigh, hash, kit, made/{blocks, crowns, globe, ground, inputs, pass_pack_corners, pieces}, overBeds, packed, pass/{bed, bed_corners}, piece, relief, soils, world |
-| water_early | 417 | beds, bound, made/{blocks, crowns, inputs, turf}, pass/water_corners, piece, ran, ranAt, seaWaves, tables, topped |
-| water.living | 1841 | apart, beds, bound, falls, falls/shade, flow, fromHigh, hash, kit, lattice, made/{air, airFar, airNear, blocks, cover, crowns, globe, ground, inputs, pieces, sky, turf}, northernOn, pass/{water, water_corners}, piece, ran, ranAt, sea, seaDepth, seaWaves, shallows, sums_card, tables, topped, winds, world |
-| water.airless | 1744 | apart, beds, bound, falls, falls/shade, flow, hash, kit_airless, lattice, made/{air, blocks, cover, crowns, globe, ground, inputs, pieces, sky, turf}, no_air, northernOn, pass/{water, water_corners}, piece, ran, ranAt, sea, seaDepth, seaWaves, shallows, sums_card, tables, topped, winds, world |
-| water_laid | 704 | beds, bound, made/{blocks, crowns, inputs, turf}, pass/{water_corners, water_laid}, piece, ran, ranAt, seaWaves, tables, topped |
+| bed | 1609 | apart, beds, bound, fromHigh, hash, kit, made/{blocks, crowns, globe, ground, inputs, pass_pack_corners, pieces}, overBeds, packed, pass/{bed, bed_corners}, piece, relief, soils, world |
+| water_early | 419 | beds, bound, made/{blocks, crowns, inputs, turf}, pass/water_corners, piece, ran, ranAt, seaWaves, tables, topped |
+| water.living | 1845 | apart, beds, bound, falls, falls/shade, flow, fromHigh, hash, kit, lattice, made/{air, airFar, airNear, blocks, cover, crowns, globe, ground, inputs, pieces, sky, turf}, northernOn, pass/{water, water_corners}, piece, ran, ranAt, sea, seaDepth, seaWaves, shallows, sums_card, tables, topped, winds, world |
+| water.airless | 1748 | apart, beds, bound, falls, falls/shade, flow, hash, kit_airless, lattice, made/{air, blocks, cover, crowns, globe, ground, inputs, pieces, sky, turf}, no_air, northernOn, pass/{water, water_corners}, piece, ran, ranAt, sea, seaDepth, seaWaves, shallows, sums_card, tables, topped, winds, world |
+| water_laid | 708 | beds, bound, made/{blocks, crowns, inputs, turf}, pass/{water_corners, water_laid}, piece, ran, ranAt, seaWaves, tables, topped |
 | sunseen | 11 | bound, pass/{sunseen, sunseen_corners} |
 | rays | 441 | bound, falls, made/{blocks, globe}, pass/{rays, window}, piece, shafts, smoothing, smoothing_told, suns_told |
 | sown_early.living | 4198 | bark, blooms, bound, carries, chollas, climbers, falls, falls/{lamps, leaves, shade, suns}, folded, foot, fromHigh, fungi, gloss, glowed, glowed_near, herbs, lattice, made/{air, airFar, airNear, blocks, cover, crowns, flora, globe, ground, inputs, look, pass_plant, pieces, sky, strewn, turf}, mirrored, pass/{sown_corners, sown_early}, piece, plants, pressed, pressing, relief, remains, rings, shrubs, snowed, sown/{kinds, near, opens}, stones/{looked, seated}, sums_card, suns_told, sway, swift, tables, trees, world |
@@ -201,9 +201,9 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | sea_columns | 57 | pass/sea_waves |
 | sea_halved | 43 | pass/sea_waves, tables |
 | sea_asked | 208 | bound, pass/sea_asked, seaWaves, tables |
-| ran_laid | 186 | beds, bound, pass/ran, ran, seaWaves, tables |
+| ran_laid | 194 | beds, bound, pass/ran, ran, seaWaves, tables |
 | ran_run | 202 | bound, pass/ran, ran, seaWaves, tables |
-| ran_filled | 207 | bound, pass/ran, ran, seaWaves, tables |
+| ran_filled | 209 | bound, pass/ran, ran, seaWaves, tables |
 | ran_told | 54 | bound, pass/ran, ran |
 | weather_worked | 539 | hash, pass/weather_map, sums_card, weather, winds, world |
 | weather_halved | 23 | pass/weather_map |

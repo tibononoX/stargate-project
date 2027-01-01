@@ -2,6 +2,7 @@
 //! (`forms::rocks`); the world's own sixteen at most, its bedrock's and what else its crust makes (`numbers::stones`), any other laid as the
 //! world's ground of that way would have it.
 use desk::flown::Flown;
+use forms::names::Name;
 use forms::rocks::families::{FAMILIES, Family as Rock, Rocks};
 use forms::rocks::kinds::{Grounds, Place, Stone, WAYS, stones_in};
 use forms::rocks::looks::{PAINTED, rock_of, wearing};
@@ -50,6 +51,8 @@ impl Little for Stone {
 /// A world's grounds as stones came to them, read once.
 pub struct Read {
     pub seed: u32,
+    /// Its bedrock's colour.
+    pub rock: [f64; 3],
     pub grounds: Grounds,
 }
 impl Read {
@@ -76,7 +79,7 @@ impl Family for Stones {
     fn read(mapped: &Mapped) -> Read {
         let f = &mapped.facts;
         let world = world::numbers::Whose { seed: f.seed, env: &f.env, system: &f.system, body: &f.body, saved: &f.saved };
-        Read { seed: f.seed, grounds: grounds_of(&mapped.map, &covers_of(&mapped.map), &world).grounds }
+        Read { seed: f.seed, rock: world::sky::rock_of(&f.env, f.seed), grounds: grounds_of(&mapped.map, &covers_of(&mapped.map), &world).grounds }
     }
     fn table(saved: &Saved) -> &Rocks {
         &saved.rocks
@@ -97,6 +100,9 @@ impl Family for Stones {
     fn triangles(k: &Stone) -> [usize; 2] {
         let f = form_of(k, 0);
         [&f.full, &f.middle].map(|l| l.triangles.len() / 3)
+    }
+    fn named(kinds: &[&Stone], r: &Read, world: u32) -> Vec<Option<Name>> {
+        kinds.iter().map(|k| Some(forms::names::stones::name_of(k, r.rock, world))).collect()
     }
     fn facts(k: &Stone) -> Vec<(&'static str, String)> {
         let many: f64 = k.lots.iter().flatten().map(|l| l.many).sum();

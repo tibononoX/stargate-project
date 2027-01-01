@@ -102,6 +102,26 @@ export function shows(rgba) {
   return seen.size > 100;
 }
 
+/** The shaders' code in a folder and all below it, `<its text's sum>.dxil`: how many, and how large. */
+export function codes(folder) {
+  const all = existsSync(folder) ? readdirSync(folder, { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && f.name.endsWith('.dxil')) : [];
+  return { files: all.length, bytes: all.reduce((sum, f) => sum + statSync(path.join(f.parentPath, f.name)).size, 0) };
+}
+/** Something done as a new player, in a folder of their own, our tools out of its reach. */
+async function asNew(say, what) {
+  const player = mkdtempSync(path.join(os.tmpdir(), 'release-'));
+  try {
+    return await what(player, { cwd: player, env: { LOCALAPPDATA: player, DXC: undefined, 'ProgramFiles(x86)': path.join(player, 'none') } });
+  } finally {
+    // (Held a moment more by what has just ended, it may stay behind: that is not to hide why the game did not open.)
+    try {
+      rmSync(player, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
+    } catch (e) {
+      say(`left behind: ${player} (${e.code})`);
+    }
+  }
+}
+
 /** A heavy job, in a turn as any other on this computer. */
 function turn(who, kind, about, what, args, { cwd, env = {} }) {
   return new Promise((done, fails) => {
@@ -135,7 +155,7 @@ async function make(dir, wanted, who, say) {
   // (Built of this very commit at the last try, stopped later on: not built again.)
   const done = json(at('built.json'), {});
   const already = (what) => done.commit === commit && done[what] === true;
-  const isBuilt = (what) => put(at('built.json'), Object.assign(done.commit === commit ? done : Object.assign(done, { commit, game: false, page: false, launcher: false }), { [what]: true }));
+  const isBuilt = (what) => put(at('built.json'), Object.assign(done.commit === commit ? done : Object.assign(done, { commit, game: false, shaders: false, page: false, launcher: false }), { [what]: true }));
   if (!already('game')) await turn(who, 'build', "The release's Windows game built; 10 min", process.execPath, ['tools/away.mjs', `--out=${game}`], { cwd: rust, env });
   isBuilt('game');
   say('the Windows game is built');
@@ -152,25 +172,27 @@ async function make(dir, wanted, who, say) {
   isBuilt('page');
   say('the page is built');
 
-  // Each opened once, as a player has it: the game with no window, from a folder of a new player's, our tools out of its reach.
-  const player = mkdtempSync(path.join(os.tmpdir(), 'release-'));
-  try {
+  // Every shader a player may meet, compiled by the game itself with the compiler it brings, and laid beside it: their first start has none of them to compile (the owner, 2027-01-01).
+  const shaders = path.join(game, 'shaders');
+  if (!already('shaders')) {
+    rmSync(shaders, { recursive: true, force: true });
+    await asNew(say, (_, as) => turn(who, 'build', "The release's shaders compiled, for the players not to; 4 min", path.join(game, GAME), [`--shaders=${shaders}`], as));
+    if (!codes(shaders).files) throw new Error(`no shader was laid in ${shaders}`);
+    isBuilt('shaders');
+  }
+  say(`the shaders are compiled: ${codes(shaders).files} files, ${mb(codes(shaders).bytes)}`);
+
+  // Each opened once, as a player has it: the game with no window.
+  await asNew(say, async (player, as) => {
     const shot = path.join(looked, 'game.rgba');
-    await turn(who, 'pictures', "The release's Windows game opened once as a new player's, for a picture; 3 min", path.join(game, GAME), ['--world=3000', '--hour=10', '--size=1280x720', `--shot=${shot}`], {
-      cwd: player,
-      env: { LOCALAPPDATA: player, DXC: undefined, 'ProgramFiles(x86)': path.join(player, 'none') },
-    });
+    await turn(who, 'pictures', "The release's Windows game opened once as a new player's, for a picture; 3 min", path.join(game, GAME), ['--world=3000', '--hour=10', '--size=1280x720', `--shot=${shot}`], as);
     if (!shows(readFileSync(shot))) throw new Error(`the game drew nothing: ${shot}`);
     // (For who looks: a raw picture is upside down.)
     spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', '1280x720', '-i', shot, '-vf', 'vflip', path.join(looked, 'game.png')], { windowsHide: true });
-  } finally {
-    // (Held a moment more by what has just ended, it may stay behind: that is not to hide why the game did not open.)
-    try {
-      rmSync(player, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
-    } catch (e) {
-      say(`left behind: ${player} (${e.code})`);
-    }
-  }
+    // (What it compiled it kept among the player's own: nothing, where all it asked for was brought.)
+    const { files } = codes(player);
+    say(files ? `WRONG: a new player's first start still compiles ${files} shaders: --shaders leaves them out` : "a new player's first start compiles no shader");
+  });
   say('the Windows game opens and draws');
   // (No window: its page alone, drawn into a file. One that couldn't be opened would leave the players with none.)
   const drawn = path.join(looked, 'launcher.ppm');

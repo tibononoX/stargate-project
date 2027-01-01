@@ -14,7 +14,7 @@ use crate::card::Card;
 /// So many of them made at a time: a quarter of the threads there are, with sixteen.
 #[cfg(not(target_arch = "wasm32"))]
 const AT_ONCE: usize = 4;
-const KINDS: [&str; 2] = ["living", "airless"];
+pub(crate) const KINDS: [&str; 2] = ["living", "airless"];
 fn at(kind: &str) -> usize {
     usize::from(kind == KINDS[1])
 }

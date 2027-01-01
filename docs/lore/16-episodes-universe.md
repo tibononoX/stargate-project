@@ -1,4 +1,4 @@
-# Every episode: Universe, and the films
+# Every episode: Universe
 
 Part of [the lore](../LORE.md). One line each. Before: [Atlantis](15-episodes-atlantis.md).
 
@@ -47,10 +47,4 @@ Part of [the lore](../LORE.md). One line each. Before: [Atlantis](15-episodes-at
 - **Epilogue** *(Uni 2.18)*: The whole life of a people, on film.
 - **Blockade** *(Uni 2.19)*: The drones wait at every star.
 - **Gauntlet** *(Uni 2.20)*: All to sleep, save Eli.
-
-## The films
-
-- **Stargate** *(Film 1994)*: The ring is understood, and opened; Abydos, and the end of Ra.
-- **The Ark of Truth** *(Ark)*: The end of the Ori's war, by a chest that cannot lie.
-- **Continuum** *(Continuum)*: The last Ba'al unmakes history, and three who were in the gate must put it back.
 

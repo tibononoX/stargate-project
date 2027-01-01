@@ -108,6 +108,7 @@ Quick on every card, installed or in a page, in place of the web game.
 | The free camera | The camera that flies by itself (F6) goes where you point, anywhere in the system, and comes down on any world | [steps](rust-plan/32-the-free-camera.md#the-steps) | Asked and built on 2026-12-30; its speed, its up and going round a body mended the same evening (FC6 to FC8); since 2026-12-31 it speeds up as a ship does and there are three of it, Fly, Reference and Orbit, by key C (FC9 to FC13); its worlds ahead, one rule with the ships', by Game - Spaceships. |
 | The console | A line opened by the key left of 1, to type commands in: another world, the hour, the gate dialled, dev mode on or off; the driving tool does the same ones | [steps](rust-plan/36-the-console.md#the-steps) | Asked by the owner on 2027-01-01. Begun. |
 | The finishing touches | What the first plan left over, the older mended bugs, a lost graphics card | [steps](rust-plan/14-finishing-the-game.md#the-finishing-touches) | |
+| The encyclopedia in the game | An "Encyclopedia" button in the pause menu, and the lore's pages drawn by the game: entries, search, timeline, net map | [steps](rust-plan/35-the-first-loop/08-the-encyclopedia.md#the-steps) | Agreed on 2027-01-01. The one that fills as one explores comes later, with the first loop. |
 | A setting for each costly part | Terrain, plants, water, clouds, shadows and light each with its own settings, in groups, under plain names; Low to Ultra changing them all | [steps](rust-plan/14-finishing-the-game/graphics-settings.md#the-steps) | Asked by the owner on 2027-01-01. Its page with the new names is built (GS0); the new settings are not. |
 
 ## Finished before
@@ -138,6 +139,7 @@ Only those given to a session, and not finished.
 | The person made anew | Game - Person |
 | The maps made anew | Game - UI |
 | A setting for each costly part | Game - UI |
+| The encyclopedia in the game | Game - UI |
 | The jumper's HUD | Game - Spaceships |
 | The Tel'tak | Game - 3D design, Game - Spaceships |
 | The Ascended Editor | Tool - Ascended Editor |

@@ -19,7 +19,7 @@ Part of [the lore](../LORE.md), whose page tells the marks. Those of Pegasus are
 - **Heimdall** *(scientist)*: Cheerful and brave; kept a hidden laboratory in our galaxy, with an ancestor thirty thousand years old who still had what they had lost (5.22).
 - **Loki** *(rogue scientist)*: Put out of his post for taking people from Earth in their sleep, he made a young copy of O'Neill, who now goes to school (7.03).
   - *What he did*: He had been put out of his post once already for experiments on humans (7.03). He holds that he had the courage to do what was needed, for his people cannot bear the copying much longer (7.03). Thor had long since put a mark in O'Neill's blood to keep anyone from tampering with it, and that is why the copy came out a boy (7.03).
-  - *The copy*: The boy woke as O'Neill, with all his memories, and would have fallen apart within days (7.03). Thor mended him; he chose to go back to school (7.03).
+  - *The copy*: The boy woke as O'Neill, with all his memories, in a body that would soon have failed (7.03). Thor mended him; he chose to go back to school (7.03).
 - **Kvasir** *(scientist)*: Dry, and certain of being right; helps against the great gate (9.13, 9.20, 10.01).
 - **Hermiod** *(engineer of the Daedalus)*: Grumbles in his own tongue, and keeps the ship alive (Atl 2.01, 2.02, 2.13).
 - **Penegal and Aegir** *(Asgard; also Penegal, Aegir)*: Two of those who fight the Replicators above Orilla (8.01, 8.02).
@@ -30,6 +30,8 @@ Part of [the lore](../LORE.md), whose page tells the marks. Those of Pegasus are
   - *With the Tollan*: The Tollan called them from Earth with a beam of light, and they answered (1.17). Lya sat as judge when Skaara was tried, and would not let Teal'c tell her anything that might lean on her judgement (3.15).
 - **Lya, Anteaus, Opher and Nafrayu** *(Nox; also Lya, Anteaus, Opher, Nafrayu)*: The family that took SG-1 in, Nafrayu being the youngest (1.08). Lya sat as a judge in Skaara's trial, and hid a weapon without lying about it, since nobody asked (3.15).
 - **Furlings** *(people)*: The one of the four races nobody has met (2.16). All that is known of them is a tongue on a wall and an arch that sends people to the moon of a world, meant as an ideal place to live (6.15). They are shown only in a made-up film, where they are killed at once (10.06).
+  - *Their ideal place*: People of an advanced world gave up all they had to go and live there (6.15). The arch that leads to it wants a key, whose two circles stand for the world and its moon (6.15).
+  - *What became of it*: A Goa'uld had got in among them; no weapon passes that door, so it brought a plant, which sours the mind of those who eat it (6.15).
 
 ## Machines
 
