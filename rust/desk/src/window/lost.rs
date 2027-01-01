@@ -59,9 +59,12 @@ impl Running {
         let (seen, much) = self.again.seen.ok_or(none)?;
         let (from, short, words) = (Instant::now(), self.screen.card.short(), self.screen.card.words().to_string());
         if short {
-            // (Its own words, for a report: it may be out of something else than memory.)
-            o.reports.black.say(format_args!("the card had no room: {words}"));
-            self.telemetry.said(&format!("the card had no room: {words}"));
+            // (Its own words, for a report: it may be out of something else than memory; and what was held then, of how much.)
+            let card = &self.screen.card;
+            let words = format!("the card had no room: {words}; {}", crate::memory::in_words(&card.name));
+            o.reports.black.say(format_args!("{words}"));
+            self.telemetry.said(&words);
+            println!("{words}\n{}", crate::memory::by_name(&card.device, 24).unwrap_or_default());
         }
         if !self.again.one_more(short, from) {
             return Err(if short { NONE_LEFT.into() } else { "the card is lost again as soon as it is had".into() });
