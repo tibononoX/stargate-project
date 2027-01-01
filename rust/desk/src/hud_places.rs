@@ -127,7 +127,8 @@ impl Places {
     }
     /// How far its mark has grown, of one: 0, the nose is not on it.
     fn grown(&self, of: impl Fn(&Pointed) -> bool) -> f64 {
-        if self.pointed.0.as_ref().is_some_and(of) { base::sums::smooth(0.0, 1.0, self.pointed.1) } else { 0.0 }
+        let t = self.pointed.1;
+        if self.pointed.0.as_ref().is_some_and(of) { t * t * (3.0 - 2.0 * t) } else { 0.0 }
     }
     /// Its world's places found anew, where its world has changed: once a world.
     pub fn of(&mut self, place: &Arc<Placed>, pool: Option<&Pool>, bodies: &rules::bodies::SystemBodies) {
