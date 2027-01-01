@@ -111,6 +111,8 @@ const GIVEN_DOTS = [[/gl_PointSize = 1\.0;/, 'v_px = 1.0;'], [/gl_PointSize = /,
   [/\bu_colours\b/g, 'u_farColours'], [/\bu_surfaces\b/g, 'u_farSurfaces'],
   // (A table of whole numbers: our checker of the texts knows no table of yes and no.)
   [/^const bool CONIFER_OF\[31\] = bool\[31\]\(([^)]*)\);/m, (_, list) => `const int CONIFER_OF[31] = int[31](${list.replace(/true/g, '1').replace(/false/g, '0')});`], [/CONIFER_OF\[kind \/ 7\] \? 1 : 0/, 'CONIFER_OF[kind / 7]'],
+  // (A column cactus is gathered with cacti, pictures of ours after the woods': desk/src/groups.rs CACTI, ticket 301.)
+  [/^(const int GROUP_COVER\[\d+\] = int\[\]\()([^)]*)\);/m, (_, head, list) => `${head}${list.split(', ').map((c, k) => (k % 31 === 12 ? '10' : c)).join(', ')});`],
   // (Seen from the eye, as our own `u_see` takes it.)
   [/u_see \* vec4\(centre, 1\.0\)/, 'u_see * vec4(centre - u_eyeAt, 1.0)'], [/u_see \* vec4\(centre \+ cross\(toward, side\) \* r, 1\.0\)/, 'u_see * vec4(centre + cross(toward, side) * r - u_eyeAt, 1.0)'],
   // (Thinned and gathered by degrees, not at a step: here, its squares' sizes in the wrapper, draw/shaders/pass/dots_corners.wgsl; part 11, step 3, C4.)

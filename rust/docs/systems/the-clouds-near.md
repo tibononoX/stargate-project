@@ -69,7 +69,7 @@ With the clouds and with `--no-weather`, nine views of world 3000 at 2560 x 1440
 | 900 km (the flat ones alone) | 2.1 | 100, 128 |
 | 2,500 km (the same) | 4.9 | 61, 93 |
 
-On foot it was the shade, asked again at each leaf's edge: since then taken from beside it within 60 m; not timed again. What a lower quality could leave out: the last four of the seven steps towards the sun, the finest shape, the widest window.
+The shade is taken from beside a pixel within 60 m too, no more asked again at each leaf's edge: timed again with it, on foot 3.3 (`clouds` 2.5) at 67 frames a second, in the wood 2.5 (0.9) at 77. **Why `clouds` costs 2.5 on foot at the gate and 0.9 in the wood is not known**: not the shade, which asked at every pixel would be some 0.6. What a lower quality could leave out: the last four of the seven steps towards the sun, the finest shape, the widest window.
 
 ## State
 

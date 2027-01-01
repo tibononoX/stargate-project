@@ -65,7 +65,7 @@ scripts/bench/        the benches and shots run in a browser of their own; brows
                       the page times each span between two useProgram with the card's timer; Graphics as they are, or a list of settings,
                       each in turn at the same view; docs/FRAME_RATE_PLAN.md phase 0)
 rust/                 Play in 3D in Rust (docs/RUST_PLAN.md; a Cargo workspace; phase 1, its ground floor, done): its own docs say which file does what, docs/MAP.md
-                      first. base/ positions, streams, sums, jobs, caches; make/ what runs as the others are built; world/ the rules of land; packet/; draw/ the
+                      first. base/ positions, streams, sums, jobs, caches; tailor/ what makes the person's clothes, run by hand; make/ what runs as the others are built; world/ the rules of land; packet/; draw/ the
                       renderer and its shaders; desk/ the program; tools/ the docs' check (`cargo run -p tools -- docs --check`) and, in today/, the scripts that
                       read today's game. target/, worlds/, out/, answers/ and cache/ are git-ignored.
 .github/workflows/    ci.yml the site's checks and its image; rust.yml rust/ alone, when it changes
