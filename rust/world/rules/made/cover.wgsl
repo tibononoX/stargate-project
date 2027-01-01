@@ -232,7 +232,7 @@ fn coverWeights(summer: f32, warm: f32, winter: f32, wets: f32, growing: f32, dr
   rest *= 1.0 - k;
   let wetE_: f32 = max(0.06, wetSoft_);
   if (wetTide_ > 0.0) {
-    k = wetTide_ * smoothstep(-wetE_, wetE_, 1.2 - above) * smoothstep(-wetE_, wetE_, above - -0.6) * (1.0 - smoothstep(0.03, 0.06, wetTan_)) * (1.0 - side_((-0.6931471805599453 - lw) / W, field, s));
+    k = wetTide_ * smoothstep(-wetE_, wetE_, 1.2 - above) * smoothstep(-wetE_, wetE_, above - -0.6) * (1.0 - smoothstep(0.03, 0.06, max(wetTan_, wetBed_))) * (1.0 - side_((-0.6931471805599453 - lw) / W, field, s));
     let hot_: f32 = side_((winter - 18.0) / 1.5, field, s);
     k *= 1.0 - shoreTold_;
     cw27_ = rest * k * hot_;
