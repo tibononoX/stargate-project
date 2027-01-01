@@ -95,7 +95,7 @@ fn groundByWater(q: vec3f, px: f32, dD: f32, ny: f32) {
   // wide in its thinnest water. A swamp's and a bog's stay dark.)
   // (Come by and by: all at once at the still level, it was a dark line there that stood while the waves went to and fro over it, and a milky band beside the beach's pebbles where they had drained.)
   let still_: f32 = 0.9 * (1.0 - riverK_) * (1.0 - clamp(cw24_ + cw25_ + cw26_, 0.0, 1.0));
-  let pale: f32 = still_ * smoothstep(-0.02, 0.9 + soft, w.x);
+  let pale: f32 = still_ * smoothstep(-0.02, 0.45 + soft, w.x);
   let under_: f32 = still_ * smoothstep(-0.28 - soft, 0.35 + soft, w.x);
   dampK_ *= 1.0 - under_;
   mudK_ *= 1.0 - under_;
