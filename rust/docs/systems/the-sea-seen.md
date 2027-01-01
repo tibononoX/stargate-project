@@ -3,7 +3,7 @@
 ## Job
 
 What light the sea, a lake and a river send to the eye: the sky and the star off a surface of waves, the same at every height, from standing by it to orbit.
-**Not its job**: where the water stands and how deep its colour is ([its plates and its sea](plates-and-sea.md), [water and rivers](water-and-rivers.md), [the land on the card](the-land-on-the-card.md)); a sea that breaks, its shore's surf (not made); swimming, and its sounds under water (not made).
+**Not its job**: where the water stands and how deep its colour is ([its plates and its sea](plates-and-sea.md), [water and rivers](water-and-rivers.md), [the land on the card](the-land-on-the-card.md)); how it breaks and runs on a shore ([the water simulated](the-water-simulated.md)); swimming, and its sounds under water (not made).
 
 ## Owns
 
@@ -23,7 +23,7 @@ What light the sea, a lake and a river send to the eye: the sky and the star off
 - `draw/shaders/pass/water.wgsl`, `draw/shaders/pass/water_laid.wgsl`
 - `draw/src/waters.rs`
 
-**Door**: `seaWaved` (the water's own colour, how much of it is open water, the way up there, the way looked, the star's, a pixel's width, a lake or the sea, the sky's light and the star's; out: what is seen), called by `litBy` for the sea and by the near land's shaders for lakes and rivers. `seaFirst` (a way, its place, a pixel's width, its surface's up, its map and its water there; out: what is told of it before its floor), then `openSea` (that, how high its floor stands, the same place; out: its colour, how much is open water), for a pixel with nothing but sea in it; `seaLies`, the same colour for the coasts of `groundAt`: one sea, not two. Near the eye, `Scene::water_drawn` (the frame's list calls it) by `waters::near` (the land's pieces that may have water in reach) and `Tops`, held with the waves (`draw/src/waves.rs`).
+**Door**: `seaWaved` (the water's own colour, how much of it is open water, the way up there, the way looked, the star's, a pixel's width, a lake or the sea, the sky's light and the star's; out: what is seen), called by `litBy` for the sea and by the near land's shaders for lakes and rivers. `seaFirst` (a way, its place, a pixel's width, its surface's up, its map and its water there; out: what is told of it before its floor), then `openSea` (that, how high its floor stands, the same place; out: its colour, how much is open water), for a pixel with nothing but sea in it; `seaLies`, the same colour for the coasts of `groundAt`: one sea, not two. `waveMoved_` and `waveMovedOf_` (how far its waves move a point: all its pictures', or some), `seaKeeps_` and `seaBroken_` (how much of its long waves is there, how white it is by [the water simulated near one](the-water-simulated.md), which has the rest). Near the eye, `Scene::water_drawn` (the frame's list calls it) by `waters::near` (the land's pieces that may have water in reach) and `Tops`, held with the waves (`draw/src/waves.rs`).
 
 Door sum: `8f409529`
 

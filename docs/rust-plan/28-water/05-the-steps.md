@@ -94,7 +94,7 @@ By rule past some 130 m; nearer, the simulation (WA12) breaks and runs up, and t
 
 **WA8. What touches it.** Smaller since WA12, which gives rings, wakes and splashes near one: left are rain, the column, and ships beyond its reach. `sim/` tells the eight nearest things in water (place, speed, width) each beat; `pass/water.wgsl` adds their ripples; rain's rings by the weather's rain where there is any ([weather, 08](../../rust-weather-plan/08-wind-rain-snow-and-what-lies.md)). Checked by: standing, wading and running in a calm lake; a jumper skimming at 10 and 50 m/s; rain on a pond. Risk: none of it may show as rings drawn on top.
 
-**WA12. Water simulated near one.** In [part 7](07-real-waves-and-simulated-water.md#wa12-water-simulated-near-one): it comes after WA6 and before WA7.
+**WA12. Water simulated near one.** **Begun** 2027-01-01, its try done: a beach and a lake. In [part 7](07-real-waves-and-simulated-water.md#wa12-water-simulated-near-one): it comes after WA6 and before WA7.
 
 **WA9. Under it.** `pass/smooth.wgsl` `throughWater` (the top from below by `seaWaved`'s lean, shafts, haze by the water's card); `seaDepth.wgsl` (a card a kind of water). The sound under water is [the sound's](../21-the-sound.md). Checked by: WA0's view under 3 m, looking up, level and down; going under and coming up with no jump in light.
 

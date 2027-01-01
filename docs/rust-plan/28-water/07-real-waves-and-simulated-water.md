@@ -75,6 +75,8 @@ Part of [the water made anew](../28-water.md). Written on 2026-12-30 by Doc - Re
 - **The equations**: speeds kept between the points, what flows taken from where it comes (Stelling and Duinmeijer, 2003): no water made or lost, a dry point stays dry, a front runs as fast as a real one. A step is as long as the frame, 0.02 s at the most, three at the most.
 - **Its bed** is the water as the land's pieces are drawn from above each frame (WA6), kept where one looks away.
 - **The river waits for WA4**: a river is a painted sheet yet, with no bed drawn under it, so there is nothing to run round a stone in. The try is a beach and a lake.
+- **How it came out** (2027-01-01): waves break on world 3000's reef and its beach, run up the pebbles and drain off them, no line seen from 1.7, 8 or 40 m. 0.3 to 0.6 ms a frame, in its budget. Still water stays still to the millimetre, none is made or lost, a front runs as Stoker's within 2 %. Waves run up the sand some half as far as measured ones.
+- **Left of WA12**: what presses it (legs, stones, a ship's hull and its push), the fine ripple grid, walking and flying in and out of its reach looked at, the long run up the sand. `filled` (`draw/shaders/pass/ran.wgsl`) is where a body's press goes in, told by `Ask` (`world/src/moment/ran.rs`).
 
 ### WA13. A wave that curls over
 
