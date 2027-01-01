@@ -3,7 +3,7 @@
 Part of [35, The first loop](../35-the-first-loop.md). **[owner]**, 2027-01-01: "We'll have an in-game encyclopedia too, probably with discoverable entries as the player explores and interact with the world/lore, so keep that in mind".
 
 **[owner]**, the same day, told to Tool - Merging, who passed it on: the site's page goes online "With 0.2.2", and "we'll also add a "Encyclopedia" button to the game too, with an adapted version in-game".
-So the button and its pages no longer wait for the loop: they are the first part below. 0.2.2 does not wait for them. Nothing is built; how it is done is **[proposed]**.
+So the button and its pages no longer wait for the loop: they are the first part below. 0.2.2 does not wait for them. The owner said yes to starting that first part the same day; it is with Game - UI. What fills by playing waits for the loop.
 
 ## First: the button, and the game's own version
 
@@ -16,6 +16,17 @@ So the button and its pages no longer wait for the loop: they are the first part
   - Read with a controller too, and with the mouse as the other menus are.
   - Words first: the drawn web beside an entry gives way to a plain list of what it is tied to, where the screen is small.
 - **Light**: the whole lore is some 260 KB of text, 93 packed. Where each entry stands on the net map is worked out when the game is built (`lore/page/lay.js` gives the same each time), not as it opens.
+- **What the owner asked of the site's page holds here too** (2027-01-01): the three films are in SG-1, never a group of their own; SG-1's ten seasons are one volume; what an entry is tied to is never cut to a number, all of it is there; the net map has room between its points and a colour for each people, the Jaffa in orange-brown, the same colours on the timeline; the timeline is drawn, not a list.
+
+### The steps
+
+| Step | In plain words | Hours |
+|---|---|---|
+| EN1 | The lore in the game: a file written by the site's own reader (`readLore`, `server/src/lore.ts`), with the net map's places and the peoples' colours (`lore/page/races.js`), held to the docs by a test; so there is one reader, not two | 4 to 6 |
+| EN3 | The button; its pages: the volumes, a list, an entry with its links, search, back; a controller | 8 to 12 |
+| EN4 | The timeline and the net map, drawn by the game | 6 to 10, after EN3 |
+
+18 to 28 hours.
 
 ## Then: the one that fills by playing
 
@@ -46,15 +57,10 @@ A part of one's own book, empty at the start as the address book is. Its text is
 - **Tales may be wrong**: a carving may say that Ra is a god. It is written as what the stone says, and a later find puts it right. What the show never tells ([volume 17](../../lore/17-what-is-not-sure.md)) stays a rumour.
 - **Kept** as one line in the journal, like all else: the entry's name, which of its facts, where.
 
-## What it asks of us
+## What that second part asks of us
 
 | Step | In plain words | Hours |
 |---|---|---|
-| EN1 | **First part.** The lore in the game: a file written by the site's own reader (`readLore`, `server/src/lore.ts`), with the net map's places and the peoples' colours (`lore/page/races.js`), held to the docs by a test; so there is one reader, not two | 4 to 6 |
-| EN3 | **First part.** The button; its pages: the volumes, a list, an entry with its links, search, back; a controller | 8 to 12, UI - Game's UI |
-| EN4 | **First part.** The timeline and the net map, drawn by the game | 6 to 10, after EN3 |
 | EN2 | The facts given by stones, the reader and places; the lines in the journal | 6 to 10, after FL6 |
-
-The first part: 18 to 28 hours.
 
 To do by hand before EN2: choose the hundred or so entries that one can meet on a world with no people in it (the gates' makers, the lords, their devices, matter, words), and say for each fact who could have left it.
