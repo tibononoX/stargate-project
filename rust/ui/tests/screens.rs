@@ -47,7 +47,11 @@ fn settings_are_written_and_read_again() {
     held.at(Level::Low);
     assert_eq!((held.quality, held.trees, held.drawn), (Some(Level::Low), Level::Low, Drawn::P1440));
     assert_eq!(Settings::read(r#"{"graphics":{"quality":"Low","drawn":"P1080"}}"#).graphics.drawn, Drawn::P1080);
-    let own = Settings::read(r#"{"graphics":{"quality":null,"land":"Low","drawn":"P1080"}}"#).graphics;
+    let own = Settings::read(r#"{"graphics":{"quality":null,"land":"Low","ground":"Ultra","drawn":"P1080"}}"#).graphics;
+    // (Of before the land from the air and the ground's depth were set apart: as the one each was a part of; once there, as they say.)
+    assert_eq!((own.aloft, own.depth), (Level::Low, Level::Ultra));
+    let apart = Settings { graphics: Graphics { aloft: Level::Medium, ..own.clone() }, ..Settings::default() };
+    assert_eq!(Settings::read(&apart.written()), apart);
     assert_eq!((own.quality, own.drawn, own.drawn.points()), (None, Drawn::P1080, Some(1920 * 1080)));
 }
 
