@@ -9,6 +9,8 @@ Part of [the lore](../LORE.md), whose page tells the marks. Each of their worlds
   - *Their law*: Each side has one who sympathises with it to speak and vote, and a third is neutral; they judged Skaara and the Goa'uld in him so, as two who had each a claim (3.15).
   - *Their end*: Their rulers gave way and built bombs that could pass through anything, meant for us; it did not save them (5.09).
 - **Narim** *(Tollan)*: Fond of Carter; his house speaks with her voice (1.17, 3.15, 5.09).
+  - *What he felt*: He kept a record of his own feelings each time he was with Carter, and gave it to her to feel in her turn (1.17). She gave him her cat, which he sent back through the gate years after to say that a friend was coming (3.15).
+  - *Against his own rulers*: He could not believe that the Curia would give away a weapon, for a world had once destroyed itself with what the Tollan gave it (1.17, 5.09). He looked into the death of his friend Omoc, found that it was no failing heart, and warned Carter in secret (5.09).
 - **Omoc** *(Tollan)*: Proud, and right about us; killed for warning us (1.17, 5.09).
 - **Travell** *(High Chancellor)*: She sat as a judge over Skaara (3.15), and gave weapons to Tanith to save her world, in vain (5.09).
 - **Triad** *(custom)*: Their court of three voices: one for each side, and one for neither (3.15).
@@ -45,10 +47,15 @@ Part of [the lore](../LORE.md), whose page tells the marks. Each of their worlds
   - *What it knew*: A wall there lists the worlds that the gate can reach; before it was found, we thought that Abydos was the only one (1.01).
   - *Its boys*: When O'Neill came back, lads with our old guns were keeping watch over the gate all day long (1.01).
 - **Sha're** *(of Abydos; also Shau'ri)*: Daniel's wife, Amaunet's host (1.01, 2.09, 3.10).
+  - *Taken*: Apophis was looking for a body for his queen, had her brought before him, and bent her will with his hand device (1.01).
+  - *Free for a season*: While Amaunet slept she went home to Abydos, carrying a child, and hid from her husband and her father what was in her until she could not (2.09).
+  - *Her message*: In the moments while Amaunet was killing Daniel Jackson she gave him, as in a long dream, a whole life after her: to forgive Teal'c, to stay in SG-1, and to find the boy (3.10).
 - **Skaara** *(of Abydos)*: Her brother, O'Neill's friend, Klorel's host; freed, and later ascended with his people (1.01, 3.15, 6.22).
   - *As Klorel*: Our people boarded his ship in the hope of reaching the boy under the Goa'uld (1.22).
   - *Set free*: He fell wounded on the Tollan's world, and they gave him the means to speak for himself beside Klorel; he chose Daniel Jackson and O'Neill together to plead for him (3.15).
 - **Kasuf** *(of Abydos)*: Their father, chief of the town (Film 1994, 2.09, 4.17).
+  - *For his daughter*: He put himself before Teal'c's weapon when it was pointed at Sha're (2.09). He sent for Daniel Jackson when Amaunet came back for the boy (3.10).
+  - *What he believes*: Many on Abydos still took a voice in the storm for the gods' return; he did not (4.17).
 - **Cimmeria** *(world)*: Norsemen under Thor's guard, whose Hammer lets no Goa'uld pass. Teal'c was caught by it, and it was broken to save him (1.10); then the falcon came (2.06).
   - *What we cost them*: Once the Hammer was gone Heru'ur came, and killed more than half of them (2.06).
   - *What was left*: They still had the Hall of Thor's Might, and it was there that we went to call for him (2.06).
@@ -88,8 +95,11 @@ Part of [the lore](../LORE.md), whose page tells the marks. Each of their worlds
 - **The Lucian Alliance** *(smugglers; also Lucian)*: Farmers and thieves who took the lords' ships and place once they fell, and grow kassa, which one cannot stop eating (9.04, 9.16, 10.09).
   - *How they live*: One chief, Netan, and some twenty seconds under him, each with a region of his own (10.09).
   - *Their trade*: Kassa looks much like our maize, and whole worlds hunger for it; it is by that hunger that they are held (9.16).
-  - *Against Earth*: Kiva took a base with a gate strong enough for nine signs, and brought her soldiers aboard Destiny (Uni 1.19, 1.20).
+  - *Against Earth*: Kiva held a base on a world whose heart could feed a call of nine signs, and brought her soldiers aboard Destiny by it (Uni 1.19, 1.20).
 - **Netan** *(their leader)*: Clever and hard, until he lost too much (9.16, 10.01, 10.09, 10.15).
+  - *At the Supergate*: Teal'c came to ask for his help against the Ori; he had him locked up, and told our ship to surrender (10.01).
+  - *His losses*: Drought, floods and the armies of the Ori had spoilt his crops; then his cargoes were seized one after another, and he put it all down to SG-1 (10.09, 10.15).
+  - *How it ended*: The hunter he had hired saved him from one of his own, and then pointed the gun at him (10.15).
 - **Anateo, Worrel and the other seconds** *(of the Alliance; also Anateo, Worrel)*: Each has a fleet of his own and waits for Netan to slip (9.16, 10.09).
 - **Jup and Tenat** *(smugglers; also Jup, Tenat)*: Two dealers in all goods, cheated by Vala more than once (8.12, 9.04, 10.09).
 - **Jacek** *(Vala's father)*: A swindler who says that he has changed (10.18).

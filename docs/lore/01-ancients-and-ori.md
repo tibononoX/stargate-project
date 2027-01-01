@@ -44,6 +44,9 @@ Part of [the lore](../LORE.md), whose page tells the marks. When each thing happ
 - **Their knowledge poured into a head** *(device; also the repository, head sucker)*: Two such devices were found, in walls. Each gave O'Neill all they knew, in their own tongue, and would have killed him if the Asgard had not taken it out (2.16, 7.21, 8.01).
 - **The Ancients and time** *(their doings)*: Three of their machines play with it: the one of P4X-639 that makes a day begin again (4.06), Janus's ship (8.19, Atl 1.15), and a place where time runs fast, made for those who wish to ascend (Atl 2.12).
 - **The Sangraal** *(device; also the Holy Grail, Sangreal, bloodstone)*: The red stone at the heart of Merlin's weapon. The quest of King Arthur's knights was for this (9.20, 10.10, 10.11).
+  - *Not always a cup*: In the older tellings it is a dish, or a stone fallen from the sky; the cup came into the tale late (9.20).
+  - *Its hiding place*: The knights had looked for it on three worlds, and all three were empty: their three addresses put together make that of a fourth (10.10).
+  - *How it was guarded*: The parchment left for the knights gives it to whoever says the name of its guardian, a dragon (10.10). The stone in the cave was only an image, which a hand goes through (10.11); past the last trial it is Merlin himself who was sleeping (10.11).
 
 ## Ascension
 

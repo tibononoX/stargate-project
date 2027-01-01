@@ -15,14 +15,24 @@ Part of [the lore](../LORE.md), whose page tells the marks. The years: [the time
 - **SG teams** *(unit; also SG-1, SG teams)*: Begun with nine, four people in each; some are soldiers, some scientists, one Russian (1.01, 5.08, 6.01). SG-1 makes the first contact.
 - **The iris** *(device)*: A shield of blades over the gate, first titanium, then mixed with trinium: whoever arrives on it is no more (1.01, 2.13). One sends a signal first, by a small box on the arm (1.01).
 - **The Alpha Site** *(base)*: A second base on another world, for when Earth falls. Found, lost, moved several times (1.20, 6.09, 7.16).
+  - *How it was found*: Anubis read the place of the first one in the mind of Jonas Quinn (7.16). The next was given a gate brought by a Tok'ra ship, so that nobody would know its address, and was attacked all the same (7.16).
+  - *How it ended*: It blew itself up so as not to fall into the enemy's hands, and left its people scattered in the woods round about (7.16).
 - **Area 51** *(base; also Groom Lake)*: Where what the teams bring home is taken apart (2.14, 4.10).
 - **The dialling computer** *(device)*: Built by our own in place of the missing DHD. It overlooks much that the gate says, and that once cost dear (1.01, 5.14, 8.19).
 - **Homeworld Security** *(office)*: Set over all of it in Washington, first under General Hammond, then Jack O'Neill (8.03, 9.01).
 - **The International Oversight Advisory** *(council; also the IOA)*: Those who know among the nations, and who pay: they ask for accounts, and Richard Woolsey for reports (9.17, 10.14, Atl 3.01).
+  - *Its visit*: Three of its members were shown the gate and taken by it to another base; the trouble they met there made Richard Woolsey furious, and came to very little afterwards (9.17).
+  - *Another galaxy*: In the time to come that John Sheppard saw, it would not spend much on the peoples of Pegasus, and called everybody home (Atl 4.20).
+  - *In danger*: When Earth was attacked, its members were to be the first sent away to the Alpha Site (Atl 5.20).
 - **The Gate Alliance Treaty** *(pact)*: How the nations shared the gate, with five ships to be built (8.20, 9.01). The first to know were Britain, China, France, and Russia (6.17).
 - **The N.I.D.** *(agency; also the NID)*: Meant to watch the programme, and rotten inside: some of its men stole from our friends by the second gate (3.18), then bred a Goa'uld for profit (4.15, 5.11, 6.14).
+  - *Who gave the orders*: The rogues in it worked for a Committee, which was neither spies nor soldiers but men of business, with hundreds of millions put in (6.14).
+  - *What they tried*: They let a whole town be taken by Goa'uld they had bred, to see what would come of it (4.15, 6.14). They had our first great ship seized (6.11). They made a girl in a hidden laboratory, to be their way into what the Goa'uld know (7.19).
 - **The Committee** *(rogues)*: Rich men of business behind the NID's rogues; found out in the end (6.14).
 - **The Trust** *(rogues)*: What came after them. They stole a gate and a poison, and killed Jaffa by whole worlds to be rid of the Goa'uld (8.10); then the Goa'uld took them from within, and Ba'al made them his (8.14, 9.07).
+  - *The poison*: They had rockets to spread the Tok'ra's poison over whole worlds, and did not count the millions of Jaffa who would die with the Goa'uld (8.10).
+  - *Against the Russians*: They then worked to turn Russia against us through its minister of defence, and hired Robert Kinsey to reach him (8.14).
+  - *In Atlantis*: One of theirs hid in Steven Caldwell, and set a bomb there to go off at the next call to Earth (Atl 2.13).
 - **Farrow-Marshall** *(company)*: Ba'al's house of business, with a bomb under every tower (9.07).
 - **The Russian programme** *(unit)*: They found the DHD the Germans had taken from Giza, raised a gate from the sea, and ran a base of their own for some weeks, until water that thinks killed them all (4.07). Their gate came to us by a treaty (6.02).
 - **Those outside who know** *(people)*: A barber of Indiana who saw O'Neill's days in his dreams for years (8.15); a boy with a house by the base; a rich man who tried to sell it to the world (8.08).
@@ -64,6 +74,8 @@ Part of [the lore](../LORE.md), whose page tells the marks. The years: [the time
   - *One of them*: With her memory gone, she waited at tables in a small town, and was frightened by what she could do (10.08).
   - *Adria*: Her daughter calls her mother, and has her thrown about when she does not obey (10.19).
 - **Charles Kawalsky** *(major; also Kowalsky)*: O'Neill's old friend, first on Abydos (Film 1994). A Goa'uld took him; it died with him when the gate shut on his head (1.01, 1.03).
+  - *The secret of Abydos*: He and O'Neill had told nobody that its people still lived, for the sake of the children who had saved them (1.01).
+  - *From another reality*: Another of him, whose Earth was lost, came through the mirror to ours, where everybody told him that he was dead (3.06).
 
 ## The base's people
 
@@ -72,20 +84,41 @@ Part of [the lore](../LORE.md), whose page tells the marks. The years: [the time
   - *The last stand*: Over the Antarctic, with his shields and weapons gone, he set the Prometheus at Anubis's own ship and told his crew to hold on (7.22).
   - *His price*: He left his post when two strangers took his granddaughters for a drive, to show him that they could (4.15).
 - **Hank Landry** *(general)*: Leads the base after O'Neill; father of Carolyn Lam, who forgives him little by little (9.01, 9.11).
+  - *A scattered team*: When he took over, SG-1 had gone each their own way, and Cameron Mitchell arrived to find nobody left in it (9.01).
+  - *In the plague*: His daughter forbade him to sit with the sick, for he was worn out; then his own blood showed that he had it (9.11).
+  - *A family to mend*: He had been married for twelve years, and for more than five had not spoken to the mother of his daughter; he asked her to put in a good word for him (10.18).
+  - *Another of him*: In another reality he is President of the United States (10.13).
+  - *Years in a bubble*: Aboard the Odyssey, held out of time, he grew plants, played chess with Cameron Mitchell, grew old, and told Carter on his deathbed that nobody was to blame (10.20). That life was then undone (10.20).
 - **Janet Fraiser** *(doctor)*: She saved everyone at least once, adopted Cassandra, and was killed healing a man under fire (1.05, 1.15, 7.18).
   - *Cassandra*: She drugged a guard and put a gun to Nirrti's head to have the girl healed (5.06).
   - *Her death*: She went to a battlefield because a man could not be moved, and was killed beside him as Daniel Jackson kept him talking (7.18). Carter found that no words would do, and read out the names of those whom she had saved (7.18).
 - **Carolyn Lam** *(doctor)*: After her; she fought the Ori's sickness for weeks (9.05, 9.10).
 - **Cassandra** *(last of Hanka)*: Found alone among the dead, a bomb in her chest; grew up in Colorado Springs (1.15, 5.06).
+  - *Under the mountain*: She was taken deep under a mountain to be out of reach, and Carter would not leave her there to die alone (1.15).
+  - *What she was for*: Nirrti had made her, and killed the rest of Hanka; she was sent to us to destroy our gate (1.15, 5.06).
+  - *The fever*: Years later what had been put in her began to change her, and she could move things without touching them (5.06). Janet Fraiser, who had raised her, held Nirrti at the end of a gun; Nirrti healed her, and was let go for it (5.06).
+  - *In her old age*: In a time to come, an old woman, she waited for SG-1 by the gate to send them home; Carter had told her that she would (2.21).
 - **Walter Harriman** *(sergeant; also Walter, the technician)*: He who calls the chevrons aloud, and knows all that will be asked before it is (1.01, 8.04, 9.01).
+  - *O'Neill's mornings*: He waits at the lift with a mug of coffee and the whole day's business, and tells him in a whisper when it is time for the next thing (8.04).
+  - *To the camera*: He joked to the film crew that the gunners at the gate play games on their screens when nothing comes, and at once took it back (7.18).
+  - *On the Prometheus*: He was aboard her when she turned aside for a call of distress that was Vala Mal Doran's trap (8.12).
 - **Siler** *(sergeant)*: Mends the gate, with a very large spanner, and is struck by lightning more often than most (2.15, 2.16, 4.01).
+  - *What he gets through*: A door was blown open with him behind it, and he rose from under a table with a splinter as long as a hand in its top (8.17). He was knocked down and set alight in a trial of armour, and said that he was fine (7.17).
+  - *At the black hole*: While the gate was held open by one he tried with Carter and Teal'c to cut its power by hand (2.15).
 - **Bill Lee** *(doctor)*: Scientist, held by rebels in Honduras with Daniel; good at games, unlucky with plants (7.11, 8.06, 8.03).
+  - *His training chair*: He and his men worked on it for two years and tried it only on one another, until Teal'c found its enemies too easy (8.06).
+  - *Between two galaxies*: He ran the work on the Midway station (Atl 4.17).
+  - *Called back*: Somebody rang him on his holiday, and he came to help in the shirt he wore there, burnt by the sun (Atl 4.15).
 - **Jay Felger** *(doctor)*: An admirer who saved SG-1 once, by accident and then truly (6.08), and made a program that shut all gates (7.09).
 - **Nyan** *(scholar)*: A Bedrosian who chose the truth over his people's book, and came to work with Daniel (3.19).
 - **Robert Rothman** *(doctor)*: Daniel's helper, taken by a young Goa'uld on P3X-888 and killed (4.08).
 - **Louis Ferretti** *(major)*: One of the first on Abydos (Film 1994, 1.01).
 - **Paul Davis** *(major)*: The Pentagon's man, honest (2.15, 4.07, 5.14).
+  - *Telling the nations*: It was he who stood before the ambassadors and told them what had been dug up in Egypt (6.17).
+  - *In the field*: He brought the news of a submarine taken by a mechanical spider (4.01). He went aboard the ship of Anubis as she fell, and worked with Carter to stop her from blowing herself up (6.03).
 - **Robert Makepeace** *(colonel)*: Led SG-3, and was the traitor who stole from our friends (3.01, 3.18).
+  - *In O'Neill's place*: When O'Neill was said to have turned thief, he was given SG-1, and Daniel Jackson and Teal'c would not have him (3.18).
+  - *His reasons*: He held that our allies refused us what we need against the Goa'uld; O'Neill answered that we need the allies more than their machines (3.18).
 - **Emmett Bregman** *(film maker)*: Made the one film of the base, and showed in it what it costs (7.17, 7.18).
 - **Jennifer Hailey** *(cadet)*: As clever as Carter, and angrier (4.19, 5.13).
 - **Albert Reynolds** *(colonel)*: Leads SG-3 in later years (7.21, 9.16).
@@ -111,13 +144,23 @@ Part of [the lore](../LORE.md), whose page tells the marks. The years: [the time
   - *Against Teal'c*: He came with an order to take him away and study him, sick as he was (2.10).
   - *The thief*: He had young soldiers living on another world, taking by any means whatever our friends would not give, with a man of theirs inside our own teams (3.18).
   - *On the run*: He was condemned for treason, and O'Neill offered to speak to the President for him in return for what he knew (4.15).
-  - *The prophet*: He found a column written by an Ancient who had travelled in time, worked out its calendar and foretold what was to come by it; the people made him king (8.13). He would not leave them, nor his wives (8.13).
+  - *The prophet*: He found writings left by an Ancient who had travelled in time, and told what was to come by them as if he saw it himself; the people made him king for it (8.13). He would not leave them, nor his wives (8.13).
 - **Frank Simmons** *(colonel)*: Who wanted a Goa'uld to question, and became one (5.05, 5.11, 6.11).
+  - *His way*: He came to ask why three of SG-1 spoke of a friend nobody else remembered, and let George Hammond know that his friends in high places would not serve him for ever (5.04). He brought Rodney McKay to the base, and a limit to the time there was to save Teal'c (5.14).
+  - *His bargain*: He shot O'Neill from behind to take Adrian Conrad and the Goa'uld in him away (5.11, 6.11). He kept the Goa'uld locked up, to trade it comfort for knowledge (6.11).
+  - *How he ended*: Men of his side seized our first great ship and asked for his release; he went aboard as if to help us, and Adrian Conrad's Goa'uld turned on him (6.11).
 - **Adrian Conrad** *(rich man)*: Dying, he had a Goa'uld put in himself to live, and it took him (5.11, 5.14).
 - **Richard Woolsey** *(lawyer)*: First sent to find fault (7.18, 7.20), he learnt better, and ends up leading Atlantis (Atl 5.01).
   - *Finding fault*: Kinsey sent him to have the whole base changed for others, and he argued it before the President (7.18, 7.20).
   - *In the field*: Alone with O'Neill in a city full of Asurans, he kept calling out and giving himself away, and was sorry each time (Atl 3.11).
 - **Malcolm Barrett** *(agent)*: The NID's honest man (6.14, 7.19, 9.07).
+  - *Working from within*: The White House had asked him to find the rotten part of his own agency (6.14). He got Robert Kinsey to help, by what he knew of the man's past (6.14).
+  - *A hidden laboratory*: After more than a year's search he found one that had been left in blood, and a girl in it who remembered nothing (7.19).
+  - *And Carter*: He is shy with her, and both find little to say when left alone in a van (9.07).
+  - *Used by Ba'al*: He came to claim the prisoner for his agency; Ba'al shot him with his own gun (10.04).
 - **Martin Lloyd** *(from elsewhere)*: He forgot, by a drug, that he had fled a lost war on another world; then he wrote Wormhole X-Treme (4.11, 5.12, 10.06).
+  - *A careful man*: At the first meeting he searched O'Neill for hidden microphones, when it was O'Neill who was being listened to (4.11).
+  - *His crew*: They had him on drugs, which muddled what he remembered, and in the end their ship left without him (4.11, 5.12).
+  - *His film*: He asked SG-1 for their honest view of it, and blamed the other writers (10.06).
 - **Julia Donovan** *(journalist)*: She knew of the first ship, and was made to wait (6.11).
 - **Alec Colson** *(rich man)*: Told the world of the aliens, was ruined for it, and now lives on another world (8.08).
