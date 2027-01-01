@@ -72,4 +72,4 @@ World 3000 from the click till all is there, the owner's machine with nothing el
 
 ## State
 
-Works. Not yet: the trees' models kept (a second); `--warm` run by itself after each merge.
+Works. 2027-01-01: the ships' shade made ahead and kept, their program cut in three, the sea and the meadows asked for at one place in the land's (the longest to compile); not timed yet. In the loads seen since, what comes last is the far trees' tiles and the land baked for afar. Not yet: the trees' models kept (a second); `--warm` run by itself after each merge.
