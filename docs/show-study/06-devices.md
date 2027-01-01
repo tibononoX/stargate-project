@@ -103,6 +103,11 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Weapons: [05](05-ships-and-
 | The map of every enemy ship | Each one a point that moves, over the whole galaxy | It is read, in the city | They change their signal once they know | Atl 4.10, 4.11 |
 | The ball that stuns | Rolled through a gate, it fells everyone in a whole base | It opens by itself | They wake after a time | Atl 4.17 |
 | The pendant of a queen | Lights up for the right one; laid in its place it stops the guard | Worn | Only in its ruin | Atl 4.14 |
+| The armband that carries one a few steps away | One is there, and then over there | Worn; a green light says when it is ready again, later if one took somebody along | It has grown into the arm | Atl 5.09 |
+| The disc that goes through floors | Laid in pieces on the ground, it sinks storey by storey with those who stand on it, and rises again to their ship | It is put together by hand | | Atl 5.10 |
+| The empty suit | It closes round whoever steps in | One walks past the others as one of them | They may speak to one | Atl 5.11 |
+| The table of stones | Puts one in the body of whoever last touched a stone at its other end, and the other in one's own | A stone laid in its place | It has no switch: it is shot at. If the body dies, so does the guest | Atl 5.18 |
+| The seed of a dead people | Holds their story and what life is made of, one of fifty sent out. It speaks to one person at a time, as somebody only they see | Its book is opened | To read it is to kill the seed | Atl 5.15 |
 
 ## What they have in common
 

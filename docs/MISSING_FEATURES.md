@@ -3,7 +3,7 @@
 What one sees, does or uses in Stargate and our game lacks, for the owner to go through line by line. Asked for on 2027-01-01: "We'll need to end up with a "missing features lists" that comes straight from the show, so I can look
 into those and see if we should add those or not". **It decides nothing**: no line is planned, built or handed to anyone until the owner has chosen it.
 
-**How far it is**: all of SG-1 and seasons 1 to 4 of Atlantis ("Atl 1.06"). It grows with the reading ([SHOW_STUDY](SHOW_STUDY.md)): the rest of Atlantis, then Universe. Each thing stands once, with all its episodes.
+**How far it is**: all of SG-1 and all of Atlantis ("Atl 1.06"). It grows with the reading ([SHOW_STUDY](SHOW_STUDY.md)): then Universe. Each thing stands once, with all its episodes.
 
 **How to read it**: "How it stands with us" was looked up on 2027-01-01 in the plans, the backlog and the code, not supposed. *Partly in*: some of it is there. *Planned*: a plan has it, not built. *Nowhere*: in none of them. What
 the game has whole is not listed. **The sizes are guesses**: small, some days at the most; medium, a plan of a few steps; large, a plan of its own. Plans: [RUST_PLANS](RUST_PLANS.md).
@@ -16,15 +16,17 @@ to take it. One row is one feature, its variants folded into it.
 | | No. | What | Why | Size | In |
 |---|---|---|---|---|---|
 | 1 | G1 | **The gate warns before it opens from outside** | It needs no people and no building, and makes every gate something to keep an eye on | Small | [01](missing-features/01-the-gate.md) |
-| 2 | G2 | **An address found in pieces** | Ten episodes turn on it, each in its own way; it makes going somewhere the game, as the owner wishes | Medium | [01](missing-features/01-the-gate.md) |
+| 2 | G2 | **An address found in pieces** | Eleven episodes turn on it, each in its own way; it makes going somewhere the game, as the owner wishes | Medium | [01](missing-features/01-the-gate.md) |
 | 3 | M1 | **The report of each trip** | One's travels leave something to read again | Small | [06](missing-features/06-missions.md) |
-| 4 | W1 | **Ruins** | In twenty episodes, and nearly everything else waits for a first place made by someone | Large | [02](missing-features/02-worlds.md) |
+| 4 | W1 | **Ruins** | In over thirty episodes, and nearly everything else waits for a first place made by someone | Large | [02](missing-features/02-worlds.md) |
 | 5 | D1 | **Old machines one works by hand** | They give a ruin something to do, with no words and no people | Medium | [04](missing-features/04-devices-and-weapons.md) |
 | 6 | D12 | **A hall of tests** | The show's best evenings for two to four friends, and it needs nobody living there | Medium, after ruins | [04](missing-features/04-devices-and-weapons.md) |
 | 7 | G4 | **An address sent as six numbers** | The best puzzle on what each gate already has: its own symbol | Small | [01](missing-features/01-the-gate.md) |
-| 8 | W3 | **A gate under the ice** | One of the show's finest places; ice caves and gates in caves are planned | Medium | [02](missing-features/02-worlds.md) |
+| 8 | S18 | **A gate in orbit** | The best Atlantis adds to this list: the jumper already flies and crosses a gate, and it would have a door of its own in the sky | Medium | [03](missing-features/03-ships.md) |
 | 9 | S1 | **The jump between stars** | The Tel'tak flies, and has nowhere further to go | Large | [03](missing-features/03-ships.md) |
-| 10 | P1 | **A village that lives by its world** | In twenty episodes. The first people one meets; the one that vanishes as the gate lights (P2) is how I would begin | Large | [05](missing-features/05-peoples.md) |
+| 10 | P1 | **A village that lives by its world** | In over thirty episodes. The first people one meets; the one that vanishes as the gate lights (P2) is how I would begin | Large | [05](missing-features/05-peoples.md) |
+
+Chosen again at the end of Atlantis: the gate in orbit came in, and the gate under the ice (W3) went out, since the plans for caves bring it by themselves.
 
 ## The index
 

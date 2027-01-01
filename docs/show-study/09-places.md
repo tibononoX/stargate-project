@@ -86,6 +86,10 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 | The ruin of the crown | The Ancients | To train those of their blood | It became a holy place where a queen must go alone | A pedestal, a guard of small darts | Atl 4.14 |
 | The mine on legs | The Genii | Ore | They left, twenty years ago | A room that hangs, galleries, a door to the open | Atl 4.16 |
 | The station between the galaxies | The people of Earth | To change from one string of gates to the other | Taken by storm | Nothing | Atl 4.17 |
+| The secret room of Atlantis | One of the Ancients, for himself | To work where no one would ask | Shut ten thousand years | His diaries in cipher, his riddles, and a light that begins to blink somewhere else | Atl 5.10 |
+| The works under the ice | The same man | To break every enemy ship that jumps | Left, for what it did to the gates | It still works | Atl 5.10 |
+| The works under the village | One who made creatures | Out of sight, in caves | He did not come back; the sleepers were let out by a man who looked for his wife | Pods, a second room, a gallery to the well | Atl 5.07 |
+| The shrine of Talus | Not known | Where the stone is | The old were brought there from many worlds | The cave, the waterfall before it | Atl 5.06 |
 
 ## What makes them good
 

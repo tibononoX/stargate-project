@@ -77,6 +77,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Who ruled what, era by era:
 | The thinking machines | They have taken a human face; one of them has a heart | One lied to the one who trusted | 6.12 |
 | Those of the fire | Once one people with the Ancients; they live on the faith of those who kneel | Their missionary heals the sick, and the sickness comes to those who said no | 9.03, 9.05, 9.10 |
 | The Asgard, at the end | A dying people | They give all they know to those they trust, then blow up their own world | 10.20 |
+| A lost branch of the Asgard | They stayed behind in Pegasus | See [13](13-atlantis-and-its-people.md): not friends | Atl 5.11 |
 
 ## People taken from Earth
 

@@ -58,6 +58,15 @@ Where: what the gate stands in. First: what the team notices on stepping out. Wh
 | Croya, M2S-181, Atl 4.18 | Across a field | Stalls in the open: baskets, lamps, old jewels | | A flyer, and a dealer who was paid |
 | Hoff, again, Atl 4.18 | | Houses bombed open | A library with its shelves down, and children who pick through it | Nothing any more |
 | The dead city of Atl 4.19 | | Empty streets, a great store house | Emptied by the Wraith, and forgotten by everyone | Somebody who wanted it forgotten |
+| M44-5Y9, Atl 5.06 | At the foot of a valley | One steps out into freezing water: only the ring's rim is above it | A glacier, whose dam of ice has given way; a research camp half an hour up the valley | The cold, the current, and the gate kept open by the water's push |
+| Talus, Atl 5.06 | Under an enemy camp of ten thousand | The camp | Five or six hours' walk to a waterfall, and a shrine in the cave behind it | The camp |
+| The village in the mist, Atl 5.07 | Hours away on foot, and down a cliff by ropes | Empty houses; a mist that puts out lamps and radio | Thick forest, no place to land; works in the caves under the village | Blind things in the mist, that hear |
+| M33-985, Atl 5.09 | In the open, seen from a height | A village to be cared for, a tavern out of doors | Forest, caverns all round, a cliff with one path down; its nights last under three hours | Hunters after a man who hides there, and that man's traps |
+| M6H-987, Atl 5.10 | None: one goes by ship | Snow, and works half under it | Ice | What the works do to every gate that is dialled |
+| The Travelers' first town, Atl 5.11 | By the town | Lost before anyone saw it | | It went with its gate: three thousand people |
+| The Asgard's refuge, Atl 5.11 | None that they use | Poisoned air, rooms under it | A dying world | Those who live there |
+| The village that took others in, Atl 5.12 | A march away | Houses of wood and iron at the foot of hills, a smithy, an open-air kitchen | A mine with rails | Nine hunters on foot, one night to decide |
+| The village with a vault, Atl 5.18 | A few hours away, in a wood no small ship can land in | A shop with a counter | Woods, a cave where thieves sleep | The law there, and who one looks like |
 
 ## What they have in common
 
@@ -70,3 +79,4 @@ Where: what the gate stands in. First: what the team notices on stepping out. Wh
 - **Silence is the worst first sight**: a probe that sees nothing wrong, and a town where all is in its place but the people (Atl 3.09, 3.19).
 - **No word at all in the book is a word**: more than forty addresses stand there with nothing beside them; either there was nothing to tell, or something not to be told (Atl 4.04).
 - **The second visit tells more than the first**: Hoff and New Athos were friends' homes, and are empty now (Atl 4.07, 4.18).
+- **The gate is not where the day's work is**: in half of these worlds it is a walk of hours, through woods where no small ship can land; whoever holds the gate holds the way home (Atl 5.06, 5.07, 5.09, 5.12, 5.18).

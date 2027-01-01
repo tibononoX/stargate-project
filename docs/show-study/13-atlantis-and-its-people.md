@@ -24,6 +24,12 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The Milky Way's peoples are
 - **It shuts itself when it believes there is sickness**: two in a lift, two in a store room, two in the infirmary, no radio, and a beacon that tells every ship to keep off, and so where it is. Break a window and it prepares to blow up. One climbs its wall, another crawls
   through a shaft to cut its power by hand (Atl 4.13).
 - **No guest may come any more** (Atl 4.03).
+- **A ship of the enemy's grows in it, out of a sleeping woman**: cords eat the walls and go towards whatever gives power, seize whoever harms them, and speak with her voice. The whole city is put in the dark to starve them (Atl 5.02).
+- **It can be haunted**: an illness of its machines plays with the lamps, the cupboards that carry and the doors; words come on a screen, "help", and a dead friend's name (Atl 5.05).
+- **It keeps secret rooms**: one man was written down, ten thousand years ago, as turning a corner and being gone. Three lamps had been taken from a wall; put back and touched in order, each gives a note, and the wall lets one through while the sound lasts (Atl 5.10).
+- **In the dark it is 63 storeys of stairs**, with the cupboards locked, and an enemy who knows the place (Atl 5.14).
+- **Nobody had looked at the sea it stands in**: a sweep of the whole world for odd things takes half an hour, and there was one, 1,500 feet down (Atl 5.15).
+- **It ends on the Earth**: with three power cells it crosses to the Milky Way, comes down through the air under its shield and lies by San Francisco, unseen (Atl 5.20).
 
 ## The Wraith
 
@@ -48,6 +54,10 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The Milky Way's peoples are
 - **They take a man's years and give them back, again and again**, until he loves them: that is how three old soldiers came to serve (Atl 4.03).
 - **How they won against the Ancients**: three great ships were sent too far, and were taken; with their power the Wraith copied soldiers by thousands (Atl 4.12).
 - **They are in factions now**, too many for the people that are left; seven ships join the city for one battle (Atl 4.11, 4.12). One of them comes and goes as an ally who is never trusted (Atl 4.08, 4.18).
+- **A Wraith ship is a living thing**: it can fall ill from those who sleep in it. Corridors close or open on a drop of several storeys, and the plan one holds is no longer true (Atl 5.17). Fed by an Ancient power cell it grows while one watches, and sees through a cloak (Atl 5.20).
+- **Among them one never shows weakness**: a friend goes as their queen, taught how to stand, to look and to keep silent. They dock by order of rank, and a world is somebody's "feeding ground" (Atl 5.08).
+- **They dig too**, and some come to the buried as rescuers: a question only a friend can answer tells them apart (Atl 5.01).
+- **They shut a gate by bringing one of their own near it**: see [02](02-the-gate-in-trouble.md) (Atl 5.20).
 
 ## The peoples, and how each lives with that
 
@@ -79,3 +89,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The Milky Way's peoples are
 | Harmony's people | A queen of thirteen, a toast, a yearly trade of medicine against harvest; an envious sister hires the Genii to kill her | Someone to walk beside her | Atl 4.14 |
 | The miners of M5V-801 | Twenty years ago the Genii took their world, had them dig for them, and left | A very long list, before they will move | Atl 4.16 |
 | The market people of Croya | They sell what they are brought, and ask where from only if they must | A fair price | Atl 4.18 |
+| The Travelers, on land | A first town after a hundred generations in ships; lost with its gate. Their best engineer is fifteen | To know who is blowing up the gates; then, to begin again | Atl 5.11 |
+| The other Asgard | A branch that left the rest, hidden for ten thousand years on a world of poisoned air, in closed armour; copies of copies, dying out | One machine, whatever it costs the others. They use no gate, and care nothing for those who do | Atl 5.10, 5.11 |
+| The village that took others in | Six or seven hundred; it houses people whom an old plague left poisonous to the Wraith, and who are hunted for it | That one decide with them, in one night: give them up, or not | Atl 5.12 |
+| The Coalition | A first league of worlds, now that the Wraith fight one another; loose, no people trusting the next | That those who decide for everyone come and answer for it | Atl 5.13, 5.18 |

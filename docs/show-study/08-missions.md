@@ -86,6 +86,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 | Quarantine in the station half way | a day | Atl 4.08, 4.17 |
 | Before anybody missed three who had gone for an hour's walk | five hours | Atl 4.16 |
 | From a gate in orbit to a lost ship, by small ship at full speed | five hours | Atl 4.05 |
+| A sweep of a whole world, from the city, for anything odd | half an hour | Atl 5.15 |
+| A camp's word home | every six hours | Atl 5.06 |
+| To pick a new world for a village | a few days | Atl 5.12 |
 
 ## Orders, and who gives them
 
@@ -139,3 +142,6 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 - **Home is not home**: friends a shade too even, a gate "broken" for a week, clouds that never part to show the stars. A cut that closes at once settles it (Atl 4.10).
 - **A world warned does not believe it**: a trader they know has to be asked to speak to them, and two thousand stay (Atl 4.11).
 - **The dream that calls for help is the trap** (Atl 4.18); the file left open starts a count, and the building comes down (Atl 4.20).
+- **They are called to account**: asked to a meeting, they wake in a cell, and answer before three judges for the Wraith they woke and the two million dead that followed. They are let go for a promise to one judge, and a daily part in the league's work (Atl 5.13).
+- **Nobody believes who one is**: in another's body one tells a story only friends share (Atl 5.18). **One does not know the friend one meets in the mist** until their light is the right one (Atl 5.07).
+- **He sold the others to save himself, and was killed first** (Atl 5.12). **The one who seemed to betray had it agreed** (Atl 5.03, 5.12).

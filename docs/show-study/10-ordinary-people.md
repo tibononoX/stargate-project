@@ -23,6 +23,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 - Drink tea for a dead father on his day: never alone, another pours (Atl 3.14). Wear one's hair as the oracle liked it, ride bicycles with one great wheel, watch pictures turn in a drum (Atl 3.15).
 - Wait at the gate for a bride nobody has seen yet (Atl 4.03). Send a child ten days alone into the woods, to come back grown (Atl 4.07). Give a pendant to someone one thinks well of (Atl 4.18). Paint the queen's great deed for the throne room, with the queen alone as its
   hero (Atl 4.14). Bet on whether the strangers will get out of the hole, and tell no grown-up, since one is not allowed to play there (Atl 4.16).
+- Keep an inn where the same guest finds the same friend two years later (Atl 5.03). Cook for the whole village, in the open, a stew of something like a goat (Atl 5.12). Carry an old father for a day to a shrine, and eat a last meal there with everyone who loves him (Atl 5.06).
+  Carve a doll for a child who has nobody (Atl 5.09).
 
 ## What they need and fear
 
@@ -78,6 +80,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 | Those who live in ships | A new ship; room for children | To have to leave some behind on the ground, as they once did | Atl 4.05 |
 | Miners on shaking ground | Air for their lungs; what was taken from them | That the next strangers use them too | Atl 4.16 |
 | Villages that fall ill, with no road between them | To know why. It was put in their water, to starve those who feed on them | Strangers; each other | Atl 4.18 |
+| A village with the flu | A healer, who goes from house to house | Whoever is hunted: most will have nothing to do with him | Atl 5.09 |
+| Those whom others are hunted for | To stay. "They eat at my table", says one; "outsiders", says another | To be walked to the gate by their neighbours, at night, with pitchforks | Atl 5.12 |
+| A hundred generations in ships | A town on the ground | To lose it, as they did | Atl 5.11 |
 
 ## What they ask of a stranger
 
@@ -107,6 +112,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 - By the jewels of the missing, on a stall: the seller had them from a dealer, who had them from the place where the dead are thrown (Atl 4.18). By rumour: a hunted man seven feet tall, a people who live in the city of the Ancients (Atl 4.03). By one's clothes: they are known
   everywhere now as those who do good and would hurt no one, and a rogue counts on it (Atl 4.18).
 - In some taverns nobody sells news, and they say so (Atl 4.19).
+- **A bad name goes from world to world**: a magistrate asks his trading partners elsewhere about the thief in his cell, and hears of five murders; the league sends such a name to all its worlds (Atl 5.18). A good one too (Atl 5.09).
+- "Word is": an old friend in a tavern is asked to listen, and some days later sends the name of one empty world among two hundred (Atl 5.03).
 
 ## How trust is won
 
@@ -151,6 +158,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 | Showing two rulers their war's end on the table, so that they feel it | Atl 3.15 |
 | Walking beside a girl of thirteen whom no one else believes, and letting her have the glory | Atl 4.14 |
 | Taking the copy of a dead friend for the friend he remembers being | Atl 4.19 |
+| Healing one village: a hunted man hears of it, and goes to three worlds to find the healer | Atl 5.09 |
+| Coming to answer, when one could have stayed away | Atl 5.13 |
+| Bringing back the sword of the one who stayed behind | Atl 5.03 |
 
 ## How it is lost
 

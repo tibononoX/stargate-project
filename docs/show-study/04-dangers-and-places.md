@@ -82,6 +82,12 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The worlds one by one: [03]
 | Small darts in a ruin | A growl said to be a beast's | They spare whoever has the Ancients' blood, for it was a place to train in; a pendant laid in its place | Atl 4.14 |
 | Ground over old works | A field left fallow, four tremors a day | A rope with knots, a hook, somebody who knows one went | Atl 4.16 |
 | A storm of sand in the city's square | Wind under the door | Walk straight, four hundred metres, a friend's voice on the radio; cloth over one's mouth | Atl 4.20 |
+| The valley has flooded | Water at the gate's rim | To sit on top of the ring, and call through it | Atl 5.06 |
+| Mist that puts out lamps and radio | It comes out of a well | Chemical sticks still shine. What is in it is blind, and hunts by ear: speak low; the one who shouts is taken. A noise let down the well on a rope draws them | Atl 5.07 |
+| A trail laid for one | Tracks a shade too clear | A pit with spikes, a log that swings: to go beside the trail | Atl 5.09 |
+| A body in the grass by a path | It does not move | It is a trap: smoke, then shots | Atl 5.03 |
+| A machine that takes heat away | Breath that shows, indoors | Bolts of cold that freeze a man in the act; then the cold air let out makes whirlwinds over the desert | Atl 5.16 |
+| Berries at a feast | Small, green, with purple specks | One's tongue goes numb | Atl 5.15 |
 | A creature let in by our own cloaks | A harmless animal turned savage | To stop using them; to lure it, never to crawl after it at night | 10.05 |
 
 - **A probe's word is only good for its moment**: calm before the ash (1.17), a whole DHD that was broken (1.11), black pictures because the lamps broke (1.05) or the place is unlit (1.22).
@@ -136,6 +142,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The worlds one by one: [03]
   stone is hidden. It ends with a pedestal: the nine set so that every line adds up to fifteen, or whoever lays his hands on it dies (Atl 1.16).
 - **A room on metal legs over an abyss**, part of a mine nobody works: one door opens on nothing, where a walkway fell, the other asks for a number in a script one half knows. Each tremor tilts it a little more. The way out is a gallery ten feet off, seen only when one hangs
   over the drop (Atl 4.16).
+- **The works under the village**: twelve pods counted, and then a second room. A gallery comes up in the village's own well (Atl 5.07).
+- **The shrine behind the waterfall**: one day of clear mind for the old who forget, and then death. Peoples all over that galaxy know of it, and why it works nobody does: it is a stone with rays in it (Atl 5.06).
 
 ## Creatures
 
@@ -163,3 +171,5 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The worlds one by one: [03]
 - **The beast of the village**: a girl of the enemy's kind, brought up by a healer in a mine, who cannot help it. The children tell of two heads (Atl 2.07).
 - **The whales that remember**: the length of a football field. They keep the pictures of a disaster from one to the next since the Ancients' time, and send them to whoever is near; people see ghosts and bleed from the nose. They came by hundreds to shelter under the
   city (Atl 3.12).
+- **The blind things in the mist**: they breathe it out of their own necks, move by jerks, and hear everything (Atl 5.07).
+- **A beast nobody sees well**: hair, arms, a beak, a shriek, a leap (Atl 5.05).
