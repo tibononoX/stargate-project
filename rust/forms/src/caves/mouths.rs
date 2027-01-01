@@ -9,6 +9,7 @@ use super::tube::Mouth;
 
 /// The rock left over its opening, at its very edge, m: the thinner there, for its roof came down from below, up to where the way in has come down.
 pub const ROCK: f64 = 1.3;
+const LIFTS: f64 = 1.6;
 /// How steep its sides are on the mean, rise over run, half as steep again in their middle: where earth lies; where it is rock, broken down.
 const LIES: [f64; 2] = [0.4, 0.56];
 const STANDS: f64 = 1.15;
@@ -74,7 +75,7 @@ pub(super) fn roofed(of: &impl Hollowed, seed: u32, [s, right]: [f64; 2], roof: 
     if s > ramp + 2.0 {
         return roof;
     }
-    let thin = (under(of, ramp) - of.high() - ROCK).max(0.0) * (1.0 - smooth(face, ramp + 2.0, s));
+    let thin = (under(of, ramp) - of.high() - ROCK).clamp(0.0, LIFTS) * (1.0 - smooth(face, ramp + 2.0, s));
     let ragged = RAGGED * over([right / 2.3, s / 2.3], seed ^ 31);
     roof + thin + (1.0 - smooth(-UPRIGHT, UPRIGHT, s + ragged - face)) * (under(of, face) + 2.0 * OVER)
 }
@@ -127,7 +128,7 @@ pub(super) fn fallen(of: &impl Hollowed, seed: u32) -> Vec<Block> {
         let s = face - 0.35 * wide - BEFORE * before * before;
         let at = of.line().place([s, right]);
         let clear = all.iter().all(|b| length([b.at[0] - at[0], b.at[1] - at[1]]) > (b.wide + wide) * 0.4);
-        if clear && right.abs() > WAY + 0.7 * wide && there(s).is_some() {
+        if clear && right.abs() > WAY + 0.7 * wide && of.at(at).is_some_and(|h| h.room() > 1.0 + wide) {
             all.push(Block { at, wide, turned: turned * TAU });
         }
     }

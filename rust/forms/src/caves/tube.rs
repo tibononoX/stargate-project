@@ -100,15 +100,15 @@ impl Tube {
         let ramp = mouth.ramp();
         let long = within(r, LONG).max(half * 10.0).max(ramp + 40.0);
         let rises = within(r, FALLS) * PI / 180.0 * if r.share() < 0.5 { 1.0 } else { -1.0 };
-        // (Two or three bends, never tighter than two of its widths.)
+        // (Two or three bends, never tighter than two of its widths; none at its mouth, whose sides go out farther than that.)
         let many = 2 + usize::from(r.share() < 0.5);
         let first = if r.share() < 0.5 { 1.0 } else { -1.0 };
         let bends: Vec<[f64; 3]> = (0..many)
             .map(|k| {
-                let share = long / many as f64;
+                let share = (long - ramp) / many as f64;
                 let over = share * mix(0.6, 0.9, r.share());
                 let turn = mix(0.35, 0.9, r.share()).min(over / (1.5 * 4.0 * half));
-                [share * (k as f64 + 0.5), turn * if k % 2 == 0 { first } else { -first }, over]
+                [ramp + share * (k as f64 + 0.5), turn * if k % 2 == 0 { first } else { -first }, over]
             })
             .collect();
         let line = Line::bent(long, &bends);
