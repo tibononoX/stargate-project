@@ -176,7 +176,7 @@ fn glacierTrough(w: Water_, h: f32, map: vec4f, half_: f32, px: f32, gate: f32, 
     let closes: f32 = smoothstep(1.0, 4.0, max(whole_, ends.x * held));
     let thick: f32 = whole_ * closes;
     let iced: f32 = glacierWide(W, along) * closes;
-    let within: f32 = glacierIn(iced + shed - abs(r.x), reach - 1.0 - summer, max(whole_, ends.x * held), px);
+    let within: f32 = glacierIn(iced + shed - abs(r.x), reach - 1.0 - summer, max(thick, ends.x * held), px);
     inside = max(inside, within);
     // (Flat across, falling to its edges, there level with its ground: with a fold as sharp as its sides are steep, no mesh followed it, and its outline rose and
     // fell by half a metre from a point to the next, in teeth; over its ground as worn, below.)
@@ -247,13 +247,15 @@ fn glacierOn(h: f32, still: bool) -> f32 {
     }
     top = h + lies;
   }
-  lastMap.y -= glacierCold_;
   if (top <= h) {
+    // (Beside a river that runs bare there its ground is not told as its ice: nor as cold, or its banks were white as snow, in a string past a tongue's end.)
+    lastMap.y -= glacierCold_ * (1.0 - smoothstep(-8.0, -5.0, lastWater.x));
     if (glacierBare_ > 0.0 && lastWater.x < -5.0) {
       lastWater = vec4f(told.x, lastWater.y, told.z, lastWater.w);
     }
     return h;
   }
+  lastMap.y -= glacierCold_;
   lastWater = told;
   lastRivers = vec3u(0u);
   return top;
