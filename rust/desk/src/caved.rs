@@ -204,7 +204,7 @@ impl Cave {
         let own = |v: V| [v[0] * right[0] + v[2] * right[2], v[1], v[0] * back[0] + v[2] * back[2]];
         let q = own([p[0] - at[0], p[1] - at[1], p[2] - at[2]]);
         let cave = &self.site.cave;
-        if length([q[0], q[2]]) > cave.line().long() + 2.0 * cave.half() {
+        if length([q[0], q[2]]) > cave.line().long() + 2.0 * cave.widest() {
             return None;
         }
         let h = cave.at([q[0], q[2]])?;

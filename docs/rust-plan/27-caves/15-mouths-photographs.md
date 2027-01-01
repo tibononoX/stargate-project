@@ -23,7 +23,22 @@ Ours, world 1, 10.474227S 147.855198E, from 6 m in and from the land: a hole cut
 4. **The rock there is a cave's**, clean and pale; in the open it is weathered: darker, greyer, mossed on top where the land is green.
 5. From 30 m it is not seen at all.
 
+## A lava tube's (the owner, 2027-01-01, of world 3000's: "This specific cave entry looks very bad and unatural")
+
+It was a trench with two straight walls, its sides one smooth sheet. Looked at, on Commons again:
+
+| Photograph | What it shows |
+|---|---|
+| [Skull Cave, Lava Beds](https://commons.wikimedia.org/wiki/File:Skull_Cave_Entrance.JPG) | A pit in the plain, its back a wall of broken blocks as high as wide, brown grey; a wide low dark under it; earth and brush slope in from the other side |
+| [Vulture Cave, Horse Lava Tube System](https://commons.wikimedia.org/wiki/File:Vulture_Cave_of_the_Horse_Lava_Tube_System.jpg) | Two or three thick layers over a low slit as wide as the pit; sand to its foot |
+| Redmond Caves ([two](https://commons.wikimedia.org/wiki/File:Redmond_Caves_(28187684272).jpg) [of them](https://commons.wikimedia.org/wiki/File:Redmond_Caves_(28257515356).jpg)) | Blocks a metre and two wide in rows, others fallen at their foot, grass between |
+
+So: wide and shallow, no straight side, a wall of blocks two to four metres high round its back alone.
+
 ## The steps
+
+**Changed on 2027-01-01, after the second look**: a rim of rock on a ditch stayed a ditch. First its shape, a bowl (`forms/src/caves/mouths.rs`): the land's earth slid in on three sides at 30 to 39 degrees, up to 13 m out, rock here and there; a face of rock across its inner end, which the cave goes in under, blocks at its foot. The brow stands on that face alone.
+
 
 - **M1. A brow of rock** (`world/src/caves/brows.rs`, new, made with the lid from its line, `lids::Ended::rim`, in place of a bare cut): along the rim but at its floor, beds of rock that stand 0.1 to 0.9 m out of the land, overhang the hole by up to half a metre, and go under the turf 0.5 to 2.5 m out, ragged by their cracks, higher across from the way in; none where one walks in.
 - **M2. Boulders round it**: half sunk, 0.3 to 2 m, thick by the brow and thinning out to some 12 m; the grass keeps off them as off any stone.

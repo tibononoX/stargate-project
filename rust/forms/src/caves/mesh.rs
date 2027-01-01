@@ -56,7 +56,7 @@ pub fn met_over((corners, faces): (&[Corner], &[[u32; 3]]), [x, z]: [f64; 2], fr
 }
 /// How far to one side (−1, 1) its room goes there, m: to where its floor and its roof meet, or its wall stands.
 fn wall(t: &dyn Hollowed, s: f64, side: f64) -> f64 {
-    let half = t.half_at(s);
+    let half = t.wide_at(s);
     let there = |out: f64| t.here([s, side * out * half]).is_some();
     let mut within = 0.0;
     while within < 1.0 && there(within + OUT) {
@@ -102,7 +102,7 @@ fn rings(t: &dyn Hollowed, open: f64) -> Vec<f64> {
 impl Mesh {
     /// A tube's, its mouth lying open for so many m (its ramp, or till the hill has risen over it).
     pub fn of(t: &dyn Hollowed, open: f64) -> Mesh {
-        let columns = ((2.0 * t.half() / APART) as usize).clamp(12, COLUMNS);
+        let columns = ((2.0 * t.widest() / APART) as usize).clamp(12, COLUMNS);
         let ring = 2 * (columns + 1) + 2 * WALL;
         let mut mesh = Mesh { ring, columns, ..Mesh::default() };
         let mut round: Vec<[f64; 3]> = Vec::with_capacity(ring);

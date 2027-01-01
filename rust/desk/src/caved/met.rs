@@ -43,7 +43,7 @@ impl Hollow {
     fn sheets(&self, [x, z]: [f64; 2]) -> Option<[f64; 2]> {
         let (a, b) = (x - self.at[0], z - self.at[2]);
         let cave = &self.site.cave;
-        if length([a, b]) > cave.line().long() + 2.0 * cave.half() {
+        if length([a, b]) > cave.line().long() + 2.0 * cave.widest() {
             return None;
         }
         let h = cave.at([a * self.right[0] + b * self.right[2], a * self.back[0] + b * self.back[2]])?;

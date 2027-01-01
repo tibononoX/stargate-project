@@ -188,7 +188,7 @@ impl Site {
     /// How far from its mouth the land may be open, m.
     pub fn reach(&self) -> f64 {
         let hole = self.cave.hole().map_or(0.0, |h| length(h.at) + 2.0 * h.wide);
-        (self.open() + 2.0 * self.cave.half_at(0.0)).max(hole)
+        (self.open() + 2.0 * self.cave.half_at(0.0)).max(self.cave.widest() + 2.0).max(hole)
     }
     /// None of its stones left where its roof stands out of the land; the roof of its hall fallen in, if it is one of those and little enough rock lies over it.
     fn settled(&mut self, p: &Placed, ground: &Ground) {
@@ -212,7 +212,7 @@ impl Site {
             return false;
         }
         let along: Vec<f64> = (0..=(cave.line().long() / LOOKS) as usize).map(|k| k as f64 * LOOKS).collect();
-        let places: Vec<([f64; 2], f64)> = along.iter().flat_map(|s| ACROSS.map(|t| (cave.line().place([*s, t * cave.half_at(*s)]), *s))).collect();
+        let places: Vec<([f64; 2], f64)> = along.iter().flat_map(|s| ACROSS.map(|t| (cave.line().place([*s, t * cave.wide_at(*s)]), *s))).collect();
         let ways: Vec<V3> = places.iter().map(|(at, _)| self.chart.way(*at, radius)).collect();
         let gate = Chart::default();
         let mine = |w: &V3| Cell::of(p.globe.to_map(*w), radius) == self.cell && length(gate.flat(*w, radius)) > FROM_GATE;

@@ -23,7 +23,9 @@ fn caveOut_(which: u32, col: vec3f, n: vec3f, n0: vec3f, spot: vec3f, dx: vec3f,
   }
   // Its rock, weathered: a grey film on all of it, black where water runs over it, pale crusts.
   let tone: f32 = dot(col, vec3f(0.3, 0.55, 0.15));
-  var c: vec3f = mix(col, tone * vec3f(0.86, 0.87, 0.84), 0.7 * out_);
+  // (Lava's black goes to a brown grey.)
+  let aged: vec3f = select((0.17 + 0.9 * tone) * vec3f(1.0, 0.94, 0.86), tone * vec3f(0.86, 0.87, 0.84), cavesOf[which].right.w > 0.5);
+  var c: vec3f = mix(col, aged, 0.75 * out_);
   c *= 1.0 - 0.42 * out_ * smoothstep(0.42, 0.66, rockRelief(spot * vec3f(1.0, 0.12, 1.0) + 31.0, 1.1).x);
   c = mix(c, vec3f(0.66, 0.67, 0.6), 0.5 * out_ * smoothstep(0.66, 0.72, mid.x + 0.25 * (fine.x - 0.5)));
   var face: vec3f = n;

@@ -5,6 +5,7 @@ use core::f64::consts::PI;
 use base::stream::Stream;
 use forms::caves::build::Build;
 use forms::caves::mesh::{Corner, Mesh};
+use forms::caves::mouths;
 use forms::caves::drips;
 use forms::caves::field::{Field, Land};
 use forms::caves::nets::{Net, net};
@@ -188,7 +189,9 @@ impl Site {
         let mut sky = self.carved(&walls, &light, &mesh.rings);
         let Ended { corners, faces, rim, mut over } = walls;
         let mut mesh = Mesh { corners, faces, ..Mesh::default() };
-        brows::browed(&rim, self.own(), &beds, (&mut mesh.corners, &mut mesh.faces), (&mut sky, &mut over));
+        let lava = matches!(self.cave, Cave::Lava(_));
+        let roof = |at: [f64; 2]| self.cave.at(at).map(|h| h.roof);
+        brows::browed(&rim, (self.own(), lava), (&beds, roof), (&mut mesh.corners, &mut mesh.faces), (&mut sky, &mut over));
         lids::spilt(&rim, land, (&mut mesh, &mut sky, &mut over));
         Some(Walled { rooted, drips, blocks, openings, gaps, lid, day, mesh, sky, over })
     }
@@ -220,7 +223,8 @@ impl Site {
     pub fn free(&self, at: [f32; 3], over: f32) -> f32 {
         let line = self.cave.line();
         let [s, right] = line.beside([at[0], at[2]].map(f64::from));
-        let half = 0.85 * self.cave.half_at(s);
+        // (The sides of its mouth, which one walks, all the way out.)
+        let half = if mouths::spreads(&*self.cave, s) > 0.0 { self.cave.wide_at(s) } else { 0.85 * self.cave.half_at(s) };
         let floor = self.cave.here([s, right.clamp(-half, half)]).map_or(f64::MAX, |h| h.floor);
         (smooth(FREE[0], FREE[1], f64::from(over)) * smooth(HIGH[0], HIGH[1], f64::from(at[1]) - floor)) as f32
     }
@@ -230,7 +234,7 @@ impl Site {
         let asked: Vec<usize> = (0..many).step_by(ASKED).chain([many - 1]).collect();
         let clear: Vec<[Vec<f64>; ACROSS.len()]> = asked.iter().map(|r| {
             let s = mesh.rings[*r];
-            let half = self.cave.half_at(s);
+            let half = self.cave.wide_at(s);
             let at = |right: f64| -> Vec<f64> { pieces.iter().map(|e| self.clear([s, right], e.at)).collect() };
             if half < NARROW {
                 let middle = at(0.0);
@@ -245,7 +249,7 @@ impl Site {
             mean[r] += light.falls(c, (r, mesh.rings[r]), None) / mesh.ring as f64;
         }
         light.given = (0..many).map(|r| {
-            let reach = 1.2 * self.cave.half_at(mesh.rings[r]);
+            let reach = 1.2 * self.cave.wide_at(mesh.rings[r]);
             let near = |k: &usize| (mesh.rings[*k] - mesh.rings[r]).abs() < 4.0 * reach;
             let (sum, by) = (0..many).filter(near).fold((0.0, 0.0), |(sum, by), k| {
                 // (As much as it is long: its rings lie nearer to each other by its mouth.)
@@ -315,6 +319,9 @@ impl Site {
                 if there > BESIDE {
                     continue;
                 }
+                // (Where its floor comes out of the land: its sides go on over it.)
+                let many = mesh.columns;
+                let Some(near) = (0..=many).map(|k| if near == 0 { k } else { many - k }).find(|k| over[ring * mesh.ring + k] > 0.0) else { continue };
                 let [a, b] = [near, far].map(|k| mesh.corners[ring * mesh.ring + k].at.map(f64::from));
                 let l = length_of([a[0] - b[0], a[2] - b[2]]).max(1e-6);
                 // (The most and the largest by its edge, a few some ten metres out.)
@@ -370,7 +377,7 @@ impl Light<'_> {
         let (at, out) = (c.at.map(f64::from), c.out.map(f64::from));
         // (Between which two of the places across it stands.)
         let right = right.unwrap_or_else(|| self.of.cave.line().beside([at[0], at[2]])[1]);
-        let over = ((right / self.of.cave.half_at(s) - ACROSS[0]) / (ACROSS[1] - ACROSS[0])).clamp(0.0, (ACROSS.len() - 1) as f64);
+        let over = ((right / self.of.cave.wide_at(s) - ACROSS[0]) / (ACROSS[1] - ACROSS[0])).clamp(0.0, (ACROSS.len() - 1) as f64);
         let i = (over as usize).min(ACROSS.len() - 2);
         let across = |ring: &[Vec<f64>; ACROSS.len()], k: usize| mix(ring[i][k], ring[i + 1][k], over - i as f64);
         self.pieces.iter().enumerate().map(|(k, e)| {

@@ -123,6 +123,13 @@ pub trait Hollowed {
     fn half(&self) -> f64;
     fn high(&self) -> f64;
     fn half_at(&self, s: f64) -> f64;
+    /// How far from its middle line it goes at the most so far along, its mouth's sides with it; the same of all of it.
+    fn wide_at(&self, s: f64) -> f64 {
+        self.half_at(s) + super::mouths::spreads(self, s)
+    }
+    fn widest(&self) -> f64 {
+        super::mouths::widest(self)
+    }
     fn blocks(&self) -> &[Block];
     fn drips(&self) -> &[Drip] {
         &[]

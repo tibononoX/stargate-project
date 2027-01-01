@@ -4,6 +4,7 @@ use base::stream::Stream;
 use base::sums::{length, mix, sin_cos, smooth, sqrt};
 use core::f64::consts::TAU;
 
+use super::mouths;
 use super::sheets::{Block, Drip, Hole, Hollowed, Line, Sheets, along, arch, length_of, over};
 use super::tube::{ENDS, LIP, Mouth, fell_in, within};
 
@@ -300,6 +301,12 @@ impl Hollowed for Halls {
         self.halls.iter().map(|h| mix(half, h.half * rough, h.share(s))).fold(half, f64::max)
     }
     fn here(&self, [s, right]: [f64; 2]) -> Option<Sheets> {
+        mouths::widened(self, (self.own, 0.0), [s, right], |right| self.passage([s, right]))
+    }
+}
+impl Halls {
+    /// Its floor and its roof, the sides of its mouth apart.
+    fn passage(&self, [s, right]: [f64; 2]) -> Option<Sheets> {
         let half = self.half_at(s);
         let t = right / half;
         let ends = ENDS * self.half;

@@ -12,6 +12,11 @@ use crate::map::ways::V3;
 const LONG: [f64; 2] = [0.45, 2.1];
 const THICK: [f64; 2] = [0.13, 0.42];
 const STANDS: [f64; 2] = [-1.3, 0.62];
+/// Lava's: a wall of it, in blocks as high as wide, down to where the cave goes in under.
+const LAVA: [f64; 2] = [0.3, 0.95];
+const DEEP: f64 = -4.5;
+/// They stop so far over the roof of what goes in there, m.
+const OVER: f64 = 0.12;
 /// How far a bed leans out over the hole, m, each of its blocks more or less than that; how far it steps back for each metre it is over the land.
 const LEANS: [f64; 2] = [0.0, 0.42];
 const UNEVEN: f64 = 0.16;
@@ -97,14 +102,16 @@ fn strayed(at: V3, own: u32) -> V3 {
     [at[0] + by(21), at[1] + by(22), at[2] + by(23)]
 }
 /// Its blocks, added to its walls: each corner with how much of the sky it sees and how much land lies over it. `land`: how high it lies at places, asked at once.
-pub(super) fn browed(rim: &[Side], own: u32, land: impl Fn(&[[f64; 2]]) -> Vec<f64>, (corners, faces): (&mut Vec<Corner>, &mut Vec<[u32; 3]>), (sky, told): (&mut Vec<f32>, &mut Vec<f32>)) {
+/// `roof`: how high that of the cave is over a place, where it goes in under it.
+pub(super) fn browed(rim: &[Side], (own, lava): (u32, bool), (land, roof): (impl Fn(&[[f64; 2]]) -> Vec<f64>, impl Fn([f64; 2]) -> Option<f64>), (corners, faces): (&mut Vec<Corner>, &mut Vec<[u32; 3]>), (sky, told): (&mut Vec<f32>, &mut Vec<f32>)) {
     let r = &mut Stream::new(own, 273);
     for line in lines(rim) {
         let rim = Rim::of(&line);
-        let mut foot = STANDS[0];
+        let thickness = if lava { LAVA } else { THICK };
+        let mut foot = if lava { DEEP } else { STANDS[0] };
         while foot < STANDS[1] {
             let [thick, leans] = core::array::from_fn(|_| r.share());
-            let top = foot + mix(THICK[0], THICK[1], thick * thick);
+            let top = foot + mix(thickness[0], thickness[1], thick * thick);
             let leans = mix(LEANS[0], LEANS[1], leans) - BACK * top.max(0.0);
             let gone = if top < 0.0 { GONE[0] } else { mix(GONE[1], GONE[2], top / STANDS[1]) };
             let mut from = LONG[0] * r.share();
@@ -119,6 +126,13 @@ pub(super) fn browed(rim: &[Side], own: u32, land: impl Fn(&[[f64; 2]]) -> Vec<f
                     continue;
                 }
                 let leans = leans * stands + UNEVEN * (2.0 * more - 1.0);
+                // (None down through the roof of what goes in under it.)
+                let ([x, z], out) = (rim.there(s + long / 2.0), rim.out(s + long / 2.0));
+                let lowest = [0.2, 0.9].into_iter().filter_map(|off| { let at = [x + off * out[0], z + off * out[1]]; roof(at).map(|r| r + OVER - land(&[at])[0]) }).fold(foot, f64::max);
+                if lowest > top - 0.1 {
+                    continue;
+                }
+                let foot = lowest;
                 block(&rim, (s, next), (foot, top - 0.05 * less, leans, mix(UNDER[0], UNDER[1], back * back)), own, &land, (corners, faces), (sky, told));
             }
             foot = top;
