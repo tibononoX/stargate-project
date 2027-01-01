@@ -39,8 +39,8 @@ impl<A: Send + 'static, B: Laid> Laying<A, B> {
     pub fn is_laid(&self) -> bool {
         matches!(self, Laying::Laid(_))
     }
-    /// It, once it is on the card: `lay` puts it there, on the pool's threads where there is a frame to keep (`played`); else here, at once.
-    pub fn take(&mut self, (device, queue): (&wgpu::Device, &draw::writes::Queue), played: Option<&Pool>, lay: fn(&wgpu::Device, &draw::writes::Queue, A) -> B) -> State<B> {
+    /// It, once it is on the card: `lay` puts it there, on the pool's threads where there is a frame to keep (`played`, how soon it is needed there); else here, at once.
+    pub fn take(&mut self, (device, queue): (&wgpu::Device, &draw::writes::Queue), played: Option<(&Pool, Need)>, lay: fn(&wgpu::Device, &draw::writes::Queue, A) -> B) -> State<B> {
         let made = match self {
             Laying::Laid(b) => return b.take(),
             Laying::Made(a) => match a.take() {
@@ -49,9 +49,9 @@ impl<A: Send + 'static, B: Laid> Laying<A, B> {
                 State::Failed => return State::Failed,
             },
         };
-        let Some(pool) = played else { return State::Done(lay(device, queue, made)) };
+        let Some((pool, need)) = played else { return State::Done(lay(device, queue, made)) };
         let (device, queue) = (device.clone(), queue.clone());
-        *self = Laying::Laid(beside(pool, Need::Ahead, move || lay(&device, &queue, made)));
+        *self = Laying::Laid(beside(pool, need, move || lay(&device, &queue, made)));
         State::Waiting
     }
 }
