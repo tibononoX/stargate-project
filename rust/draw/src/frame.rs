@@ -97,6 +97,7 @@ impl Scene {
                 queue.put(b, if name == "fr" { at } else { 0 }, data);
             }
         }
+        self.clouds_turned(queue);
         if let Some(b) = self.data.buffers.get("fr") {
             let grain = core::mem::offset_of!(made::Frame, u_light) as u64 + 4;
             queue.put(b, grain, bytemuck::bytes_of(&self.aside.smooth.grain()));
@@ -114,6 +115,7 @@ impl Scene {
         let now = match FRAME[k].when {
             When::Climbing => self.climbed && self.given.kind != "airless",
             When::Clouded => self.clouds.drawn(),
+            When::Marched => self.clouds.marched() && !self.beside_only,
             When::Dotted => self.dots_told() > 0,
             When::Watered => !self.watered.is_empty() && !self.beside_only,
             When::Hollowed => self.caves.drawn(),
@@ -394,7 +396,7 @@ impl Scene {
                         "beyond" | "beyondHim" => OF_HIM,
                         _ => 1,
                     });
-                    p.draw(0..if matches!(base, "sky" | "others" | "over" | "clouds" | "cloudCast" | "imprint") { 4 } else { 3 }, 0..1);
+                    p.draw(0..if matches!(base, "sky" | "others" | "over" | "clouds" | "cloudCast" | "cloudMarch" | "cloudKept" | "imprint") { 4 } else { 3 }, 0..1);
                 }
             }
         }

@@ -13,7 +13,7 @@ use world::worlds::Placed;
 
 use crate::bound::{Bind, made};
 use crate::making::Making;
-use crate::programs::{Made, Order, Texts, Trust};
+use crate::programs::{Made, Order, Trust};
 
 mod showers;
 pub use showers::WIDE as SHOWERS;
@@ -111,6 +111,23 @@ fn program(name: &str) -> &'static crate::bound::Program {
 fn world_bind() -> Vec<Bind> {
     made::SHARED[0].iter().filter(|b| b.name == "world_").copied().collect()
 }
+/// What its two programs bind in the fourth, by their numbers: one group serves both.
+fn own_binds() -> Vec<Bind> {
+    let [worked, halved] = MAKES.map(|n| program(n).own);
+    let mut own = worked.to_vec();
+    own.extend(halved.iter().filter(|b| !worked.iter().any(|a| a.at == b.at)));
+    own.sort_by_key(|b| b.at);
+    own
+}
+const MAKES: [&str; 2] = ["weather_worked", "weather_halved"];
+fn orders(device: &wgpu::Device, trust: &Trust) -> [Order; 2] {
+    let (world, own) = (world_bind(), own_binds());
+    MAKES.map(|n| Order::runner(device, program(n), (&world, &own), trust))
+}
+/// What makes each of its programs, the showers' too: no frame's list has them, and a release brings them as the rest (`all_made.rs`).
+pub(crate) fn every(device: &wgpu::Device, trust: &Trust) -> impl Iterator<Item = Order> {
+    orders(device, trust).into_iter().chain([showers::order(device, trust)])
+}
 const NONE: [f32; 4] = [0.0; 4];
 fn four(v: V3, w: f64) -> [f32; 4] {
     [v[0] as f32, v[1] as f32, v[2] as f32, w as f32]
@@ -150,9 +167,7 @@ impl WeatherMap {
         let halves = [0, 1].map(|_| Half { hour: None, lacks: FACES, near: [false; 2], systems: buffer("systems_", size_of::<Systems_>() as u64, U::UNIFORM) });
         let ground = ground_of(device, p.mapped.plan.weather.size as u32);
         let ground_view = ground.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::CubeArray), ..Default::default() });
-        let programs = ["weather_worked", "weather_halved"].map(program);
-        let mut own = programs[0].own.to_vec();
-        own.extend(programs[1].own.iter().filter(|b| !programs[0].own.iter().any(|a| a.at == b.at)));
+        let own = own_binds();
         let (first, fourth) = (crate::groups::layout(device, "the weather's world", &world_bind()), crate::groups::layout(device, "the weather's map", &own));
         let group = |ask: &wgpu::Buffer, systems: &wgpu::Buffer| {
             let entries: Vec<_> = own
@@ -175,13 +190,7 @@ impl WeatherMap {
         let entries: Vec<_> = world_bind().iter().map(|b| wgpu::BindGroupEntry { binding: b.at, resource: numbers.as_entire_binding() }).collect();
         let world = device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some("the weather's world"), layout: &first, entries: &entries });
         let none = nothing(device);
-        let layouts = [Some(&first), Some(&none.0), Some(&none.0), Some(&fourth)];
-        let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some("the weather's map"), bind_group_layouts: &layouts, immediate_size: 0 });
-        let order = |of: &crate::bound::Program| {
-            let texts = Texts { corners: None, pixels: None, run: of.run.map(Arc::from) };
-            Order::runner(device, (of.name, of.entry), texts, layout.clone(), trust)
-        };
-        let owed = Some(programs.map(order));
+        let owed = Some(orders(device, trust));
         let told = buffer(READ[0], size_of::<Held>() as u64, U::UNIFORM);
         let room = (Lows::new(), Systems::new(), Box::new(Systems_::zeroed()));
         let map = WeatherMap {

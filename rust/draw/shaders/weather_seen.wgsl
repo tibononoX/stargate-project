@@ -45,13 +45,20 @@ fn weatherHalf_(d: vec3f, px: f32, half: i32, hours: f32, much: f32, out: ptr<fu
 // The showers round the eye, each itself, as they stand now: how far they are there in the place of the map's towers; how much they cover, how hard they rain
 // (the root of mm/h / 100), how strong the strongest is.
 fn showersSeen_(d: vec3f) -> vec4f {
+  let own: Showers_ = showersStand_(d);
+  return vec4f(own.near, own.told.xyz);
+}
+// And with that how far in the tallest one's tower a place is (pass/weather_showers.wgsl).
+struct Showers_ { near: f32, told: vec4f }
+fn showersStand_(d: vec3f) -> Showers_ {
+  let none: Showers_ = Showers_(0.0, vec4f(0.0, 0.0, 0.0, -1.0));
   let it: mat3x4f = weatherHeld_.showers;
   let up: f32 = dot(d, it[0].xyz);
-  if (it[1].w <= 0.0 || up <= 0.0) { return vec4f(0.0); }
+  if (it[1].w <= 0.0 || up <= 0.0) { return none; }
   let at: vec2f = vec2f(dot(d, it[1].xyz), -dot(d, it[2].xyz)) / max(up, 1e-3) / it[0].w;
   let near: f32 = it[1].w * (1.0 - smoothstep(0.8, 0.97, max(abs(at.x), abs(at.y))));
-  if (near <= 0.0) { return vec4f(0.0); }
-  return vec4f(near, textureSampleLevel(u_weatherShowers, weatherHolds_, at * 0.5 + 0.5, 0.0).xyz);
+  if (near <= 0.0) { return none; }
+  return Showers_(near, textureSampleLevel(u_weatherShowers, weatherHolds_, at * 0.5 + 0.5, 0.0));
 }
 fn weatherSeen(d: vec3f, px: f32) -> Weathered_ {
   let u: f32 = weatherHeld_.hour.x;
