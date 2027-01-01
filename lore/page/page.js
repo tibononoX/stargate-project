@@ -1,47 +1,30 @@
-// The lore's page: every volume, its entries, and the one that is read; or what is searched for, in all of them. Where one is stands in the address, after its #: an entry's name, "v3" for a
-// volume, "time" for the timeline; so the browser's own "back" works and an entry can be sent to somebody. Words are only ever written as words, never read as a page's.
+// The lore's page: the door one comes in by, every volume, its entries, and the one that is read; or what is searched for, in all of them. Where one is stands in the address, after its #: an entry's
+// name, "v3" for a volume, "all", "time" for the timeline ("time-2" for its second age), nothing for the door; so the browser's own "back" works and an entry can be sent to somebody. Words are only
+// ever written as words, never read as a page's.
+import { byId, icon, iconOf, isEpisode, link, lore, made, marksOf, said, words as wordsOf } from './make.js';
+import { ties, told, web } from './ties.js';
+import { strip, times } from './times.js';
+
 const at = (id) => document.getElementById(id);
-const [words, pick, volumes, list, entry, help] = ['words', 'pick', 'volumes', 'list', 'entry', 'help'].map(at);
+const [words, pick, volumes, list, entry, help, home] = ['words', 'pick', 'volumes', 'list', 'entry', 'help', 'home'].map(at);
 const wide = matchMedia('(min-width: 62rem) and (min-height: 30rem)');
-const lore = await (await fetch('/lore/all.json')).json();
-const byId = new Map(lore.entries.map((e) => [e.id, e]));
-const marksOf = new Map();
-for (const [m, id] of Object.entries(lore.episodes)) marksOf.set(id, [...(marksOf.get(id) ?? []), m]);
-/** Shown with nothing chosen yet, where there is room for it. */
-const FIRST = 'stargate';
+/** The volume that is open, by its number; null for all of them. */
 let volume = null;
 let read = null;
-
-function made(what, cls, ...inside) {
-  const e = document.createElement(what);
-  if (cls) e.className = cls;
-  e.append(...inside.filter((x) => x !== null));
-  return e;
-}
-function link(to, text, cls) {
-  const a = made('a', cls, text);
-  a.href = `#${to}`;
-  return a;
-}
-const mark = (m) => {
-  const id = lore.episodes[m];
-  const a = link(id ?? '', m, 'mark');
-  a.title = byId.get(id)?.name ?? '';
-  return a;
-};
-const said = (parts) => parts.flatMap((p) => (typeof p === 'string' ? [p] : Array.isArray(p) ? [link(p[0], p[1])] : p.from.map(mark)));
-const isEpisode = (e) => marksOf.has(e.id);
+/** The entries the list shows, in its order. */
+let listed = [];
+let timed = null;
 
 // What is searched for: accents, capitals and the many ways to write Goa'uld's stroke count for nothing.
 const bare = (t) => t.normalize('NFD').replace(/[\u0300-\u036f'’.-]/g, '').toLowerCase();
-const held = lore.entries.map((e) => ({
-  e,
-  name: bare(e.name),
-  also: [...e.also, ...(marksOf.get(e.id) ?? [])].map(bare),
-  all: bare(e.facts.map((f) => f.map((p) => (typeof p === 'string' ? p : Array.isArray(p) ? p[1] : ' ')).join('')).join(' ')),
-}));
-function found(what) {
-  const all = bare(what).split(/\s+/).filter(Boolean);
+const held = lore.entries.map((e) => {
+  const lines = [...e.facts, ...e.more.flatMap((m) => m.facts)].map(wordsOf);
+  return { e, name: bare(e.name), also: [...e.also, ...(marksOf.get(e.id) ?? [])].map(bare), lines, all: bare([...lines, ...e.more.map((m) => m.name)].join(' ')) };
+});
+const asked = () => bare(words.value).split(/\s+/).filter(Boolean);
+/** What answers, the best first: its name, the start of its name, a part of it, its other names, what is told of it; then, of two alike, the one more is told of. */
+function found() {
+  const all = asked();
   const whole = all.join(' ');
   const rank = (h) => {
     if (h.name === whole || h.also.includes(whole)) return 0;
@@ -50,15 +33,25 @@ function found(what) {
     if (h.also.some((a) => a.includes(whole)) || h.name.includes(whole)) return 3;
     return all.every((w) => h.all.includes(w) || h.name.includes(w) || h.also.some((a) => a.includes(w))) ? 4 : 9;
   };
-  return held.map((h) => [rank(h), h.e]).filter(([r]) => r < 9).sort((a, b) => a[0] - b[0]).map(([, e]) => e);
+  return held.map((h) => [rank(h), h]).filter(([r]) => r < 9).sort((a, b) => a[0] - b[0] || b[1].e.by.length - a[1].e.by.length).map(([, h]) => h);
+}
+/** The first of its lines that holds a word asked for, cut round it, the word marked. */
+function where(h, all) {
+  for (const l of h.lines)
+    for (const m of l.matchAll(/[\p{L}\p{N}'’.-]+/gu))
+      if (all.some((w) => bare(m[0]).startsWith(w))) {
+        const from = m.index < 46 ? 0 : l.indexOf(' ', m.index - 40) + 1;
+        return made('small', 'where', `${from ? '… ' : ''}${l.slice(from, m.index)}`, made('mark', '', m[0]), l.slice(m.index + m[0].length, m.index + 90));
+      }
+  return null;
 }
 
-const row = (e, beside) => {
-  const a = link(e.id, e.name);
-  if (beside) a.append(made('small', '', beside));
-  if (e === read) a.setAttribute('aria-current', 'true');
+const row = (e, beside, under, drawing) => {
+  const a = link(e.id, '');
+  a.append(...[drawing, made('span', '', e.name), beside && made('small', '', beside), under].filter(Boolean));
   return made('li', '', a);
 };
+const initial = (e) => bare(e.name.replace(/^The /, ''))[0].toUpperCase().replace(/\d/, '0–9');
 let drawn = '';
 function drawList() {
   const what = words.value.trim();
@@ -66,19 +59,37 @@ function drawList() {
   if (now !== drawn) {
     drawn = now;
     if (what) {
-      const all = found(what);
-      list.replaceChildren(all.length ? made('ul', '', ...all.map((e) => row(e, marksOf.get(e.id)?.[0] ?? e.kind))) : made('p', 'none', 'Nothing by these words'));
-    } else if (volume === null) {
-      const all = lore.entries.filter((e) => !isEpisode(e)).sort((a, b) => a.name.replace(/^The /, '').localeCompare(b.name.replace(/^The /, ''), 'en'));
-      list.replaceChildren(made('ul', '', ...all.map((e) => row(e, e.kind))));
-    } else {
-      const { sections } = lore.volumes[volume];
+      const all = found();
+      const by = asked();
+      listed = all.map((h) => h.e);
+      const most = all.slice(0, 200);
       list.replaceChildren(
+        made('p', 'count', all.length ? `${all.length} found` : 'Nothing by these words'),
+        made('ul', '', ...most.map((h) => row(h.e, marksOf.get(h.e.id)?.[0] ?? h.e.kind, where(h, by), iconOf(h.e)))),
+      );
+    } else if (volume === null) {
+      listed = lore.entries.filter((e) => !isEpisode(e)).sort((a, b) => a.name.replace(/^The /, '').localeCompare(b.name.replace(/^The /, ''), 'en'));
+      const letters = Map.groupBy(listed, initial);
+      list.replaceChildren(
+        made('div', 'letters', ...[...letters.keys()].map((l) => {
+          const b = made('button', '', l);
+          b.type = 'button';
+          b.addEventListener('click', () => at(`at-${l}`).scrollIntoView({ block: 'start' }));
+          return b;
+        })),
+        ...[...letters].flatMap(([l, of]) => [Object.assign(made('h3', '', l), { id: `at-${l}` }), made('ul', '', ...of.map((e) => row(e, e.kind)))]),
+      );
+    } else {
+      const { sections, holds } = lore.volumes[volume];
+      listed = lore.entries.filter((e) => e.volume === volume);
+      list.replaceChildren(
+        ...(holds ? [made('p', 'count', holds)] : []),
         ...sections.flatMap((s, i) => {
-          const all = lore.entries.filter((e) => e.volume === volume && e.section === i);
+          const all = listed.filter((e) => e.section === i);
           return all.length ? [...(s ? [made('h3', '', s)] : []), made('ul', '', ...all.map((e) => row(e, marksOf.get(e.id)?.[0] ?? (e.kind === 'world' ? '' : e.kind))))] : [];
         }),
       );
+      listed.sort((a, b) => a.section - b.section);
     }
     list.scrollTop = 0;
   }
@@ -86,45 +97,54 @@ function drawList() {
   const own = read && list.querySelector(`a[href="#${CSS.escape(read.id)}"]`);
   if (own) {
     own.setAttribute('aria-current', 'true');
-    if (wide.matches && location.hash) own.scrollIntoView({ block: 'nearest' });
+    if (wide.matches && byId.has(location.hash.slice(1))) own.scrollIntoView({ block: 'nearest' });
   }
   fade(list);
 }
 
-const back = () => {
-  const b = made('button', '', 'Back');
-  const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  const line = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  icon.setAttribute('viewBox', '0 0 24 24');
-  line.setAttribute('d', 'M20 12H4M11 5l-7 7 7 7');
-  icon.append(line);
-  b.replaceChildren(icon);
-  Object.assign(b, { id: 'back', type: 'button', title: 'Back' });
-  b.setAttribute('aria-label', 'Back');
-  b.addEventListener('click', () => (history.length > 1 ? history.back() : (location.hash = '')));
+const button = (key, name, does) => {
+  const b = made('button', '', icon(key));
+  Object.assign(b, { type: 'button', title: name });
+  b.setAttribute('aria-label', name);
+  b.addEventListener('click', does);
   return b;
 };
-function drawEntry(e) {
-  const [first, ...more] = e.facts;
-  const own = marksOf.get(e.id);
-  const by = e.by.map((id) => byId.get(id));
-  const [episodes, others] = [by.filter(isEpisode), by.filter((o) => !isEpisode(o))];
-  const where = lore.volumes[e.volume];
-  const kind = made('p', 'kind', own ? own.join(', ') : e.kind, e.also.length ? made('span', '', ` · also ${e.also.join(', ')}`) : null);
-  entry.replaceChildren(
-    back(),
-    made('h2', '', e.name),
-    kind,
-    made('p', 'first', ...(first ? said(first) : [])),
-    ...(more.length ? [made('ul', 'facts', ...more.map((f) => made('li', '', ...said(f))))] : []),
-    ...(others.length ? [made('h3', '', own ? 'What rests on it' : 'Also spoken of in'), made('p', 'by', ...others.map((o) => link(o.id, o.name)))] : []),
-    ...(episodes.length ? [made('h3', '', 'Episodes that name it'), made('p', 'by', ...episodes.map((o) => link(o.id, o.name)))] : []),
-    made('h3', '', 'In the volume'),
-    made('p', 'by', link(`v${e.volume + 1}`, where.name)),
-  );
+const back = () => Object.assign(button('back', 'Back', () => (history.length > 1 ? history.back() : (location.hash = ''))), { id: 'back' });
+/** The one before and the one after, in the list as it stands. */
+function beside(way) {
+  const i = listed.indexOf(read);
+  return i < 0 ? undefined : listed[i + way];
 }
-function drawTimes() {
-  entry.replaceChildren(back(), made('h2', '', 'Timeline'), ...lore.times.flatMap((t) => [made('h3', '', t.name), made('ul', 'times', ...t.rows.map((r) => made('li', '', made('b', '', r.when), made('span', '', ...said(r.what)))))]));
+const turn = (way) => {
+  const o = beside(way);
+  if (!o) return made('span', 'turn');
+  const a = link(o.id, '', 'turn');
+  a.append(icon(way < 0 ? 'before' : 'after'));
+  a.setAttribute('aria-label', `${way < 0 ? 'Before' : 'After'}: ${o.name}`);
+  return a;
+};
+const listOf = (facts) => made('ul', 'facts', ...facts.map((f) => made('li', '', ...said(f))));
+function drawEntry(e) {
+  const [first, ...rest] = e.facts;
+  const own = marksOf.get(e.id);
+  const v = lore.volumes[e.volume];
+  const near = ties(e);
+  const drawnWeb = near.length > 2;
+  const far = drawnWeb ? near.slice(8) : [];
+  const path = made('p', 'path', back(), link(`v${e.volume + 1}`, ''), v.sections[e.section] ? made('span', '', v.sections[e.section]) : null, turn(-1), turn(1));
+  path.children[1].append(icon(v.key), v.name);
+  entry.replaceChildren(
+    path,
+    made('h2', '', e.name),
+    made('p', 'kind', own ? own.join(', ') : e.kind, e.also.length ? made('span', '', ` · also ${e.also.join(', ')}`) : null),
+    made(
+      'div',
+      'both',
+      made('div', 'tale', made('p', 'first', ...(first ? said(first) : [])), ...(rest.length ? [listOf(rest)] : []), ...e.more.flatMap((m) => [made('h3', '', m.name), listOf(m.facts)])),
+      made('aside', '', ...(near.length ? [made('h3', '', own ? 'Who and what is in it' : 'Tied to'), drawnWeb ? web(e, near) : made('p', 'by', ...near.map((o) => link(o.id, o.name)))] : []), ...told(e)),
+      ...(far.length ? [made('div', 'far', made('h3', '', 'And with'), made('p', 'by', ...far.map((o) => link(o.id, o.name))))] : []),
+    ),
+  );
 }
 
 /** A list fades to nothing at the end where there is more, little by little as it is scrolled. */
@@ -137,73 +157,122 @@ function fade(e) {
 function go() {
   const to = decodeURIComponent(location.hash.slice(1));
   const v = /^v(\d+)$/.exec(to);
-  const time = to === 'time';
+  const age = /^time(?:-(\d))?$/.exec(to);
   const chosen = byId.get(to);
-  if (v && lore.volumes[v[1] - 1]) volume = v[1] - 1;
-  else if (!to) volume = null;
-  if (v || !to) words.value = '';
+  const door = !chosen && !age && to !== 'all' && !(v && lore.volumes[v[1] - 1]);
+  if (v && !door) volume = v[1] - 1;
+  else if (!chosen && !age) volume = null;
+  if (!chosen) words.value = '';
   // (Come to by a link, what was searched for is over unless it is one of those found; then its own volume is opened beside it, all but an episode being in "Everything" too.)
-  if (chosen && words.value.trim() && !found(words.value).includes(chosen)) words.value = '';
-  if (chosen && !words.value.trim() && (volume === null ? isEpisode(chosen) : chosen.volume !== volume)) volume = chosen.volume;
-  read = time ? null : (chosen ?? (wide.matches ? (volume === null ? byId.get(FIRST) : lore.entries.find((e) => e.volume === volume)) : null));
-  document.body.classList.toggle('reads', Boolean(chosen || time));
-  document.body.classList.toggle('timed', time);
-  if (time) drawTimes();
-  else if (read) drawEntry(read);
-  const on = time ? 'time' : volume === null ? '' : `v${volume + 1}`;
+  if (chosen && words.value.trim() && !listed.includes(chosen)) words.value = '';
+  if (chosen && !words.value.trim() && (volume === null ? isEpisode(chosen) || !drawn : chosen.volume !== volume)) volume = chosen.volume;
+  const { classList } = document.body;
+  const opens = timed === null || !age;
+  classList.toggle('door', door);
+  classList.toggle('reads', Boolean(chosen || age));
+  classList.toggle('timed', Boolean(age));
+  read = chosen ?? null;
+  if (!age) timed = null;
+  if (!door && !age) {
+    drawList();
+    if (!read && wide.matches) read = listed[0];
+    if (read) drawEntry(read), drawList();
+  }
+  if (age && (opens || age[1])) {
+    timed = times(entry, back(), age[1]);
+    timed.start();
+  }
+  const on = age ? 'time' : door ? '' : volume === null ? 'all' : `v${volume + 1}`;
   for (const a of volumes.querySelectorAll('a')) a.hash.slice(1) === on ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current');
   pick.value = on;
-  document.title = time ? 'Timeline, Stargate lore' : chosen ? `${chosen.name}, Stargate lore` : 'Stargate lore';
-  drawList();
-  entry.scrollTop = 0;
-  if (!wide.matches) scrollTo(0, 0);
-  fade(entry);
-  fade(volumes);
+  document.title = age ? 'Timeline, Stargate lore' : chosen ? `${chosen.name}, Stargate lore` : 'Stargate lore';
+  if (!age) entry.scrollTop = 0;
+  if (!wide.matches && !age?.[1]) scrollTo(0, 0);
+  [entry, volumes, home].forEach(fade);
 }
 
-// The volumes, twice: a column where there is room, a menu where there is not.
-const all = [['', 'Everything, A to Z', ''], ['time', 'Timeline', ''], ...lore.volumes.map((v, i) => [`v${i + 1}`, v.name, v.holds])];
-const groups = [['', all.filter(([, n]) => !/^SG-1, |^Atlantis$|^Universe/.test(n))], ['Every episode', all.filter(([, n]) => /^SG-1, |^Atlantis$|^Universe/.test(n))]];
+// The volumes, three times: on the door with what they hold, in a column where there is room, in a menu where there is not.
+const many = (i) => lore.entries.reduce((n, e) => n + (e.volume === i), 0);
+const all = [
+  { to: 'time', key: 'time', name: 'Timeline', holds: 'Who was where, and how long ago', n: lore.times.reduce((n, t) => n + t.rows.length, 0) },
+  { to: 'all', key: 'all', name: 'Everything, A to Z', holds: 'Every entry but the episodes', n: lore.entries.filter((e) => !isEpisode(e)).length },
+  ...lore.volumes.map((v, i) => ({ to: `v${i + 1}`, key: v.key, name: v.name, holds: v.holds, n: many(i) })),
+];
+const told4 = (v) => v.key.startsWith('episodes');
+const groups = [['', all.slice(0, 2)], ['By subject', all.slice(2).filter((v) => !told4(v))], ['Every episode', all.filter(told4)]];
+const tile = (v, holds) => {
+  const a = link(v.to, '');
+  a.append(icon(v.key), made('span', '', v.name), made('small', '', String(v.n)), ...(holds && v.holds ? [Object.assign(made('em', '', v.holds), { title: v.holds })] : []));
+  return a;
+};
+pick.append(Object.assign(made('option', '', 'Contents'), { value: '' }));
 for (const [name, of] of groups) {
   if (name) volumes.append(made('h3', '', name));
-  for (const [to, n, holds] of of) {
-    const a = link(to, n);
-    a.title = holds;
-    volumes.append(a);
-  }
-  const options = of.map(([to, n]) => Object.assign(made('option', '', n), { value: to }));
-  if (name) {
-    const g = made('optgroup', '', ...options);
-    g.label = name;
-    pick.append(g);
-  } else pick.append(...options);
+  volumes.append(...of.map((v) => Object.assign(tile(v), { title: v.holds })));
+  const options = of.map((v) => Object.assign(made('option', '', v.name), { value: v.to }));
+  pick.append(...(name ? [Object.assign(made('optgroup', '', ...options), { label: name })] : options));
+}
+const chance = () => (location.hash = lore.entries[Math.floor(Math.random() * lore.entries.length)].id);
+{
+  const subjects = groups[1][1];
+  const half = Math.ceil(subjects.length / 2);
+  const through = Object.assign(made('button', 'through', made('b', '', lore.entries.length.toLocaleString('en')), made('span', '', 'entries'), made('small', '', 'Go through')), { type: 'button', title: 'An entry by chance' });
+  through.addEventListener('click', chance);
+  const ages = link('time', '', 'ages');
+  ages.append(made('b', '', icon('time'), 'Timeline'), strip(), made('span', '', ...lore.times.map((t) => {
+    const s = made('small', '', t.name);
+    s.style.setProperty('flex', `${t.rows.length} 1 0`);
+    return s;
+  })));
+  ages.setAttribute('aria-label', 'Timeline');
+  home.append(
+    made('div', 'gate', made('div', 'ring', Object.assign(made('img'), { src: '/lore/still/gate.svg', alt: '' }), through)),
+    made('div', 'side', ...subjects.slice(0, half).map((v) => tile(v, true))),
+    made('div', 'side', ...subjects.slice(half).map((v) => tile(v, true))),
+    made('div', 'shows', tile(all[1]), ...groups[2][1].map((v) => tile(v))),
+    ages,
+  );
 }
 pick.addEventListener('change', () => (location.hash = pick.value));
-at('any').addEventListener('click', () => (location.hash = lore.entries[Math.floor(Math.random() * lore.entries.length)].id));
+at('any').addEventListener('click', chance);
 words.addEventListener('input', () => {
-  document.body.classList.remove('reads', 'timed');
+  if (!words.value.trim()) return go();
+  document.body.classList.remove('reads', 'timed', 'door');
+  timed = null;
   drawList();
+  if (wide.matches) {
+    read = listed[0] ?? null;
+    read ? drawEntry(read) : entry.replaceChildren();
+    entry.scrollTop = 0;
+    drawList();
+    fade(entry);
+  }
 });
 words.addEventListener('keydown', (ev) => {
-  const first = list.querySelector('a');
+  const first = list.querySelector('ul a');
   if (ev.key === 'Enter' && first && words.value.trim()) location.hash = first.hash;
-  if (ev.key === 'ArrowDown' && first) first.focus(), ev.preventDefault();
+  if (ev.key === 'ArrowDown' && first && words.value.trim()) first.focus(), ev.preventDefault();
 });
 list.addEventListener('keydown', (ev) => {
   const way = { ArrowDown: 1, ArrowUp: -1 }[ev.key];
   if (!way) return;
-  const links = [...list.querySelectorAll('a')];
+  const links = [...list.querySelectorAll('ul a')];
   const i = links.indexOf(document.activeElement) + way;
   (i < 0 ? words : links[Math.min(i, links.length - 1)]).focus();
   ev.preventDefault();
 });
 addEventListener('keydown', (ev) => {
-  if (ev.key === '/' && document.activeElement !== words) words.focus(), words.select(), ev.preventDefault();
   if (ev.key === 'Escape') help.open = false;
+  if (ev.target.closest('input, select') || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+  if (ev.key === '/') words.focus(), words.select(), ev.preventDefault();
+  const way = { ArrowLeft: -1, ArrowRight: 1 }[ev.key];
+  const to = way && read && !timed && beside(way);
+  if (to) location.hash = to.id;
 });
 addEventListener('click', (ev) => help.contains(ev.target) || (help.open = false));
-for (const e of [volumes, list, entry]) e.addEventListener('scroll', () => fade(e), { passive: true });
-addEventListener('resize', () => [volumes, list, entry].forEach(fade));
+for (const e of [volumes, list, entry, home]) e.addEventListener('scroll', () => fade(e), { passive: true });
+for (const e of [entry, window]) e.addEventListener('scroll', () => timed?.scrolls(), { passive: true });
+addEventListener('resize', () => [volumes, list, entry, home].forEach(fade));
 addEventListener('hashchange', go);
 wide.addEventListener('change', go);
 go();

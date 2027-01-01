@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
-import { loreOf, marks, readLore, shortNames, type Lore, type Part } from '../src/lore.js';
+import { ago, loreOf, marks, readLore, shortNames, type Lore, type Part } from '../src/lore.js';
 import { testApp } from './helpers.js';
 
 const words = (f: Part[]) => f.map((p) => (typeof p === 'string' ? p : Array.isArray(p) ? p[1] : '')).join('');
@@ -14,11 +14,11 @@ describe('a line of the lore', () => {
     [
       {
         name: '01.md',
-        text: '# The gods\n\n## Lords\n\n- **Ra** *(lord; Egypt; also Re)*: Ruled Earth (1.01). He fell (on Abydos) to our own (Film 1994, 1.01), at last. Nobody wept.\n- **The city** *(place)*: Of Ra (1.01).\n- **Jack Oak** *(colonel)*: Killed Re, in the city (1.01).',
+        text: '# The gods\n\n## Lords\n\n- **Ra** *(lord; Egypt; also Re)*: Ruled Earth (1.01). He fell (on Abydos) to our own (Film 1994, 1.01), at last. Nobody wept.\n  - *His end*: He fell by Jack Oak (1.02). Nobody came.\n- **The city** *(place)*: Of Ra (1.01).\n- **Jack Oak** *(colonel)*: Killed Re, in the city (1.01).',
       },
       { name: '13.md', text: '# Every episode\n\n- **Children** *(1.01, 1.02)*: Ra is dead; the city too.\n- **Stargate** *(Film 1994)*: The Earth.' },
     ],
-    '## Old\n\n| Year | What | From |\n|---|---|---|\n| 5,000 | Ra goes | 1.01, [V] |\n\n## Sources\n\n| The video | The show |\n|---|---|\n| a | b |',
+    '## Old\n\n| When | Who | What | From |\n|---|---|---|---|\n| 5,000 years ago | Goa\'uld (end), Jaffa (from Goa\'uld) | **The end.** Ra goes | 1.01, [V] |\n\n## Sources\n\n| The video | The show |\n|---|---|\n| a | b |',
     [{ name: 'Worlds', text: '## Milky Way (1)\n\n| Name | Address | PoO | Glyphs | Biome | Flags | Notes |\n|---|---|---|---|---|---|---|\n| [Abydos](https://x.y/A_(b)) | `aGOfLd` | 1 | 27-07 | desert |  | † Sand, and Ra. Same address as another. |\n\n## Other addresses\n\n| Name | Code | a | b | c | d | Notes |\n|---|---|---|---|---|---|---|\n| Far | 27-07 | | | | | 27-07 another |' }],
   );
   const of = (id: string) => lore.entries.find((e) => e.id === id)!;
@@ -29,17 +29,27 @@ describe('a line of the lore', () => {
     expect(ra.facts.map(words)).toEqual(['Ruled Earth.', 'He fell (on Abydos) to our own, at last. Nobody wept.']);
     expect(ra.facts.map(from)).toEqual([['1.01'], ['Film 1994', '1.01']]);
   });
+  it('tells more of it, subject by subject', () => {
+    expect(of('ra').more).toEqual([{ name: 'His end', facts: [['He fell by ', ['jack-oak', 'Jack Oak'], '.', { from: ['1.02'] }], ['Nobody came.']] }]);
+  });
   it('leads to what it names, and is known by it; a plain word in its own volume alone', () => {
     expect(of('jack-oak').facts[0]).toEqual(['Killed ', ['ra', 'Re'], ', in ', ['the-city', 'the city'], '.', { from: ['1.01'] }]);
     expect(of('1-01').facts[0]).toEqual([['ra', 'Ra'], ' is dead; the city too.']);
     expect(of('ra').by).toEqual(['the-city', 'jack-oak', '1-01', 'abydos']);
     expect(of('1-01').by).toEqual(['ra', 'the-city', 'jack-oak']);
+    expect(of('jack-oak').by).toEqual(['ra']);
     expect(lore.episodes).toEqual({ '1.01': '1-01', '1.02': '1-01', 'Film 1994': 'film-1994' });
   });
   it('gives no address of a world, and no word of our sources', () => {
     expect(of('abydos').facts.map(words)).toEqual(['Sand, and Ra.']);
     expect(JSON.stringify(lore)).not.toMatch(/aGOfLd|27-07|another/);
-    expect(lore.times).toEqual([{ name: 'Old', rows: [{ when: '5,000', what: [['ra', 'Ra'], ' goes', { from: ['1.01'] }] }] }]);
+    expect(lore.times).toEqual([
+      { name: 'Old', rows: [{ when: '5,000 years ago', ago: 5000, title: 'The end', on: [3, 4], ends: [3], out: [[4, 3]], what: [['ra', 'Ra'], ' goes', { from: ['1.01'] }] }] },
+    ]);
+  });
+  it('knows how long ago a date is, where a number is told', () => {
+    const all = ['50 to 30 million years ago', '5 to 10 million years ago', 'About a million years ago', 'Hundreds of thousands of years ago', '10,100 years ago', '800 to 100 years ago', '1997', '2011', 'Not dated', 'In that war'];
+    expect(all.map(ago)).toEqual([50e6, 5e6, 1e6, 3e5, 10100, 800, 14, 0, null, null]);
   });
   it('has its marks read one after the other, a bare number being of the series before it', () => {
     expect(marks('Atl 1.01, 1.15, Uni 2.01, Ark')).toEqual(['Atl 1.01', 'Atl 1.15', 'Uni 2.01', 'Ark']);
@@ -66,7 +76,9 @@ describe('our lore', () => {
     const files = [...shortNames(index).keys()];
     expect(files.length).toBe(17);
     const lines = files.flatMap((f) => docs(`lore/${f}`).split(/\r?\n/).filter((l) => /^\s*[-*] /.test(l)));
-    expect(lore.entries.filter((e) => e.volume < files.length).length).toBe(lines.length);
+    const own = lore.entries.filter((e) => e.volume < files.length);
+    expect(own.length + own.reduce((n, e) => n + e.more.length, 0)).toBe(lines.length);
+    expect(own.flatMap((e) => e.more).filter((m) => !m.facts.length || m.name.length > 40).map((m) => m.name)).toEqual([]);
     expect(lore.entries.filter((e) => !e.facts.length || !e.kind).map((e) => e.name)).toEqual([]);
   });
   it('names a thing once in the volumes, the one of what is not sure left out', () => {
@@ -77,8 +89,23 @@ describe('our lore', () => {
     const all = Object.keys(lore.episodes);
     const many = (r: RegExp) => all.filter((m) => r.test(m)).length;
     expect([many(/^\d/), many(/^Atl/), many(/^Uni/), many(/^[FAC][^t]/)]).toEqual([214, 100, 40, 3]);
-    const said = [...lore.entries.flatMap((e) => e.facts), ...lore.times.flatMap((t) => t.rows.map((r) => r.what))].flatMap(from);
+    const said = [...lore.entries.flatMap((e) => [...e.facts, ...e.more.flatMap((m) => m.facts)]), ...lore.times.flatMap((t) => t.rows.map((r) => r.what))].flatMap(from);
     expect([...new Set(said)].filter((m) => !lore.episodes[m])).toEqual([]);
+  });
+  it('has a timeline that can be drawn: each event titled, on lines there are, in the order of time, no line begun twice or gone on after its end', () => {
+    expect(lore.lines.filter((l) => !lore.entries.some((e) => e.id === l.id))).toEqual([]);
+    const all = lore.times.flatMap((t) => t.rows);
+    expect(all.length).toBeGreaterThan(45);
+    expect(all.filter((r) => !r.title || !r.on.length || r.on.includes(-1) || !r.what.length).map((r) => r.when)).toEqual([]);
+    const dates = all.flatMap((r) => r.ago ?? []);
+    expect(dates).toEqual([...dates].sort((a, b) => b - a));
+    lore.lines.forEach((l, i) => {
+      const at = all.flatMap((r, k) => (r.on.includes(i) ? [k] : []));
+      expect(at.length, l.name).toBeGreaterThan(1);
+      const end = all.findIndex((r) => r.ends.includes(i));
+      if (end >= 0) expect(end, l.name).toBe(at.at(-1));
+      for (const [k, r] of all.entries()) if (r.out.some(([n]) => n === i)) expect(k, l.name).toBe(at[0]);
+    });
   });
   it('tells no gate address', () => {
     expect(JSON.stringify(lore)).not.toMatch(/\b\d\d(-\d\d){5}\b|canon address|Sources differ|`/);
@@ -90,6 +117,11 @@ it('is given by the site at /lore, with all it loads, and kept by no search engi
   const page = await request(app).get('/lore');
   expect([page.status, page.headers['x-robots-tag']]).toEqual([200, 'noindex, nofollow, noarchive']);
   for (const [, file] of page.text.matchAll(/"(\/lore\/still\/[^"]+)"/g)) expect((await request(app).get(file!)).status, file).toBe(200);
+  for (const file of ['page.js', 'times.js', 'ties.js']) {
+    const code = await request(app).get(`/lore/still/${file}`);
+    for (const [, other] of code.text.matchAll(/from '\.\/([^']+)'/g)) expect((await request(app).get(`/lore/still/${other}`)).status, other).toBe(200);
+  }
+  expect((await request(app).get('/lore/still/gate.svg')).headers['content-type']).toMatch(/svg/);
   const css = await request(app).get('/lore/still/page.css');
   for (const [, font] of css.text.matchAll(/url\((\w[^)]+)\)/g)) expect((await request(app).get(`/lore/still/${font}`)).status, font).toBe(200);
   const all = await request(app).get('/lore/all.json');

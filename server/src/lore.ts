@@ -45,6 +45,8 @@ export interface Time {
   /** The lines it is on, by their place in `lines`; and those that stop there. */
   on: number[];
   ends: number[];
+  /** Where a line comes out of another: the new one, then the one it leaves. */
+  out: [number, number][];
   what: Part[];
 }
 export interface Page {
@@ -235,8 +237,12 @@ export function readLore(volumes: Page[], timeline = '', worlds: Page[] = []): L
       rows: table.map(([when = '', who = '', what = '', from = '']) => {
         const own = from.split(', ').filter((m) => MARK.test(m)).join(', ');
         const [, title = '', told = ''] = /^\*\*(.*?)\.?\*\* (.*)$/.exec(what) ?? [];
-        const on = who.split(', ').map((w) => ({ at: LINES.findIndex(([n]) => n === w.replace(' (end)', '')), end: w.endsWith(' (end)') }));
-        return { when, ago: ago(when), title, on: on.map((w) => w.at), ends: on.filter((w) => w.end).map((w) => w.at), what: linked(facts(plain(told) + (own ? ` (${own})` : '')).flat(), '', -1) };
+        const at = (name: string) => LINES.findIndex(([n]) => n === name);
+        const on = who.split(', ').map((w) => {
+          const [, name = '', how = ''] = /^([^(]+?)(?: \((.*)\))?$/.exec(w) ?? [];
+          return { at: at(name), end: how === 'end', out: how.startsWith('from ') ? at(how.slice(5)) : -1 };
+        });
+        return { when, ago: ago(when), title, on: on.map((w) => w.at), ends: on.filter((w) => w.end).map((w) => w.at), out: on.filter((w) => w.out >= 0).map((w): [number, number] => [w.at, w.out]), what: linked(facts(plain(told) + (own ? ` (${own})` : '')).flat(), '', -1) };
       }),
     });
   }

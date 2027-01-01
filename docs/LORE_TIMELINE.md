@@ -10,29 +10,29 @@ pictures not looked at. **[G]** [GateWorld's timeline](https://www.gateworld.net
 searched for the words that date it, on the [Stargate Wiki](https://stargate.fandom.com). **[ours]**: our reasoning. Where they disagree, the episode wins.
 
 The site's page draws these four tables as lines that branch, meet and end (`server/src/lore.ts`), so they keep one shape: **When** holds a year, or so many years ago, or words where nobody knows; **Who** is the lines it is on,
-of the eight the page knows, `(end)` where one stops; **What** begins with its title.
+of the eight the page knows, `(from ...)` where one comes out of another, or is made by it, `(end)` where it stops; **What** begins with its title.
 
 ## Before the gates' makers left
 
 | When | Who | What | From |
 |---|---|---|---|
-| Millions of years ago | Ancients, Ori | **One people splits.** Those who would know (the Alterans, later the Ancients) part from those who would be worshipped (the Ori). The first could bend the others' minds with the Ark, will not, and flee in one great ship. Amelius, who made the Ark, leaves with the gate's first drawings | [V], 9.02, Ark |
+| Millions of years ago | Ancients, Ori (from Ancients) | **One people splits.** Those who would know (the Alterans, later the Ancients) part from those who would be worshipped (the Ori). The first could bend the others' minds with the Ark, will not, and flee in one great ship. Amelius, who made the Ark, leaves with the gate's first drawings | [V], 9.02, Ark |
 | Long after | Ancients | **The first gates.** They find our galaxy, call their new home Avalon, and build the gates. Dakara is the first world they land on | 9.02, Ark |
 | 50 to 30 million years ago | Ancients | **Already on Earth.** Its southern gate may be 50 million years old, and a map of theirs is out by 30 million years of moving continents | 6.04, 7.22 |
 | Not dated | Ancients, Asgard | **Four races in one hall.** The Ancients, the Nox, the Furlings and the Asgard meet, and write in the one language all matter shares | 1.11, [V] |
 | 5 to 10 million years ago | Ancients | **The plague.** It empties the galaxy. Some rise above the body; the last leave Earth with their whole city for Pegasus; one sick woman stays in the ice | 6.04, Atl 1.01 |
 | After the plague | Ancients | **Life made again.** The machine of Dakara makes life once more in our galaxy | 8.18 |
-| About a million years ago | Ancients | **Destiny is sent.** They find a pattern in the oldest light there is, older than the stars, and a whole generation builds a ship to go and read it. Ships that make gates go ahead | Uni 1.04, Uni 2.12 |
+| About a million years ago | Ancients | **Destiny is sent.** They find a pattern in the oldest light there is, older than the stars, and a whole generation builds a ship to go and read it. Ships that make gates go ahead. How this fits with the plague, the show never says | Uni 1.04, Uni 2.12 |
 
 ## The long time between
 
 | When | Who | What | From |
 |---|---|---|---|
 | Long ago | Goa'uld | **Out of the water.** On P3X-888 a parasite takes the Unas who drink there. It remembers all its parents knew, finds the gate, and leaves. The Goa'uld build little: they take | 4.08, [V] |
-| Hundreds of thousands of years ago | Ancients, Wraith | **What fed on them.** The Ancients sow people in Pegasus. An insect that feeds on them takes something of them at each meal, and becomes the Wraith | [V], Atl 2.07, Atl 5.17 |
+| Hundreds of thousands of years ago | Ancients, Wraith (from Ancients) | **What fed on them.** The Ancients sow people in Pegasus. An insect that feeds on them takes something of them at each meal, and becomes the Wraith | [V], Atl 2.07, Atl 5.17 |
 | 30,000 years ago | Asgard | **The Asgard begin to fade.** A ship of theirs leaves with bodies that could still bear children. For a thousand years now they have been copies of copies | 5.22 |
 | 10,100 years ago | Ancients, Wraith | **A hundred years' war.** Ship for ship the Ancients win; the Wraith are too many, and with three stolen power cells they copy warriors by the thousand | Atl 1.15, Atl 4.12, [G] |
-| In that war | Ancients, Replicators | **A weapon that thinks.** Machines too small to see, in human shape, are made to beat the Wraith. Their makers find them wicked and burn their world; some live on | Atl 3.05 |
+| In that war | Ancients, Replicators (from Ancients) | **A weapon that thinks.** Machines too small to see, in human shape, are made to beat the Wraith. Their makers find them wicked and burn their world; some live on | Atl 3.05 |
 | 10,000 years ago | Ancients, Earth | **The city sinks.** Atlantis is hidden under the sea, and the last of them go home by the gate. On Earth they find hunters, too few and too poor to build with. Some rise; the others marry in, and leave a gift in the blood | 10.03, Atl 1.01, [V] |
 
 ## The gods' time
@@ -40,7 +40,7 @@ of the eight the page knows, `(end)` where one stops; **What** begins with its t
 | When | Who | What | From |
 |---|---|---|---|
 | 10,000 years ago | Goa'uld, Earth | **Ra finds Earth.** Dying, he takes a boy, and rules. People are carried off through the gate as slaves, to hundreds of worlds | Film 1994, [G] |
-| Not dated | Goa'uld, Jaffa | **The first Jaffa.** On Dakara a human is given a young Goa'uld to carry | 8.16 |
+| Not dated | Goa'uld, Jaffa (from Goa'uld) | **The first Jaffa.** On Dakara a human is given a young Goa'uld to carry | 8.16 |
 | 5,000 years ago | Goa'uld, Earth | **Earth rises.** Ra goes, and the gate is buried. On Abydos he forbids writing | Film 1994, 1.01, [G] |
 | 5,000 years ago | Jaffa | **The Sodan hide.** The first Jaffa to see through their lord leave, and are not found | 9.08 |
 | 4,000 years ago | Goa'uld, Earth | **One came to free Babylon.** One of the sea people stands up to the lord there, and is killed | 1.13 |
