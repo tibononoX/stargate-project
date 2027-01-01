@@ -14,7 +14,7 @@ From the click to the player standing in the world with nothing missing, as fast
 
 **Door**: `desk::stood::keeper`; `world::kept`: `Keeper`, `Keeps`, `Kept`, `kept`, `map_sum`, `sum`. How much a beat makes and what each part of a load took are `desk::loading`'s ([a world flown over](a-world-flown-over.md)).
 
-Door sum: `529346bf`
+Door sum: `d89356ed`
 
 ## In and out
 

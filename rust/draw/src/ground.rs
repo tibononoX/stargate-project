@@ -28,7 +28,7 @@ const STEPS: [(&str, u32); 3] = [("heights", 35), ("fine", 67), ("slopes", 65)];
 pub(crate) const MADE_WITH: [&str; 5] = ["heights", "fine", "slopes", "pages", "shade"];
 
 pub struct Ground {
-    squares: OnCard,
+    pub(crate) squares: OnCard,
     making: wgpu::Buffer,
     drawn: wgpu::TextureView,
     atlas: wgpu::Buffer,

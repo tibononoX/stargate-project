@@ -285,6 +285,7 @@ impl Scene {
 
     pub(crate) fn regroup(&mut self, device: &wgpu::Device) -> Result<(), String> {
         self.groups = grouped(device, &self.programs, &Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, numbers: &[], but: &[] })?;
+        self.trees.sprouts.unbound();
         if let Some(a) = self.ground.as_mut().and_then(|g| g.afar.as_mut()) {
             a.bind(device, &self.programs, &self.data, (&self.pictures, &self.draws))?;
         }
@@ -551,7 +552,9 @@ fn moved<'a>(arena: &'a Arena, g: &Given, eye: &Eye, tall: f32, climbed: bool, f
 pub(crate) type Through = crate::through::Block;
 
 /// What a program may wait for, given after a scene is made: the gate's block, its DHD's, the keys' symbols (`gate.rs`, `dhd.rs`).
-pub(crate) const WAITED: [&str; 66] = [
+pub(crate) const WAITED: [&str; 67] = [
+    // (Each tile's own: `sprouts.rs`.)
+    "sproutsOf",
     // (A world's clouds, its weather's map: `Scene::clouds_put`.)
     "clouded_", "u_cloudShapes", "columnsAsk_", "columnsMade_", "columnsHeld_", "u_cloudColumns", "weatherHeld_", "u_weather", "u_weatherColumns", "u_weatherNear", "u_weatherNearColumns", "u_weatherShowers",
     "wrn",

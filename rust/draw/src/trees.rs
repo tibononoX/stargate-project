@@ -58,6 +58,8 @@ pub struct Run {
 }
 #[derive(Default)]
 pub struct Trees {
+    /// What would grow in the far tiles, as the card works it out.
+    pub sprouts: crate::sprouts::Sprouts,
     made: Vec<Option<[Level; LEVELS]>>,
     places: Option<wgpu::Buffer>,
     runs: Vec<Run>,
