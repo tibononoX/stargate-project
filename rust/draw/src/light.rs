@@ -136,7 +136,7 @@ mod tests {
             (&["fr.u_direct", "fr.u_ambient", "fr.u_groundLight", "fr.u_around"], &["fallsHere_", "overGround_"]),
             (&["suns_.beside.xyz"], &["besideFalls_", "besideMetal_", "besideShip_"]),
             (&["shp.u_direct", "shp.u_ambient", "shp.u_groundLight"], &["fallsShip_"]),
-            (&["fr.u_sunsee", "fr.u_sunsee2", "fr.u_sunsee3", "fr.u_sunseeWide", "fr.u_shaded", "fr.u_landSee", "fr.u_landShaded"], &["openAt", "softShade_", "wideOpen_", "hillOpen_", "hillOff_", "fallsBy_", "landOpen", "seaOpen", "standsOpen_", "besideOpen_"]),
+            (&["fr.u_sunsee", "fr.u_sunsee2", "fr.u_sunsee3", "fr.u_sunseeWide", "fr.u_shaded", "fr.u_landSee", "fr.u_landShaded"], &["openAt", "softShade_", "wideOpen_", "hillOpen_", "hillOff_", "fallsBy_", "planeOpen_", "standsOpen_", "besideOpen_"]),
             (
                 &["torch_.torchLight_", "torch_.torchMore_", "gate_.gateDisc_", "gate_.gatePlumeLight_", "gate_.lavaAt_", "gate_.lampsAre_", "gate_.lampsIn_"],
                 &["gateOn", "gateFoot_", "torchOn", "lampsSeen", "lavaLit", "lampsNear_"],
@@ -144,7 +144,7 @@ mod tests {
             // (The pictures themselves, by what reads them: whatever a new text sees them by.)
             (
                 &["softShade_", "shade_u_sunMap", "fetch_u_sunMap", "shadowAt_sunMap2", "shadowAt_sunMap3", "shade_u_landMap", "shade_u_airMap"],
-                &["shade_u_airMap", "landInAir_", "shade_u_sunMap", "fetch_u_sunMap", "softShade_", "shadowAt_sunMap2", "shadowAt_sunMap3", "shade_u_landMap", "openAt", "wideOpen_", "hillOpen_", "landOpen", "seaOpen", "standsOpen_", "besideOpen_"],
+                &["shade_u_airMap", "landInAir_", "shade_u_sunMap", "fetch_u_sunMap", "softShade_", "shadowAt_sunMap2", "shadowAt_sunMap3", "shade_u_landMap", "openAt", "wideOpen_", "hillOpen_", "planeOpen_", "standsOpen_", "besideOpen_"],
             ),
         ];
         let mut wrong = Vec::new();

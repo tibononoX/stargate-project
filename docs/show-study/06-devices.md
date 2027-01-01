@@ -64,6 +64,27 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Weapons: [05](05-ships-and-
 | The machine that rewrites a body | Gives one the power to move things, another to hear thoughts; makes them ugly, and undone without the next sitting | A table of light one turns | In good hands it puts all back; they break it | 6.16 |
 | The room in a pillar | A pyramid's whole plan in the air, each door with its number | Signs on the wall | To be alone in it | 6.08 |
 | The bubble of slow or fast time | A hundred days inside for a day outside, or the reverse | A machine in a shell | From outside one sees only a stop | 6.12 |
+| The link on the temple | All the town knows, known by each; also what one is to forget | A touch on the skin | Nobody reads any more, and the machine chooses what they remember | 7.05 |
+| The ship of minds | Keeps a sleeper's mind apart from the body | By itself | When the power falls, minds must go into somebody: twelve in one man | 7.06 |
+| The cube of life | Heals, then maddens; raises the dead, badly | Signs on its edges | It glows while it works | 7.11, 7.12 |
+| The scarab chest | Opens when four scarabs are turned to the right angles | By hand | It is a bomb, and its signs go out one by one | 7.19 |
+| The chair | Shows a chart of every world its makers settled, overhead, near or far; commands their weapon | One sits and lays the hands | It knows only some people | 7.22 |
+| The boring machine | 80 m an hour; 1.5 m a second with crystals | A crew of four: drills, way, shields, heat | No radio from below; a river of melted rock on the way | 7.14 |
+| The wristband of a hidden base | Calls the rings up through bare ground | On one's arm | It takes one in, and not out | 8.04 |
+| The training chair | A game that learns from the one who plays: a new twist after each win | One lies back | It will not let go of one who never gives up; a second player frees the first | 8.06 |
+| The two stones | Whoever carries one sees what the holder of the other lived, as he tells it | In a pocket | Only for some people, and it eats a life | 8.15 |
+| The trapped source of power | Looks like a gift; would blow up the whole system | By being used | Somebody led one to it | 8.04 |
+| The pair of bracelets | Ties two people together: apart for long, both faint, then die | Shut on a wrist | It lasts a while after they are off | 9.01, 9.04 |
+| The stones that lend a body | One wakes as somebody else, in another galaxy | One puts a stone in its place | One speaks the tongue and cannot read it; what hurts there hurts here | 9.02, 9.19 |
+| The cloak worn on the arm | Hides its wearer from all but those who wear one too | A touch | Two who wear one can fight each other | 9.08, 9.18 |
+| The pillar in the woods | Carries to the hidden valley | A code on worn keys; a wrong one stings | With its crystal gone, nobody leaves | 9.08, 9.18 |
+| Merlin's box of keys | Puts one out of step, and shows him what it hides | By being woken | Those left behind see only its keys go down: one for yes, one for no | 9.18 |
+| The machine that copies memories | A trade learnt in weeks, or a crime one never did | Leads on the brow | No two true memories are the same; a face in a mirror was blurred | 9.12 |
+| The ring that pricks | The one pricked sees another person in place of its wearer | A handshake | For a while, and only for them | 10.09 |
+| Merlin's box, made larger | Puts a whole village out of step, then a whole world: fire passes through people as a light | Steady power | One flicker, and all is back in sight | 10.12, 10.13 |
+| The machine that makes what one thinks | Draws a thing in the air, piece by piece, then it is there | Two handles, and a mind | It tires, and one loses oneself in it | 10.11 |
+| The field that dampens powers | Makes a Prior an ordinary man | By being on | For a time only; and a scanner sees it from afar | 10.14, 10.19 |
+| The bubble | Fifty years pass inside, a blink outside | Before the blow lands | Food and friends must last | 10.20 |
 
 ## What they have in common
 

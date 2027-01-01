@@ -26,6 +26,14 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 - **New people are tested by an alarm they believe** (5.13).
 - **Where has he gone?** They read his last report and ask not where but why: someone he left behind (6.06).
 - **Those who stay with the cases** are ordered home, and go in with a tool bag (6.08).
+- **A bet at the gate** on what will be found: mine, trees, two-headed people, ruins (7.17).
+- **A friend's ship is late**: every world with a gate along its route is visited, one by one (7.13).
+- **A friend who does not come** to an appointment is reason enough for a whole people to leave in a day, children and horses through the gate (8.09).
+- **To reach a friend hidden among the enemy**, one lets oneself be taken (8.10).
+- **To be trusted by people in hiding** may take three days chained in the square: the loudest believer of the town was their leader (9.19).
+- **With someone nobody can see**: two keys, one for yes and one for no, then an alphabet under a finger (9.18).
+- **On a world as advanced as ours**: send the probe first, and wait to be asked. Coming out of the gate in somebody's museum is the worst beginning there is (10.16).
+- **A place on the team is a patch on a sleeve**, given after long waiting, and that day is remembered (10.08).
 
 ## Times told
 
@@ -58,6 +66,16 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 | Alone with one other on a moon | over a month | 6.15 |
 | Digging out a gate, with a crowd's help | from noon to sunset | 6.20 |
 | Lost by ship, as far as could be told | 1,200 light years in one jump | 6.11 |
+| A fault to reach every gate | two hours | 7.09 |
+| A great ship's jump, then its rest | 49 light years, then two hours | 7.13 |
+| To another galaxy in a mended cargo ship | ten days | 8.01 |
+| A detour of fifty light years | twenty minutes | 8.12 |
+| To a world whose gate is gone, by the newest ship | twenty-two hours | 9.16 |
+| From the hidden valley back to its gate, on foot | months | 9.18 |
+| Ten kilometres of thick forest | hours, and it was too long | 9.17 |
+| To a check from home, once stuck | six hours | 10.16 |
+| From one world to the next in the cave that travels | some hours | 10.11 |
+| The Prior's delay to obey | three days | 10.12 |
 
 ## Orders, and who gives them
 
@@ -89,3 +107,14 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 - **The answer was in the first day's film**: a moon over the ruin, which nobody thought of for a month (6.15).
 - **They helped the first who asked**, who were the convicts; the "savages" in the wood were the crew (6.18).
 - **A warning made the thing happen** (6.21). **They searched a friend's tent**, and had to say so (6.10).
+- **Half the teams are away when the gates fail**: three of fifteen came back; the rest learn what it is to wait (7.09).
+- **The help is what the enemy waited for**: his ships come down only when the great names have arrived (7.18).
+- **One's coming was the harm**: a gate that turned before a crowd began a war, and the help one offers afterwards is not the help they ask for (8.05).
+- **A false call**: "I have your friends", when he has not (8.04).
+- **The fleet is drawn away** to an empty fortress whose guns fire by themselves, while the enemy goes where it was (8.18).
+- **One's own call brought them**: a far people learnt that we are here because two of us went to look (9.02, 9.03).
+- **Help that ends in ash**: the two countries of Tegalus, a year later. A bargain was struck on the last evening, and both broke it. Nobody answers there any more (9.15).
+- **A crowd of oneselves**: eighteen teams, each from another life, all asking to go home; one of them had come to steal (9.13).
+- **They tell the truth, and nobody believes it**, but one scholar everyone laughs at. He lets them go; the town hides it all and buries the gate (10.16).
+- **Hiding too well**: an Earth that learnt to vanish stopped going out, and stopped helping (10.13).
+- **Half the truth, sold**: the swindler's news was right, and he kept the rest for himself (10.18).
