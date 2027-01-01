@@ -63,7 +63,7 @@ fn a_fallen_roof_is_a_way_in() {
         let Mouth::Fallen { deep, .. } = t.mouth else { continue };
         let (first, last) = (there(&t, 0.0, 0.0).unwrap(), there(&t, t.mouth.ramp(), 0.0).unwrap());
         assert!((first.floor - deep).abs() < 0.3 && first.roof > deep + 1.0, "{seed}: {first:?}, the land at {deep}");
-        assert!(last.roof < t.high * 1.4 + 2.5 && last.room() > 2.2, "{seed}: {last:?}");
+        assert!(last.roof < deep - 0.4 && last.room() > 2.2, "{seed}: {last:?}");
     }
 }
 

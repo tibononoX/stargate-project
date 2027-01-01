@@ -9,7 +9,7 @@ use forms::caves::mouths;
 use forms::caves::drips;
 use forms::caves::field::{Field, Land};
 use forms::caves::nets::{Net, net};
-use forms::caves::sheets::{Block, Cave, length_of};
+use forms::caves::sheets::{Block, Cave, Sheets, length_of};
 use forms::rocks::families::Family;
 use forms::rocks::kinds::{Place, Stone, Way};
 use forms::rocks::whole::{CORNER, Form, form_of};

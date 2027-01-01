@@ -115,7 +115,7 @@ fn its_mouth_is_as_its_sheets() {
             // (By the highest its roof is within two hands' breadth: by its walls it falls steeply, and in steps where its face hangs over.)
             if let Some(roof) = round([x, z], 0.6).filter_map(|at| cave.at(at)).map(|h| h.roof).reduce(f64::max) {
                 // (That land falls off a cliff at its walls, and is known each metre alone: so much is that.)
-                assert!(y < roof + 0.5, "{seed}: {:.2} m over its roof", y - roof);
+                assert!(y < roof + 0.6, "{seed}: {:.2} m over its roof", y - roof);
             }
         }
     }

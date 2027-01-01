@@ -9,7 +9,7 @@ use core::f64::consts::TAU;
 
 use base::sums::{acos, cos, length, sin, smooth};
 use forms::caves::halls::Halls;
-use forms::caves::mouths::ROCK;
+use forms::caves::mouths::{ROCK, UNDER};
 use forms::caves::sheets::{Cave, Hollowed};
 use forms::caves::tube::{Mouth, Tube};
 use rules::environment::{Rock, rock_of};
@@ -206,7 +206,7 @@ pub fn cave_of(p: &Placed, cell: Cell, ground: &mut Ground, own: &mut Own) -> Op
 impl Site {
     /// How far in the land may lie open or thin over it, m: its ramp; or, from a hillside, till the hill has risen over its roof.
     pub fn open(&self) -> f64 {
-        self.cave.mouth().ramp() + 3.0
+        (self.cave.mouth().ramp() + 3.0).max(self.cave.face() + UNDER)
     }
     /// How far from its mouth the land may be open, m.
     pub fn reach(&self) -> f64 {

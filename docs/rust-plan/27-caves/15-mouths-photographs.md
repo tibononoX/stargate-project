@@ -51,6 +51,16 @@ A hillside's mouth is the same shape now (M7): a hollow that goes in level and w
 
 **Its sides know how the land leans** (`Mouth`, `aside`, `leans`): made for level land, they stood over the grass on the low side.
 
+**And the last, the same day** (looked at on worlds 3000, 1 and 3, four mouths):
+
+- **A bay, not a wall across**: the edge comes nearer by half a metre for each metre aside in lava, an eighth in limestone (`Face::bay`), and a lava pit's sides are mostly rock, so steeper and the pit narrower.
+- **A thin roof over a wide dark**: over the way in its beds hang out three times as far as elsewhere (`THIN`), where it was a tall wall with a hole in its foot.
+- **Its face has the light a pit's side has** (`walled.rs` `PIT`, `BEFORE`), and the ramp's lip the sun (`pass/cave.wgsl`): half of the one and a strip before the other were black.
+- **No bog's pool painted on its ramp** (`cave_mouth.wgsl`).
+- **M6 done, ticket 298**: the land that stands behind an opening is drawn there (`cavePack`, [as built](../../../rust/docs/systems/caves-made.md)).
+
+**Put off**: M5, plants down to the lip and on the bowl's earth: its ground is painted as the land's and nothing stands on it.
+
 
 - **M1. A brow of rock** (`world/src/caves/brows.rs`, new, made with the lid from its line, `lids::Ended::rim`, in place of a bare cut): along the rim but at its floor, beds of rock that stand 0.1 to 0.9 m out of the land, overhang the hole by up to half a metre, and go under the turf 0.5 to 2.5 m out, ragged by their cracks, higher across from the way in; none where one walks in.
 - **M2. Boulders round it**: half sunk, 0.3 to 2 m, thick by the brow and thinning out to some 12 m; the grass keeps off them as off any stone.
