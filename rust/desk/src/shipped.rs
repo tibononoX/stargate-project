@@ -254,10 +254,6 @@ impl Shipped {
             self.coming[wanted] = Some(Coming::Made(pool.ask(Need::Ahead, move |_| worked_out(craft, wanted, there)), had));
         }
     }
-    /// Whether how open the places by it are is still on its way.
-    pub fn waits(&self) -> bool {
-        self.nooks.1.is_some()
-    }
     /// How open the places by it are, given this scene: whether it is there, or it has none.
     fn shaded(&mut self, (card, pool, now): (&Card, &Pool, bool), scene: &mut Scene) -> Result<bool, String> {
         let Some(made) = self.craft.spec().nooks else { return Ok(true) };

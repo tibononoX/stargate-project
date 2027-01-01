@@ -743,8 +743,8 @@ impl Flown {
             }
             self.waits_told(card, &mut come);
             let waiting = self.waited();
-            // (Its clouds and its ships' shading too, which no loading screen waits for: they come in on their own as one plays.)
-            still = if self.clouded.waits() || self.ships_wait() || waiting.iter().any(|w| w.0) { 0 } else { still + 1 };
+            // (Its clouds too, which no loading screen waits for: they come in on their own as one plays.)
+            still = if self.clouded.waits() || waiting.iter().any(|w| w.0) { 0 } else { still + 1 };
             if from.elapsed() > LONG {
                 pool.all_hands(false);
                 let what: Vec<&str> = waiting.iter().filter(|w| w.0).map(|w| w.1).collect();

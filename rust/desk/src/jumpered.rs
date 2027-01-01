@@ -125,10 +125,6 @@ impl crate::flown::Flown {
         scene.ship_in_turn(0);
         done.map(|()| (&"the ships" as &&str, from, from.elapsed()))
     }
-    /// Whether something of theirs is still on its way.
-    pub(crate) fn ships_wait(&self) -> bool {
-        self.shipped.iter().any(Shipped::waits)
-    }
     /// A place for each ship that is here: the one it had; else one no ship here has, of its craft if there is one, that has its meshes already.
     fn places_told(&self, shipped: &mut Vec<Shipped>) {
         for id in self.vessels().map(|v| v.0.id) {
