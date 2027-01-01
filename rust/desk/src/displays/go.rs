@@ -452,7 +452,9 @@ impl State {
         let place = |k: usize| n.places.list[k].way.map(|v| v * (r + n.places.list[k].high));
         let all = (0..n.places.list.len()).filter(|k| n.places.list[*k].there).map(|k| (length(h.from.way(place(k))), k));
         let few = Few::of(all.clone().map(|(far, k)| (far, n.places.list[k].kind)));
-        let (near, many) = nearest::<LANDS>(all.filter(|(far, k)| self.keep != 0 || few.holds(*far, n.places.list[*k].kind) || self.picked == Some(Of::Place(*k))));
+        // (Of caves, which some land is full of, the nearest few in any list.)
+        let whole = |k: usize| self.keep != 0 && n.places.list[k].kind != Sight::Cave;
+        let (near, many) = nearest::<LANDS>(all.filter(|(far, k)| whole(*k) || few.holds(*far, n.places.list[*k].kind) || self.picked == Some(Of::Place(*k))));
         for (_, k) in &near[..many] {
             let q = &n.places.list[*k];
             let wide = (600.0 * q.size).clamp(PLACE[0], PLACE[1]);

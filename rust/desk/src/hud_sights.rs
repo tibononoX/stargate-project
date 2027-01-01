@@ -35,7 +35,7 @@ pub struct Place {
     pub kind: Kind,
     great: f64,
     state: Option<State>,
-    /// What a cave is in.
+    /// What a cave is called, by what it is in; nothing for any other.
     rock: &'static str,
     pub there: bool,
 }
@@ -58,6 +58,7 @@ fn called(k: Kind) -> [&'static str; 2] {
         Kind::FrozenLake => ["Largest frozen lake", "Frozen lake"],
         Kind::SaltFlat => ["Largest salt flat", "Salt flat"],
         Kind::Springs => ["Hot springs"; 2],
+        // (By what it is in, `cave`.)
         Kind::Cave => ["Cave"; 2],
     }
 }
@@ -88,10 +89,7 @@ fn fact(p: &Place) -> Words {
         Kind::Delta => great(&mut w, " km long"),
         Kind::Lake | Kind::SaltLake | Kind::FrozenLake | Kind::SaltFlat => great(&mut w, " km²"),
         Kind::Springs => great(&mut w, " m wide"),
-        Kind::Cave => {
-            let _ = w.write_str(p.rock);
-            great(&mut w, " m long");
-        }
+        Kind::Cave => great(&mut w, " m long"),
     }
     w
 }
@@ -107,7 +105,8 @@ fn named(list: &mut [Place]) {
         // (An erupting one may be the highest volcano. Of two as great, the first.)
         let of = |o: &(usize, &Place)| o.1.there && (o.1.kind == p.kind || (p.kind, o.1.kind) == (Kind::Volcano, Kind::Burning));
         let first = list.iter().enumerate().filter(of).count() > 1 && list.iter().enumerate().filter(of).all(|(j, o)| (o.great, k) <= (p.great, j));
-        (list[k].what, list[k].fact) = (called(p.kind)[usize::from(!first)], fact(&p));
+        let what = if p.rock.is_empty() { called(p.kind)[usize::from(!first)] } else { p.rock };
+        (list[k].what, list[k].fact) = (what, fact(&p));
     }
 }
 
@@ -138,7 +137,7 @@ pub(crate) fn sought(place: &Placed, way: V3) -> Place {
 }
 /// One found.
 fn cave(s: &Site) -> Place {
-    let rock = if matches!(s.cave, Cave::Lava(_)) { "lava tube · " } else { "limestone · " };
+    let rock = if matches!(s.cave, Cave::Lava(_)) { "Lava tube" } else { "Limestone cave" };
     Place { way: s.chart.turn[1], high: s.land(), what: "", fact: Words::default(), size: CAVE, kind: Kind::Cave, great: s.cave.line().long(), state: None, rock, there: true }
 }
 /// One come near (`caved.rs`) told of too, if it is not: with `MET` of them already, in place of the one farthest from `up`. Whether the list changed.
@@ -303,8 +302,8 @@ mod tests {
             let (s, up) = (of(0.01 * k as f64), [0.0, 1.0, 0.0]);
             assert!(met(&mut list, &s, up) && !met(&mut list, &s, up));
         }
-        assert_eq!((list.len(), list[1].what, list[1].high), (MET + 1, "Cave", 13.0));
-        assert!(list[1].fact.as_str().starts_with("lava tube · ") && list[1].fact.as_str().ends_with(" m long"), "{}", list[1].fact.as_str());
+        assert_eq!((list.len(), list[1].what, list[1].high), (MET + 1, "Lava tube", 13.0));
+        assert!(list[1].fact.as_str().ends_with(" m long"), "{}", list[1].fact.as_str());
         // (One more, far along the way: the first, left behind, gives its place to it.)
         let (new, last) = (of(1.0), list[MET].way);
         assert!(met(&mut list, &new, new.chart.turn[1]));

@@ -109,7 +109,7 @@ Then, on 2026-12-28, having flown both ships:
 
 Then, on 2027-01-01:
 
-- **Caves among the places** (the owner: "Are the current POIs in ships tied to the POIs visible in the starmap? / We'll need to add the new caves to it btw"): they are one list, and a cave is one more kind in it, so in both ships, on the map, and on the ground's own. A world has far too many to find them all: eight places are looked round at the most (its gate; the sides of its great shield volcanoes; its rainy limestone), for the cave nearest each; and those one comes within 2 km of, low over the ground or on foot, are added as one goes, 24 in all. Each says what it is in and how long it is ("lava tube · 120 m long"), and is marked on the glass from 20 km, no farther. One goes to its mouth itself (60 m by ship, 10 m on foot), not to 300 m of it as to a lake. **Built, 2027-01-01.**
+- **Caves among the places** (the owner: "Are the current POIs in ships tied to the POIs visible in the starmap? / We'll need to add the new caves to it btw"): they are one list, and a cave is one more kind in it, so in both ships, on the map, and on the ground's own. A world has far too many to find them all: eight places are looked round at the most (its gate; the sides of its great shield volcanoes; its rainy limestone), for the cave nearest each; and those one comes within 2 km of, low over the ground or on foot, are added as one goes, 24 in all. Each says what it is and how long ("Lava tube", "120 m long"; "Limestone cave"), and is marked on the glass from 20 km, no farther; no list holds more than the three nearest, or some land's would hide all else. One goes to its mouth itself (60 m by ship, 10 m on foot), not to 300 m of it as to a lake. **Built, 2027-01-01.**
 
 ## For the owner to say
 
