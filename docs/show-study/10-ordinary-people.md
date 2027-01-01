@@ -18,6 +18,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 - Name things after their king's whim, feed him fruit, and use the mill, the laws and the medicine he gave them (8.13).
 - Hoe a field for an owner they fear, and eat an ear of it when nobody looks (9.16). Draw water, one well for ten thousand (9.10). Kneel at dusk while a torch is lit, then drink at the tavern (9.19).
 - Keep a tavern, load a wagon for the river, mind a library nobody asks for (10.10, 10.14). Guard a museum at night for ten years and dream of a great day (10.16).
+- Shut the tavern's doors at dusk and count who is missing; drinks are free for whoever will hunt the beast (Atl 2.07). Bring half the harvest in carts to soldiers who find it too little (Atl 2.15). Lay an old woman who died of old age in a ring of stones, the gate's
+  likeness, and sing: it is so rare there that it is a feast (Atl 2.13).
 
 ## What they need and fear
 
@@ -64,6 +66,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 | A dealer in a tavern | To see his old masters kill each other | Nothing any more | 10.17 |
 | Farmers asked to house two hundred for a night | Something in return: "a favour" means nothing to them | Being made enemies | Atl 1.10 |
 | Refugees in a city of glass | The wind, trees, work of their own | Being thought traitors | Atl 1.03, 1.05 |
+| Farmers under a lord | That the hunters do not come | The lord's light from the sky, a marriage of blood that fails | Atl 2.15 |
+| A village paid to give up its guests | Money; to be let alone | Those who watch in the inn | Atl 2.17 |
+| People of a land that is about to burn | To be believed, or not: some walk off towards the river rather than board a stranger's ship | That the strangers want their own ship | Atl 2.19 |
 
 ## What they ask of a stranger
 
@@ -88,6 +93,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 - **The ones spared are sent to tell it**: "say what you have seen" (9.05). A witness of a burnt town is not believed until people go and look at another (9.08, 9.11).
 - **A price on one's head** goes round faster than any news: within days, hunters of three peoples (10.15). That someone is dying, spread on purpose, brings the killer back (10.15).
 - **Spies for one people live on many worlds**, and a trader's radio passes on what a guest let slip (Atl 1.10, 1.16).
+- **Pictures with a reward**, in a dozen tongues, on as many worlds. The maid of the inn runs after one: "you left this behind", and it is a bag with one's own face in it (Atl 2.17).
+- **In the tavern**: weapons stay at the door, an old comrade tells stories upstairs, a dealer asks what one has to trade, and one's own stolen goods are on the table (Atl 2.06, 2.10).
 
 ## How trust is won
 
@@ -125,6 +132,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 | Believing the one nobody believes | 10.16 |
 | Giving the shield back, once its worth is understood | Atl 1.06 |
 | Waiting one more hour for one family | Atl 1.17 |
+| A doctor who comes unarmed to a hunted man, and cuts | Atl 2.03 |
+| Healing the sick of those who hold one's friends | Atl 2.17 |
+| Coming back for everyone, when one could have left with the ship | Atl 2.19 |
 
 ## How it is lost
 
@@ -142,3 +152,4 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 - Having once played their goddess; all vote on it, after both sides have spoken (9.05). Going where one was asked not to, when somebody else pays for it (9.20).
 - A machine that fails in the middle of the feast. Half the village then wants to give the helpers away; its leader will not have a guest killed (10.12).
 - By not saying at once that one woke the hunters (Atl 1.07, 1.08); by taking the treasure out of the house "for a test" (Atl 1.06).
+- By offering to take people away from a danger they cannot see, when they own something one wants (Atl 2.19); by using a bargain as cover for an old revenge (Atl 2.06).

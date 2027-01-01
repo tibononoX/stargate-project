@@ -66,6 +66,11 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The worlds one by one: [03]
 | A dream of home | Small faults: clothes that change, the dead at the door | To ask for what cannot be | Atl 1.09 |
 | A great storm | Seen from above, over a fifth of the world | To leave by the gate; the eye gives ten minutes; a ship goes straight up and over | Atl 1.10, 1.11 |
 | A sickness made of machines | People see ghosts; six hours to the minute | One great pulse | Atl 1.13 |
+| A sun that burns | Skin red in minutes | Go by night; suits; the woods' shade | Atl 2.03 |
+| A field where time runs fast | A stone thrown in vanishes; flowers held through come back withered | Put a camera on a branch first. What goes in alive stays in | Atl 2.12 |
+| A volcano as wide as the land | Tremors, then columns of steam, ash like snow, air that chokes, lava | The tunnels while they hold; a door that is hot is not opened; to leave the world, for it will have no sun for years | Atl 2.19 |
+| The deep | The window cracks at 1,200 feet | To shut the back room, raise its air's pressure, and count the hours of power | Atl 2.14 |
+| A beast made of fear | Comes and goes in the air, grows with each fight | That all of them stand before it together | Atl 2.12 |
 | A creature let in by our own cloaks | A harmless animal turned savage | To stop using them; to lure it, never to crawl after it at night | 10.05 |
 
 - **A probe's word is only good for its moment**: calm before the ash (1.17), a whole DHD that was broken (1.11), black pictures because the lamps broke (1.05) or the place is unlit (1.22).
@@ -141,3 +146,5 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The worlds one by one: [03]
 - **The Unas at home**: nobody sees them from the air; bones on a rock, howls for a dead one, then thousands standing along the ridge (7.07).
 - **Light insects** that come out of small smoking mounds, and swarm to whoever eats; one can lure them, and hide behind them or mark somebody with them (Atl 1.12).
 - **A bug as big as a hand** in a web between two trees: it holds on by the neck, and lets go only of the dead (Atl 1.04).
+- **The great whale of the city's sea**, six or eight times a small ship: its call goes through the hull; it came for a sunk ship's signal and swam round it, which is how the ship was found (Atl 2.14).
+- **The beast of the village**: a girl of the enemy's kind, brought up by a healer in a mine, who cannot help it. The children tell of two heads (Atl 2.07).

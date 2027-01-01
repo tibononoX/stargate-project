@@ -15,6 +15,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index (how it was read, the marks)
 - **Opened by someone who needs no dialling**, it fills at once, with no plume and no turning (2.21).
 - **One leaves it at the speed one went in** (4.03). Wind, sand and shots blow out of an open gate into the room or the land behind it (4.15, 4.17).
 - **The far gate trembles too**: each call to a gate nobody knows of leaves a small quake where it lies. Eight calls laid beside the records of quakes gave its place under the ice (8.19).
+- **Each dialling leaves a faint mark in the DHD's crystals**, though it was not made to keep addresses: an expert got some fifty out of one, in no order, not sure they were right (Atl 2.10).
 
 ## How one dials
 

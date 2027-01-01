@@ -77,6 +77,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 | From one world to the next in the cave that travels | some hours | 10.11 |
 | The Prior's delay to obey | three days | 10.12 |
 | From the city to the end of its own system | fifteen hours by small ship | Atl 1.12 |
+| From one galaxy to the next by great ship | eighteen days | Atl 2.02 |
+| A team late before another goes to look | three hours | Atl 2.10 |
+| A word by radio from a team on a bad world | every twenty minutes | Atl 2.03 |
 
 ## Orders, and who gives them
 
@@ -121,3 +124,5 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 - **Half the truth, sold**: the swindler's news was right, and he kept the rest for himself (10.18).
 - **Five trips in nine met by the enemy**: a traitor is looked for among the guests, who are questioned one by one and never quite forgive it. It was a necklace (Atl 1.05).
 - **The refuge picked in time is already known** to the enemy, and one picks again from a list in two days (Atl 1.18, 1.19).
+- **Word left for whoever follows** saves four of them: an arrow of stones on a cave's floor (Atl 2.12), glow sticks at a find (Atl 2.03), an address scratched on a slate behind one's back while the captor dials (Atl 2.18), a watch and a letter on a branch (Atl 2.12).
+- **The thing offered is the bait**: a dead power cell (Atl 2.17), a tip from a trader (Atl 2.10), plans too good to be given (Atl 2.20).
