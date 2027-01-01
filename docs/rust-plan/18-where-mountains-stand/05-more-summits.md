@@ -2,7 +2,7 @@
 
 Part of [18. Where mountains stand](../18-where-mountains-stand.md). The owner, 2027-01-01, after [Starship Simulator's planets](../../terrain/2.17-how-others-lay-mountains.md#starship-simulators-planets-and-ours-from-as-high-2027-01-01)
 seen from 50 km: "Why did we make mountains smaller?", then **"Yes, measure real ranges first, then raise ours"**. Measured the same day ([2.16, up close](../../terrain/2.16-our-mountains-measured.md#up-close-beside-eight-real-ranges)).
-**Not begun.** For World - Better land. Hours are a guess.
+**Put on hold by the owner the same evening ("Hold onto it for now, we'll see that later"), a first try measured: [below](#the-first-tries-2027-01-01).** Nothing of it is in the game. For World - Better land. Hours are a guess.
 
 ## What the measure changed
 
@@ -24,6 +24,31 @@ where a pixel is some 100 m wide, they look plain. **So raising `SUMMIT` is not 
 `spursOf` in `rules/gullies.wgsl`, called by `rules/relief.wgsl`.
 
 **Measured by** `node scripts/mountains/near.mjs --no-earth --to=<folder> --program=<heights.exe>` (4 minutes with the program's build), before and after; (d) by `measure.mjs`.
+
+## The first tries, 2027-01-01
+
+Peaks a 1,000 km², with the share of land in hollows (2.5 % at most on high ranges). Measured alone: the pictures of B and C were not looked at, so how they look is not known.
+
+| Window | As it is | A | B | C |
+|---|---|---|---|---|
+| World 2 | 9, 0.3 % | 10, 0.4 % | 53, 1.4 % | 51, 1.7 % |
+| World 10 | 6, 0.6 % | 16, 2.6 % | 25, 1.3 % | 44, 4.0 % |
+| World 114 | 7, 0.7 % | 16, 2.3 % | 38, 2.0 % | 51, 4.4 % |
+| World 7 | 12, 0.8 % | 20, 2.0 % | 62, 2.3 % | 67, 3.9 % |
+| World 1 | 6, 0.4 % | 7, 0.5 % | 29, 1.5 % | 34, 1.5 % |
+| World 12 | 5, 1.9 % | 6, 1.6 % | 11, 2.1 % | 16, 3.0 % |
+| World 3000 | 6, 2.1 % | 12, 4.7 % | 22, 4.8 % | 42, 7.8 % |
+| World 3000, 22.9 N 40.9 E | 3, 5.3 % | 6, 8.3 % | 4, 6.0 % | 7, 9.3 % |
+
+All three have the side valleys' depth uneven along a slope.
+
+- **A**: crests that rise and fall, every 5.2 and 2.7 km, by half and a quarter of their relief (`tile.wgsl`, after `carvedAt`'s valleys). Few more peaks, and it digs hollows.
+- **B**: the side valleys alone, deeper (`relief.wgsl`, `climbed_` 0.7 to 1.1; `SPURS` 1,000 to 1,800 m) and cut on gentler slopes too, up to the crest (`gullies.wgsl`, `spursOf`: `some` and `foot`). **Most of the gain with
+  the fewest hollows**: where to go on from, a little less deep (worlds 2 and 7 pass 45 peaks) and none of it where the land is nearly level (world 3000).
+- **C**: B with most of A. Too many peaks, too many hollows.
+- Not tried: the flat shelves where valley sides reach `summitOver`, made to go on rising gently with their distance from the streams.
+
+The code of C, and the tools that set and measured each: `F:/devWeb/stargate-build/better-land/a8` (`first-tries.patch`, `set.mjs`, `try.sh`); A's beginning is in commit `1467b84ad`. Pictures from 50 km (a): worlds 3000, 2 and 10 alone.
 
 ## What must hold
 

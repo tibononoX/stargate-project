@@ -51,9 +51,6 @@ fn dev() -> bool {
 fn dev() -> bool {
     !crate::web::given()
 }
-/// What F4's colours tell (farPages.wgsl `levelsTinted`).
-const LEVELS_TOLD: &str = "drawn live, the map's finest level there: grey the base map alone, green the first, yellow the second, orange the third, red the fourth; \
-baked, the page that gives most: from the coarsest violet, blue, cyan, white, pink, dark green";
 /// A frame so long is late, ns: what ran in it is told.
 const LATE: u64 = 100_000_000;
 
@@ -299,6 +296,7 @@ impl Running {
         }
         // (The last frame's times on the processor, for the developer's panel while it is open.)
         if self.began > 0 && self.screened.ui.dev.0 {
+            self.screened.watch.lit = self.lit();
             self.screened.watch.cpu_add(&self.profiler.since(self.began), began - self.began);
             self.flown.iter().for_each(|f| self.screened.watch.looks.beat(f, &o.pool));
         }
@@ -498,54 +496,6 @@ impl Running {
         for d in a.dev {
             let key = crate::screened::key_of(d);
             self.pressed(key);
-        }
-    }
-
-    fn pressed(&mut self, key: KeyCode) {
-        // (The developer's keys: not a player's, unless they turned them on, `dev on` in the console.)
-        let (s, dev) = (&mut self.screen, self.screened.ui.dev.1);
-        match key {
-            KeyCode::Home => self.fly.eye = self.fly.first,
-            KeyCode::F6 => self.flown.iter_mut().for_each(Flown::walk),
-            KeyCode::KeyC => self.flown.iter_mut().for_each(Flown::next_camera),
-            KeyCode::PageUp if dev => self.flown.iter_mut().for_each(|f| f.later(1.0)),
-            KeyCode::PageDown if dev => self.flown.iter_mut().for_each(|f| f.later(-1.0)),
-            KeyCode::F11 => self.screened.full_other(&self.window),
-            // (A page asks for no other card yet: it would only stop.)
-            KeyCode::F9 if dev && !cfg!(target_arch = "wasm32") => s.card.lose(),
-            KeyCode::F12 => self.marks = dev,
-            KeyCode::F2 if dev => {
-                if let Some(scene) = &mut self.scene {
-                    let much = scene.much().turned();
-                    scene.much_as(much);
-                    telling::says(&format!("the glow round what is bright: {}; the range of light squeezed: {}", much.glow, much.squeeze));
-                }
-            }
-            KeyCode::F4 if dev => {
-                if let Some(f) = &mut self.flown {
-                    let on = !f.levels_tinted();
-                    f.tint_levels(on);
-                    telling::says(&format!("the far land coloured by its levels {}: {LEVELS_TOLD}", if on { "on" } else { "off" }));
-                }
-            }
-            KeyCode::F5 => self.flown.iter_mut().for_each(|f| f.hud.hid = !f.hud.hid),
-            KeyCode::F7 if dev => self.scene.iter_mut().for_each(|scene| telling::says(&format!("edges smoothed {}", scene.smoothing().turned()))),
-            KeyCode::F8 if dev => {
-                let mut each: String = s.times.iter().flat_map(|t| &t.all).map(|(n, ms)| format!("{ms:>8.3} ms Card {n}\n")).collect();
-                if let Some(ms) = self.flown.as_ref().and_then(Flown::beside_took) {
-                    each += &format!("{ms:>8.3} ms Card, the world beside\n");
-                }
-                for (map, ms) in ["near", "far", "wide"].iter().zip(self.scene.as_ref().map_or([None; 3], Scene::suns_took)) {
-                    each += &ms.map(|ms| format!("{ms:>8.3} ms Card, the sun's {map} map (its last drawing)\n")).unwrap_or_default();
-                }
-                telling::says(&format!("{each}{}", self.profiler.told(self.profiler.now().saturating_sub(20_000_000))));
-            }
-            KeyCode::F10 if dev => {
-                let waits = s.config.present_mode == wgpu::PresentMode::AutoVsync;
-                s.config.present_mode = if waits { wgpu::PresentMode::AutoNoVsync } else { wgpu::PresentMode::AutoVsync };
-                s.set();
-            }
-            _ => {}
         }
     }
 

@@ -39,6 +39,7 @@ impl Flown {
     }
     /// The world and the moment the command line told, where another run's were taken in their place (`resume.rs`).
     pub fn home_as(&mut self, told: &Told) {
+        self.opening.far_after = cfg!(feature = "watch") && told.drive.is_none();
         if let Some((which, from)) = &told.home {
             self.home = Home::new(*which, from);
         }

@@ -62,7 +62,7 @@ impl Running {
         self.screened.ui.dev = (on, on);
         self.screened.dev_kept(on);
         self.dev_watched(&o.root);
-        if on { "its panel: F3".into() } else { String::new() }
+        if on { "F3 shuts its panel and opens it again".into() } else { String::new() }
     }
     /// What that panel tells of the run and of the build, once it may be opened.
     pub(super) fn dev_watched(&mut self, root: &std::path::Path) {

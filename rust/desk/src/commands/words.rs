@@ -24,13 +24,16 @@ pub fn cut(line: &str) -> Result<Vec<(String, bool)>, String> {
 pub struct Words {
     pub(crate) all: std::iter::Peekable<std::vec::IntoIter<(String, bool)>>,
 }
+impl Iterator for Words {
+    type Item = (String, bool);
+    fn next(&mut self) -> Option<(String, bool)> {
+        self.all.next()
+    }
+}
 impl Words {
     /// (`words`: those after the first.)
     pub fn of(words: impl IntoIterator<Item = (String, bool)>) -> Words {
         Words { all: words.into_iter().collect::<Vec<_>>().into_iter().peekable() }
-    }
-    pub fn next(&mut self) -> Option<(String, bool)> {
-        self.all.next()
     }
     pub fn rest(&mut self) -> Vec<String> {
         self.all.by_ref().map(|w| w.0).collect()

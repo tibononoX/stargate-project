@@ -23,8 +23,8 @@ const WHOLES: [f64; 7] = [SHARES[0], SHARES[1], SHARES[2], SHARES[3], SHARES[5],
 /// The first step round the eye.
 pub const ROUND: usize = 4;
 /// How a beat makes what it lacks: as play does, a little of it, so that no frame waits; behind a loading screen, as much as is ready, all hands at
-/// work (`Pool::all_hands`); the same for one view that is waited for (a driven copy's: `Flown::hurry`), what stands far off out of it left for later; or
-/// all of it, waited for in the beat (a picture's, `Flown::settled`).
+/// work (`Pool::all_hands`); the same for the view an order waits for (a driven copy's: `Flown::hurry`); or all of it, waited for in the beat (a
+/// picture's, `Flown::settled`). In the first three, what stands far off out of a view waited for is left for later: `Flown::one_view`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Haste {
     Played,
