@@ -6,12 +6,13 @@ fn painted(uv: vec2f) -> vec2f {
   let thick: vec3f = courses_(p, 9, 2, 1409, 0.5, 0.06);
   let thin: vec3f = courses_(p + vec2f(0.0, 0.021 * thick.y), 27, 4, 1411, 0.5, 0.1);
   let there: f32 = smoothstep(-0.18, 0.15, swells_(uv, 4, 1413, 2));
-  // (Flakes wider than high: they broke along its beds.)
-  let q: vec2f = vec2f(p.x, 3.0 * p.y);
-  let large: f32 = flakes_(q, 4, 1425, -0.06);
-  let mid: f32 = flakes_(q + 0.19 * large, 8, 1427, -0.1);
-  let small: f32 = flakes_(q, 17, 1429, -0.16);
+  // (Flats wider than high: it broke along its beds.)
+  let q: vec2f = bent_(vec2f(uv.x, 3.0 * uv.y), 0.008, 11, 1435);
+  let large: f32 = facets_(q, 4, 1425, 0.02).x;
+  let mid: f32 = facets_(q + 0.3, 9, 1427, 0.027).x;
+  let small: f32 = facets_(q, 21, 1429, 0.035).x;
+  let worn: f32 = rough_(uv, 6, 1431) + 0.8 * rough_(uv + 0.4, 21, 1437);
   let pits: f32 = pits_(p, 30, 1415, 0.2);
-  let h: f32 = 0.2 + 0.34 * thick.x + (0.05 + 0.12 * there) * thin.x + 0.2 * large + 0.12 * mid + 0.06 * small + rough_(uv, 6, 1431) - 0.05 * pits;
-  return vec2f(0.5 + 0.07 * (thick.y - 0.5) + 0.05 * (thin.y - 0.5) + 2.0 * rough_(uv, 40, 1433) - 0.1 * pits + 0.05 * (1.0 - mid), h);
+  let h: f32 = 0.4 + 0.34 * thick.x + (0.05 + 0.12 * there) * thin.x + large + mid + small + worn - 0.05 * pits;
+  return vec2f(0.5 + 0.07 * (thick.y - 0.5) + 0.05 * (thin.y - 0.5) + 2.0 * rough_(uv, 40, 1433) - 0.1 * pits + 0.5 * worn, h);
 }
