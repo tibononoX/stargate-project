@@ -166,7 +166,7 @@ fn web(ui: &mut Ui, l: &Lore, i: usize) -> Option<usize> {
     }
     let mut to = None;
     let mut node = |ui: &Ui, o: usize, at: Pos2, round: f32, named: bool| {
-        let response = ui.interact(Rect::from_center_size(at, Vec2::splat(2.0 * round)), ui.id().with(("tied", i, o)), Sense::click());
+        let response = ui.interact(Rect::from_center_size(at, Vec2::splat(2.0 * round)), ui.scope_id().with(("tied", i, o)), Sense::click());
         response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Link, true, &l.entries[o].name));
         let lit = response.hovered() || response.has_focus();
         disc(ui, l, o, (at, round), lit);
@@ -266,7 +266,7 @@ fn squares(ui: &mut Ui, l: &Lore, name: &str, marks: &[&str], lit: &dyn Fn(&str)
             ui.painter().rect_filled(cell, 0.0, look::faded(LINE, 0.13));
             continue;
         };
-        let response = ui.interact(cell, ui.id().with(("told", *m)), Sense::click());
+        let response = ui.interact(cell, ui.scope_id().with(("told", *m)), Sense::click());
         response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Link, true, format!("{m}, {}", l.entries[*o].name)));
         ui.painter().rect_filled(cell, 0.0, if response.hovered() || response.has_focus() { WHITE } else { c });
         if drawn::peek(response, l, *o).clicked() {

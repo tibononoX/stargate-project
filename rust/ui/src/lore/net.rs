@@ -286,7 +286,9 @@ fn paint(ui: &Ui, l: &Lore, (sea, view): (Rect, View), (pointed, chosen, only): 
         }
     }
     let by = if ring.is_some() { 0.69 } else { 0.31 };
-    bright.into_iter().for_each(|ends| drop(p.line_segment(ends, Stroke::new(1.4, look::faded(CYAN, by)))));
+    for ends in bright {
+        p.line_segment(ends, Stroke::new(1.4, look::faded(CYAN, by)));
+    }
     let mut taken: Vec<Rect> = Vec::new();
     for (i, e) in l.entries.iter().enumerate() {
         let Some((at, round, s)) = spot(i).filter(|s| sea.expand(s.1).contains(s.0)) else { continue };

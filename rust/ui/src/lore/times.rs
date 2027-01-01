@@ -105,7 +105,7 @@ fn heads(ui: &mut Ui, l: &Lore, k: &mut Kept, (all, words): (Rect, f32), way: &d
     for (i, (name, colour)) in l.lines.iter().enumerate() {
         let foot = pos2(way(i), r.bottom() - 0.9 * UNIT);
         let place = Rect::from_min_max(pos2(foot.x - 0.5 * WAY * UNIT, r.top()), pos2(foot.x + 0.5 * WAY * UNIT, r.bottom()));
-        let response = ui.interact(place, ui.id().with(("people", i)), Sense::click());
+        let response = ui.interact(place, ui.scope_id().with(("people", i)), Sense::click());
         response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name));
         let lit = response.hovered() || response.has_focus() || k.only == Some(i);
         let dim = k.only.is_some_and(|o| o != i) && !lit;
