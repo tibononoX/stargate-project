@@ -9,13 +9,14 @@ const ending = process.platform === 'win32' ? '.exe' : '';
 const built = (program) => path.join('/b', 'live', program + ending);
 
 test('the lists of a job are found in its words, each with the program to read it by', () => {
-  const of = (text) => lists(text, '/b');
+  const of = (text) => lists(text, '/b').map(({ said, ...l }) => l);
   expect(of('node tools/drive.mjs out --build --who=Debug - Light bugs --do=/l/a.txt')).toEqual([{ list: '/l/a.txt', exe: built('desk'), built: true }]);
   expect(of('node tools/drive.mjs out --build=ascended --do="/l/my list.txt"')).toEqual([{ list: '/l/my list.txt', exe: built('ascended'), built: true }]);
   expect(of('a && node tools/drive.mjs one --open=/x.exe --do=1.txt; node tools/drive.mjs two --open=/y.exe --do=2.txt').map((l) => [l.list, l.exe, l.built])).toEqual([['1.txt', '/x.exe', false], ['2.txt', '/y.exe', false]]);
   // (No list, no program, a name only the shell knows.)
   for (const text of ['node tools/drive.mjs out --build', 'node tools/drive.mjs out "wait settled"', 'node tools/drive.mjs out --build --do=$B/a.txt', 'cargo build']) expect(of(text), text).toEqual([]);
-  expect(lists('node tools/drive.mjs out --build --do=a.txt', '')).toEqual([]);
+  // (No build folder known: nothing to read it by, its pictures are looked at all the same.)
+  expect(lists('node tools/drive.mjs out --build --do=a.txt', '').map((l) => [l.list, l.exe])).toEqual([['a.txt', '']]);
 });
 
 test('a list not understood is told before the line, its shared lists read in their place; what cannot be told is let by', async () => {
@@ -34,7 +35,7 @@ test('a list not understood is told before the line, its shared lists read in th
     const wrong = (text, more) => wrongLists(text, { cwd: at, target: at, says, ...more });
     const job = 'node tools/drive.mjs out --build --do=a.txt';
     expect(await wrong(job)).toBeUndefined(); // (Not written yet.)
-    list('world 12\nlook a.png wset');
+    list('world 12\nlook a.png at 13 wset # shows "the gate"');
     expect(await wrong(job)).toMatch(/^NOT RUN.*a\.txt, not all of it is understood\nwrong {2}line 2: wset\?\n\(Read by the build of .*--unchecked/);
     expect(await wrong(job, { target: path.join(at, 'none') })).toBeUndefined();
     expect(await wrong(job, { says: () => 'the game, older, says something else' })).toBeUndefined();
