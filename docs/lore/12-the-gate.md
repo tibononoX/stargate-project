@@ -3,7 +3,7 @@
 Part of [the lore](../LORE.md), whose page tells the marks. How our game does it: [the gate system](../GATE_SYSTEM.md). All that goes wrong with one: [the show study](../show-study/02-the-gate-in-trouble.md).
 
 - **Stargate** *(device; also chappa'ai, astria porta, the ring, the Ring of the Ancestors)*: A ring of naquadah that joins itself to another by a hole through space, for some minutes (Film 1994, 1.01). Made by the Ancients (4.06, 6.04), after a drawing by Amelius (Ark). Thousands stand in our galaxy, some moved by the Goa'uld.
-- **The signs** *(rule; also symbols, glyphs)*: Thirty-nine on ours, each a group of stars seen from Earth: six fix a place, the seventh says from where (Film 1994, 1.01).
+- **The signs** *(rule; also symbols, glyphs)*: Thirty-nine on ours, each a group of stars seen from Earth: six fix a place, the seventh says from where (Film 1994, 1.01, Uni 1.01).
 - **An eighth sign** *(rule; also the eighth chevron)*: For another galaxy, and far more power (2.16, 7.22).
 - **A ninth sign** *(rule; also the ninth chevron)*: For Destiny (Uni 1.01).
 - **Chevrons** *(part)*: Nine lights round it that lock on each sign (1.01).
@@ -19,7 +19,7 @@ Part of [the lore](../LORE.md), whose page tells the marks. How our game does it
 - **Flares** *(danger; also solar flare)*: A hole that passes near a flaring sun bends back to Earth, in another year (2.21, 4.16, Uni 1.08, Continuum).
 - **Through a sun** *(danger)*: The same road can hurt the sun it crosses (5.05).
 - **Dialled to a black hole** *(danger; also black hole)*: Time slows in the whole base, and the gate will not shut (2.15).
-- **Gates of Pegasus** *(device; also space gate)*: Newer, blue, thirty-six signs of light that run round and do not turn; some hang in space (Atl 1.01).
+- **Gates of Pegasus** *(device; also space gate)*: Newer, blue, with signs of light that run round while the ring stands still; some hang in space (Atl 1.01).
 - **Gates of Destiny** *(device)*: The oldest: the whole ring turns, and they reach only as far as the ship's own neighbours (Uni 1.01, 1.03).
 - **Gate bridge** *(route; also the gate bridge)*: See Midway (Atl 3.10, 4.17).
 - **Supergate** *(device; also the great gate)*: Some hundreds of metres of blocks in space by a black hole, for the Ori's fleet (9.06, 9.20).

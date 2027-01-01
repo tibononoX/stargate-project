@@ -24,7 +24,7 @@ Part of [the lore](../LORE.md), whose page tells the marks. Faith of the Ori: [t
 - **Ancient** *(tongue; also the Ancients' language)*: The mother of Latin, with a script of square signs (2.16, 4.06, 7.21).
 - **Astria porta** *(words)*: The gate (9.02).
 - **Fron** *(word)*: O'Neill's word for the head, as he forgets his own tongue (2.16).
-- **Nou ani anquietas** *(words)*: We are the Ancients (2.16).
+- **Nou ani anquietas** *(words; also noo ani anqueetas)*: We are the Ancients (2.16).
 - **Potentia, the word** *(word; also Potentia)*: Power: what the Ancients call their amber rods; see [devices](09-devices.md) (7.22).
 - **Hallowed are the Ori** *(words)*: The answer to every prayer, and to every order (9.03, 9.10).
 

@@ -11,7 +11,7 @@ Part of [the lore](../LORE.md), whose page tells the marks.
 - **Al'kesh** *(bomber)*: Between the two: bombs and guns, and rings below (4.22, 5.14, 6.22).
 - **Anubis's ship** *(ship; also Anubis's mothership)*: Greater than any, with a weapon fed by the six Eyes (6.22, 7.02).
 - **The pel'tak** *(place; also peltak, peltac, pel'tac)*: A ship's bridge, with a throne (1.22, 2.01, 5.22).
-- **The ship of Osiris** *(ship)*: Small, hidden under Egypt for five thousand years (4.13).
+- **The ship of Osiris** *(ship)*: Small, hidden under the sands of Egypt since his own time (4.13).
 
 ## Ships of others
 

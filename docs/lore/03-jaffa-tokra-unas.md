@@ -72,7 +72,7 @@ Part of [the lore](../LORE.md), whose page tells the marks. Words and customs: [
 
 - **Unas** *(people)*: Great, horned, thick-skinned, the first hosts of all (1.10, 4.08). The word means the first ones (1.10). Left alone they live in clans, in caves, with few words and much meaning in them: custom, food, territory, a chief one may challenge (4.08, 7.07).
 - **Chaka** *(Unas, chief)*: He caught Daniel Jackson to show he was grown, and let him go as a friend (4.08). Sold as a beast on another world, he freed the others there and stayed to lead them (5.07), and later spoke for us before Iron Shirt (7.07).
-- **Iron Shirt** *(Unas, chief)*: Lord of some tens of thousands on P3X-403, whose holy ground holds the naquadah we wanted. They dig it themselves, for the sake of fighting the Goa'uld (7.07).
+- **Iron Shirt** *(Unas, chief)*: Chief of more Unas than we could ever fight on P3X-403, whose holy ground holds the naquadah we wanted. They dig it themselves, for the sake of fighting the Goa'uld (7.07).
 - **The Unas of Cimmeria** *(Goa'uld in an Unas)*: Kept for ages in the maze under Thor's Hammer, it heals even from death by fire, and would not be killed but by the Hammer (1.10).
 - **The Unas of the Christians** *(Goa'uld in an Unas)*: Sokar's collector of souls in a village that takes him for a demon (3.08).
 - **Burrock** *(trader)*: Who sells Unas as work beasts on a world whose people were once their slaves (5.07).

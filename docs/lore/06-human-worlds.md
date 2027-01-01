@@ -44,7 +44,7 @@ Part of [the lore](../LORE.md), whose page tells the marks. Each of their worlds
 - **The Land of Light and the Land of Dark** *(world; also the Land of Light, P3X-797)*: Half the world in the sun, half in the night. A sickness turned people into beasts, and they were led into the dark (1.05). Later their gate brought another one (4.18).
 - **Tuplo** *(of the Land of Light)*: Their high councillor (1.05).
 - **The Shavadai** *(people; also Simarka)*: A people from the Mongols, who kept women veiled and for sale until Carter fought for one (1.04).
-- **Hanka** *(world)*: A village of a thousand, all dead but Cassandra (1.15).
+- **Hanka** *(world)*: Fields and windmills, a whole people, and all dead but Cassandra (1.15).
 - **Cartago** *(world)*: The Byrsa, whose law lets the victim's son choose the sentence. He forgave Teal'c (1.16).
 - **Hadante** *(prison)*: A world without a way out, where the law of Taldor sends people for life (2.03).
 - **Linea** *(prisoner; also Ke'ra, Destroyer of Worlds)*: A kind old scientist who had killed a world; freed by our mistake (2.03), then young again, and innocent of it (3.11).
