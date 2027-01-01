@@ -52,7 +52,7 @@ hud"), in orbit mode too: the orbit itself, out in space till the world hides it
 marked on it with their signs and figures where it is highest, lowest and comes into the air. 360 places round, half of them near the jumper; brightest ahead. On the glass
 alone, off all that is told there.
 
-**The bodies' own orbits** (`hud_orbits.rs`; the owner, 2026-12-27: "projected bodies orbit lines (lines needs to be discreet) outside, the real trajectory the bodies follows … For moons, stars too when appropriate"), an
+**The bodies' own orbits** (`hud_orbits.rs`; the owner, 2026-12-27: "projected bodies orbit lines (lines needs to be discreet) outside, the real trajectory the bodies follows … For moons, stars too when appropriate"), an That of the body gone to is a little wider and brighter (`PICKED`; the owner, 2027-01-01).
 one of the ship's settings, off at first: in space, each planet's way round its star, each moon's round its planet, each star's round the others', by the sums that move them (`SkySystem::way_round`), laid through the body as it is seen: a
 thin pale line, 113 places of each, closest by one another where it is nearest the eye; none where a body or the world hides it, none of a way seen smaller than 16 points across.
 
