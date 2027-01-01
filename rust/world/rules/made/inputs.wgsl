@@ -307,6 +307,9 @@ fn octOf(n_in: vec3f) -> u32 {
   return pack2x16snorm(e);
 }
 
+// So packed, and in its last bit whether it is a ledge of a wall of rock (made/pass_pack.wgsl).
+fn ledgeIn_(way: u32, is: bool) -> u32 { return (way & ~1u) | select(0u, 1u, is); }
+
 // (Its footprint and its slopes' normal, G's.)
 var<private> g_L: f32;
 

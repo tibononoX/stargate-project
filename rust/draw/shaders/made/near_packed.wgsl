@@ -241,7 +241,7 @@ fn main_() {
     gWa = gPair.by.x;
     gWb = gPair.by.y;
     gKb = kindOfLook_(gB);
-    let gPlanes: vec3f = groundPlanes(paintFacing_(mesh, n));
+    let gPlanes: vec3f = select(groundPlanes(paintFacing_(mesh, n)), vec3f(1.0, 0.0, 0.0), ledge_);
     // (Its relief in depth near, docs/land-up-close-plan/16 phases 2 and 3: its two materials' heights (groundPaint.ts DEPTHS, their smallest size) under its
     // surface, and over it what stands up from the ground near (the berm round the gate's legs and the DHD, bulges.ts; the lips round the rocks, mounds.ts),
     // followed along the view from as high as those reach till the view meets them, where its textures are read: stones, grit and ripples standing out
@@ -257,7 +257,7 @@ fn main_() {
     var gShadow: f32 = 0.0;
     let gDeep: f32 = select(0.0, 1.0 - smoothstep(0.6 * fr.u_parallax, fr.u_parallax, off), fr.u_parallax > 0.0);
     let gDown: f32 = -dot(way, n);
-    if (gDeep > 0.0 && gPlanes.x > 0.5 && gDown > 0.05) {
+    if (gDeep > 0.0 && gPlanes.x > 0.5 && !ledge_ && gDown > 0.05) {
       var gbS: f32 = gWb * smoothstep(0.20, 0.40, gWb);
       let gaS: f32 = gWa / max(gWa + gbS, 1e-6);
       gbS = 1.0 - gaS;
@@ -575,6 +575,9 @@ fn main_() {
 
 var<private> o: vec4f;
 
+// Whether it is a ledge of a wall of rock: its paint laid as seen from above.
+var<private> ledge_: bool = false;
+
 fn fromG() {
   let p: vec2i = vec2i(gl_FragCoord.xy);
   let a: vec4u = fetch_u_g(vec3i(p, 0), 0);
@@ -596,6 +599,7 @@ fn fromG() {
   finerOn_ = true;
   v_out = octTo(c.w);
   g_n = octTo(select(d.x, fetch_u_onceN(p, 0).x, fetch_u_onceN(p, 0).x != 0u));
+  ledge_ = (d.x & 1u) != 0u && fetch_u_onceN(p, 0).x == 0u;
   let zs: vec2f = unpack2x16float(d.z);
   let ns: vec2f = unpack2x16float(d.y);
   v_north = vec3f(northFrom_(ns.x), zs.x);

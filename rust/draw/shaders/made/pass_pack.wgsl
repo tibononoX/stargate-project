@@ -90,11 +90,13 @@ fn main_() {
   }
   g1 = vec4u(bitcast<u32>(v_at.y), t1_, climate_);
   g2 = vec4u(pack2x16float(v_k.xy), pack2x16float(vec2f(v_k.z, v_lie.z)), pack2x16float(v_lie.xy), octOf(mesh));
-  g3 = vec4u(octOf(n), pack2x16float(v_north.xy), pack2x16float(vec2f(v_north.z, v_shape.z)), pack2x16float(vec2f(v_shape.x - v_shape.y, v_depth)));
+  g3 = vec4u(ledgeIn_(octOf(n), ledge_), pack2x16float(v_north.xy), pack2x16float(vec2f(v_north.z, v_shape.z)), pack2x16float(vec2f(v_shape.x - v_shape.y, v_depth)));
 }
 
 // How a pixel of broken ice is kept: 1 more than how much of the sun comes to it, of fourteen (none: 0), where its ice keeps no gravel; and how deep it is, m, in its finer rise's place.
 var<private> cutKept_: u32 = 0u;
+// Whether a pixel is a ledge of a wall of rock: kept as the last bit of its way out's (`ledgeIn_`).
+var<private> ledge_: bool = false;
 var<private> cutDown_: f32 = 0.0;
 
 // From the eye to it, m, in the eye's axes (as `fromG` has it).
@@ -125,6 +127,8 @@ fn rockMet_(n: ptr<function, vec3f>, rel: vec3f, step_: f32, wide: ptr<function,
   } else {
     met = rockWallMet_(v_at, way, *n, steep, seen);
     // (A ledge of a wall is rock: grass ran along it in threads.)
+    // (Its paint is laid as seen from above all the same: laid as on the wall's own plane it was pulled long across it.)
+    ledge_ = onLedge_;
     met.n = normalize(mix(met.n, *n, steep * smoothstep(0.36, 0.52, met.n.y)));
   }
   *n = met.n;
