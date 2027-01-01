@@ -63,7 +63,9 @@ fn main_() {
   var floor_: f32 = fr.u_land.x;
   if (!select(first.told, under, held)) {
     let deep_: f32 = waterFrom(fetch_u_g(vec3i(p, 1), 0).y).x;
-    floor_ = craterFloor_(reliefAt(v_q, vec2f(m.w * fr.u_land.y, ruggedAt(d, m)), px) + overAt(d, v_at.xz, m, px), h, deep_, apart_, m);
+    if (!floorWhole_(h, deep_, off)) {
+      floor_ = craterFloor_(reliefAt(v_q, vec2f(m.w * fr.u_land.y, ruggedAt(d, m)), px) + overAt(d, v_at.xz, m, px), h, deep_, apart_, m);
+    }
     floor_ = floorHere_(floor_, h, deep_, off);
   }
   var g: vec4f;

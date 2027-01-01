@@ -183,6 +183,10 @@ fn tiles_(@builtin(global_invocation_id) square: vec3u, @builtin(workgroup_id) t
   var land = false;
   var low = 1e9;
   var icy = false;
+  // (The shallowest water of the four, whether any lies where the sea does not reach, how high the highest.)
+  var shallow = 1e9;
+  var reached = true;
+  var top = -1e9;
   for (var k = 0u; k < 4u; k++) {
     let c = at.xy + vec2u(k & 1u, k >> 1u);
     if (all(c < textureDimensions(marks)) && (textureLoad(marks, vec2i(c), 0).x & 3u) == 1u) {
@@ -190,7 +194,11 @@ fn tiles_(@builtin(global_invocation_id) square: vec3u, @builtin(workgroup_id) t
       land = true;
       let two = textureLoad(u_g, vec2i(c), 1, 0);
       low = min(low, bitcast<f32>(two.x));
-      icy = icy || waterFrom(two.y).x < ICE_FROM_;
+      top = max(top, bitcast<f32>(two.x));
+      let its = waterFrom(two.y);
+      icy = icy || its.x < ICE_FROM_;
+      shallow = min(shallow, its.x);
+      reached = reached && its.w >= -0.5;
     }
   }
   iceSquare_(at.xy, i, icy && waterKept());
@@ -222,7 +230,12 @@ fn tiles_(@builtin(global_invocation_id) square: vec3u, @builtin(workgroup_id) t
     let lamps = (torch_.torchAt_.w > 0.0 && distance(q + high * way, fr.u_lift) < torch_.torchTo_.w + wide) || (gate_.gateOn_.x >= 0.5 && length(at_) < 110.0 + wide) ||
       (gate_.lampsBy_.w > 0.5 && all(abs((at_.xy - gate_.lampsBy_.xy) * gate_.lampsBy_.z - 12.0) < vec2f(12.0 + wide * gate_.lampsBy_.z)));
     let plain = fr.u_globe.w >= 1.5 && fr.u_globe.w < 8.0 && fr.u_albedo == 0.0 && fr.u_tintLevels <= 0.0;
-    let sea = waterKept() && !drowned() && !lamps && deep.w >= -0.5 && deep.x > 3.0 + 0.2 * wide && high < fr.u_land.x + 0.4;
+    // (Near, where the land's own points tell how deep it lies (openSea.wgsl `floorHere_`), from where no land shows through its coast (fromHigh.wgsl `shoreWide`: at
+    // the most 0.2 m and a twentieth of a pixel), every pixel of the square asked; less near, by as much as they still tell it, up to the 3 m of what its map and its
+    // relief may have otherwise. A bank under less than 3 m was painted with all its land, then the sea: 31 frames a second over one for 76.)
+    let untold = smoothstep(500.0, 1500.0, distance(q + high * way, fr.u_lift) + 2.0 * wide);
+    let bank = reached && shallow >= max(0.26, 0.2 + 0.05 * wide) + untold * (2.8 + 0.2 * wide) && top < fr.u_land.x + 0.4 && gate_.lavaOn_.x <= 0.0;
+    let sea = waterKept() && !drowned() && !lamps && ((deep.w >= -0.5 && deep.x > 3.0 + 0.2 * wide && high < fr.u_land.x + 0.4) || bank);
     // (Or held whole by its pages baked for afar, at this pixel and at the tile's corner on its side, so that no edge of a page crosses it unseen.)
     if (!(plain && (sea || (held >= 0.9995 && pagesHold(wayAt(at.xy + select(vec2u(1u), vec2u(0u), in_.xy < vec2u(2u)))))))) { mine |= OTHER; }
     // (An ice's water is told more than 60 m under it, the more the barer: world/rules/glaciers.wgsl iceTold_.)
