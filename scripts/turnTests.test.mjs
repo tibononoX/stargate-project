@@ -100,7 +100,8 @@ test('the turn hears its tests as they end, and what they said goes with it', as
   }
 });
 
-test('for real: a turn that runs the tests\' script says what they come to, and goes by what they say', async () => {
+// (Of a folder that holds the Rust game: the main one, on another branch, has none, and a turn there foretells nothing.)
+test.runIf(existsSync(path.join(import.meta.dirname, '..', 'rust', 'Cargo.toml')))('for real: a turn that runs the tests\' script says what they come to, and goes by what they say', async () => {
   const at = folder();
   const turns = path.join(at, 'turns');
   try {
