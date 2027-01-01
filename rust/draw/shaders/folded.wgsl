@@ -1,49 +1,40 @@
-//! uses: bark, bound, climbers, herbs, made/blocks, made/flora, shrubs, stones/looked
+//! uses: bark, bound, climbers, herbs, inside_leaf, made/blocks, made/flora, shrubs, stones/looked
 
-// What the small families show from a pace or two (docs/rust-plan/22-how-plants-look, PL6), over their colour: the folds and veins of a big leaf, a frond, a
-// climber's leaves; a rope's and dead wood's strands, by the bark's picture of strings. All of it about their plain colour and gone where it would be
+// What the small families show from a pace or two (docs/rust-plan/22-how-plants-look, PL6), over their colour: the folds of a big leaf, a frond, a
+// climber's leaves, each with its painted inside (inside_leaf); a rope's and dead wood's strands, by the bark's picture of strings. All of it about their plain colour and gone where it would be
 // finer than a pixel: far off, and in their pictures, they are as they were.
 
 // How near a leaf is seen, 1 to 0, by how much of its length a pixel is.
 fn upClose_(uv: vec2f, long_: f32) -> f32 {
   return 1.0 - smoothstep(0.04, 0.11, length(vec2f(dpdx(uv.x), dpdy(uv.x))) / long_);
 }
-// A big leaf, one to its card: folded along its rib, its blade in low waves from vein to vein (so many a side). How light it is there, about 1.
-fn foldedLeaf_(n: ptr<function, vec3f>, uv: vec2f, at: vec3f, veins: f32) -> f32 {
+// A big leaf, one to its card: folded along its rib, its inside by the picture it wears, so many along it. What its colour is times there.
+fn foldedLeaf_(n: ptr<function, vec3f>, uv: vec2f, at: vec3f, which: i32, tiles: f32) -> vec3f {
   let near_: f32 = upClose_(uv, 0.5);
-  if (near_ <= 0.0) {
-    return 1.0;
+  if (near_ > 0.0) {
+    leant_(n, vec2f(0.0, 0.24 * near_ * select(1.0, -1.0, uv.y < 0.0)), uv, at);
   }
-  let y: f32 = abs(uv.y);
-  leant_(n, vec2f(0.0, 0.24 * near_ * select(1.0, -1.0, uv.y < 0.0)), uv, at);
-  return 1.0 + near_ * vein_(veins * (uv.x - 0.22 * y - 0.14 * y * y), y);
+  return cardInside_(which, n, uv, at, tiles);
 }
-// How much lighter a leaf is on one of its side veins, one at each whole `wave`: thin, fainter to its edge (`y` 0 at its rib, 1), gone where a few pixels
-// hold two of them; between them, a little darker, so that the whole is as light as without.
-fn vein_(wave: f32, y: f32) -> f32 {
-  let px: f32 = fwidth(wave);
-  let off: f32 = 0.5 - abs(fract(wave) - 0.5);
-  return (0.11 * smoothstep(0.07 + px, 0.0, off) - 0.012) * (1.0 - 0.8 * y) * (1.0 - smoothstep(0.12, 0.3, px));
-}
-// A leaf cut into leaflets, `strip` counting them along it: each folded along its own middle, the whole a little along its rib.
-fn foldedFrond_(n: ptr<function, vec3f>, uv: vec2f, at: vec3f, strip: f32) {
+// A leaf cut into leaflets, `strip` counting them along it: each folded along its own middle, the whole a little along its rib. What its colour is times there.
+fn foldedFrond_(n: ptr<function, vec3f>, uv: vec2f, at: vec3f, which: i32, strip: f32) -> vec3f {
   let near_: f32 = upClose_(uv, 1.0) * (1.0 - smoothstep(0.2, 0.5, fwidth(strip)));
   if (near_ > 0.0) {
     leant_(n, near_ * vec2f(select(0.3, -0.3, fract(strip) < 0.5), 0.14 * select(1.0, -1.0, uv.y < 0.0)), uv, at);
   }
+  return stripInside_(which, n, uv, at, strip);
 }
-fn foldedHerb_(m: i32, n: ptr<function, vec3f>, uv: vec2f, at: vec3f) {
+fn foldedHerb_(m: i32, n: ptr<function, vec3f>, uv: vec2f, at: vec3f) -> vec3f {
   if (m != 60) {
-    return;
+    return vec3f(1.0);
   }
   if (tr.u_leafA.x < 0.5) {
-    _ = foldedLeaf_(n, uv, at, 7.0);
-    return;
+    return foldedLeaf_(n, uv, at, LADDER_, 1.4);
   }
   let on_: vec2f = frondAt_(uv);
-  foldedFrond_(n, uv, at, on_.x * tr.u_leafA.x - 0.9 * on_.y);
+  return foldedFrond_(n, uv, at, PLEATED_, on_.x * tr.u_leafA.x - 0.9 * on_.y);
 }
-// A climber's leaves, by which of its card's a point is in: folded, veined, a few of them browned.
+// A climber's leaves, by which of its card's a point is in: folded, their inside painted, a few of them browned.
 fn foldedClimber_(mat: i32, n: ptr<function, vec3f>, uv: vec2f, at: vec3f, k: f32, colour: vec3f) -> vec3f {
   if (mat != 65 && mat != 66) {
     return colour;
@@ -59,7 +50,15 @@ fn foldedClimber_(mat: i32, n: ptr<function, vec3f>, uv: vec2f, at: vec3f, k: f3
   if (near_ > 0.0) {
     let y: f32 = q.y * select(3.2, 1.0, one);
     leant_(n, near_ * 0.3 * q.z * vec2f(-sin(q.w), cos(q.w)), uv, at);
-    c *= 1.0 + near_ * vein_(select(4.0, 5.0, one) * (q.x - 0.2 * y - 0.12 * y * y) + 0.37 * f32(i), min(y, 1.0));
+    // (How wide its card's own measure is on it: nine leaves to a card of a third of its length, or a mat's, or one.)
+    let way: vec2f = vec2f(cos(q.w), sin(q.w));
+    let over: vec2f = vec2f(-way.y, way.x);
+    let card: vec2f = vec2f(1.0, select(0.35, 1.0, one || uv.x < -0.2));
+    let by: vec2f = select(vec2f(3.3, 4.8), vec2f(1.2, 0.5), one);
+    let t: vec4f = insideAt_(select(LADDER_, LEATHERY_, mat == 66), vec2f(0.37 * f32(i) + 1.2 * q.x, 0.5 + 0.5 * q.z * min(y, 1.0)), by * vec2f(dot(dpdx(uv) * card, way), dot(dpdx(uv) * card, over)),
+      by * vec2f(dot(dpdy(uv) * card, way), dot(dpdy(uv) * card, over)));
+    leant_(n, -STEEP_ * (t.z * way + t.w * over), uv, at);
+    c *= insideTone_(t);
   }
   if (uv.x < -0.2) {
     // (Of a mat, each lies its own way, seen as far as it is.)

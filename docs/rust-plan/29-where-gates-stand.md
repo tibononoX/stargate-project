@@ -85,7 +85,7 @@ Marks: **[C]** read in the code or counted from its kept answers (paths from `ru
 | **GP3** | **Done** (2026-12-27). **The sights drawn, the places tried** round them | `map/place.rs`, `worlds/scenes.rs` (new) | 8 to 12 |
 | **GP4** | **Done** (2026-12-27). **The near view**: woods and rises before it counted; a glade that opens towards the sight in a wood | `view.rs`, `world/src/woods.rs`, `strewn.rs` | 5 to 8 |
 | **GP5** | **Done** (2026-12-27). **Not the same ground at each gate**: 12 level spots of the relief's pattern in place of one, by its world's seed | `map/own.rs`, `examples/flat_spot.rs` | 4 to 6 |
-| **GP6** | **The sky's sights** | `scenes.rs`, `rules/src/heavens` | 3 to 5 |
+| **GP6** | **On hold** (the owner, 2026-12-28: "Not now"). **The sky's sights** | `scenes.rs`, `rules/src/heavens` | 3 to 5 |
 | **GP8** | **Done** (2026-12-27). **Canyons and valleys** (the owner, 2026-12-27: "Don't forget about canyons, valleys between mountains etc, it can also be really nice spots"): on a valley's floor between its mountains, looking along it; in a canyon or on its rim | `scenes.rs`, `view.rs`, `map/place.rs`, `tiles/finest.rs` | 8 |
 | **GP7** | **Shown**: 48 arrivals before and after on one sheet, by day, straight out of the gate; the owner strikes out the dull ones, the weights set by it | A driven copy | 4 to 6 |
 

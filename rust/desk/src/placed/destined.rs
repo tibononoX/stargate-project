@@ -84,7 +84,7 @@ impl Destined {
         let (called, own) = (d.called?, d.machine.planet(d.here)?);
         let mut here = [' '; 6];
         here.iter_mut().zip(own.address.chars()).for_each(|(to, l)| *to = l);
-        Some(ui::going::Symbols { letters: called.letters, done: called.done, here })
+        Some(ui::going::Symbols { letters: called.letters, done: called.done, here, world: f.over.place().mapped.facts.which.seed })
     }
     /// A frame, `s` seconds on. True: one is there, or it is nothing any more.
     fn step(&mut self, f: &Flown, s: f64) -> bool {
