@@ -62,6 +62,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 | A village given three days | To stay free as their parents were not | The ships coming back | 10.12 |
 | A night guard | To be a hero once | That it shows he is not | 10.16 |
 | A dealer in a tavern | To see his old masters kill each other | Nothing any more | 10.17 |
+| Farmers asked to house two hundred for a night | Something in return: "a favour" means nothing to them | Being made enemies | Atl 1.10 |
+| Refugees in a city of glass | The wind, trees, work of their own | Being thought traitors | Atl 1.03, 1.05 |
 
 ## What they ask of a stranger
 
@@ -85,6 +87,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 - **From the museum to the whole country in a day**, by rumour, for the gate had opened before visitors (8.05). By a barber who tells his customers of worlds he has never seen (8.15).
 - **The ones spared are sent to tell it**: "say what you have seen" (9.05). A witness of a burnt town is not believed until people go and look at another (9.08, 9.11).
 - **A price on one's head** goes round faster than any news: within days, hunters of three peoples (10.15). That someone is dying, spread on purpose, brings the killer back (10.15).
+- **Spies for one people live on many worlds**, and a trader's radio passes on what a guest let slip (Atl 1.10, 1.16).
 
 ## How trust is won
 
@@ -120,6 +123,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 | Facing their curse for them | 9.20 |
 | Staying when the ships come back | 10.12 |
 | Believing the one nobody believes | 10.16 |
+| Giving the shield back, once its worth is understood | Atl 1.06 |
+| Waiting one more hour for one family | Atl 1.17 |
 
 ## How it is lost
 
@@ -136,3 +141,4 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 - Telling a new lie each time the last one is found out (8.12). Asking for arms when food is offered (8.05).
 - Having once played their goddess; all vote on it, after both sides have spoken (9.05). Going where one was asked not to, when somebody else pays for it (9.20).
 - A machine that fails in the middle of the feast. Half the village then wants to give the helpers away; its leader will not have a guest killed (10.12).
+- By not saying at once that one woke the hunters (Atl 1.07, 1.08); by taking the treasure out of the house "for a test" (Atl 1.06).

@@ -85,6 +85,11 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Weapons: [05](05-ships-and-
 | The machine that makes what one thinks | Draws a thing in the air, piece by piece, then it is there | Two handles, and a mind | It tires, and one loses oneself in it | 10.11 |
 | The field that dampens powers | Makes a Prior an ordinary man | By being on | For a time only; and a scanner sees it from afar | 10.14, 10.19 |
 | The bubble | Fifty years pass inside, a blink outside | Before the blow lands | Food and friends must last | 10.20 |
+| The cupboard that carries | From one end of a city to the other | A touch on the map on its wall | Only between cupboards | Atl 1.03 |
+| The screen of living things | Dots that move, in the hand or on a wall | By those who have the blood | It does not say who is who; sleepers do not show | Atl 1.01, 1.10, 1.12 |
+| The green shield one wears | Nothing gets in, neither blows nor food | Falls off once one is no longer afraid | Until its power ends | Atl 1.03 |
+| The sleeper's chamber | One ages very slowly, standing | Set to wake one at given times | Ten thousand years cost a whole life | Atl 1.15 |
+| The chair | Guides a city's weapons by thought | By those who have the blood | A few dozen left | Atl 1.18, 1.20 |
 
 ## What they have in common
 

@@ -76,6 +76,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 | To a check from home, once stuck | six hours | 10.16 |
 | From one world to the next in the cave that travels | some hours | 10.11 |
 | The Prior's delay to obey | three days | 10.12 |
+| From the city to the end of its own system | fifteen hours by small ship | Atl 1.12 |
 
 ## Orders, and who gives them
 
@@ -118,3 +119,5 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 - **They tell the truth, and nobody believes it**, but one scholar everyone laughs at. He lets them go; the town hides it all and buries the gate (10.16).
 - **Hiding too well**: an Earth that learnt to vanish stopped going out, and stopped helping (10.13).
 - **Half the truth, sold**: the swindler's news was right, and he kept the rest for himself (10.18).
+- **Five trips in nine met by the enemy**: a traitor is looked for among the guests, who are questioned one by one and never quite forgive it. It was a necklace (Atl 1.05).
+- **The refuge picked in time is already known** to the enemy, and one picks again from a list in two days (Atl 1.18, 1.19).

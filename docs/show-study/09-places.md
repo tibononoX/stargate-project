@@ -66,6 +66,11 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 | The room that travels | The same one | To keep a friend safe from everyone | He slept a thousand years | A room, a machine, a pillar at the door | 10.11 |
 | Vagonbrei | Not told | A legend's hiding place above it | A sleep took them all | Beds, benches, a cave behind a wall that turns | 10.02 |
 | The shipyard | A lord | To build his fleet | His slaves took it | They take apart stolen ships | 10.09 |
+| A city under the sea | The Ancients | To wait out a war | They left by its gate | All of it, asleep | Atl 1.01 |
+| The Genii's bunkers | A league of worlds | Against the hunters | They lost | The descendants, and a secret | Atl 1.08 |
+| A laboratory behind a false rock | One of the hunters, in secret from his own | To change those he fed on | He gave up; the village below was wiped out | Machines, a record | Atl 1.18 |
+| The platform in orbit | The Ancients | Their last line | Its power ran out after one hit | It can fire once | Atl 1.12, 1.19 |
+| The monastery of Dagan | Fifteen monks | To hide a treasure | All taken | Scrolls, a painted wall, nine stones | Atl 1.16 |
 
 ## What makes them good
 

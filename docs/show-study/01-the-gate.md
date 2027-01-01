@@ -33,6 +33,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index (how it was read, the marks)
 - **A thousand failures are ordinary**: a new list is dialled day after day, one address after the other, and most give nothing (4.07, 4.20).
 - **A DHD refuses what a computer does not**: it gives off 400 signals as it dials and ours ignores 220 of them, so ours forces through addresses a DHD would turn down, such as one whose way passes through a sun (5.05, 5.14).
 - **Without a DHD one reaches some 300 light years at most**; a gate found without one tells how near its owners live (5.10).
+- **Eight signs to another galaxy**: the six, one for the distance, the origin. It takes an Ancient power cell, and in the far city a crystal of its DHD that no other DHD has (Atl 1.01, 1.09). Short of power, one can still send a message: 1.3 seconds, with everything squeezed in (Atl 1.17).
+- **From a small ship**, on its own board, in flight; and out of the sky, since some gates are in orbit (Atl 1.01).
 
 ## How one finds an address
 
@@ -50,6 +52,7 @@ Its own page now: [11, addresses](11-addresses.md).
 | Between two attempts of an enemy who keeps dialling | about 2 h | 1.03 |
 | To mend the base's gate after an overload | 24 h, and no less | 1.18 |
 | A gate unused | a year (Abydos), fifty years, a thousand | 1.01, 1.11, 1.07 |
+- From one galaxy to the next by small ship, without the gate: 840 years (Atl 1.09).
 
 ## What it is made of, and its power
 
