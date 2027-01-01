@@ -177,7 +177,9 @@ fn glacierTrough(w: Water_, h: f32, map: vec4f, half_: f32, px: f32, gate: f32, 
     let thick: f32 = whole_ * closes;
     let iced: f32 = glacierWide(W, along) * closes;
     // (Ice from some 0.3 m of it on: from a metre, its ground was raised bare before it.)
-    let within: f32 = glacierIn(iced + shed - abs(r.x), reach - 1.0 - summer, max(thick + 0.7 * min(1.0, thick / 0.3), ends.x * held), px);
+    // (And none about its river's line once it has closed: a ribbon of it two cells wide went on up the stream.)
+    let past: f32 = 3.0 * max(px, 0.5) * (1.0 - min(1.0, 4.0 * closes));
+    let within: f32 = glacierIn(iced + shed - past - abs(r.x), reach - 1.0 - summer, max(thick + 0.7 * min(1.0, thick / 0.3), ends.x * held), px);
     inside = max(inside, within);
     // (Flat across, falling to its edges, there level with its ground: with a fold as sharp as its sides are steep, no mesh followed it, and its outline rose and
     // fell by half a metre from a point to the next, in teeth; over its ground as worn, below.)
