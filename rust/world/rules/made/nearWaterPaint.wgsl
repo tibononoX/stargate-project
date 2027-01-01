@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: apart, bound, flow, lakeIce, lakeMean, made/blocks, made/cover, made/crowns, made/ground, made/inputs, made/look, made/pieces, made/sky, made/wetGround, meresPaint
+//! uses: apart, bound, flow, lakeIce, lakeMean, made/blocks, made/cover, made/crowns, made/ground, made/inputs, made/look, made/pieces, made/sky, made/wetGround, meresPaint, seaDepth, shallows, shoresSeen
 
 // Of its ground, how much is bare for its water's sake, its salt's crust, its gravel, its shore's wet edge, its water and its ice (nearWaterPaint.ts).
 var<private> bared_: f32 = 0.0;
@@ -78,9 +78,21 @@ fn groundByWater(q: vec3f, px: f32, dD: f32, ny: f32) {
   riverK_ = smoothstep(0.3, 0.7, w.y / 0.023622047244094488);
   shareK_ = clamp((w.y - 0.023622047244094488) / 0.9763779527559056, 0.0, 1.0);
   // (The bed a river lies on, some of it seen through: bare and wet under as much of a pixel as its water takes, however little.)
+  // (A shore's sand is wet and bare there, no gravel.)
+  if (shoreTold_ > 0.0 && w.x > -2.4) {
+    shore *= 1.0 - shoreTold_;
+    dampK_ = max(dampK_, shoreTold_ * shoreWet_(q, nearWay_, -w.x, soft));
+    let lies: vec4f = shoreLies_(q, nearWay_, -w.x, soft, px);
+    soilC_ = mix(soilC_, mix(soilC_ * lies.xyz, vec3f(0.075, 0.055, 0.032), lies.w), shoreTold_);
+  }
   shore = max(shore, min(1.0, 1.7 * shareK_));
   dampK_ = max(dampK_, min(1.0, mix(1.7, 2.9, gravelK_) * shareK_));
   // (Still water lies level: none up a shore's steep side, where the depth between two of the mesh's points drew it in teeth.)
+  // (Under still water its floor is pale, as the sea has it from a quarter of a metre down (seaDepth.wgsl): dark as what is wet in the air, a flat shore had a black band some tens of metres
+  // wide in its thinnest water. A swamp's and a bog's stay dark.)
+  let pale: f32 = 0.9 * smoothstep(-0.02, 0.22 + soft, w.x) * (1.0 - riverK_) * (1.0 - clamp(cw24_ + cw25_ + cw26_, 0.0, 1.0));
+  dampK_ *= 1.0 - pale;
+  mudK_ *= 1.0 - pale;
   waterK_ = max(smoothstep(-soft - 1e-4, soft + 1e-4, w.x) * max(riverK_, smoothstep(0.80, 0.94, ny)), shareK_);
   // (Still and dark under its trees and its reeds, the sky on it: as a salt flat's film has it.)
   filmK_ = max(filmK_, 0.85 * waterK_ * wet_ * (1.0 - smoothstep(0.7, 1.9, w.x)) * (1.0 - smoothstep(0.3, 0.7, snowNow_)));
@@ -95,6 +107,11 @@ fn groundByWater(q: vec3f, px: f32, dD: f32, ny: f32) {
   }
   let gravel: vec3f = mix(vec3f(0.600, 0.570, 0.500), soilC_, 0.35);
   soilC_ = mix(soilC_, gravel, max(gravelK_, 0.7 * shore));
+  if (pale > 0.0) {
+    // (Through its water as the sea's own floor is seen, so that the one goes over into the other.)
+    let warm: f32 = shallowsWarm(own_.x - 2.0 * own_.w - fr.u_land.z * fr.u_land.x);
+    soilC_ = mix(soilC_, seaShown(seaOver(max(w.x, 0.0), reflects(mix(BED_SAND_COLD_, BED_SAND_WARM_, warm)), warm)), pale);
+  }
   soilC_ = mix(soilC_, vec3f(0.880, 0.860, 0.800), saltK_);
   // (Its loess, a pale silt, most where little grows on it.)
   soilC_ = mix(soilC_, vec3f(0.720, 0.640, 0.440), 0.5 * clamp(-w.z, 0.0, 1.0));

@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, canyons, forms, glaciers, gullies, iceOpens, kit, made/blocks, made/fire, made/foot, made/globe, made/inputs, made/relief, made/riverBends, made/rivers, made/sky, meres, overBeds, relief, shallows, slabs, steps, sums, world
+//! uses: bound, canyons, forms, glaciers, gullies, iceOpens, kit, made/blocks, made/fire, made/foot, made/globe, made/inputs, made/relief, made/riverBends, made/rivers, made/sky, meres, overBeds, relief, shallows, sheet, shores, slabs, steps, sums, world
 
 // The coldest a point keeps its warmth as, °C: nothing is colder. (From -200 on, a moon whose ice begins colder than that had none of it near, all of it from
 // afar: 2026-12-25.)
@@ -463,7 +463,9 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
   // (Its frost's cracks where its year is cold, its peat's gullies where it is wet and cool, none round the gate: relief.ts frostOf, peatOf, its map's
   // year, summer and rain, globe.ts yearOf; its relief's slopes as reliefOf left them.)
   // (Cut into its ground alone, after its glaciers are laid by it: their ice had the same net of cracks over it.)
-  let kept_: f32 = clamp(over / 2.0, 0.0, 1.0) * mereBy_ * banks.w * smoothstep(20.0, 50.0, gate);
+  // (By how high its land really stands over its water, not its map alone: where its hills dip under the sea its thaw's channels went on as trenches 2 m deep in the sea's floor.)
+  let stands_: f32 = min(over, overWater(h + fr.u_high, water.a.x, water.calm));
+  let kept_: f32 = clamp(stands_ / 2.0, 0.0, 1.0) * mereBy_ * banks.w * smoothstep(20.0, 50.0, gate);
   var cut: f32 = 0.0;
   formLow_ = 0.0;
   formHigh_ = 0.0;
@@ -493,6 +495,18 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
   }
   if (slabIs_ > 0.0 && canyon_ <= 0.0) {
     slabMarks_(kept_ * left_);
+  }
+  // (Its sea's shore, by how high it stands over it: shores.wgsl. None on lava, by a river's mouth, in a canyon, nor round the gate.)
+  shoreBy_ = 0.0;
+  if (world_.ownForms_ > 0.0 && isDry() <= 0.5 && abs(water.a.x) <= 0.5 && canyon_ <= 0.0 && fireThick_ <= 0.0) {
+    let sea: f32 = water.a.x - fr.u_high;
+    if (h - sea < SHORE_MOST_ && h - sea > -40.0) {
+      let clear: f32 = off_ * banks.w * mereBy_;
+      shoreBy_ = clear * shoreLand_(sheetAt_(own, d), lastMap.y + year.x);
+      let growth: f32 = smoothstep(0.35, 0.7, wets) * smoothstep(5.0, 9.0, lastMap.y + year.x);
+      h = mix(h, sea + shoreOn_(h - sea, own, d, px, growth), select(clear, 1.0, h > sea));
+      shoreMarks_();
+    }
   }
   h = shallowsOver(water, h, lastMap, year.x, d, gate, fr.u_high);
   h = onLines(water, h, fr.u_high);
