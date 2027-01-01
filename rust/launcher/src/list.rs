@@ -110,12 +110,20 @@ pub struct Held {
     pub ordered: i64,
 }
 
+/// A version as it is called since a0.2.2 (scripts/version.mjs `named`): those that went out before have their `a` too.
+fn named(v: &str) -> String {
+    if v.starts_with("0.") { format!("a{v}") } else { v.into() }
+}
+
 /// What is told of a branch, if the key signed both parts of it and they go together.
 pub fn held(told: &Told, branch: Branch, key: &str) -> Result<Held, String> {
     let text = |s: &Signed| if sums::signed(&s.text, &s.signature, key) { Ok(()) } else { Err("it is not signed by the game's author".to_string()) };
     text(&told.release)?;
     text(&told.order)?;
-    let is: Release = serde_json::from_str(&told.release.text).map_err(|e| format!("its list can't be read: {e}"))?;
+    let mut is: Release = serde_json::from_str(&told.release.text).map_err(|e| format!("its list can't be read: {e}"))?;
+    for v in [&mut is.version].into_iter().chain(is.log.iter_mut().map(|v| &mut v.version)) {
+        *v = named(v);
+    }
     let order: Order = serde_json::from_str(&told.order.text).map_err(|e| format!("its order can't be read: {e}"))?;
     if (is.what.as_str(), order.what.as_str()) != ("release", "order") || order.now != is.number {
         return Err("its list and its order don't go together".into());
