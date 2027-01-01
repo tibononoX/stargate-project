@@ -1,0 +1,35 @@
+# The far trees placed by the card
+
+The owner, 2027-01-01, to Debug - Optimization: "Alright move the far trees on the GPU then", after being told that the plan had them there from the start ([the drawing](../03-the-drawing.md): "Places near come from the processor (what one bumps into), far ones by compute from the same rule") and that the processor still places all of them.
+
+**State**: begun 2027-01-01, on the branch `claude/far-trees`. Step 1 in hand.
+
+## Why
+
+- On a world nothing is kept of, the far trees' tiles and the land baked for afar are what a load ends with: in two runs looked at, beside other sessions' jobs, the trees' tiles came in for over 30 s, their models grown in 2 to 3. So asking for them while the trees still grow, thought of first, would save next to nothing: left out.
+- A tile of 64 x 64 cells takes the processor some 33 ms, 27 of them one rule: what grows in each cell (`places.wgsl`, [where things stand](../../../rust/docs/systems/where-things-stand.md), 2026-12-23). That rule is the card's own language already, and each of its cells stands alone.
+
+## How it is now
+
+`desk/src/afield.rs` `tiled`, on a job's thread: `Woods::tile` (kept on the disk, else `Grower::make`: `trees`, what would grow in the tile's cells and 8 round it, by `Grown`; then `Maker::trees`, who gives way to whom), `Woods::lows`, `bend::tile`, then the tile sorted by patch and by chance. The processor needs the outcome, not the card alone: what thick woods hide (`hides`), how high they stand for who flies low (`crests`), which are drawn by their pictures (`patches`), how many as dots (`Chances`).
+
+## How it is to be
+
+The card works out **what would grow** in the far tiles' cells, 80 x 80 with the rim, a tile on its own; the answer is copied back some frames later without any frame waiting for it, and the job does the rest as now.
+
+- So all that reads a tile stays as it is, and the look with it. Left on the card whole, its trees could not hide what is behind them nor tell a ship how high they stand, without being asked for them again.
+- **The near trees stay the processor's** (what one bumps into, the same for every player). So what the card made never goes where the near ones read: not in `Placed::grown`, nor on the disk under `trees-…`. The two differ by the last bits: at the edge of a rule a tree may be another or not there; counted in step 2.
+- **The processor still does it** where the card cannot yet: its program not there, a page's one thread, a card that refuses it. No load waits for that program.
+- So many tiles a frame, by what one takes that card (as `desk/src/allowed.rs` learns it), or a slow card stops over it (ticket 258).
+
+## Steps
+
+| | What | State |
+|---|---|---|
+| 1 | The rule as a program of the card's: `run` in `programs.txt`, given a tile's `Frame`, the map and its squares | in hand |
+| 2 | Held against the processor, tile by tile, on several worlds: how many trees differ | to do |
+| 3 | Asked and copied back, no frame waiting; `tiled` given it | to do |
+| 4 | Looked at: the same views before and after, a walk from far to near; one copy driven | to do |
+| 5 | Timed, in a turn of `--timing`: a first load and a ride, both ways; a frame's cost while it works. Kept only if it is quicker | to do: the timings are off for now |
+
+Then, if what is left on the processor is still much: who gives way to whom (`roof`, `under`), and the bends, by the card too.
