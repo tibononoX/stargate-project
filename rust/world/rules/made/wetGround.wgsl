@@ -79,7 +79,8 @@ fn wetKind(cover: i32, low: f32, k: f32, still: bool, hot: bool, pool: f32) -> i
     }
   }
   if (cover == 27) {
-    if (low < 99.0) {
+    // (Its breathing roots, a hand or two high: none where they would not reach the air, nor on a shore that slopes: seen through the water as they fade, they were dots in rows, ticket 307.)
+    if (low > -0.3 && low < 99.0 && wetBed_ < 0.03) {
       return select(-1, 42, k < 0.25);
     }
   }
