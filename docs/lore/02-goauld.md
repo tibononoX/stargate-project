@@ -55,18 +55,18 @@ Part of [the lore](../LORE.md), whose page tells the marks. Who held which world
   - *What he left*: An eye of his lay hidden in a secret room of his pyramid, and Anubis came to Abydos for it (6.22).
   - *In old Egypt*: Some five thousand years ago a man brought him jewels, they were not to his taste, and he had him shot (8.19). He kept a power source of the Ancients as a holy thing, the Heart of Light, and never used it (8.19).
   - *Pangar*: He seems to have held that world before Shak'ran, and to have shut Egeria away there to suffer for ever (6.10). Apophis, who won it later, was his brother (6.10).
-- **Apophis** *(System Lord; the serpent of night; also Na'onak)*: SG-1's first enemy (1.01). He took Sha're and Skaara (1.01), sent two ships against Earth and lost them (1.22, 2.01), was tortured by Sokar, died on Earth of it (2.17), and was brought back to suffer on Netu, where he rose again under the name Na'onak and took all Sokar had (3.12, 3.13). He beat Heru'ur (4.14), lost his fleet in an exploding sun (4.22), and died as his ship, full of Replicators, struck Delmak (5.01).
+- **Apophis** *(System Lord; the serpent of night; also Na'onak)*: SG-1's first enemy (1.01). He took Sha're and Skaara (1.01), sent two ships against Earth and lost them (1.22, 2.01), was tortured by Sokar, died on Earth of it (2.18), and was brought back to suffer on Netu, where he rose again under the name Na'onak and took all Sokar had (3.12, 3.13). He beat Heru'ur (4.14), lost his fleet in an exploding sun (4.22), and died as his ship, full of Replicators, struck Delmak (5.01).
   - *Before we knew him*: He took Pangar from Shak'ran some three hundred years ago (6.10). He warred with Ra over worlds too, and had Teal'c burn down a village that prayed to Ra (5.02).
   - *On Chulak*: He tried women one after another by his hand device for the body of his queen; the one he found lovely was still not the one who would have to like her (1.01).
   - *Against Earth*: He came with no help from the other lords, who could have sent a hundred times as much (3.03). When he heard that his son had been struck down, he asked first whether he was in his sarcophagus (2.01).
-  - *Fallen*: He fell on a far world in a broken glider, asked his enemies for help, and then demanded sanctuary (2.17). His host woke at the last, after thousands of years of silence, lost, speaking the tongue of old Egypt (2.17).
+  - *Fallen*: He fell on a far world in a broken glider, asked his enemies for help, and then demanded sanctuary (2.18). His host woke at the last, after thousands of years of silence, lost, speaking the tongue of old Egypt (2.18).
   - *Risen*: On Netu he served the governor with his face covered, and called himself Na'onak (3.12). He saw in the prisoners from Earth his way out of damnation (3.13). With Sokar's army he was feared by all the other lords (4.14).
   - *Teal'c and he*: He took Teal'c's son away to turn him (2.08). He raised Teal'c himself from the dead, and made him believe that he had never stopped serving (5.01, 5.02). It took the rite that kills or cures to bring him back (5.02).
   - *His end*: His crew was eaten by Replicators, his ship would not turn from his own world, and his shield lasted him to the last moment (5.01, 5.02).
 - **Amaunet** *(queen of Apophis; also Amonet)*: She has Sha're for host (1.01). She bore Shifu, hid him from everyone, came back for him, and was killed by Teal'c with Sha're (1.01, 2.09, 3.10).
   - *While the child came*: She slept so that it could live, for had she woken it would have been born dead; for that time Sha're was herself again, at home on Abydos (2.09). At the child's first cry she awoke (2.09).
   - *Losing him*: Teal'c, dressed as a guard of Heru'ur, let her believe that Heru'ur had taken the boy for his own (2.09).
-  - *Apophis and her*: A prisoner himself, Apophis said that he had loved her, and was not believed (2.17).
+  - *Apophis and her*: A prisoner himself, Apophis said that he had loved her, and was not believed (2.18).
   - *Her last fight*: She held Daniel Jackson under her hand device to kill him, and through it Sha're reached him with what he had to know (3.10, 4.17).
 - **Klorel** *(son of Apophis)*: Young and eager to be noticed, in the body of Skaara (1.22, 2.01). The Tollan judge that the body is Skaara's, and take him out (3.15).
   - *Shot by a friend*: O'Neill had to fire on him, in the body of the boy he was fond of (1.22). He rose from his Sarcophagus and wished all the more to see Earth burn (2.01).
@@ -103,9 +103,9 @@ Part of [the lore](../LORE.md), whose page tells the marks. Who held which world
   - *At the base*: Her breath takes the will from men and not from women, and so the women of the base armed themselves and took it back (1.14). She called herself the queen and the mother of all gods (1.14).
   - *Her great lie*: She had O'Neill woken from a cold sleep and told that it was the year 2077 and everyone he had known was dead (2.22). She wanted what the three of them knew, for she was building an army in secret, out of Jaffa lured from other lords (2.22).
   - *Her end*: She put a young Goa'uld into O'Neill, so that he would kill his friends himself; a Tok'ra among her servants froze him in time to kill the creature and not the man (3.01).
-- **Sokar** *(outcast lord; the Devil)*: He once ruled them all, was thrown down, and came back in the guise of Satan (2.17, 3.08). He made a moon into hell, and had the greatest fleet of his time (3.12). The Tok'ra blew up that moon with him over it (3.13).
-  - *His name*: Cronus was the one who drove him out long ago (3.03). Ra and Apophis had a part in it, and Apophis believed him dead (2.17).
-  - *Against Earth*: He learnt where Apophis was from pilots who had seen us take him, and set to break through our gate (2.17).
+- **Sokar** *(outcast lord; the Devil)*: He once ruled them all, was thrown down, and came back in the guise of Satan (2.18, 3.08). He made a moon into hell, and had the greatest fleet of his time (3.12). The Tok'ra blew up that moon with him over it (3.13).
+  - *His name*: Cronus was the one who drove him out long ago (3.03). Ra and Apophis had a part in it, and Apophis believed him dead (2.18).
+  - *Against Earth*: He learnt where Apophis was from pilots who had seen us take him, and set to break through our gate (2.18).
   - *Netu*: A moon of his own world, where the fires burn strong; he would rather see people suffer than see them die (3.12). It had been a busy colony of Delmak, the world he took for his home (3.12).
   - *His last plan*: He had ten times the ships that the Tok'ra had counted (3.13). He meant to fall on all the System Lords at once, and had given his men two days to be ready (3.13).
   - *His end*: The Tok'ra shot a weapon down into the heart of Netu, so that the whole moon burst and took his ship with it, and all who were prisoners there (3.13).

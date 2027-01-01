@@ -35,9 +35,9 @@ The second part of volume 5 of [the lore](../LORE.md); the first is [the program
   - *O'Neill's mornings*: He waits at the lift with a mug of coffee and the whole day's business, and tells him in a whisper when it is time for the next thing (8.04).
   - *To the camera*: He joked to the film crew that the gunners at the gate play games on their screens when nothing comes, and at once took it back (7.18).
   - *On the Prometheus*: He was aboard her when she turned aside for a call of distress that was Vala Mal Doran's trap (8.12).
-- **Siler** *(sergeant)*: Mends the gate, and is struck by its power more often than most (2.15, 5.14, 10.06).
+- **Siler** *(sergeant)*: Mends the gate, and is struck by its power more often than most (2.16, 5.14, 10.06).
   - *What he gets through*: A door was blown open with him behind it, and he rose from under a table with a great splinter in its top (8.17). He was knocked down and set alight in a trial of armour, and said that he was fine (7.17).
-  - *At the black hole*: While the gate was held open by one he and O'Neill pulled its main breakers by hand, and the power ran through him (2.15). It changed nothing (2.15).
+  - *At the black hole*: While the gate was held open by one he and O'Neill pulled its main breakers by hand, and the power ran through him (2.16). It changed nothing (2.16).
 - **Bill Lee** *(doctor)*: Scientist, held by rebels in Honduras with Daniel; good at games, unlucky with plants (7.11, 8.04, 8.06).
   - *His training chair*: He and his men worked on it for two years and tried it only on one another, until Teal'c found its enemies too easy (8.06).
   - *Between two galaxies*: He ran the work on the Midway station (Atl 4.17).
@@ -49,13 +49,10 @@ The second part of volume 5 of [the lore](../LORE.md); the first is [the program
 - **Lindsey Novak** *(doctor)*: She looks after the engines of our great ships, and has had the hiccups when afraid since she was a child (8.12).
   - *Aboard the Al'kesh*: Left on a broken one with Albert Reynolds, she got it flying again to catch the stolen Prometheus, and did not notice that her hiccups had gone (8.12).
   - *On the Daedalus*: With Hermiod she sent bombs straight into the ships of the Wraith (Atl 2.01).
-- **Jeanie Miller** *(scientist)*: Rodney McKay's sister, who had given up her science for a family (Atl 3.08).
-  - *Her proof*: Watching her small daughter's train cross a bridge, she saw how to join our universe to another, and went to Atlantis to build what she had written (Atl 3.08).
-  - *Taken*: Henry Wallace, whose own daughter was dying, had her seized, and put tiny machines in her blood so that her brother would work for him (Atl 4.09). He gave his own life so that she could be mended (Atl 4.09).
 - **Nyan** *(scholar)*: A Bedrosian who chose the truth over his people's book, and came to work with Daniel (3.19).
 - **Robert Rothman** *(doctor)*: Daniel's helper, taken by a young Goa'uld on P3X-888 and killed (4.08).
 - **Louis Ferretti** *(major)*: One of the first on Abydos (Film 1994, 1.01).
-- **Paul Davis** *(major)*: The Pentagon's man, honest (2.15, 4.07, 5.14).
+- **Paul Davis** *(major)*: The Pentagon's man, honest (2.16, 4.07, 5.14).
   - *Telling the nations*: It was he who stood before the ambassadors and told them what had been dug up in Egypt (6.17).
   - *In the field*: He brought the news of a submarine taken by a mechanical spider (4.01). He went aboard the ship of Anubis as she fell, and worked with Carter to stop her from blowing herself up (6.03).
 - **Robert Makepeace** *(colonel)*: Led SG-3, and was the traitor who stole from our friends (3.01, 3.18).
@@ -93,7 +90,7 @@ The second part of volume 5 of [the lore](../LORE.md); the first is [the program
   - *How he found out*: He had a friend in the FBI look into her life, and followed her to where she lay in wait for Osiris (7.15). He was hurt there, and she told him everything at his bedside (7.15).
   - *At the base*: He asked which world they would go to, and was a little sad to be told none (8.18). He met Jacob Carter, and called him father too soon (8.18).
 - **Sara O'Neill** *(once O'Neill's wife; also Sara)*: Met again when a being takes his shape (1.07).
-- **Frank Cromwell** *(colonel)*: Who once left O'Neill behind, and died as the black hole pulled him in (2.15).
+- **Frank Cromwell** *(colonel)*: Who once left O'Neill behind, and died as the black hole pulled him in (2.16).
 - **Bryce Ferguson** *(Mitchell's friend)*: He and Cameron Mitchell were cadets together, and he had carried a piece of metal in his head since saving him (9.14). As he lay dying, Cameron Mitchell lent him a device that let him live the memories of SG-1 (9.14).
 - **Burke** *(agent)*: Of the CIA in Honduras, he led Jack O'Neill to where Daniel Jackson and Bill Lee were held (7.12).
   - *An old quarrel*: He had killed their comrade Woods on a mission, and Jack O'Neill had not spoken for him (7.12). He told the truth at last: Woods had turned traitor, and he had kept silent so that the widow should have her pension (7.12).

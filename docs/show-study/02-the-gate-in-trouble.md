@@ -149,4 +149,4 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The gate at work: [01](01-t
 - **Names**: the same worlds are called by two or three numbers in one episode (1.03, 1.19, 1.21).
 - **Where Abydos is**: at the other side of the known universe (Film 1994); in the series the nearest world of all (1.01).
 - **When the gate was buried**: the scholar says 5,000 years ago, the tests on its cover stones 10,000 (Film 1994).
-- **When the base began**: 1994, says one who was there (Continuum); the series opens a year after the first journey (1.01).
+- **When the base began**: 1994, says one who was there (Continuum); the series opens over a year after the first journey (1.01).

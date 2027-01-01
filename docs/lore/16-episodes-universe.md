@@ -1,50 +1,50 @@
 # Every episode: Universe
 
-Part of [the lore](../LORE.md). One line each. Before: [Atlantis](15-episodes-atlantis.md).
+Part of [the lore](../LORE.md). A few sentences each. Before: [Atlantis](15-episodes-atlantis.md).
 
 ## Universe, season 1
 
-- **Air, Part 1** *(Uni 1.01)*: The ninth sign. Some eighty people on a ship that leaks.
-- **Air, Part 2** *(Uni 1.02)*: The ship stops by itself at a desert.
-- **Air, Part 3** *(Uni 1.03)*: Lime, found by following dust.
-- **Darkness** *(Uni 1.04)*: The power is gone; the ship falls towards a sun.
-- **Light** *(Uni 1.05)*: It means to: that is how it feeds.
-- **Water** *(Uni 1.06)*: Ice from a cold world, and a swarm that drinks.
-- **Earth** *(Uni 1.07)*: Home for a day, in others' bodies.
-- **Time** *(Uni 1.08)*: They find a film of their own deaths.
-- **Life** *(Uni 1.09)*: The chair, and what each has left behind.
-- **Justice** *(Uni 1.10)*: A death, a trial, a rock: Young leaves Rush there.
-- **Space** *(Uni 1.11)*: The blue aliens' ship, and the two who come back from it.
-- **Divided** *(Uni 1.12)*: Civilians take half the ship.
-- **Faith** *(Uni 1.13)*: A sun where none should be; some stay.
-- **Human** *(Uni 1.14)*: Rush in the chair, in his own past. The others are shut in under a ruin.
-- **Lost** *(Uni 1.15)*: From gate to gate after a ship that has gone.
-- **Sabotage** *(Uni 1.16)*: Between two galaxies, and somebody on board does not wish them to get there.
-- **Pain** *(Uni 1.17)*: A tick that makes one see what one loves or fears.
-- **Subversion** *(Uni 1.18)*: Telford is the Alliance's.
-- **Incursion, Part 1** *(Uni 1.19)*: The Alliance comes on board.
-- **Incursion, Part 2** *(Uni 1.20)*: The ship changes hands.
+- **Air, Part 1** *(Uni 1.01)*: Eli Wallace, fetched because he solved a proof hidden in a game, helps Nicholas Rush open the gate to nine signs just as Icarus Base is attacked. Some eighty people flee through before the world behind them blows up. They land aboard Destiny, an old ship of the Ancients, too far out for anybody to fetch them, and its air is failing.
+- **Air, Part 2** *(Uni 1.02)*: Air leaks out through a broken shuttle whose door closes only from within. Senator Alan Armstrong, hurt and dying, shuts himself in there to save the others, his daughter Chloe among them. What cleans the ship's air fails too. Destiny stops by itself and opens its gate on a desert world, and a team goes through to look for lime.
+- **Air, Part 3** *(Uni 1.03)*: The team has twelve hours to find lime in the desert. Two of them slip away through the gate to another world and are lost. A whirl of dust leads Matthew Scott, half dead of thirst, to what they need. Eli Wallace keeps his arm in the gate so that the ship waits for the last of them, and there is air to breathe again.
+- **Darkness** *(Uni 1.04)*: Destiny has hardly any power left, and Nicholas Rush, who has not slept for days, collapses just as all goes dark. The ship comes out at the edge of a system with worlds that might be lived on, and brushes past a great planet of gas to slow down. That bends its course, and it heads straight for the sun.
+- **Light** *(Uni 1.05)*: The shuttle can save seventeen from the fall into the sun. Fifteen names are drawn by lot, and the others wait aboard for their death. But Destiny flies into the star unharmed and fills itself with power there, for that is how it feeds, and the shuttle catches up just in time. Everett Young wonders whether Nicholas Rush knew it all along.
+- **Water** *(Uni 1.06)*: Water vanishes from the tank: whirls of dust followed Matthew Scott home from the desert and drink it. Shot at, they cut like blades, and Corporal Gorman dies. Tamara Johansen lures them into a barrel of water and has it put through the gate. On a frozen world Everett Young cuts ice to drink, and will not leave Scott, who has slid into a crack.
+- **Earth** *(Uni 1.07)*: Earth wishes to open a gate home with the power of a star, at the risk of bursting the ship, and David Telford takes Everett Young's place and his body to do it. Nicholas Rush makes them believe that the ship is about to blow up, and they flee back to their own. Meanwhile, in borrowed bodies, Young sees his wife and Eli Wallace his mother.
+- **Time** *(Uni 1.08)*: On a jungle world the crew find one of their own kinos, and on it a film of their deaths: beasts come out after dark, and a flare has thrown the kino back in time. By then a sickness from the water of the ice is killing them too. Those who go back for a cure die as in the film, but Matthew Scott sends word of it into the past before the end.
+- **Life** *(Uni 1.09)*: The crew find a chair of the Ancients that may give up the key to the ship, or kill whoever sits down in it. Nicholas Rush tells them of a world a year ahead from where they could go home, and Eli Wallace finds that he made it up. By the stones Matthew Scott learns that he has a son, and Everett Young beats David Telford for what he told his wife.
+- **Justice** *(Uni 1.10)*: Sergeant Spencer is found shot, and the gun turns up in Everett Young's quarters. Young steps down for Camile Wray, and Jeremy Franklin sits in the chair, which leaves him mute. Eli Wallace then finds a film that shows that Spencer killed himself. Nicholas Rush had hidden the gun to be rid of Young, who leaves him on a bare world and says that he died there.
+- **Space** *(Uni 1.11)*: By the stones Everett Young finds himself in the body of a blue alien, aboard a ship where Nicholas Rush is held alive. The aliens attack Destiny and carry off Chloe Armstrong, to learn from her how to get aboard. Rush kills the one who watches him and brings her home in one of their small ships. He and Camile Wray agree that Young has to go.
+- **Divided** *(Uni 1.12)*: Nicholas Rush and Camile Wray lock the soldiers out of half the ship and take command for the civilians. Just then the blue aliens return, led by a device that they have put beside Rush's heart. Everett Young and Ronald Greer get in over the outside of the hull and end the rising, and a surgeon from Earth, in Chloe Armstrong's body, cuts the device out.
+- **Faith** *(Uni 1.13)*: Destiny stops before a sun that is on none of its maps, with a green world and a great pillar on it. Nicholas Rush holds that somebody made both not long ago. After weeks there some wish to stay for good, Tamara Johansen among them, for she is with child. Everett Young calls back his soldiers and leaves a shuttle to Robert Caine and a few others.
+- **Human** *(Uni 1.14)*: Nicholas Rush sits down in the chair to look for the ship's master code, and lives again the days when his wife Gloria was dying and he could not leave his work. He wakes with one clue, the number forty-six, which points to genes. Four of the crew, shut in by a fall of stones under a ruin, are left behind when the ship flies on.
+- **Lost** *(Uni 1.15)*: Matthew Scott, Chloe Armstrong and Eli Wallace go from gate to gate to catch up with Destiny, while Ronald Greer, cut off from them by a fall of stones, gets out alone and is found by a team from the ship. The three come to the last gate a moment too late. The ship leaves for the void between two galaxies without them.
+- **Sabotage** *(Uni 1.16)*: An engine bursts and leaves Destiny adrift between two galaxies: a blue alien had come aboard in Vanessa James's body by the stones, and broken it. That brings the three who were lost back within reach of the gate. Amanda Perry, lent Camile Wray's body, has the ruined engine cut off. Under attack Jeremy Franklin sits in the chair, the ship flies, and he is gone.
+- **Pain** *(Uni 1.17)*: Ticks brought back from a world make those they bite see what they love or fear. Matthew Scott meets his son, Chloe Armstrong her father, and Vanessa James believes that she has killed Scott. Ronald Greer sees Nicholas Rush and Camile Wray plotting again, wounds her and holds both at gunpoint until the door is blown in. Venom puts the ticks to sleep.
+- **Subversion** *(Uni 1.18)*: Nicholas Rush sees in a dream that David Telford gave away Icarus Base to the Lucian Alliance. He goes to Earth in Telford's body to learn more, and Kiva sees through him and carries him off to her base. Aboard Destiny Everett Young has Telford, in Rush's body, and lets the air out of his room to make him tell where that base is.
+- **Incursion, Part 1** *(Uni 1.19)*: Everett Young lets David Telford die for a moment and revives him, which breaks the hold that the Alliance had on his mind. Our ships attack Kiva's base, and she has nine signs dialled at once, though it costs the world under it. Her soldiers come aboard Destiny, take a dozen of the crew and hold the gate room, and Young makes ready to strike.
+- **Incursion, Part 2** *(Uni 1.20)*: Kiva and Everett Young bargain over prisoners while the bursts of a pulsar beat upon the ship and would soon kill everybody. Matthew Scott and Ronald Greer go out on the hull to mend what they can. Kiva and David Telford shoot each other, and Tamara Johansen is hit. Dannic takes the lead of the Alliance, has the ship, and forces Young's soldiers to their knees.
 
 ## Universe, season 2
 
-- **Intervention** *(Uni 2.01)*: It is taken back; Tamara's child is gone, or safe.
-- **Aftermath** *(Uni 2.02)*: Rush has found the bridge, and tells nobody. Riley.
-- **Awakening** *(Uni 2.03)*: A seed ship, and who sleeps in it.
-- **Pathogen** *(Uni 2.04)*: Chloe is changing. Eli goes to see his mother.
-- **Cloverdale** *(Uni 2.05)*: A wedding in a small town, in Scott's fever.
-- **Trial and Error** *(Uni 2.06)*: The ship tests its captain with a battle he always loses.
-- **The Greater Good** *(Uni 2.07)*: The bridge is no secret any more; why Destiny flies.
-- **Malice** *(Uni 2.08)*: Simeon, hunted over a desert.
-- **Visitation** *(Uni 2.09)*: Those who stayed come back, and cannot stay.
-- **Resurgence** *(Uni 2.10)*: A graveyard of ships wakes up.
-- **Deliverance** *(Uni 2.11)*: The Ursini's last fight; Chloe is given back.
-- **Twin Destinies** *(Uni 2.12)*: Two ships, two Telfords, and twelve hours between them.
-- **Alliances** *(Uni 2.13)*: Two visitors by the stones, and a bomb in Washington.
-- **Hope** *(Uni 2.14)*: Ginn and Perry were not quite lost. A kidney.
-- **Seizure** *(Uni 2.15)*: McKay, Woolsey, and Langara, which says no.
-- **The Hunt** *(Uni 2.16)*: A beast takes two of them.
-- **Common Descent** *(Uni 2.17)*: Strangers who say: you are our founders.
-- **Epilogue** *(Uni 2.18)*: The whole life of a people, on film.
-- **Blockade** *(Uni 2.19)*: The drones wait at every star.
-- **Gauntlet** *(Uni 2.20)*: All to sleep, save Eli.
+- **Intervention** *(Uni 2.01)*: The Lucian Alliance puts Everett Young and his soldiers off on a bare world. Nicholas Rush and others, still hidden aboard, weaken the shields so that the pulsar will kill everybody unless it gives up. Dannic will not, and Ginn shoots him, which gives Young his ship back. Tamara Johansen has lost her child, and has seen her alive in a dream on the made world.
+- **Aftermath** *(Uni 2.02)*: Nicholas Rush has broken the ship's master code and found its bridge, where he talks with his dead wife, and he tells nobody. He stops the ship by a world with food, as if by chance, and the shuttle sent there strikes a mountain. Hunter Riley lies crushed under the wreck with no hope, and Everett Young ends his life because he asks it.
+- **Awakening** *(Uni 2.03)*: Destiny meets one of the ships sent ahead to set down gates, and the two join. Its power might be enough to call Earth, and everybody packs, until the Ursini asleep in it wake. Nicholas Rush, unseen on the bridge, parts the two ships before Destiny is drained. David Telford is left on the other one, and nobody goes home.
+- **Pathogen** *(Uni 2.04)*: Chloe Armstrong finds herself in places she does not remember walking to: the blue aliens did something to her, and she is turning into one of them. She sits in the chair, which Nicholas Rush hopes will burn that out of her. By the stones Eli Wallace visits his sick mother, who believes it is he only when she is brought aboard to see him.
+- **Cloverdale** *(Uni 2.05)*: A growth on a wooded world stings Matthew Scott and spreads up his arm. In his fever he comes home to Cloverdale, a small town where all his friends live, to marry Chloe Armstrong. Her changed blood heals him, which shows that the chair did not cure her. Both are shut away when they come back aboard.
+- **Trial and Error** *(Uni 2.06)*: Night after night Everett Young fights the blue aliens in his sleep and loses the ship, until he drinks and keeps to his room. It is Destiny that sends him the dream, to see whether he is fit to lead. She stops and will not go on until Matthew Scott talks him into taking up his command again. Meanwhile Eli Wallace and Ginn fall in love.
+- **The Greater Good** *(Uni 2.07)*: Nicholas Rush and Everett Young are carried off on a wreck, and Rush has to call Amanda Perry, in Ginn's body, to the bridge that he kept secret. Young finds out and beats him. Then Rush tells him why Destiny flies: to gather a message that is hidden in the oldest light there is. Aboard, Simeon comes into Ginn's room while Perry is in her body.
+- **Malice** *(Uni 2.08)*: Simeon has killed Ginn, and Amanda Perry with her, and flees through the gate to a desert world. Everett Young wants him alive, for he knows of an attack prepared against Earth. Nicholas Rush hunts him, drives a herd over him and shoots him all the same. The ship has flown on by then, and Chloe Armstrong works out how to turn it back for them.
+- **Visitation** *(Uni 2.09)*: Robert Caine and the others who stayed on the made world reach Destiny in a shuttle as good as new, and cannot say how. Tamara Johansen's child is not with them. One by one they remember that they died there of the cold, and die again as they did then. The last film from that world shows a great light coming for Caine.
+- **Resurgence** *(Uni 2.10)*: Destiny comes upon the wrecks of a great battle, and her visit wakes the drones that won it. The ship that sets down gates comes to her help, and David Telford is on it, friends by now with the Ursini. They talk Everett Young into an attack on the great ship that commands the drones. There are far too many, and nowhere to flee to.
+- **Deliverance** *(Uni 2.11)*: Chloe Armstrong calls the blue aliens into the battle, and the drones turn on them, which gives Destiny time. She goes aboard their ship to ask that they undo what they did to her, and comes back healed. More drones come, and the last of the Ursini drive their ship into the one that commands them so that Destiny can get away.
+- **Twin Destinies** *(Uni 2.12)*: The crew find a second Destiny with nobody aboard but another Nicholas Rush. It is their own ship from twelve hours ahead: she tried to call Earth from within a star, and a flare threw her back. Its David Telford alone reached Earth; ours is killed on the wreck by the other Rush. They take what they can from the wreck, and that Rush goes down with it.
+- **Alliances** *(Uni 2.13)*: A senator and a scientist come aboard by the stones to judge the mission, in the bodies of Camile Wray and Ronald Greer, who go to Washington in theirs. There the Lucian Alliance flies a ship with a bomb into the very building. Wray and Greer reach the bomb, in rays that kill, and the two visitors are sent back into their own dying bodies to put it out.
+- **Hope** *(Uni 2.14)*: Ginn speaks through Chloe Armstrong, and then Amanda Perry does: their minds had been left adrift when Ginn's body was killed. To save Chloe, Nicholas Rush and Eli Wallace use the chair to pass the two into the memory of the ship, where they can be seen and heard but not touched. Dale Volker's kidneys fail, and Ronald Greer gives him one of his.
+- **Seizure** *(Uni 2.15)*: Langara will not let us open a gate to Destiny with the power of its world. Everett Young and David Telford try it behind its back, in borrowed bodies, with Rodney McKay at the controls, and give it up halfway. Aboard, Amanda Perry keeps Nicholas Rush shut in a dream with her. To free him Eli Wallace cuts her off from the ship, and Ginn with her.
+- **The Hunt** *(Uni 2.16)*: A great beast falls on a hunting party and carries off Tamara Johansen and a soldier, Reynolds. Varro and Ronald Greer go after it, and lose two of their own on the way. In the den she keeps it off with a fire. When Greer finds them he lowers his gun, and the beast lets them go. Back aboard, room after room of beds for a long sleep has been found.
+- **Common Descent** *(Uni 2.17)*: On a far world the crew meet people who know their faces and names as those of their first ancestors: they come from the crew of the other Destiny, whom its gate threw two thousand years into the past. Their two nations still quarrel over Nicholas Rush. Drones fall on them, Destiny takes them aboard, and finds their home world, Novus, empty under snow.
+- **Epilogue** *(Uni 2.18)*: A black hole has torn Novus apart, and its millions left long ago in slow ships. Deep underground the crew find all that they knew, and the films of the first ones, who built, married, quarrelled and grew old there. Tamara Johansen learns which illness will kill her. The ground breaks up before its cure can be copied, and they barely get away.
+- **Blockade** *(Uni 2.19)*: The drones lie in wait at the stars where Destiny fills herself, and she is short of power. So she feeds on a blue star, so hot that the crew leave for an empty city while Nicholas Rush and Eli Wallace fly her through. Lisa Park, shut in the garden dome, lives through it under water and loses her sight. In the city the drones come after the others.
+- **Gauntlet** *(Uni 2.20)*: The drones guard every gate ahead, and there is food for a month. Eli Wallace's way out is one leap of three years to the next galaxy, with all of them asleep and the ship dark. When the others lie down to sleep one bed is still broken. Eli stays up, alone, with two weeks to mend it.
 

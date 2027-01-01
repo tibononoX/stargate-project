@@ -14,8 +14,8 @@ Part of [the lore](../LORE.md), whose page tells the marks. Words and customs: [
 - **First Prime** *(rank)*: The first of a lord's warriors, who leads the army and answers for it with his life (1.12, 3.03, 5.02).
 - **Prim'ta** *(rite; also prim'tah)*: The laying of the young Goa'uld, by a priest, in a child who comes of age. Without it the child falls ill and dies (1.12, 7.10). The same word names the young one (1.12).
 - **Age of Prata** *(age)*: The age, about that of puberty, when a young Jaffa must take in a young Goa'uld or die (7.10).
-- **Kelno'reem** *(practice; also kel'no'reem)*: The deep rest that stands for sleep: one sits among candles and joins one's mind to the young one's (2.18, 3.08, 4.04).
-  - *Without it*: When O'Neill found himself in Teal'c's body he had to learn it at once, or that body would have died (2.18).
+- **Kelno'reem** *(practice; also kel'no'reem)*: The deep rest that stands for sleep: one sits among candles and joins one's mind to the young one's (2.17, 3.08, 4.04).
+  - *Without it*: When O'Neill found himself in Teal'c's body he had to learn it at once, or that body would have died (2.17).
   - *Speaking with it*: No Jaffa was thought able to reach his young one; Shan'auc did so in the deepest of this rest, by feelings and images and not by words (4.04).
   - *After Tretonin*: With Tretonin there is no more use for it, and Teal'c had given it up; he sat down to it again to help Daniel Jackson find what his dreams meant, and owned that it did him good (7.04).
 - **Dakara** *(holy place)*: Where the first Jaffa were given the first prim'ta, and where Anubis rose from the dead, as the tale has it (8.16). Under its temple stands the machine that gave life back to the galaxy after the [plague](01-ancients-and-ori.md) (8.18); the Ancients' people first landed here (Ark). Taking it broke the faith in the gods for good (8.17, 8.18). Ori ships destroy it once Adria learns that its machine is the one real threat to her side (10.07).

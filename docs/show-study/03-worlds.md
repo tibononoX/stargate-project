@@ -37,7 +37,7 @@ Where: what the gate stands in. First: what the team notices on stepping out. Th
 | P3R-272 2.15 | A closed room, lit, no door | A ring of writing on the floor | Nothing else | Curiosity |
 | P9Q-281 2.15 | Sand, a pedestal | A pleasant morning | Two suns; over 90 °C once the second is up; nobody lives there | The second sunrise, and a DHD that has seized |
 | P3W-451 2.16 | Sand, below a hill | A team running, and what is above them | A double star, one of them fallen in on itself; everything alive died lately | A black hole |
-| Ma'chello's hiding place 2.18 | A hall hung with red cloth | Machines under veils, an old man waking | Not seen | What he shows you |
+| Ma'chello's hiding place 2.17 | A hall hung with red cloth | Machines under veils, an old man waking | Not seen | What he shows you |
 | A meeting place 2.18 | Steps, in a desert | Nobody where someone should be | Dunes; a glider comes down behind the hill | Whoever is chasing it |
 | PJ2-445 2.19 | A meadow with low trees | White growths, a hum too low to hear | Round huts in groves, hours on foot from the gate | Headaches, tempers; for them, death |
 | The rebels' camp 2.20 | Open ground | Nothing at all | Over the ridge, hundreds: seen only by a special light | Those one cannot see |
@@ -163,5 +163,5 @@ Where: what the gate stands in. First: what the team notices on stepping out. Th
 - **A world is one place in the show**, a valley or a shore. What is beyond is told by its people: a sea far away, a desert lord, towns where one looks for work (1.04, 1.10).
 - **The sky is a fact of life, not scenery**: days of 36 hours, a sun that kills, a half always dark, a black hole that people have prophecies about.
 - Trees on so many worlds have a reason: the Goa'uld made the worlds fit to live on (1.06).
-- **Season 2 adds the closed place**: three of its new ones give no view of a land at all (2.03, 2.15, 2.18); the world is the room, and the question is how to leave it.
+- **Season 2 adds the closed place**: three of its new ones give no view of a land at all (2.03, 2.15, 2.17); the world is the room, and the question is how to leave it.
 - **The clock is set by the sky or the land**: a second sunrise, a freezing river, a star that falls in (2.14, 2.15, 2.16).
