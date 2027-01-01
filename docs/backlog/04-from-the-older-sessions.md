@@ -52,6 +52,7 @@ In hand since 2026-12-29 in [the maps made anew](../rust-plan/31-the-maps.md): t
 
 ## The missions
 
+- **What they would be part of**, since 2027-01-01: [a proper Stargate RPG](../STARGATE_RPG.md).
 - **Whether there will be missions, and which first**: 126 ideas and fifteen rules for writing one are ready ([SCENARIOS](../SCENARIOS.md), [STORY_STUDY](../STORY_STUDY.md)); none was ever chosen. The session's own
   five: Somewhere cold, The same ten minutes, The castle in the storm, The stolen weather, The second sunrise.
 - **What to build first for any of them** ([scenarios/01](../scenarios/01-the-patterns.md), "What is worth building first"): a mission's frame (the group, its steps, a clock, how it ends, kept by the
