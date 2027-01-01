@@ -11,7 +11,7 @@ through it, ambience will matter and then maybe something to solve, wether it's 
 
 ## How each is its own
 
-Starfield's places tire because each is one finished building, met again with the same things in the same rooms [M]. Ours are put together by rule, from answers that hang together:
+Starfield's places tire because each is one finished building, met again with the same things in the same rooms [M]. Ours are put together by rule, from answers that hang together (how that is kept from looking alike: [part 3](03-rings-and-unique-places.md)):
 
 | Question | From | For example |
 |---|---|---|
