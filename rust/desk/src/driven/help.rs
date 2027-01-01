@@ -13,9 +13,10 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
   fly up 200        from a pilot's seat: its engine on, up (or down) till it hovers so high over the ground, m; hover 8: the same
   fly to \"the gate\" [500]   up, its nose turned to it, in flight mode, its throttle at its notch, brought in by the game's own approach: done once it hovers beside it (then so
                     high, if that is said); 25.9,41.3, or anything find knows: fly to \"a lake\"
-  land              out of flight mode if it is in it, straight down till it stands on the ground
+  land              out of flight mode if it is in it, straight down till it stands on the ground; land at once: stood there, not flown (the console's)
   dial \"Chulak\"     the DHD walked to, each symbol of that world's address looked at and pressed, then its dome: done once its wormhole
-                    is open and calm; a world by its name, its address or its number; open to elsewhere, the gate is shut first
+                    is open and calm; a world by its name, its address or its number; open to elsewhere, the gate is shut first;
+                    dial \"Chulak\" at once: the gate dials by itself, nobody at the DHD (the console's)
   through           into the open gate, on foot, and out of the one there: done once one stands before it, all of that world in
   wait \"the ramp\" down [10]   till it is so, by the names and the words here and the orders' answers use
  by hand
@@ -78,6 +79,7 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
   worn 20           what each ship here bears of where it stands (sand, moss, snow), so many minutes on; worn: told alone
   worn off          none of it drawn, on the ships, the gate and its DHD, till worn on: to time it by
   weather off       without its clouds seen from high up (the weather as far as it is built); on: with them, as by itself
+  dev off, dev on   the developer's panel and its keys, as a player has the game or as we do
   flare 2 [1]       a flare on the sun, that adds so many times its light at its height, so many minutes of life from now (one is a second); 0: none
   person weight 1 muscle 0.2 height 0.5 old 0 [woman] [fatigues]   the person one plays, of that build (each 0 to 1; what is not named, as the one played), in that
                     set of clothes (uniform, fatigues, plain); alone: as they were
@@ -101,3 +103,16 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
   help              these lines
   stay 10           kept open so many minutes with no order (else it closes by itself after 3), 30 at the most
   close             the program closed: heard at once if it is sent alone, whatever is in hand; the last of a list, done even if one before it goes wrong";
+
+/// The orders as the console offers them: the first word, what comes after it, what it does.
+pub fn offered() -> impl Iterator<Item = (&'static str, &'static str, &'static str)> {
+    let lines = HELP.lines().filter_map(|l| l.strip_prefix("  ").filter(|l| l.starts_with(|c: char| c.is_ascii_lowercase())));
+    let told = lines.filter_map(|l| {
+        let (order, does) = l.split_once("  ")?;
+        let (word, after) = order.split_once(' ').unwrap_or((order, ""));
+        Some((word.trim_end_matches(','), after.trim(), does.trim()))
+    });
+    // (A list's own, no use to one who plays; and each once.)
+    let mut seen = Vec::new();
+    told.filter(move |(w, ..)| !["stop", "stay", "close"].contains(w) && !seen.contains(w) && { seen.push(*w); true })
+}

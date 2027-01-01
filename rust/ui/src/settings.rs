@@ -288,12 +288,14 @@ pub struct Interface {
     pub reticle: f32,
     /// Whether what the use key would act on is outlined in the view.
     pub outlines: bool,
+    /// The developer's panel (F3) and its keys: turned on by the console's `dev on` alone, on no page.
+    pub dev: bool,
 }
 /// The glass at first (the owner, 2026-12-21).
 pub const GLASS: f32 = 0.75;
 impl Default for Interface {
     fn default() -> Interface {
-        Interface { glass: GLASS, reticle: 1.0, outlines: true }
+        Interface { glass: GLASS, reticle: 1.0, outlines: true, dev: false }
     }
 }
 
