@@ -73,7 +73,7 @@ test('a site that gives none says so, and nothing here is touched', async () => 
 });
 
 test('a run is told in a few words, whatever is in it', () => {
-  expect(said('{"version":"0.1.0","t":1}\n{"end":true,"how":"its window shut","t":72.8}\n{"closed":0}\n')).toBe('0.1.0, 1 min 13 s, its window shut');
+  expect(said('{"version":"0.1.0","t":1}\n{"end":true,"how":"its window shut","t":72.8}\n{"closed":0}\n')).toBe('a0.1.0, 1 min 13 s, its window shut');
   expect(said('{"t":61}\nhalf a li\n{"closed":3221225477}\n')).toBe('no version, 1 min 1 s, cut short, Windows says 3221225477');
   expect(said('null\n[]\n')).toBe('no version, 0 min 0 s, cut short');
   expect(words('a\u001b[31mred\u202e\n', 5)).toBe('a[31m');

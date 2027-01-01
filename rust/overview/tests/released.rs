@@ -37,25 +37,26 @@ fn what_is_live_is_the_release_the_friends_have() {
     // (Pushed for the test site: that is no release.)
     g(&["update-ref", "refs/remotes/origin/rebuild", &one]);
     assert_eq!(read(), []);
+    // (The first ones went out without their `a`.)
     release("0.9.0", &one, "2026-12-21T10:00:00Z");
     commit("Two");
     let three = commit("Three");
-    release("0.10.0", &three, "2026-12-22T10:00:00Z");
+    release("a0.10.0", &three, "2026-12-22T10:00:00Z");
     commit("Four");
     let all = read();
-    assert_eq!(told(&all), [("0.10.0".into(), 1), ("0.9.0".into(), 3)], "0.10 is after 0.9");
+    assert_eq!(told(&all), [("a0.10.0".into(), 1), ("a0.9.0".into(), 3)], "0.10 is after 0.9");
     assert_eq!((all[0].at, all[0].till > 0), (1_797_933_600_000, true), "the day it went out, not its commit's");
-    assert_eq!([0, 1, 2, 3, 9].map(|k| of(&all, k).map(|r| r.version.as_str())), [None, Some("0.10.0"), Some("0.10.0"), Some("0.9.0"), Some("0.9.0")]);
+    assert_eq!([0, 1, 2, 3, 9].map(|k| of(&all, k).map(|r| r.version.as_str())), [None, Some("a0.10.0"), Some("a0.10.0"), Some("a0.9.0"), Some("a0.9.0")]);
     // An urgent fix, made on `live` and brought back: all the trunk had then is not in it.
     g(&["checkout", "-q", "live"]);
     let fix = commit("A fix");
-    release("0.10.1", &fix, "2026-12-23T10:00:00Z");
+    release("a0.10.1", &fix, "2026-12-23T10:00:00Z");
     g(&["checkout", "-q", "rust-conversion"]);
     g(&["merge", "-q", "--no-ff", "-m", "The fix", "live"]);
-    assert_eq!(told(&read()), [("0.10.1".into(), 2), ("0.10.0".into(), 2), ("0.9.0".into(), 4)]);
+    assert_eq!(told(&read()), [("a0.10.1".into(), 2), ("a0.10.0".into(), 2), ("a0.9.0".into(), 4)]);
     // Gone back to the first.
     g(&["update-ref", "refs/heads/live", &one]);
-    assert_eq!(told(&read()), [("0.9.0".into(), 4)]);
+    assert_eq!(told(&read()), [("a0.9.0".into(), 4)]);
     std::fs::remove_dir_all(&dir).ok();
 }
 
@@ -77,6 +78,6 @@ fn the_release_s_last_game_is_found_where_the_player_keeps_theirs() {
     game(1000, "{\"t\":0.1}\n{\"computer\":{},\"version\":\"0.2.0\"}\n{\"fir");
     game(1100, "{\"t\":0.1}\n{\"computer\":{},\"vers");
     std::fs::write(logs.join("notes.txt"), "{\"version\":\"9.0.0\"}").expect("a file");
-    assert_eq!(last(&home), Some(Played { at: 1000, version: "0.2.0".into() }));
+    assert_eq!(last(&home), Some(Played { at: 1000, version: "a0.2.0".into() }));
     std::fs::remove_dir_all(&dir).ok();
 }
