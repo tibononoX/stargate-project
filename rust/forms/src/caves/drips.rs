@@ -2,7 +2,7 @@
 use base::sums::{exp, length, mix, sin_cos, sqrt};
 use core::f64::consts::TAU;
 
-use super::mesh::Corner;
+use super::mesh::{Corner, met_over};
 use super::sheets::{Drip, Sheets, along};
 
 /// Round it so many corners, by how wide it is, m; so many rings along it.
@@ -17,6 +17,33 @@ const SPREADS: f64 = 0.3;
 /// Those that met are so wide in their middle, of their ends.
 const WAIST: f64 = 0.55;
 
+/// A wall's triangle lies within so far of its first corner, m.
+const WITHIN: f64 = 2.0;
+fn deep(d: &Drip) -> f64 {
+    (IN * d.wide).max(IN_LEAST)
+}
+/// One as its cave's walls are in the end, by them: hung from the highest roof over its root, its tip where it was; none where nothing is over it. (Told by how its
+/// rock is said to be, some stopped short of the roof that was made.)
+pub fn rooted(d: &Drip, h: Sheets, walls: (&[Corner], &[[u32; 3]])) -> Option<(Drip, Sheets)> {
+    if d.hangs <= 0.0 {
+        return Some((*d, h));
+    }
+    let from = f64::midpoint(h.floor, h.roof);
+    // (As wide as its root ends, in the rock.)
+    let root = 1.2 * (d.wide / 2.0 + SPREADS * deep(d));
+    let near: Vec<[u32; 3]> = walls.1.iter().filter(|f| {
+        let [x, y, z] = walls.0[f[0] as usize].at.map(f64::from);
+        (x - d.at[0]).abs() < WITHIN + root && (z - d.at[1]).abs() < WITHIN + root && y > h.floor
+    }).copied().collect();
+    let walls = (walls.0, &near[..]);
+    let over = |k: usize| {
+        let (sin, cos) = sin_cos(TAU * k as f64 / 6.0);
+        met_over(walls, [d.at[0] + root * cos, d.at[1] + root * sin], from)
+    };
+    let roof = (0..6).filter_map(over).fold(met_over(walls, d.at, from)?, f64::max);
+    let hangs = d.hangs + roof - h.roof;
+    (hangs > 0.0).then_some((Drip { hangs, ..*d }, Sheets { roof, ..h }))
+}
 /// One's corners and triangles added to those there are, its roof and its floor there: turned as a cave's walls are.
 pub fn laid(d: &Drip, h: Sheets, own: u32, corners: &mut Vec<Corner>, faces: &mut Vec<[u32; 3]>) {
     let met = d.hangs + d.rises > h.room() - 0.02;
@@ -24,7 +51,7 @@ pub fn laid(d: &Drip, h: Sheets, own: u32, corners: &mut Vec<Corner>, faces: &mu
     let hangs = |t: f64| if met { mix(1.0, WAIST, sqrt(t)) } else { 0.72 * (1.0 - t) * (1.0 - 0.3 * t) + 0.28 * exp(-14.0 * t) * (1.0 - t) + 0.02 };
     let rises = |t: f64| if met { mix(1.0, WAIST * d.wide / d.foot, sqrt(t)) } else { sqrt(1.0 - t * t * t * t) * (0.68 - 0.16 * t + 0.32 * exp(-8.0 * t)) };
     if d.hangs > 0.0 {
-        let deep = (IN * d.wide).max(IN_LEAST);
+        let deep = deep(d);
         let out = |t: f64| ((t * (d.hangs + deep) - deep) / d.hangs).clamp(0.0, 1.0);
         let root = |t: f64| SPREADS * (deep - t * (d.hangs + deep)).max(0.0);
         round(d.at, (h.roof + deep, h.roof - d.hangs), &|t| hangs(out(t)) * d.wide / 2.0 + root(t), own, (corners, faces));

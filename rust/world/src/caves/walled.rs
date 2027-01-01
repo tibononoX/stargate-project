@@ -8,7 +8,7 @@ use forms::caves::mesh::{Corner, Mesh};
 use forms::caves::drips;
 use forms::caves::field::{Field, Land};
 use forms::caves::nets::net;
-use forms::caves::sheets::{Block, Cave, Drip, Sheets};
+use forms::caves::sheets::{Block, Cave, Sheets};
 use forms::rocks::families::Family;
 use forms::rocks::kinds::{Place, Stone, Way};
 use forms::rocks::whole::{CORNER, Form, form_of};
@@ -28,8 +28,6 @@ const LOOKS: [f64; 2] = [10.0, 40.0];
 const APART: f64 = 1.5;
 /// Where it is no wider each way than this, m, its middle tells for all of it.
 const NARROW: f64 = 4.0;
-/// A stone's root is looked over so far from its middle, of its width.
-const ROOT: f64 = 0.8;
 /// What its walls give back of what falls on them.
 const BACK: f64 = 0.25;
 /// A piece nearer than this many times its size (both squared) is told by its edges.
@@ -189,7 +187,7 @@ impl Site {
         self.blocks(&mesh, (&sky, &over), rubble, (land, &gaps), &mut blocks);
         let on = |r: usize| (0..=mesh.columns).map(|k| sky[r * mesh.ring + k]).sum::<f32>() / (mesh.columns + 1) as f32;
         let day = mesh.rings.iter().enumerate().map(|(r, s)| (*s, on(r))).collect();
-        let drips = self.drips(&mesh, &sky, &field);
+        let drips = self.drips(&mesh, &sky, &walls);
         let mut sky = self.carved(&walls, &light, &mesh.rings);
         let Ended { corners, faces, rim, mut over } = walls;
         let mut mesh = Mesh { corners, faces, ..Mesh::default() };
@@ -252,22 +250,14 @@ impl Site {
         }).collect()
     }
     /// Its stones that dripped, each as light as the roof it hangs from and the floor it stands on.
-    fn drips(&self, mesh: &Mesh, sky: &[f32], field: &Field) -> (Vec<(Corner, f32)>, Vec<[u32; 3]>) {
+    fn drips(&self, mesh: &Mesh, sky: &[f32], walls: &Ended) -> (Vec<(Corner, f32)>, Vec<[u32; 3]>) {
         let (mut corners, mut faces, mut light) = (Vec::new(), Vec::new(), Vec::new());
         for (n, d) in self.cave.drips().iter().enumerate() {
             let Some(h) = self.cave.at(d.at) else { continue };
             let (ring, under) = self.under(mesh, d.at);
             let [floor, roof] = [sky[ring * mesh.ring + under], sky[mesh.roof(ring, under)]];
-            // (From its roof as it is now, all that fell of it gone.)
-            // (The highest under its root, its tip where it was: over a step in the roof, half of a root stood in the air.)
-            let from = field.roof(d.at, h.roof);
-            let top = (0..6).fold(from, |top, k| {
-                let a = f64::from(k) * PI / 3.0;
-                let at = [d.at[0] + ROOT * d.wide * cos(a), d.at[1] + ROOT * d.wide * sin(a)];
-                top.max(self.cave.at(at).map_or(top, |h| field.roof(at, h.roof)))
-            });
-            let (h, d) = (Sheets { roof: top, ..h }, &Drip { hangs: if d.hangs > 0.0 { d.hangs + top - from } else { 0.0 }, ..*d });
-            drips::laid(d, h, self.cell.i ^ n as u32, &mut corners, &mut faces);
+            let Some((d, h)) = drips::rooted(d, h, (&walls.corners, &walls.faces)) else { continue };
+            drips::laid(&d, h, self.cell.i ^ n as u32, &mut corners, &mut faces);
             light.resize(corners.len(), (floor + roof) / 2.0);
         }
         (corners.into_iter().zip(light).collect(), faces)

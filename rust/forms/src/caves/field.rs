@@ -98,16 +98,6 @@ impl<'a> Field<'a> {
         }
         floor
     }
-    /// How high its roof is over a place that had one so high, all that went of it gone.
-    pub fn roof(&self, at: [f64; 2], from: f64) -> f64 {
-        const UP: f64 = 0.05;
-        let c = self.column([at[0], 0.0, at[1]]);
-        let mut y = from;
-        while y < from + 2.0 * MOST && self.room(&c, y + UP) {
-            y += UP;
-        }
-        y
-    }
     /// Whether there is room over a place at a height.
     pub fn room(&self, c: &Column, y: f64) -> bool {
         // (Its floor past its sheets' edge is long to find: asked for last.)
