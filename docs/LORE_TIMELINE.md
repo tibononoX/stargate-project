@@ -22,7 +22,7 @@ of the eight the page knows, `(from ...)` where one comes out of another, or is 
 | Not dated | Ancients, Asgard | **Four races in one hall.** The Ancients, the Nox, the Furlings and the Asgard meet, and write in the one language all matter shares | 1.11, 2.16, [V] |
 | 5 to 10 million years ago | Ancients | **The plague.** It begins at Vis Uban, a city of theirs still being built, and empties the galaxy. Some rise above the body; the last leave Earth with their whole city for Pegasus; one sick woman stays in the ice | 6.04, 7.01, Atl 1.01 |
 | After the plague | Ancients | **Life made again.** The machine of Dakara makes life once more in our galaxy | 8.18 |
-| About a million years ago | Ancients | **Destiny is sent.** They find a pattern in the oldest light there is, older than the stars, and a whole generation builds a ship to go and read it. Ships that make gates go ahead. How this fits with the plague, the show never says | Uni 1.04, Uni 2.12 |
+| About a million years ago | Ancients | **Destiny is sent.** They find a pattern in the oldest light there is, older than the stars, and a whole generation builds a ship to go and read it. Ships that make gates go ahead. How this fits with the plague, the show never says | Uni 1.02, Uni 1.04, Uni 2.12 |
 
 ## The long time between
 
@@ -32,7 +32,7 @@ of the eight the page knows, `(from ...)` where one comes out of another, or is 
 | Hundreds of thousands of years ago | Ancients, Wraith (from Ancients) | **What fed on them.** The Ancients sow people in Pegasus. An insect that feeds on them takes something of them at each meal, and becomes the Wraith | [V], Atl 2.07, Atl 5.17 |
 | 30,000 years ago | Asgard | **The Asgard begin to fade.** A ship of theirs leaves with bodies that could still bear children. For a thousand years now they have been copies of copies | 5.22 |
 | 10,100 years ago | Ancients, Wraith | **A hundred years' war.** Ship for ship the Ancients win; the Wraith are too many, and with three stolen power cells they copy warriors by the thousand | Atl 1.15, Atl 4.12, [G] |
-| In that war | Ancients, Replicators (from Ancients) | **A weapon that thinks.** Machines too small to see, in human shape, are made to beat the Wraith. Their makers find them wicked and burn their world; some live on | Atl 3.05 |
+| In that war | Ancients, Replicators (from Ancients) | **A weapon that thinks.** Machines too small to see are made to beat the Wraith, and take on human shape by themselves. Their makers give up hope of the weapon that they wanted, and burn their world; some live on | Atl 3.05 |
 | 10,000 years ago | Ancients, Earth | **The city sinks.** Atlantis is hidden under the sea, and the last of them go home by the gate. The Earth is too harsh, and its people too simple, to build there again. Some teach the first tribes a little, some go to the southern gate, others live apart, and a few of these rise | 10.03, Atl 1.01, [V] |
 
 ## The gods' time

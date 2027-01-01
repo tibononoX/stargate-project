@@ -14,7 +14,7 @@ pub fn ground_frame(p: &world::worlds::Placed) -> [f64; 9] {
 }
 
 /// The free camera is in space from so high, m.
-const FREE_IN_SPACE: f64 = 100_000.0;
+pub const FREE_IN_SPACE: f64 = 100_000.0;
 /// The level of the star map that fits where one is (`ui::MapLevel::fitting`).
 pub fn fits(f: &Flown) -> ui::MapLevel {
     let ship = f.ship.as_ref().map(|s| &s.flying);
