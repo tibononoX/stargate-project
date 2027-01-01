@@ -78,9 +78,15 @@ impl<'a> Field<'a> {
         core::array::from_fn(|i| mix(self.mids[k][i], self.mids[k + 1][i], on - k as f64))
     }
     /// What is the same all the way up over a place.
-    pub fn column(&self, [x, _, z]: [f64; 3]) -> Column {
+    pub fn column(&self, at: [f64; 3]) -> Column {
+        self.along(at, self.of.line().beside([at[0], at[2]]))
+    }
+    /// The same a step or two from another, looked for by that one's stretch of its middle line alone.
+    pub fn column_by(&self, c: &Column, at: [f64; 3]) -> Column {
+        self.along(at, self.of.line().beside_near(c.s, [at[0], at[2]]))
+    }
+    fn along(&self, [x, _, z]: [f64; 3], [s, right]: [f64; 2]) -> Column {
         let line = self.of.line();
-        let [s, right] = line.beside([x, z]);
         let [mx, mz] = line.place([s, 0.0]);
         let own = self.of.here([s, right]);
         Column { at: [x, z], own, right, ledge: OnceCell::new(), land: self.land.at([x, z]), s, middle: [mx, mz], mid: self.mid(s), hall: ((self.of.half_at(s) / self.of.high() - 1.0) / 1.5).clamp(0.0, 1.0), post: self.build.post([x, z]) }

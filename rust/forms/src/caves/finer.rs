@@ -1,12 +1,12 @@
 //! A cave's walls cut finer, so that they may wander between two corners of their rock (draw/shaders/cave_skin.wgsl `skinWander_`); and the way out of all that meets
 //! at a corner, by which its edges are worn.
-use std::collections::HashMap;
+use base::quick::QuickMap;
 
 /// Every side longer than told halved, and again: a side is the same to both the faces it is of, so nothing opens. `long`: how long the side between two corners is
 /// (nought: it is left whole); `half`: the corner half way between two, a new one.
 pub fn finer(mut faces: Vec<[u32; 3]>, (longest, times): (f32, usize), mut long: impl FnMut(&[u32; 2]) -> f32, mut half: impl FnMut(&[u32; 2]) -> u32) -> Vec<[u32; 3]> {
     for _ in 0..times {
-        let mut halves: HashMap<[u32; 2], Option<u32>> = HashMap::with_capacity(faces.len() * 2);
+        let mut halves: QuickMap<[u32; 2], Option<u32>> = QuickMap::with_capacity_and_hasher(faces.len() * 2, Default::default());
         let mut of = |a: u32, b: u32| {
             let side = [a.min(b), a.max(b)];
             *halves.entry(side).or_insert_with(|| (long(&side) > longest).then(|| half(&side)))
@@ -45,17 +45,22 @@ pub struct Meets {
 }
 /// At each corner, what meets there (`out`: its own way out, which it keeps where none turns; `light`: how light each is).
 pub fn worn(at: &[[f32; 3]], (out, light): (&[[f32; 3]], &[f32]), faces: &[[u32; 3]]) -> Vec<Meets> {
-    // (The ways out summed; how wide what meets is, and that by its light.)
-    let mut by: HashMap<[u32; 3], [f32; 5]> = HashMap::with_capacity(at.len());
-    let mut own = vec![0.0f32; at.len()];
-    let place = |k: u32| at[k as usize].map(f32::to_bits);
-    for f in faces {
+    // (Its places, each once, whichever corners stand there.)
+    let mut places: QuickMap<[u32; 3], u32> = QuickMap::with_capacity_and_hasher(at.len(), Default::default());
+    let of: Vec<u32> = at.iter().map(|p| { let next = places.len() as u32; *places.entry(p.map(f32::to_bits)).or_insert(next) }).collect();
+    let on = |k: u32| of[k as usize] as usize;
+    let wide: Vec<([f32; 3], f32)> = faces.iter().map(|f| {
         let [a, b, c] = f.map(|k| at[k as usize]);
         let (u, v): ([f32; 3], [f32; 3]) = (core::array::from_fn(|k| b[k] - a[k]), core::array::from_fn(|k| c[k] - a[k]));
         let way = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-        let wide = (way[0] * way[0] + way[1] * way[1] + way[2] * way[2]).sqrt();
+        (way, (way[0] * way[0] + way[1] * way[1] + way[2] * way[2]).sqrt())
+    }).collect();
+    // (The ways out summed; how wide what meets is, and that by its light.)
+    let mut by = vec![[0.0f32; 5]; places.len()];
+    let mut own = vec![0.0f32; at.len()];
+    for (f, (way, wide)) in faces.iter().zip(&wide) {
         for k in f {
-            let sum = by.entry(place(*k)).or_default();
+            let sum = &mut by[on(*k)];
             (0..3).for_each(|n| sum[n] += way[n]);
             sum[3] += wide;
             sum[4] += wide * light[*k as usize];
@@ -63,34 +68,31 @@ pub fn worn(at: &[[f32; 3]], (out, light): (&[[f32; 3]], &[f32]), faces: &[[u32;
         }
     }
     // (From each place to those its faces reach, `ROUND` times: the wider a face the more.)
-    let mut light_: HashMap<[u32; 3], f32> = by.iter().map(|(p, s)| (*p, if s[3] > 1e-12 { s[4] / s[3] } else { 0.0 })).collect();
+    let mut light_: Vec<f32> = by.iter().map(|s| if s[3] > 1e-12 { s[4] / s[3] } else { 0.0 }).collect();
     for _ in 0..ROUND {
-        let mut sums: HashMap<[u32; 3], [f32; 2]> = HashMap::with_capacity(light_.len());
-        for f in faces {
-            let [a, b, c] = f.map(|k| at[k as usize]);
-            let (u, v): ([f32; 3], [f32; 3]) = (core::array::from_fn(|k| b[k] - a[k]), core::array::from_fn(|k| c[k] - a[k]));
-            let way = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-            let wide = (way[0] * way[0] + way[1] * way[1] + way[2] * way[2]).sqrt();
-            let mean = f.iter().filter_map(|k| light_.get(&place(*k))).sum::<f32>() / 3.0;
+        let mut sums = vec![[0.0f32; 2]; light_.len()];
+        for (f, (_, wide)) in faces.iter().zip(&wide) {
+            let mean = f.iter().map(|k| light_[on(*k)]).sum::<f32>() / 3.0;
             for k in f {
-                let sum = sums.entry(place(*k)).or_default();
+                let sum = &mut sums[on(*k)];
                 (sum[0], sum[1]) = (sum[0] + wide * mean, sum[1] + wide);
             }
         }
-        sums.iter().filter(|s| s.1[1] > 1e-12).for_each(|(p, s)| { light_.insert(*p, s[0] / s[1]); });
+        light_.iter_mut().zip(&sums).filter(|(_, s)| s[1] > 1e-12).for_each(|(l, s)| *l = s[0] / s[1]);
     }
     (0..at.len()).map(|k| {
-        let sum = by.get(&place(k as u32)).copied().unwrap_or_default();
+        let (sum, round) = (by[on(k as u32)], light_[on(k as u32)]);
         let long = (sum[0] * sum[0] + sum[1] * sum[1] + sum[2] * sum[2]).sqrt();
         let way = if long > 1e-9 { [0, 1, 2].map(|n| sum[n] / long) } else { out[k] };
-        let all = sum[3].max(1e-12);
-        Meets { out: way, light: if sum[3] > 1e-12 { sum[4] / all } else { light[k] }, round: light_.get(&place(k as u32)).copied().unwrap_or(light[k]), share: (own[k] / all).min(1.0) }
+        let met = sum[3] > 1e-12;
+        Meets { out: way, light: if met { sum[4] / sum[3] } else { light[k] }, round: if met { round } else { light[k] }, share: (own[k] / sum[3].max(1e-12)).min(1.0) }
     }).collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::HashMap;
 
     /// A square room's walls, cut finer: no side longer than told, none open, none turned, as wide as they were; a corner of it is worn half way.
     #[test]

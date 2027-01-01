@@ -1,9 +1,9 @@
 //! How a cave's rock is built (docs/rust-plan/27-caves/09-the-walls-field.md): its beds, its cracks, the blocks that fell from between them. From its seed alone.
 use base::stream::{Stream, cell};
-use base::sums::{length, mix, sin_cos, smooth};
+use base::sums::{mix, sin_cos, smooth};
 use core::f64::consts::{FRAC_PI_2, TAU};
 
-use super::sheets::over;
+use super::sheets::{long, over};
 
 /// Its rule's own number (`Stream`), and that of the blocks that fell (`cell`).
 const SALT: u32 = 272;
@@ -268,6 +268,6 @@ impl Build {
 /// How far from one place to another, and the way there.
 pub(super) fn toward(from: [f64; 3], to: [f64; 3]) -> ([f64; 3], f64) {
     let v: [f64; 3] = core::array::from_fn(|k| to[k] - from[k]);
-    let far = length(v);
+    let far = long(v);
     (v.map(|c| c / far.max(1e-9)), far)
 }

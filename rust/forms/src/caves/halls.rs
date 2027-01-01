@@ -4,7 +4,7 @@ use base::stream::Stream;
 use base::sums::{length, mix, smooth, sqrt};
 use core::f64::consts::TAU;
 
-use super::sheets::{Block, Drip, Hole, Hollowed, Line, Sheets, along, arch, over};
+use super::sheets::{Block, Drip, Hole, Hollowed, Line, Sheets, along, arch, long, over};
 use super::tube::{ENDS, LIP, Mouth, fell_in, within};
 
 /// Its passage: half how wide, how high, m; the most of a hall on a lighter world, of the Earth's.
@@ -266,7 +266,7 @@ impl Hollowed for Halls {
         let level = self.level(s) + LIP * smooth(0.0, 0.8, -s / self.half);
         // (Round below as above, where water filled it; level in its halls, clay on their floor, a heap of what fell in their middle.)
         let bowl = 0.2 * self.high * t * t * t * t * (1.0 - hall);
-        let heap = self.halls.iter().map(|h| h.heap * (1.0 - smooth(0.0, 1.0, length([(s - h.at) / h.long, right / h.half]) / 0.75))).fold(0.0, f64::max);
+        let heap = self.halls.iter().map(|h| h.heap * (1.0 - smooth(0.0, 1.0, long([(s - h.at) / h.long, right / h.half]) / 0.75))).fold(0.0, f64::max);
         let shelf = cut * self.trench.map_or(0.0, |[wide, _]| smooth(wide, wide + LEANS, right.abs()));
         let uneven = 0.05 * over([s / 1.6, right / 1.3], self.own ^ 2) + (0.1 + 0.14 * hall) * over([s / 5.5, right / 5.0], self.own ^ 4);
         let ground = level + heap;
@@ -280,7 +280,7 @@ impl Hollowed for Halls {
         if let Some(h) = self.hole {
             let [x, z] = [s - h.on[0], right - h.on[1]];
             let edge = h.wide * (1.0 + 0.14 * over([x / 1.3, z / 1.3], self.own ^ 12));
-            roof = mix(roof, h.top, 1.0 - smooth(edge, edge + EDGE * h.wide, length([x, z])));
+            roof = mix(roof, h.top, 1.0 - smooth(edge, edge + EDGE * h.wide, long([x, z])));
         }
         fell_in(self, (self.own, self.half), [s, right], [floor, roof])
     }
