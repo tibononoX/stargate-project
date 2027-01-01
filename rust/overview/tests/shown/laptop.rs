@@ -1,5 +1,5 @@
 //! The laptop's place, over the network (the owner, 2026-12-29: "show a separate "over network" turn slot, with its status"), and its own small overview.
-use overview::read::laptop::{Asking, Laptop, Link, Said, Takes::{self, *}, switch};
+use overview::read::laptop::{Asking, CARD, Laptop, Link, Said, Takes::{self, *}, switch};
 use overview::read::place::Place;
 use overview::read::turns::{Mode, Reading};
 use overview::reader::Small;
@@ -96,9 +96,11 @@ fn its_empty_places_are_free_or_locked() {
     assert!(matches!(stands(Link::Here, vec![], vec![of("n", None)], false), Empty::Free(w) if w.contains("nothing in line")));
     assert_eq!(stands(Link::Here, vec![], vec![of("n", Some(Whole))], false), Empty::Free("free"), "alone there, it may go");
     locked(stands(Link::Here, there(Little), vec![of("n", Some(Whole))], false), "needs all its memory");
-    locked(stands(Link::Here, there(Card), vec![of("n", Some(Card))], false), "draws, as the job there does");
-    assert_eq!(stands(Link::Here, there(Little), vec![of("n", Some(Card))], false), Empty::Free("free"));
-    assert_eq!(stands(Link::Here, there(Card), vec![of("n", Some(Card)), of("m", Some(Little))], false), Empty::Free("free"), "the one that does not draw may go");
+    locked(stands(Link::Here, there(Card(CARD)), vec![of("n", Some(Card(0)))], false), "its graphics card does not hold");
+    locked(stands(Link::Here, there(Card(1100)), vec![of("n", Some(Card(1901)))], false), "its graphics card does not hold");
+    assert_eq!(stands(Link::Here, there(Card(1100)), vec![of("n", Some(Card(1900)))], false), Empty::Free("free"), "two light ones go together");
+    assert_eq!(stands(Link::Here, there(Little), vec![of("n", Some(Card(CARD)))], false), Empty::Free("free"));
+    assert_eq!(stands(Link::Here, there(Card(CARD)), vec![of("n", Some(Card(CARD))), of("m", Some(Little))], false), Empty::Free("free"), "the one that does not draw may go");
     assert_eq!(stands(Link::Here, there(Little), vec![of("n", Some(Whole)), of("m", Some(Little))], false), Empty::Free("free"), "the second may go");
     assert_eq!(stands(Link::Here, there(Whole), light(), false), Empty::Locked(ALONE.into()));
     locked(stands(Link::Full, there(Little), light(), false), "Slower");
@@ -246,7 +248,7 @@ fn what_it_did_is_marked_among_those_done() {
 fn those_in_line_that_may_go_there_are_marked() {
     let mut all = All::made();
     let of = |id: &str, far: Option<Takes>| Ticket { id: id.into(), who: "sea".into(), asked: NOW, far, ..Ticket::default() };
-    all.turns.next = vec![of("a", Some(Little)), of("b", None), of("c", Some(Whole)), of("d", Some(Card))];
+    all.turns.next = vec![of("a", Some(Little)), of("b", None), of("c", Some(Whole)), of("d", Some(Card(CARD)))];
     let marks: Vec<_> = all.view(NOW).next.iter().map(|n| n.laptop).collect();
     assert!(matches!(marks[..], [Some(a), None, Some(c), Some(d)] if a != c && c.contains("all its memory") && d.contains("draw")), "{marks:?}");
 }

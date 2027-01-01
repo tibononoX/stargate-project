@@ -145,3 +145,6 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 - **They are called to account**: asked to a meeting, they wake in a cell, and answer before three judges for the Wraith they woke and the two million dead that followed. They are let go for a promise to one judge, and a daily part in the league's work (Atl 5.13).
 - **Nobody believes who one is**: in another's body one tells a story only friends share (Atl 5.18). **One does not know the friend one meets in the mist** until their light is the right one (Atl 5.07).
 - **He sold the others to save himself, and was killed first** (Atl 5.12). **The one who seemed to betray had it agreed** (Atl 5.03, 5.12).
+- **Sent without the way home**: he had said he could find it, and had taken for granted that it would be written there (Film 1994). **An order the others were not told**: a bomb in the baggage (Film 1994).
+- **Two of ours with two aims**: one seeks the chest, the other wakes a machine that eats ships, as he was ordered to (Ark).
+- **Nobody believes them, and with good reason**: to mend the past would undo millions of lives (Continuum).

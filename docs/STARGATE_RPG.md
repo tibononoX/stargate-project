@@ -66,7 +66,7 @@ put right on 2027-01-01 by the three shows read whole ([SHOW_STUDY](SHOW_STUDY.m
 - **Atlantis is the larger**: a second living galaxy, a city to draw (which can fly, and moves to another world). Its gate alone dials the Earth; a ship takes some 18 days. After the Milky Way's works, by the same code with other rules.
 - **The dates**: the show reaches Atlantis in 2004 and Destiny in 2009 [M: the episodes do not say]. Since our galaxy goes its own way from its beginning, whoever finds the address first goes first.
 
-**What we have for it**: land, weather, suns, volcanoes (planned) that follow rules; who ruled which worlds, in seven eras ([LORE_FACTIONS](LORE_FACTIONS.md), as data, unused); 126 ideas and fifteen rules for a story
+**What we have for it**: land, weather, suns, volcanoes (planned) that follow rules; who ruled which worlds, in seven eras ([LORE_FACTIONS](LORE_FACTIONS.md), as data, unused); what came before them, with its dates ([LORE_TIMELINE](LORE_TIMELINE.md)); 126 ideas and fifteen rules for a story
 ([SCENARIOS](SCENARIOS.md), [STORY_STUDY](STORY_STUDY.md)); spoken voices looked at ([the sound, 13](rust-plan/21-the-sound/13-spoken-voices.md)); playing together, agreed. **What we have not**: buildings, people who live
 somewhere, things to carry ([the person](rust-plan/30-the-person.md)), harm (put off by the owner, 2026-12-28), anything that keeps what a player did.
 

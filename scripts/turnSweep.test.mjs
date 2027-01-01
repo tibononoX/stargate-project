@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { away, builds, cache, due, jobs, leftovers, limit, line, ours, pieces, profiles, roots, sweep, sweeps, used, weigh } from './turnSweep.mjs';
+import { away, builds, cache, due, goesOn, jobs, leftovers, limit, line, ofTrees, ours, pieces, profiles, roots, sweep, sweeps, used, weigh } from './turnSweep.mjs';
 
 vi.setConfig({ testTimeout: 30_000 });
 const [GB, HOUR, DAY] = [2 ** 30, 3600_000, 86_400_000];
@@ -72,6 +72,56 @@ test('of an old build only what cargo made goes: a copy kept there, a picture, a
   expect(readdirSync(live).sort()).toEqual(['.cargo-lock', 'before.exe', 'seen.png', 'worlds']);
   expect(existsSync(path.join(top, 'away/kept.txt'))).toBe(true);
   expect(builds(top, 3, later(3.1), take, none)).toEqual([]);
+});
+
+/** A session's checkout, built in. */
+const tree = (name) => {
+  put(`trees/${name}/.git`);
+  put(`trees/${name}/rust/Cargo.toml`);
+  put(`trees/${name}/rust/cache/worlds/3000.bin`);
+  put(`trees/${name}/rust/out/seen.png`);
+  build(`trees/${name}/rust/target/live`);
+  made(`trees/${name}/rust/target`);
+};
+test('of a session\'s checkout only what cargo made in its rust/target goes; never where the owner\'s game is built and run, nor by a link', () => {
+  for (const n of ['sea', 'owners', 'gone', 'linked', 'unmarked']) tree(n);
+  put('trees/owners/rust/target/dev-run/1/desk.exe');
+  rmSync(path.join(top, 'trees/gone/.git'));
+  rmSync(path.join(top, 'trees/unmarked/rust/target/CACHEDIR.TAG'));
+  rmSync(path.join(top, 'trees/linked/rust/target'), { recursive: true });
+  build('kept/live');
+  made('kept');
+  symlinkSync(path.join(top, 'kept'), path.join(top, 'trees/linked/rust/target'), 'junction');
+  build('trees/sea/other/live');
+  made('trees/sea/other');
+  const live = path.join(top, 'trees/sea/rust/target/live');
+  expect(ofTrees(path.join(top, 'trees'))).toEqual([live]);
+  const at = roots(top, { STARGATE_SWEEP: top });
+  const go = (days, jobs = [], open = [], free = 100) => sweep(at, top, later(days), (f) => away(f.at), { jobs: () => jobs, programs: () => open, free: () => free }).trees.map((f) => f.at);
+  // Three days, or one where the disk is low; not while a job of that checkout names no folder, one builds there, or a program runs from it.
+  const root = path.join(top, 'trees/sea');
+  expect([go(2.9), go(0.9, [], [], 20), go(4, [{ who: 'x', root }]), go(4, [{ who: 'x', targets: [`${root}/rust/target`] }]), go(4, [], [path.join(live, 'desk.exe')])]).toEqual([[], [], [], [], []]);
+  expect(go(1.1, [{ who: 'x', root, targets: ['F:/b/x'] }], [], 20)).toEqual([live]);
+  expect(readdirSync(live).sort()).toEqual(['.cargo-lock', 'before.exe', 'seen.png', 'worlds']);
+  for (const f of ['trees/sea/rust/cache/worlds/3000.bin', 'trees/sea/rust/out/seen.png', 'trees/sea/rust/Cargo.toml', 'trees/sea/other/live/deps/libworld.rlib', 'kept/live/deps/libworld.rlib', 'trees/owners/rust/target/live/deps/libworld.rlib']) expect(existsSync(path.join(top, f))).toBe(true);
+});
+
+test('one cut off on a disk that was low is gone on with by what it had found, though there is room by now', () => {
+  for (const n of ['sea', 'land', 'hill']) tree(n);
+  const at = roots(top, { STARGATE_SWEEP: top });
+  const mark = path.join(top, 'sweep-begun.json');
+  let many = 0;
+  const go = (days, free, most = Infinity) => { many = 0; return goesOn(at, top, later(days), (f) => !path.dirname(f.at).includes('hill') && many < most && Boolean(++many) && away(f.at), { ...none, free: () => free }, () => many < most).trees.map((f) => path.basename(path.resolve(f.at, '../../..'))); };
+  // (Five pieces each: the first is done, the second begun.)
+  const first = go(1.1, 20, 7);
+  expect([first.length, existsSync(mark)]).toEqual([2, true]);
+  // Written in since: it is no longer what it had found.
+  const other = path.join(top, 'trees/hill/rust/target/live/deps/libworld.rlib');
+  utimesSync(other, new Date(later(1.5)), new Date(later(1.5)));
+  expect([go(1.2, 90).length, existsSync(mark)]).toEqual([1, false]);
+  expect(['sea', 'land'].map((n) => existsSync(path.join(top, `trees/${n}/rust/target/live/deps`)))).toEqual([false, false]);
+  // Nothing was cut off: three days, as ever.
+  expect([go(1.3, 90), existsSync(mark)]).toEqual([[], false]);
 });
 
 test('one file written since, however deep, and the build stays', () => {
@@ -165,8 +215,8 @@ test('many programs that ask at the same moment: one sweeps', async () => {
 
 test('turns of a trial sweep nothing but what the trial names; a timing and the owner\'s game never do', () => {
   expect(roots('F:/b/turns', { STARGATE_TURNS: 'x' })).toBeUndefined();
-  expect(roots('F:/b/turns', { STARGATE_TURNS: 'x', STARGATE_SWEEP: top })).toEqual({ cache: path.join(top, 'cache'), builds: path.join(top, 'builds'), leftovers: path.join(top, 'temp') });
-  expect(roots('F:/b/turns', { LOCALAPPDATA: 'C:/l' })).toMatchObject({ cache: path.join('C:/l', 'NVIDIA', 'DXCache'), builds: 'F:/b' });
+  expect(roots('F:/b/turns', { STARGATE_TURNS: 'x', STARGATE_SWEEP: top })).toEqual({ cache: path.join(top, 'cache'), builds: path.join(top, 'builds'), trees: path.join(top, 'trees'), leftovers: path.join(top, 'temp') });
+  expect(roots('F:/b/turns', { LOCALAPPDATA: 'C:/l' })).toMatchObject({ cache: path.join('C:/l', 'NVIDIA', 'DXCache'), builds: 'F:/b', trees: path.join(path.dirname(import.meta.dirname).split(path.join(path.sep, '.claude', 'worktrees', path.sep))[0], '.claude', 'worktrees') });
   const was = { ...process.env };
   try {
     process.env.STARGATE_TURNS = top;
@@ -185,8 +235,8 @@ test('one kind that fails says nothing of the next; what went is told in a line,
   writeFileSync(path.join(top, 'cache'), 'not a folder');
   const at = roots(top, { STARGATE_SWEEP: top });
   const gone = sweep(at, top, later(3), () => true, none);
-  expect(line(gone, at, 5, 7)).toEqual({ at: 5, took: 7, freed: { cache: 0, builds: 0, leftovers: 100 }, many: { cache: 0, builds: 0, leftovers: 1 }, builds: [] });
-  expect(line({ cache: [], builds: [], leftovers: [] }, at, 5, 7)).toBeUndefined();
+  expect(line(gone, at, 5, 7)).toEqual({ at: 5, took: 7, freed: { cache: 0, builds: 0, trees: 0, leftovers: 100 }, many: { cache: 0, builds: 0, trees: 0, leftovers: 1 }, builds: [], trees: [] });
+  expect(line({ cache: [], builds: [], trees: [], leftovers: [] }, at, 5, 7)).toBeUndefined();
 });
 
 test('a job cut short in the middle of its ticket makes the jobs unknown', () => {
