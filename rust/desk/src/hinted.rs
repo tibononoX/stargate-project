@@ -241,7 +241,7 @@ mod tests {
         let mut d = Displays::default();
         d.called.call(Icon::Go);
         let said = Hinted { pad: true, ..of(&d) }.said(&c, &Default::default());
-        assert!(said.iter().any(|h| h.1 == "LB / RB" && h.2 == "Which places"), "{said:?}");
+        assert!(said.iter().any(|h| h.1 == "LB / RB" && h.2 == "Filter, options"), "{said:?}");
         // (With the keyboard too the list tells of its details, in the cursor's place.)
         let keyed = of(&d).said(&c, &Default::default());
         assert!(keyed.iter().any(|h| h.1 == "→" && h.2 == "Its details") && keyed.iter().all(|h| h.2 != "The cursor"), "{keyed:?}");

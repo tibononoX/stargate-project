@@ -78,8 +78,8 @@ pub fn reset(page: Page, s: &mut Settings) {
     match page {
         // (The jumper's own are set in the jumper, under the gear of its list: not this page's.)
         Page::Game => {
-            let Game { brings, avoids, avoids_teltak, hud_outside, on_land, night_vision, night_dims, hud_light, world_names, orbit_lines, hud_sides, .. } = s.game;
-            s.game = Game { brings, avoids, avoids_teltak, hud_outside, on_land, night_vision, night_dims, hud_light, world_names, orbit_lines, hud_sides, ..Game::default() };
+            let Game { brings, avoids, avoids_teltak, hud_outside, on_land, night_vision, night_dims, hud_light, world_names, orbit_lines, hud_sides, unlisted, .. } = s.game;
+            s.game = Game { brings, avoids, avoids_teltak, hud_outside, on_land, night_vision, night_dims, hud_light, world_names, orbit_lines, hud_sides, unlisted, ..Game::default() };
         }
         Page::Graphics => s.graphics = Graphics::default(),
         Page::Sound => s.sound = Sound::default(),

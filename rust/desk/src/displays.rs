@@ -449,7 +449,7 @@ impl Displays {
     fn pointing(&mut self, sheet: &Sheet<'_>) {
         self.pointed = self.pointer.and_then(|w| sheet.under(w));
         let over = self.pointed.and_then(|p| self.over(p));
-        self.go.tip = if let Some(Over::Go(go::Spot::Keep(k))) = over { Some(k) } else { None };
+        self.go.tip = if let Some(Over::Go(go::Spot::Page(k))) = over { Some(k) } else { None };
         if self.moved || self.clicked {
             match over {
                 Some(Over::Go(s)) => {
@@ -467,7 +467,7 @@ impl Displays {
         }
         if core::mem::take(&mut self.clicked) {
             match over {
-                Some(Over::Go(go::Spot::Keep(k))) => self.go.kept(k),
+                Some(Over::Go(go::Spot::Page(k))) => self.go.turned_to(k),
                 Some(Over::Deck(s)) => self.deck.clicked(s),
                 Some(Over::Details) => {}
                 Some(_) => self.done(),

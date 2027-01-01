@@ -82,6 +82,8 @@ pub struct Game {
     pub orbit_lines: bool,
     /// The Tel'tak's screens stand at its cockpit's sides, not over the middle of its console.
     pub hud_sides: bool,
+    /// The types its list of where to go leaves out, a bit each (`desk`'s `displays/go/sift.rs`).
+    pub unlisted: u32,
     pub units: Units,
 }
 /// The view's width at first, degrees: the game's own (`desk`'s `WIDE`, half of it).
@@ -89,7 +91,7 @@ pub const WIDE: f32 = 91.5;
 pub const WIDES: [f32; 2] = [60.0, 110.0];
 impl Default for Game {
     fn default() -> Game {
-        Game { person: Person::Man, bodiless: false, wide: WIDE, motion: 1.0, rays: 1.0, brings: true, avoids: true, avoids_teltak: false, hud_outside: true, on_land: OnLand::All, night_vision: true, night_dims: true, hud_light: 1.0, world_names: WorldNames::Looked, orbit_lines: false, hud_sides: false, units: Units::Metres }
+        Game { person: Person::Man, bodiless: false, wide: WIDE, motion: 1.0, rays: 1.0, brings: true, avoids: true, avoids_teltak: false, hud_outside: true, on_land: OnLand::All, night_vision: true, night_dims: true, hud_light: 1.0, world_names: WorldNames::Looked, orbit_lines: false, hud_sides: false, unlisted: 0, units: Units::Metres }
     }
 }
 

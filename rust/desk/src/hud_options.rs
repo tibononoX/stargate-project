@@ -46,6 +46,9 @@ impl Hud {
         if let Some(one) = self.displays.go.turned.take() {
             self.put(one);
         }
+        if core::mem::take(&mut self.displays.go.sifted) {
+            self.options.turned.set(true);
+        }
         self.displays.go.set = self.set();
     }
     /// Each option as it is now.
@@ -84,6 +87,7 @@ impl Hud {
     }
     /// What the player's settings have of them, put to work.
     pub(crate) fn kept(&mut self, g: &Game) {
+        self.displays.go.sifts(g.unlisted);
         self.modes.arriving.bringing.off = !g.brings;
         (self.outside.on, self.onland.much, self.avoids.each) = (g.hud_outside, g.on_land, [g.avoids, g.avoids_teltak]);
         (self.options.light, self.modes.places.worlds, self.modes.orbits) = (g.hud_light, g.world_names, g.orbit_lines);
@@ -97,6 +101,7 @@ impl Hud {
             (g.on_land, [g.avoids, g.avoids_teltak]) = (self.onland.much, self.avoids.each);
             (g.hud_light, g.world_names, g.orbit_lines) = (self.options.light, self.modes.places.worlds, self.modes.orbits);
             (g.hud_sides, g.night_vision, g.night_dims) = (self.displays.tablet.parted, self.onland.night, self.onland.whites);
+            g.unlisted = self.displays.go.off;
         }
         any
     }
@@ -141,6 +146,21 @@ mod tests {
         h.avoids.of = sim::craft::Craft::Jumper;
         h.put((AVOIDS, 0));
         assert!(h.avoids.loose() && h.keep(&mut s.game) && !s.game.avoids && !s.game.avoids_teltak);
+    }
+
+    /// A type unticked on the list's filter is kept in the player's file, and put back at the next start and as all begins again.
+    #[test]
+    fn what_is_left_out_of_the_list_is_kept() {
+        let (mut h, mut s) = (Hud::default(), Settings::default());
+        h.kept(&s.game);
+        (h.displays.go.off, h.displays.go.sifted) = (1 << 15, true);
+        h.options_told();
+        assert!(h.keep(&mut s.game) && !h.keep(&mut s.game));
+        let mut again = Hud::default();
+        again.kept(&Settings::read(&s.written()).game);
+        assert_eq!(again.displays.go.off, 1 << 15);
+        again.anew();
+        assert_eq!(again.displays.go.off, 1 << 15);
     }
 
     /// Each option turned through all it may be in the list is so in the game, and is kept in the player's file, which puts it back at the next start.

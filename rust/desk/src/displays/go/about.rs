@@ -246,6 +246,13 @@ fn framed(h: &mut Hand<'_>, r: &Row, (what, end): (&str, f64), v: f64, rest: imp
 fn left(y: f64) -> f64 {
     ship_spine(y) - WIDE + 6.0
 }
+/// A type on the filter's page: whether it is listed.
+pub(super) fn listed(ticked: bool) -> &'static str {
+    if ticked { "In the list" } else { "Left out of the list" }
+}
+pub fn of_type(h: &mut Hand<'_>, r: &Row, ticked: bool, v: f64) {
+    framed(h, r, (listed(ticked), TOLD), v, |_| {});
+}
 /// One of the jumper's options (its number, what it is now): what it does, in a few short lines.
 pub fn option(h: &mut Hand<'_>, r: &Row, (k, now): (usize, u8), v: f64) {
     let o = &options::ALL[k];

@@ -36,6 +36,7 @@ pub enum Kind {
     Planet,
     Moon,
     All,
+    Filter,
     Gear,
 }
 /// A display, by its icon.
@@ -323,11 +324,21 @@ impl<'a> Hand<'a> {
                     self.line(&[p(from * c, from * s), p(to * c, to * s)], &pen(wide));
                 }
             }
+            // (A funnel.)
+            Kind::Filter => self.round(&[p(-6.0, -5.0), p(6.0, -5.0), p(1.6, 0.6), p(1.6, 6.0), p(-1.6, 4.2), p(-1.6, 0.6)], &pen(1.5)),
             Kind::All => {
                 for d in [-4.0, 0.0, 4.0] {
                     self.line(&[p(-5.5, d), p(5.5, d)], &pen(1.5));
                 }
             }
+        }
+    }
+    /// A box ticked, or not.
+    pub fn tick(&mut self, [x, y]: P2, on: bool, colour: [f32; 3], k: f64, op: f64) {
+        let p = |a: f64, b: f64| [x + a * k, y + b * k];
+        self.round(&[p(-5.0, -5.0), p(5.0, -5.0), p(5.0, 5.0), p(-5.0, 5.0)], &Look::of(colour, 1.2 * k).op(0.75 * op).glow(1.0));
+        if on {
+            self.line(&[p(-2.7, 0.2), p(-0.8, 2.5), p(2.9, -2.5)], &Look::of(colour, 1.8 * k).op(op).glow(3.0));
         }
     }
     /// The four corners round what is in hand, so far from it.

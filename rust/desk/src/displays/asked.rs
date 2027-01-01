@@ -49,7 +49,7 @@ impl crate::flown::Flown {
         // (Its power held off, their key is heard: it brings that back.)
         [self.hud.up || self.powered_off(), self.hud.up && keys, self.hud.up && ring]
     }
-    /// Whether the display that has the keys has tabs: which places are listed.
+    /// Whether the display that has the keys has tabs: its pages.
     pub fn hud_tabs(&self) -> bool {
         let called = &self.hud.displays.called;
         self.hud.up && called.takes_keys() && !called.ringing() && called.hand == super::Icon::Go && !self.hud.displays.on_deck()

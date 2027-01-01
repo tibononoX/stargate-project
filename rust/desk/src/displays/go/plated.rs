@@ -10,9 +10,9 @@ use super::super::plates::{BAR, BLACK, CORAL, CREAM, GOLD, GREEN, IVORY, Plate, 
 use super::super::small::Small;
 use super::super::tablet::{TITLE, title};
 use super::super::{Icon, come};
-use super::about::{FIGURES, figures};
-use super::laid::{far_to, sight};
-use super::{KEEPS, Near, Of, SHOWN, Spot, State, options};
+use super::about::{FIGURES, figures, listed};
+use super::laid::{far_to, many_of, sight};
+use super::{FILTER, Near, Of, PAGES, SHOWN, Spot, State, options, sift};
 use crate::hud_painter::{Align, Words};
 use crate::hud_signs::Sign;
 
@@ -20,7 +20,7 @@ use crate::hud_signs::Sign;
 const FIRST: f64 = 43.0;
 const EACH: f64 = 26.0;
 const IN: f64 = 16.0;
-/// How far apart the signs of what is kept in it are, from its title's right end.
+/// How far apart its pages' signs are, from its title's right end.
 const APART: f64 = 30.0;
 const END: f64 = 20.0;
 /// What tells of the row in hand: its name, what it is, how far it is, its first figures, how far each two are under the last, how far the second is from the first.
@@ -38,15 +38,14 @@ type Box = [f64; 4];
 fn row(s: &State, top: f64, i: f64) -> f64 {
     top + FIRST + (i - s.top_at) * EACH
 }
-/// Where the sign of a kind is, by its place among those there are, of so many.
-fn sign([_, y0, x1, _]: Box, at: usize, many: usize) -> P2 {
-    [x1 - END - APART * (many - 1 - at) as f64, y0 + 12.5]
+/// Where a page's sign is.
+fn sign([_, y0, x1, _]: Box, k: usize) -> P2 {
+    [x1 - END - APART * (PAGES.len() - 1 - k) as f64, y0 + 12.5]
 }
 /// What of it is at a place of its screen.
 pub fn spot(s: &State, b: Box, [x, y]: P2) -> Option<Spot> {
     if y < b[1] + TITLE {
-        let many = s.keeps().count();
-        return s.keeps().enumerate().find(|(at, _)| (x - sign(b, *at, many)[0]).abs() < 0.5 * APART).map(|(_, k)| Spot::Keep(k));
+        return (0..PAGES.len()).find(|k| (x - sign(b, *k)[0]).abs() < 0.5 * APART).map(Spot::Page);
     }
     let i = ((y - b[1] - FIRST) / EACH + s.top_at).round();
     (i >= 0.0 && (i as usize) < s.rows.len()).then_some(Spot::Row(i as usize))
@@ -57,16 +56,16 @@ pub fn list(h: &mut Hand<'_>, s: &mut State, b: Box, hand: bool, n: &Near<'_>) {
         s.make(n);
     }
     let [x0, y0, x1, _] = b;
-    title(h, b, if s.options() { "OPTIONS" } else { "WHERE TO GO" }, hand);
-    let kinds = s.keeps().count();
-    for (at, k) in s.keeps().enumerate() {
-        let ((kind, name), [x, y], on) = (&KEEPS[k], sign(b, at, kinds), s.keep == k);
-        h.sigil([x, y], *kind, if on { GOLD } else { CREAM }, 0.95, if on || s.tip == Some(k) { 1.0 } else { 0.5 });
+    title(h, b, ["WHERE TO GO", "FILTER", "OPTIONS"][s.page], hand);
+    for (k, (kind, name)) in PAGES.iter().enumerate() {
+        // (Something left out of the list: its filter is lit, whatever page is on.)
+        let ([x, y], on, sifted) = (sign(b, k), s.page == k, k == FILTER && s.off != 0);
+        h.sigil([x, y], *kind, if on || sifted { GOLD } else { CREAM }, 0.95, if on || sifted || s.tip == Some(k) { 1.0 } else { 0.5 });
         if on {
             h.line(&[[x - 9.0, y0 + TITLE], [x + 9.0, y0 + TITLE]], &Look::of(IVORY, 2.4).glow(5.0));
         }
         if s.tip == Some(k) {
-            h.word([sign(b, 0, kinds)[0] - 16.0, y + 4.5], name, &Say::of(11.0, CREAM).to(Align::End));
+            h.word([sign(b, 0)[0] - 16.0, y + 4.5], name, &Say::of(11.0, CREAM).to(Align::End));
         }
     }
     let many = s.rows.len();
@@ -101,7 +100,8 @@ fn one(h: &mut Hand<'_>, s: &State, i: usize, [x0, y0, x1, _]: Box, n: &Near<'_>
     let less = ((y - y0 - FIRST + 13.0) / if s.top_at > 0.02 { 32.0 } else { 6.0 }).clamp(0.0, 1.0);
     let (by, chosen) = ((1.0 - (i as f64 - s.lit).abs()).clamp(0.0, 1.0), s.picked == Some(r.of));
     let x = x0 + 34.0 + IN * r.deep as f64;
-    h.alpha(more.min(less), |h| {
+    let ticked = if let Of::Type(k) = r.of { Some(sift::ticked(s.off, k)) } else { None };
+    h.alpha(more.min(less) * if ticked == Some(false) { mix(0.55, 0.85, by) } else { 1.0 }, |h| {
         if r.deep > 0 {
             // (To the one it is under, or to the one before it that is under the same, whatever is listed between: no higher than the list's top.)
             h.line(&[[x - 16.0, from(s, y0, i)], [x - 16.0, y], [x - 9.0, y]], &Look::of(CREAM, 1.0).op(0.5).glow(0.0));
@@ -111,6 +111,8 @@ fn one(h: &mut Hand<'_>, s: &State, i: usize, [x0, y0, x1, _]: Box, n: &Near<'_>
         let opens = r.of == Of::Option(options::SHIP);
         if opens {
             h.sign([x, y], Sign::Ship, &Look::of(inked, 1.6).glow(3.0), 1.2);
+        } else if let Some(on) = ticked {
+            h.tick([x, y], on, inked, 0.95, 1.0);
         } else {
             h.sigil([x, y], r.kind, inked, if r.kind == Kind::Planet { 0.95 } else { 0.82 }, 1.0);
         }
@@ -123,6 +125,9 @@ fn one(h: &mut Hand<'_>, s: &State, i: usize, [x0, y0, x1, _]: Box, n: &Near<'_>
         } else if let Of::Option(k) = r.of {
             let _ = said.write_str(options::ALL[k].of[usize::from(s.set[k])]);
             told(GOLD, &said, h)
+        } else if ticked.is_some() {
+            said = many_of(r);
+            told(CREAM, &said, h)
         } else {
             let (far, t) = far_to(r, n);
             if far.as_str().is_empty() {
@@ -167,6 +172,10 @@ pub fn about(h: &mut Hand<'_>, (small, heights): (&mut Small, &mut Heights), s: 
         if k == options::SCREENS {
             screens(h, [middle[0] + 14.0, y0 + 200.0], s.set[k] != 0);
         }
+        return;
+    }
+    if let Of::Type(k) = r.of {
+        h.word([x, y0 + WHAT], listed(sift::ticked(s.off, k)), &Say::of(12.0, CORAL));
         return;
     }
     let Some((what, all)) = figures(s, &r, n) else { return };
@@ -232,7 +241,7 @@ mod tests {
         assert_eq!(from(&s, 500.0, 4), 500.0 + FIRST - 13.0);
     }
 
-    /// Its eight rows are on its screen, each under the cursor where it is laid; the signs over them pick what is kept, each where it is.
+    /// Its eight rows are on its screen, each under the cursor where it is laid; the signs over them are its pages, each where it is.
     #[test]
     fn its_rows_are_under_the_cursor_where_they_are() {
         let (s, b) = (with(20), [400.0, 500.0, 804.0, 752.0]);
@@ -241,11 +250,10 @@ mod tests {
             assert!(y - 12.0 > b[1] + TITLE && y + 12.0 < b[3], "{i}: {y}");
             assert_eq!(spot(&s, b, [600.0, y]), Some(Spot::Row(i)));
         }
-        let many = s.keeps().count();
-        for (at, k) in s.keeps().enumerate() {
-            let p = sign(b, at, many);
+        for k in 0..PAGES.len() {
+            let p = sign(b, k);
             assert!(p[0] > b[0] + 150.0 && p[0] < b[2] - 8.0);
-            assert_eq!(spot(&s, b, p), Some(Spot::Keep(k)));
+            assert_eq!(spot(&s, b, p), Some(Spot::Page(k)));
         }
         assert_eq!(fits("The Long Range", 9.0, &|w| w.len() as f64), "The Long");
     }

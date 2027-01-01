@@ -76,10 +76,10 @@ impl Displays {
         }
         if c.takes_keys() && c.hand == Icon::Go {
             // (So many hints at the most: that up and down go through a list is not said; with a mark in hand, how it is taken off is told in the place of
-            // which places are listed.)
+            // its other pages.)
             match self.go.marked_in_hand() {
                 Some(_) => put(With::DoHeld, "Take it off"),
-                None => put(With::Tabs, if self.go.options() { "Another list" } else { "Which places" }),
+                None => put(With::Tabs, if self.go.places() { "Filter, options" } else { "Another page" }),
             }
             // (The jumper's display lies where they would be.)
             if !c.is_out(Icon::Ship) {
