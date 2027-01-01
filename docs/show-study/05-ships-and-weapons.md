@@ -60,6 +60,26 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 - **A hidden ship is found by a thrown stone**: the air ripples where it strikes (10.04, 10.18).
 - **Near a neutron star or a black hole**: shields are weak, the engine will not start, instruments are blind (10.03, 10.09).
 - **One adrift in a suit, two hours of air left**: the ship slides round them, slowly, with its bay open (10.01).
+- **The Ancients' small ship**: drives through a gate, hides itself, answers what its pilot thinks: asked where somebody is, it draws the map on its window (Atl 1.01).
+- **The dead platform**: a weapon as large as a great ship, last of its kind, round a dead station one enters in a suit: no air, no weight, then light, air and weight again, one after another. One of the crew drifts thirty metres across to mend it (Atl 1.12, 1.19).
+- **The same small ship under the sea**: it holds at 1,000 feet; deeper, its hiding field is turned into a shield that holds the water back, which costs more the deeper it goes: some thirty minutes. The shield stretched between two ships, one walks from one to the other on
+  the sea's floor (Atl 2.14).
+- **The hunters' dart**: its window goes blank and one sees only signs; near its hive it flies itself in. It keeps people as patterns, and can set them down anywhere (Atl 2.04, 2.10, 2.11).
+- **A great ship of the Ancients, adrift at the galaxy's edge**: a torn hull, hundreds asleep on their feet under frost, dreaming one dream; lights and air come back by hand, room after room (Atl 2.09). Another, whole under a hangar's roof, is thrown out by the
+  volcano and jumps in the four seconds its shield lasts (Atl 2.19).
+- **Crossing between galaxies**: eighteen days of blue light at the window, and a program in the computer that wants them dead. All is put out and lit again (Atl 2.02).
+- **Clinging to a great ship's hull**: a fighter clamps on before the jump, and crosses with it; its pilot has three hours of air and a radio (Atl 3.01).
+- **A great ship with no air left**: two hundred people, nine hours, twenty breathing packs kept for those who mend (Atl 3.01).
+- **A ship that never jumps**: near the speed of light it passes as a blur, ten thousand years on its way and twelve aboard (Atl 3.10).
+- **The small ship dives to lose what hunts it**: the city's darts of light do not follow under water. Its bay below the city is flooded, and someone must swim to the levers (Atl 3.11).
+- **A great ship as a parasol**, close to the sun, its shield taking the burst for a whole world (Atl 3.12).
+- **Fighters that tow a rock**: clamped on, they fly it as a slow ship (Atl 3.20).
+- **Finding someone lost between stars**: jump a little, look, jump again. It would take tens of thousands of looks; one shortens it by guessing where the other was going (Atl 4.01, 4.02).
+- **A small ship given the great ships' engine** has two jumps in it, and no more (Atl 4.01).
+- **A great ship that swallows a small one** as it comes out of a gate in orbit (Atl 4.05).
+- **A battle of three peoples**: fourteen ships or so against thirty, and each captain of the Travelers chose for himself whether to come (Atl 4.11).
+- **A great ship adrift, calling, all dead aboard**: mended in a day, and flown by one with the gift; its log tells where it came from (Atl 4.12).
+- **Airless on purpose**: all the rooms of the station but one are emptied of air while the enemy is in them. The small ship is then a lifeboat, for days in the void, with six people and a pack of cards (Atl 4.17).
 
 ## Weapons
 

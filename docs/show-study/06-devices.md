@@ -85,6 +85,24 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Weapons: [05](05-ships-and-
 | The machine that makes what one thinks | Draws a thing in the air, piece by piece, then it is there | Two handles, and a mind | It tires, and one loses oneself in it | 10.11 |
 | The field that dampens powers | Makes a Prior an ordinary man | By being on | For a time only; and a scanner sees it from afar | 10.14, 10.19 |
 | The bubble | Fifty years pass inside, a blink outside | Before the blow lands | Food and friends must last | 10.20 |
+| The cupboard that carries | From one end of a city to the other | A touch on the map on its wall | Only between cupboards | Atl 1.03 |
+| The screen of living things | Dots that move, in the hand or on a wall | By those who have the blood | It does not say who is who; sleepers do not show | Atl 1.01, 1.10, 1.12 |
+| The green shield one wears | Nothing gets in, neither blows nor food | Falls off once one is no longer afraid | Until its power ends | Atl 1.03 |
+| The sleeper's chamber | One ages very slowly, standing | Set to wake one at given times | Ten thousand years cost a whole life | Atl 1.15 |
+| The chair | Guides a city's weapons by thought | By those who have the blood | A few dozen left | Atl 1.18, 1.20 |
+| The pod that keeps a mind | A dying pilot's mind is laid for some hours in whoever leans over | By itself | The guest may lie about who the other one is | Atl 2.16 |
+| The sleepers' dream | Hundreds live on together aboard the ship as it was | Lie down in an empty cell | To leave it one must want to; one of the crew may be an enemy | Atl 2.09 |
+| The map of lost ships | Shows where the Ancients' ships are, and calls them home | Wakes when the city has power | Those it calls may have company | Atl 2.09 |
+| The unfinished source | Power without end, in theory | By a genius | It cannot be mastered, and takes a system with it | Atl 2.06 |
+| The box of sleepers | Keeps a thousand people as patterns, for centuries | Put its lamps on and it lets one out | They show on no instrument; some lose memories | Atl 3.16 |
+| The table of lands | Maps of living worlds, and orders one types | By hand, as a game; two friends played it for two years | People far away carry out what one typed | Atl 3.15 |
+| The machine that hastens one | Hears thoughts, moves things, heals by hand | A light from the ceiling, when one steps on a plate | One rises in days, or dies. Undone, one no longer understands what one wrote | Atl 3.14 |
+| The love drink | Whoever is near the one who drank it adores him | A herb from one world only | A few days; then the village is ill without it | Atl 3.03 |
+| The badge for the deadly rays | Beeps when a room is not safe | Worn on the sleeve | One walks by it, and turns back | Atl 4.05 |
+| The machine for sharing a dream | Puts a friend into the sleeper's dream | Two beds side by side | What hurts there hurts here | Atl 4.04 |
+| The map of every enemy ship | Each one a point that moves, over the whole galaxy | It is read, in the city | They change their signal once they know | Atl 4.10, 4.11 |
+| The ball that stuns | Rolled through a gate, it fells everyone in a whole base | It opens by itself | They wake after a time | Atl 4.17 |
+| The pendant of a queen | Lights up for the right one; laid in its place it stops the guard | Worn | Only in its ruin | Atl 4.14 |
 
 ## What they have in common
 
