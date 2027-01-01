@@ -211,7 +211,7 @@ pub fn cave_of(p: &Placed, cell: Cell, ground: &mut Ground, own: &mut Own) -> Op
 impl Site {
     /// How high the land stood at its mouth, m over the gate's ground: where its roof fell in, over the hole.
     pub fn land(&self) -> f64 {
-        self.high + if let Mouth::Fallen { deep } = self.cave.mouth() { deep } else { 0.0 }
+        self.high + if let Mouth::Fallen { deep, .. } = self.cave.mouth() { deep } else { 0.0 }
     }
     /// How far in the land may lie open or thin over it, m: its ramp; or, from a hillside, till the hill has risen over its roof.
     pub fn open(&self) -> f64 {
