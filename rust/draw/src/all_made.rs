@@ -16,7 +16,7 @@ fn orders((device, trust): (&wgpu::Device, &Trust), (kinds, screen): (&[&str], w
     let mut all: Vec<Order> = Vec::new();
     let nothing = layout(device, "nothing", &[]);
     for (k, kind) in kinds.iter().enumerate() {
-        let mut of = Programs::new(device, kind, false, screen);
+        let mut of = Programs::new(device, kind, true, screen);
         for o in of.orders(device, trust, (None, true)).into_iter().map(|o| o.2) {
             if !all.iter().any(|a| a.name() == o.name()) {
                 all.push(o);
