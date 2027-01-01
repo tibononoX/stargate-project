@@ -1,8 +1,34 @@
 # 35, part 8. The encyclopedia one fills by playing
 
-Part of [35, The first loop](../35-the-first-loop.md). **[owner]**, 2027-01-01: "We'll have an in-game encyclopedia too, probably with discoverable entries as the player explores and interact with the world/lore, so keep that in mind". Nothing is built; all below is **[proposed]**, for when the loop holds.
+Part of [35, The first loop](../35-the-first-loop.md). **[owner]**, 2027-01-01: "We'll have an in-game encyclopedia too, probably with discoverable entries as the player explores and interact with the world/lore, so keep that in mind".
 
-## What it is
+**[owner]**, the same day, told to Tool - Merging, who passed it on: the site's page goes online "With 0.2.2", and "we'll also add a "Encyclopedia" button to the game too, with an adapted version in-game".
+So the button and its pages no longer wait for the loop: they are the first part below. 0.2.2 does not wait for them. The owner said yes to starting that first part the same day; it is with Game - UI. What fills by playing waits for the loop.
+
+## First: the button, and the game's own version
+
+- **The button**: in the pause menu, between Respawn and Options (`paused`, `rust/ui/src/menu.rs`). The game's own pages, drawn by it in the look of its menus ([UI_STYLE](../../UI_STYLE.md)), never the site's page shown in a window: it works with no network.
+- **What is in it**: the same entries, links, search, timeline and net map as on the site, from the same lore.
+- **What is adapted**:
+  - Today's game, free travel, has all of it open from the start. A journey's own (FL2) is empty at the start and fills as told under "How an entry grows": the same pages, which show less.
+  - Opened by the button, it is on the world one is on, where that world has an entry; else where one left it.
+  - A world's entry leads to that world on the star map, where the address book has it. It never gives an address.
+  - Read with a controller too, and with the mouse as the other menus are.
+  - Words first: the drawn web beside an entry gives way to a plain list of what it is tied to, where the screen is small.
+- **Light**: the whole lore is some 260 KB of text, 93 packed. Where each entry stands on the net map is worked out when the game is built (`lore/page/lay.js` gives the same each time), not as it opens.
+- **What the owner asked of the site's page holds here too** (2027-01-01): the three films are in SG-1, never a group of their own; SG-1's ten seasons are one volume; what an entry is tied to is never cut to a number, all of it is there; the net map has room between its points and a colour for each people, the Jaffa in orange-brown, the same colours on the timeline; the timeline is drawn, not a list.
+
+### The steps
+
+| Step | In plain words | Hours |
+|---|---|---|
+| EN1 | The lore in the game: a file written by the site's own reader (`readLore`, `server/src/lore.ts`), with the net map's places and the peoples' colours (`lore/page/races.js`), held to the docs by a test; so there is one reader, not two | 4 to 6 |
+| EN3 | The button; its pages: the volumes, a list, an entry with its links, search, back; a controller | 8 to 12 |
+| EN4 | The timeline and the net map, drawn by the game | 6 to 10, after EN3 |
+
+18 to 28 hours.
+
+## Then: the one that fills by playing
 
 A part of one's own book, empty at the start as the address book is. Its text is [the lore](../../LORE.md), not a second one: one source for the docs, the site's page and the game.
 
@@ -31,12 +57,10 @@ A part of one's own book, empty at the start as the address book is. Its text is
 - **Tales may be wrong**: a carving may say that Ra is a god. It is written as what the stone says, and a later find puts it right. What the show never tells ([volume 17](../../lore/17-what-is-not-sure.md)) stays a rumour.
 - **Kept** as one line in the journal, like all else: the entry's name, which of its facts, where.
 
-## What it asks of us
+## What that second part asks of us
 
 | Step | In plain words | Hours |
 |---|---|---|
-| EN1 | The lore's pages read into the game at build time, each fact with its entry, kind and date; a test that no name is twice and no fact without its episode | 4 to 6 |
 | EN2 | The facts given by stones, the reader and places; the lines in the journal | 6 to 10, after FL6 |
-| EN3 | Its pages in the book, by kind, with links from one entry to the next | 8 to 12, with Game - UI |
 
-To do by hand first: choose the hundred or so entries that one can meet on a world with no people in it (the gates' makers, the lords, their devices, matter, words), and say for each fact who could have left it.
+To do by hand before EN2: choose the hundred or so entries that one can meet on a world with no people in it (the gates' makers, the lords, their devices, matter, words), and say for each fact who could have left it.

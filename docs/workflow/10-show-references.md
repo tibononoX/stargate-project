@@ -33,7 +33,7 @@ node F:/devWeb/stargate-react/scripts/showRef.mjs --find="Gate, Glyphs"    those
 
 ## What is said, and when
 
-The owner's videos of the show hold subtitles: English for SG-1, Atlantis and eight files of Universe's first season. This tells which lines say a thing, each with its moment, so that a still is taken there at once (`showRef.mjs --at`):
+There are English subtitles for every episode: SG-1, Atlantis and half of Universe's first season have them in the owner's videos; the other thirty of Universe were found online (the owner's yes, 2027-01-01) and fitted to the videos, to a second or so. The three films have none yet. This tells which lines say a thing, each with its moment, so that a still is taken there at once (`showRef.mjs --at`):
 
 ```
 node F:/devWeb/stargate-react/scripts/showSubs.mjs --find="chaapa-ai" "<a video, or a folder of them>"
