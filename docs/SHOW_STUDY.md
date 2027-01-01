@@ -4,8 +4,8 @@ What Stargate tells of its gate, its worlds, its ships and devices, its peoples 
 ago, but I want to go further)". The earlier readings asked other things: what happens in the side stories ([SCENARIOS](SCENARIOS.md)) and how they are written ([STORY_STUDY](STORY_STUDY.md)). **What our game lacks of all this, for the owner to choose from: [MISSING_FEATURES](MISSING_FEATURES.md).** Nothing here is planned or started.
 
 **How far it is**: the whole of SG-1 (its ten seasons, 214 episodes), of Atlantis (its five seasons, 100 episodes) and of Universe (its two seasons, 40 episodes), 2027-01-01 (the owner, that day: "Include Atlantis and Universe as well"). Each season is added to the same pages as it is read.
-From season 2 on three things more are noted, for [the RPG direction](STARGATE_RPG.md): each kind of place (who made it, why there, what happened, what is left), what ordinary people do and ask, and every way an address is found or lost;
-season 1 is gone through again for them at the end.
+Three things more are noted, for [the RPG direction](STARGATE_RPG.md): each kind of place (who made it, why there, what happened, what is left), what ordinary people do and ask, and every way an address is found or lost.
+For these, season 1 of SG-1 was gone through a second time, by its scenes away from the base.
 
 **What the wiki holds**: a transcript for every episode of SG-1 (214), Atlantis (100) and Universe (40), two-part openings on one page at times, and for three films, which nobody asked for yet. Looked at by title and length on
 2027-01-01; whether each is whole is seen as it is read, and one that is not is named here.
@@ -27,7 +27,7 @@ what is seen; not the picture, the music or the light. Everything is in our own 
 | [06-devices.md](show-study/06-devices.md) | Each device: what it does, how it is worked, its limits · What they have in common |
 | [07-peoples.md](show-study/07-peoples.md) | The Goa'uld · The Jaffa · Those who are stronger than both · People taken from Earth · How a meeting goes |
 | [08-missions.md](show-study/08-missions.md) | Step by step · Times told · Orders, and who gives them · What goes wrong, again and again |
-| [09-places.md](show-study/09-places.md) | Kinds of place, from season 2 on: who made it, why there, what happened, what is left |
+| [09-places.md](show-study/09-places.md) | Kinds of place: who made it, why there, what happened, what is left |
 | [10-ordinary-people.md](show-study/10-ordinary-people.md) | What they do, need, fear and ask · How news goes · How trust is won and lost |
 | [11-addresses.md](show-study/11-addresses.md) | Every way an address is found, given, stolen, hidden or lost |
 | [12-pegasus-worlds.md](show-study/12-pegasus-worlds.md) | Atlantis's worlds one by one, as in 03 · What they have in common |
