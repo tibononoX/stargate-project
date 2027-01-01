@@ -382,7 +382,7 @@ impl Afield {
             }
         }
         self.spread.look(p, up, round, What::Trees);
-        self.spread.only(p, chart, (asks.haste == Haste::OneView).then_some(sight));
+        self.spread.only(p, chart, sight.alone.then_some(sight));
         self.ask(pool, asks);
         self.let_go(scene, kept(reach));
         for h in &mut self.there {
@@ -518,13 +518,17 @@ impl Afield {
     pub fn there(&self) -> usize {
         self.there.len()
     }
-    /// How many of the tiles within reach are there, how many are not.
+    /// How many of the tiles waited for are there, how many are not.
     pub fn come(&self) -> (usize, usize) {
-        let round = self.spread.round().len();
+        let round = self.spread.awaited();
         let there = self.there.len().min(round);
         (there, round - there)
     }
-    /// Whether some of the tiles within reach are still to come.
+    /// How many of the tiles within reach are still to come, waited for or not.
+    pub fn later(&self) -> usize {
+        self.spread.unknown() + self.hands.iter().filter(|h| h.1.is_some()).count()
+    }
+    /// Whether some of the tiles waited for are still to come.
     pub fn waits(&self) -> bool {
         self.hands.iter().any(|h| h.1.is_some()) || self.spread.lacks(0).is_some()
     }

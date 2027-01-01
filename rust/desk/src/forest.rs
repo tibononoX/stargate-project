@@ -472,6 +472,13 @@ impl Forest {
     pub fn waits_afield(&self) -> bool {
         self.afield.waits() || self.things.waits_far()
     }
+    /// How many tiles of its far trees come after, as the log tells it; nothing where none does.
+    pub(crate) fn later(&self) -> String {
+        match self.afield.later() {
+            0 => String::new(),
+            n => format!(", {n} tiles of its far trees still to come"),
+        }
+    }
     pub fn waits_grass(&self) -> bool {
         self.things.waits_grass()
     }

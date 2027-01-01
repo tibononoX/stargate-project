@@ -23,6 +23,8 @@ const ID: u32 = 0;
 /// Where the eye is put over the world opened: the game's own start (`From::default`), on its gate's chart, east and south, m; how high, m;
 /// round and down, degrees.
 pub const START: [f64; 5] = [0.0, 12.0, 60.0, 0.0, 5.0];
+/// What stands far off, as `Flown::waited` names it.
+const FAR_TREES: &str = "its far trees' tiles";
 /// Settled once nothing has waited for so many beats in a row; or, whatever still waits, after so long.
 const QUIET: u32 = 30;
 /// (A page's may be minutes: its shaders are compiled one after the other, its jobs done by the frame's own thread.)
@@ -51,6 +53,14 @@ pub struct Opening {
     settling: Option<Settling>,
     /// So many beats more that nobody watches (`Flown::hurry`).
     hurried: u8,
+    /// Opened with none of its far trees waited for, those in the view neither: the copy one tries the game in by hand (the owner, 2027-01-01), not a
+    /// player's, nor a driven one, whose pictures would lack them.
+    pub(crate) far_after: bool,
+}
+/// What a loading screen and the wormhole are held by, of all that is waited for.
+pub(crate) fn held<const N: usize>(mut waited: [(bool, &'static str, usize); N], far_after: bool) -> [(bool, &'static str, usize); N] {
+    waited.iter_mut().filter(|w| far_after && w.1 == FAR_TREES).for_each(|w| w.0 = false);
+    waited
 }
 
 impl Flown {
@@ -161,7 +171,7 @@ impl Flown {
             (!self.bare && self.forest.waits(), "its trees, growing", ROUND + 1),
             (!self.bare && self.creepers_wait(), "what creeps up its gate", ROUND + 1),
             (!self.bare && self.forest.waits_near(), "its near trees' and things' tiles", ROUND + 1),
-            (!self.bare && self.forest.waits_afield(), "its far trees' tiles", ROUND + 1),
+            (!self.bare && self.forest.waits_afield(), FAR_TREES, ROUND + 1),
             (!self.bare && self.forest.waits_grass(), "its grass", ROUND + 1),
             (!self.bare && self.caved.waits(self.at.up), "its caves", ROUND + 1),
             (!self.bare && self.ships_unseen(), "its ships", ROUND + 1),
@@ -183,12 +193,13 @@ impl Flown {
                 pool.hands_but(scene.programs.making());
             }
         }
-        let waits = self.waited();
+        let waits = held(self.waited(), self.opening.far_after);
         for (_, name, _) in waits.into_iter().filter(|w| w.0) {
             self.load.waits(name);
         }
         let first = waits.into_iter().filter(|w| w.0).map(|w| w.2).min();
         let come = [ROUND, ROUND + 1, ROUND + 2].map(|k| self.come(k));
+        let after = self.forest.later();
         let Some(s) = &mut self.opening.settling else { return };
         #[cfg(target_arch = "wasm32")]
         s.told.beat(&waits, &come);
@@ -196,7 +207,7 @@ impl Flown {
         s.quiet = if first.is_some() { 0 } else { s.quiet + 1 };
         if s.quiet >= QUIET || s.since.elapsed() > LONGEST {
             let still = if s.quiet >= QUIET { "" } else { ", some of it still waiting" };
-            println!("{:?}: all of it in round the eye in {:.1} s{still}", s.which, s.since.elapsed().as_secs_f64());
+            println!("{:?}: all of it in round the eye in {:.1} s{still}{after}", s.which, s.since.elapsed().as_secs_f64());
             println!("{}", self.load.told());
             self.load.over();
             #[cfg(target_arch = "wasm32")]
@@ -205,11 +216,15 @@ impl Flown {
             pool.all_hands(false);
         }
     }
+    /// Whether the view one has is waited for, behind a loading screen, under the wormhole on the world there or by an order: what stands far off that it
+    /// cannot hold comes after (the owner, 2027-01-01: "let trees the player will see load, but the ones he can't see can load after loading").
+    pub(crate) fn one_view(&self) -> bool {
+        !self.whole && (self.hurries() || self.trip.there())
+    }
     /// How its beats make what they lack: as much as is ready while a loading screen hides them.
     pub(crate) fn haste(&self) -> Haste {
         match (self.whole, self.hurries()) {
             (true, _) => Haste::Whole,
-            (_, true) if !self.settles() => Haste::OneView,
             (_, true) => Haste::Hidden,
             _ => Haste::Played,
         }
@@ -300,5 +315,18 @@ impl Flown {
     /// The eye put on the gate's own chart: how far right of it and before it, how high, m; round and down, degrees.
     pub fn stand(&mut self, [x, z, high, yaw, pitch]: [f64; 5]) {
         self.at = At::on_chart(&Chart::default(), [x, z], high, yaw.to_radians(), pitch.to_radians(), self.over.radius());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A player's loading screen is held by the far trees its view may hold; the copy one tries the game in by hand, by all but them.
+    #[test]
+    fn a_copy_tried_by_hand_opens_without_its_far_trees_and_a_player_s_does_not() {
+        let waits = [(true, FAR_TREES, ROUND + 1), (true, "its grass", ROUND + 1), (false, "its stars", ROUND + 2)];
+        assert_eq!(held(waits, false), waits);
+        assert_eq!(held(waits, true).map(|w| w.0), [false, true, false]);
     }
 }

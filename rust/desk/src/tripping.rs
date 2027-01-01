@@ -329,7 +329,7 @@ impl Flown {
             self.parts.push((&OVER, from, from.elapsed()));
         }
         // (What a loading screen waits for, and the grounds of the moons and planets in that world's sky.)
-        let (waits, sky, holds) = (self.waited(), self.others.grounds_owed, self.trip.holds);
+        let (waits, sky, holds) = (crate::opening::held(self.waited(), self.opening.far_after), self.others.grounds_owed, self.trip.holds);
         let Some(going) = &mut self.trip.going else { return Ok(()) };
         let hung = going.hung.is(pool.fell(), Instant::now());
         // (There is no such world to come out on: back out of the gate one went into, which may be tried again.)
@@ -377,7 +377,7 @@ impl Flown {
             return Ok(());
         }
         let Some(going) = self.trip.going.take_if(|g| g.there.is_some()) else { return Ok(()) };
-        println!("{}", going.told());
+        println!("{}{}", going.told(), self.forest.later());
         scene.trip_covers(false);
         scene.trip_white((&card.device, &card.queue), Some(1.0))?;
         self.trip = Trip { comes: going.ship.is_none().then_some(0.0), gone: self.trip.gone + 1, rode: Some(going.took()), fades: Some(going.tunnel), ..Default::default() };
