@@ -78,7 +78,7 @@ The owner, 2027-01-01: "Can you improve  the f3 dev menu too? it has some bugs".
 | DP7. One hour | "hour 0.12 at the gate" and "07:57" here | Both as a clock tells them |
 | DP8. Whole in a player's game | With `dev on` there, what F would do, the gate, the seat and what the world waits for are left out | There too |
 
-Begun once the console is handed over, for 0.2.2.
+Written, 2027-01-01, every step of it; being built and tried, for 0.2.2 if it is ready in time.
 
 ## To settle
 

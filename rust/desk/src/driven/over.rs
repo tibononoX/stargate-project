@@ -8,6 +8,7 @@ use ui::told::Screen;
 use super::{Facing, Order};
 use crate::commands::{Command, Doer, lands, skies};
 use crate::flown::Flown;
+pub use crate::watched::doing::{loads, waits};
 
 /// What it is asked from one frame to the next.
 #[derive(Default)]
@@ -123,7 +124,7 @@ impl Over {
     /// Where one is, what one does there, what stands round one (`round.rs`); `all`: the developer's panel's own lines after them. `caught`: the mouse
     /// turns the view.
     pub fn told(&self, f: &Flown, caught: bool, all: bool) -> String {
-        use ui::DevLine::{Head, Row};
+        use ui::DevLine::{Graph, Head, Row};
         let here = &self.here;
         let mut out = format!("{}, hour {:.2}", here.world, here.hour.unwrap_or(0.0));
         if let Some([lat, lon, high]) = here.on {
@@ -148,40 +149,12 @@ impl Over {
                 Row(name, _) if matches!(*name, "The gate" | "Height" | "Key") => {}
                 Row("", value) => out += &format!(" {value}"),
                 Row(name, value) => out += &format!("\n{name}: {value}"),
-                Head(_) | ui::DevLine::Graph(..) => {}
+                Graph(name, value, ..) => out += &format!("\n{name}: {value}"),
+                Head(_) | ui::DevLine::On(_) => {}
             }
         }
         out
     }
-}
-
-/// What a world waits for round the eye, its loading screen first; none: all of it is in.
-pub fn waits(f: &Flown) -> Option<String> {
-    if let Some(l) = f.loading() {
-        return Some(loads(&l));
-    }
-    if f.trip.going() {
-        return Some("the trip through the gate".into());
-    }
-    if f.remade.waits() {
-        return Some("this world, made again from what was saved".into());
-    }
-    let mut all: Vec<&str> = f.waited().iter().filter(|w| w.0).map(|w| w.1).collect();
-    if f.ships_wait() && !all.contains(&"its ships") {
-        all.push("its ships");
-    }
-    if f.clouded.waits() {
-        all.push("its clouds");
-    }
-    // (After an hour jumped to: a night was pictured nearly black, 2026-12-31.)
-    if f.over.light.eye_settles() {
-        all.push("its eye, to the light");
-    }
-    (!all.is_empty()).then(|| all.join("; "))
-}
-/// A loading screen's step.
-pub fn loads(l: &crate::loading::Loading) -> String {
-    format!("its loading screen: {}, {:.0} %", crate::loading::STEPS.get(l.step).copied().unwrap_or("ready"), 100.0 * l.within)
 }
 
 /// Where the eye looks, and how much a pixel of the mouse turns it in a view so wide, px, while the mouse is caught (`Controls::read`).

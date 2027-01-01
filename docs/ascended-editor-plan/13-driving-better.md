@@ -204,6 +204,10 @@ Tried on 2026-12-31: six looks on two worlds, the old game opened once; a look m
 
 **It ends when** the same short list run twice opens the old game the first time only, one line added opens it for that line alone, and [the recipe](../../rust/docs/recipes/driving-an-open-copy.md)'s "Before and after" says so.
 
+## Asked since
+
+- **The editor's window moved by hand while a session drives it** (the owner, 2027-01-01: "when a session opens the AE for testing purposes, I can't drag its window to move it"): its heading moves it, its edges size it, its three put it away, over the whole screen or shut it, a tab's window out too; nothing else of it hears that hand, and no order moves it. Written; being built and tried.
+
 ## Left out
 
 - **A live picture, finer keys, a page in a browser**: dropped before, with reasons ([part 08](08-driving-by-goals.md), [part 07](07-driven-while-open.md)).

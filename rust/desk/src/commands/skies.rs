@@ -10,8 +10,11 @@ use crate::freed::eye_of;
 use crate::views::put_flown;
 
 /// (From a ship's seat, its own.)
+pub(crate) fn bodies(f: &Flown) -> &[Body] {
+    f.ship.as_ref().filter(|_| f.seated).map(|p| p.bodies()).or(f.freed.bodies()).unwrap_or(&[])
+}
 pub(crate) fn named(f: &Flown) -> impl Iterator<Item = (String, &Body)> {
-    f.ship.as_ref().filter(|_| f.seated).map(|p| p.bodies()).or(f.freed.bodies()).unwrap_or(&[]).iter().filter_map(|b| Some((f.called(b.id?)?, b)))
+    bodies(f).iter().filter_map(|b| Some((f.called(b.id?)?, b)))
 }
 /// Whether one sits in a ship out in space.
 pub(crate) fn flown(f: &Flown) -> bool {

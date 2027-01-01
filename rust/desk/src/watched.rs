@@ -3,11 +3,12 @@
 //! eye is, in a spot that is typed back (`spot`), the run's log and its second, the build; the frames; the world and its light; what one does; and at its
 //! top, over the rest so that nothing under it moves, what has just happened.
 use sim::clock::{day_ms, day_words};
-use ui::DevLine::{Head, Row};
+use ui::DevLine::{Graph, Head, On, Row};
 use world::other_world::Body;
 
 use crate::flown::Flown;
 
+pub mod doing;
 mod ground;
 use ground::{Looks, metres};
 
@@ -27,6 +28,10 @@ pub struct Watch {
     /// Where one was, m from the planet's middle, and when; how fast one went since, m/s.
     was: Option<([f64; 3], web_time::Instant)>,
     speed: f64,
+    /// Its buttons that are on.
+    pub lit: Vec<ui::Do>,
+    /// In space, the nearest body by its number, and what it is called (asked for as it changes alone).
+    near: Option<(u32, String)>,
     /// The processor's frames since last told: each part's time, ns, summed (the whole frame's under `""`); how many frames.
     cpu: Vec<(&'static str, u64)>,
     cpu_frames: u32,
@@ -72,27 +77,24 @@ impl Watch {
     /// The frames' figures: how many a second and the longest; the card and the picture's size; the card's time for the last frame read
     /// (`passes`, each pass's, ms) and its passes that took most.
     pub fn frames_told(&mut self, (card, [w, h]): (&str, [u32; 2]), passes: Option<&[(&'static str, f64)]>, (frames, longest): (f64, std::time::Duration)) {
-        use ui::DevLine::Graph;
         self.frames.clear();
-        self.frames.push(Row("Frames", format!("{frames:.0} a second, longest {:.1} ms, {w} x {h}", longest.as_secs_f64() * 1000.0)));
-        self.frames.push(Graph(self.frame_ms.clone(), 1000.0 / 60.0));
+        let flat = 1000.0 / 60.0;
+        self.frames.push(Graph("Frames", format!("{frames:.0} a second, longest {:.1} ms", longest.as_secs_f64() * 1000.0), self.frame_ms.clone(), flat));
+        self.frames.push(Row("Picture", format!("{w} x {h}")));
         let held = self.memory.held(card);
         let gb = |b: u64| b as f64 / (1u64 << 30) as f64;
         if let Some(ram) = held.ram {
-            self.frames.push(Row("RAM", crate::memory::told(ram)));
             kept(&mut self.ram_gb, gb(ram[0]), TOLD_KEPT);
-            self.frames.push(Graph(self.ram_gb.clone(), 0.0));
+            self.frames.push(Graph("RAM", crate::memory::told(ram), self.ram_gb.clone(), 0.0));
         }
         if let Some(vram) = held.vram {
-            self.frames.push(Row("VRAM", crate::memory::told(vram)));
             kept(&mut self.vram_gb, gb(vram[0]), TOLD_KEPT);
-            self.frames.push(Graph(self.vram_gb.clone(), 0.0));
+            self.frames.push(Graph("VRAM", crate::memory::told(vram), self.vram_gb.clone(), 0.0));
         }
         if let Some(p) = passes.filter(|p| !p.is_empty()) {
             let all = p.iter().map(|p| p.1).sum::<f64>();
-            self.frames.push(Row("Card's frame", format!("{all:.2} ms")));
             kept(&mut self.card_ms, all, TOLD_KEPT);
-            self.frames.push(Graph(self.card_ms.clone(), 1000.0 / 60.0));
+            self.frames.push(Graph("Card's frame", format!("{all:.2} ms"), self.card_ms.clone(), flat));
             let mut most = p.to_vec();
             most.sort_by(|a, b| b.1.total_cmp(&a.1));
             self.frames.extend(most.into_iter().take(PARTS).map(|(name, ms)| Row(name, format!("{ms:.2} ms"))));
@@ -100,11 +102,9 @@ impl Watch {
         // (The processor's, a frame's mean: its work, what waits on the screen apart; then its parts that took most.)
         if self.cpu_frames > 0 {
             let n = f64::from(self.cpu_frames) * 1e6;
-            let of = |name: &str| self.cpu.iter().find(|c| c.0 == name).map_or(0.0, |c| c.1 as f64 / n);
             let waits: f64 = self.cpu.iter().filter(|c| crate::telemetry::waits(c.0)).map(|c| c.1 as f64 / n).sum();
             let work: f64 = self.cpu.iter().map(|c| crate::telemetry::works(c.0) as f64 * c.1 as f64 / n).sum();
-            self.frames.push(Row("CPU's frame", format!("{work:.2} ms, waiting {waits:.2} ms, in all {:.2}", of(""))));
-            self.frames.push(Graph(self.work_ms.clone(), 1000.0 / 60.0));
+            self.frames.push(Graph("CPU's frame", format!("{work:.2} ms, then waits {waits:.2}"), self.work_ms.clone(), flat));
             let mut parts: Vec<_> = self.cpu.iter().filter(|c| !matches!(c.0, "" | "drawn")).map(|c| (c.0, c.1 as f64 / n)).collect();
             parts.sort_by(|a, b| b.1.total_cmp(&a.1));
             self.frames.extend(parts.into_iter().take(PARTS).map(|(name, ms)| Row(name, format!("{ms:.2} ms"))));
@@ -178,6 +178,7 @@ impl Watch {
         let [place, rest] = crate::spot::Spot::of(f).told();
         out.push(Row("Spot", place));
         out.push(Row("", rest));
+        out.extend(self.lit.iter().map(|d| On(*d)));
         out
     }
     /// How fast one goes, from where one was a quarter of a second ago.
@@ -198,7 +199,7 @@ impl Watch {
     fn happened(&mut self, f: &Flown, out: &mut Vec<ui::DevLine>) {
         let second = self.second();
         let h = &mut self.happened;
-        let waits = waits(f);
+        let waits = doing::waits(f).filter(|_| !f.trip.going());
         h.waits = waits.as_ref().and(h.waits.or_else(|| Some(web_time::Instant::now())));
         // (Nothing is drawn over the tunnel, the owner's word: a trip is told as one comes out of it.)
         match f.trip.told() {
@@ -232,51 +233,71 @@ impl Watch {
             out.extend([Head("A SCREEN OPEN"), Row("Which", crate::resume::shown_named(open))]);
         }
         match (&f.ship, f.seated, f.walks) {
-            (Some(p), true, _) => jumper(f, p, out),
+            (Some(p), true, _) => ship(f, p, out),
             (_, _, walks) => {
                 out.push(Head(if walks { "ON FOOT" } else { "FREE FLIGHT" }));
                 out.push(Row("Speed", speed(self.speed)));
                 if walks {
                     out.push(Row("Seen from", format!("{:?}", f.walking.view).to_lowercase()));
-                    out.extend(use_key(f).map(|(key, does)| Row("Key", format!("{key}: {does}"))));
+                    out.extend(doing::use_key(f).map(|(key, does, off)| Row("Key", format!("{key}: {does}{}", off.map_or(String::new(), |m| format!(", {m:.1} m"))))));
                 }
                 self.looks.told(walks, out);
             }
         }
     }
-    /// The world, its clock, its light, its gate.
-    fn world(&self, f: &Flown, (here, gate): ([f64; 2], [f64; 2]), out: &mut Vec<ui::DevLine>) {
+    /// The world, its clock, its light, its gate; out in space, the nearest body in their place.
+    fn world(&mut self, f: &Flown, (here, gate): ([f64; 2], [f64; 2]), out: &mut Vec<ui::DevLine>) {
         let facts = &f.over.place().mapped.facts;
         let hour = &f.over.light.hour;
-        let day = day_ms(facts.env.day.minutes);
-        let lasts = day_words(f.pace().speed(day), day).map_or(String::new(), |d| format!(", a day in {d}"));
-        out.push(Row("Clock", format!("hour {:.2} at the gate{lasts}", hour.heavens.hour)));
-        let sun = hour.sun.at[1].clamp(-1.0, 1.0).asin().to_degrees();
-        out.push(Row("Light", format!("sun {:.0}\u{b0} {}, {}", sun.abs(), if sun < 0.0 { "under" } else { "up" }, hour.weather.word())));
-        let sea = f.over.under.sea().map_or(String::new(), |s| format!(", {} over the sea", metres(f.at.y - s)));
-        out.push(Row("Height", format!("{}{sea}", metres(f.high()))));
-        if facts.which.body == Body::Gate {
-            let [a, b] = [here, gate].map(|p| p.map(f64::to_radians));
-            let cos = a[0].sin() * b[0].sin() + a[0].cos() * b[0].cos() * (a[1] - b[1]).cos();
-            let far = metres(cos.clamp(-1.0, 1.0).acos() * f.over.radius());
-            out.push(Row("The gate", gate_is(f).map_or(far.clone(), |is| format!("{far}, {is}"))));
+        let (day, gated) = (day_ms(facts.env.day.minutes), facts.which.body == Body::Gate);
+        let lasts = day_words(f.pace().speed(day), day).map_or(String::new(), |d| format!("a day in {d}"));
+        let at = if gated { format!("{} at the gate", clock(hour.heavens.hour)) } else { String::new() };
+        out.push(Row("Clock", [at, lasts].into_iter().filter(|w| !w.is_empty()).collect::<Vec<_>>().join(", ")));
+        if in_space(f) {
+            out.extend(self.nearest(f).map(|(name, over)| Row("Nearest", format!("{name}, {} over it", metres(over)))));
+        } else {
+            let sun = hour.sun.at[1].clamp(-1.0, 1.0).asin().to_degrees();
+            out.push(Row("Light", format!("sun {:.0}\u{b0} {}, {}", sun.abs(), if sun < 0.0 { "under" } else { "up" }, hour.weather.word())));
+            let sea = f.over.under.sea().map_or(String::new(), |s| format!(", {} over the sea", metres(f.at.y - s)));
+            out.push(Row("Height", format!("{}{sea}", metres(f.high()))));
+            if gated {
+                let [a, b] = [here, gate].map(|p| p.map(f64::to_radians));
+                let cos = a[0].sin() * b[0].sin() + a[0].cos() * b[0].cos() * (a[1] - b[1]).cos();
+                let far = metres(cos.clamp(-1.0, 1.0).acos() * f.over.radius());
+                out.push(Row("The gate", doing::gate(f).map_or(far.clone(), |is| format!("{far}, {is}"))));
+            }
+        }
+        if f.levels_tinted() {
+            out.push(Row("Levels", "grey none, green 1, yellow 2, orange 3, red 4".into()));
         }
         let facing = crate::whereabouts::heading(f, &f.at);
         let tall = f.at.pitch.to_degrees();
         let wide = 2.0 * f64::from(f.wide()).atan().to_degrees();
         out.push(Row("Facing", format!("{facing:.0}\u{b0}, {:.0}\u{b0} {}, {wide:.0}\u{b0} wide", tall.abs(), if tall > 0.0 { "down" } else { "up" })));
     }
+    /// The nearest body of the sky, by its own size, and how high one is over it, m.
+    fn nearest(&mut self, f: &Flown) -> Option<(String, f64)> {
+        let eye = crate::commands::skies::at_of(f);
+        let over = |b: &sim::space::Body| (0..3).map(|k| (b.at[k] - eye[k]).powi(2)).sum::<f64>().sqrt() - b.radius;
+        let b = crate::commands::skies::bodies(f).iter().filter(|b| b.id.is_some()).min_by(|a, b| (over(a) / a.radius).total_cmp(&(over(b) / b.radius)))?;
+        if self.near.as_ref().is_none_or(|n| Some(n.0) != b.id) {
+            self.near = Some((b.id?, f.called(b.id?)?));
+        }
+        Some((self.near.as_ref()?.1.clone(), over(b)))
+    }
 }
 
-/// At the jumper's controls, or in another of its seats.
-fn jumper(f: &Flown, p: &crate::piloting::Piloting, out: &mut Vec<ui::DevLine>) {
+/// At a ship's controls, or in another of its seats.
+fn ship(f: &Flown, p: &crate::piloting::Piloting, out: &mut Vec<ui::DevLine>) {
     let b = &p.flying.ship;
     let r = f.over.radius();
     let fast = p.speed(r);
-    out.push(Head(if p.flying.aloft.is_some() { "THE JUMPER, IN SPACE" } else { "THE JUMPER" }));
-    out.extend(seat(f).map(|s| Row("Sat in", s)));
+    out.push(Head("FLYING"));
+    out.push(Row("Ship", format!("{}{}", f.craft().spec().name, if p.flying.aloft.is_some() { ", in space" } else { "" })));
+    let sat = f.boarding.as_ref().and_then(|b| b.sitting.as_ref()).map(|s| s.place).filter(|k| *k != sim::seated::pilot_of(f.craft()));
+    out.extend(sat.map(|k| Row("Sat in", crate::commands::named::seat(f.craft(), k))));
     out.push(Row("Power", if f.power.on { "on" } else { "off" }.into()));
-    out.push(Row("Engine", format!("{}, {}, wound up {:.0} %", if b.on { "on" } else { "off" }, if b.flies { "flight" } else if p.flying.orbits { "orbit" } else { "hover" }, b.drive * 100.0)));
+    out.push(Row("Engine", format!("{}, {}, wound up {:.0} %", if b.on { "on" } else { "off" }, if p.flying.aloft.is_some() { "space" } else if b.flies { "flight" } else if p.flying.orbits { "orbit" } else { "hover" }, b.drive * 100.0)));
     out.push(Row("Speed", format!("{fast:.1} m/s, {:.0} km/h", fast * 3.6)));
     out.push(Row("Throttle", format!("{:.0} %", f.controls.throttle() * 100.0)));
     out.extend(f.hud.modes.arriving.told(p, r).map(|t| Row("Goes to", t)));
@@ -285,44 +306,30 @@ fn jumper(f: &Flown, p: &crate::piloting::Piloting, out: &mut Vec<ui::DevLine>) 
         let [lat, lon] = world::other_world::lat_lon_on_planet(place.mapped.facts.seed, place.globe.to_map(way)).map(f64::to_degrees);
         Row("Its place", format!("{lat:.4},{lon:.4}"))
     }));
-    out.push(Row("Radar", p.high.map_or("none".into(), |h| metres(h.max(0.0)))));
-    let g = f.moment.frame.u_groundLight;
-    out.push(Row("Land's light", format!("{:.2}, a display's pane {:.1} times as dark over it", g.y, crate::hud::over_land([g.x, g.y, g.z]))));
+    out.extend(p.high.map(|h| Row("Radar", metres(h.max(0.0)))));
+    out.push(Row("Land's light", format!("{:.2}", f.moment.frame.u_groundLight.y)));
+}
+/// A time of day as a clock tells it.
+fn clock(hour: f64) -> String {
+    let m = (hour.rem_euclid(24.0) * 60.0) as u32 % 1440;
+    format!("{:02}:{:02}", m / 60, m % 60)
+}
+/// Whether one is out in space, from where no weather is met and no gate walked to.
+fn in_space(f: &Flown) -> bool {
+    f.is_out() || f.ship.as_ref().is_some_and(|p| f.seated && p.flying.aloft.is_some()) || f.high() > crate::whereabouts::FREE_IN_SPACE
 }
 
-// What a driven copy is told of the same things (`driven::round`), in a build that has it: the panel's always has.
-#[cfg(feature = "driven")]
-mod said {
-    use crate::driven::{over, round};
-    use crate::flown::Flown;
-    pub fn waits(f: &Flown) -> Option<String> {
-        over::waits(f).filter(|_| !f.trip.going())
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_hour_is_told_as_a_clock_does() {
+        assert_eq!([0.12, 7.95, 23.9999, 24.0, -1.5].map(clock), ["00:07", "07:57", "23:59", "00:00", "22:30"]);
     }
-    pub fn use_key(f: &Flown) -> Option<(String, String)> {
-        round::use_key(f).map(|(key, does, off)| (key, does + &off.map_or(String::new(), |m| format!(", {m:.1} m"))))
-    }
-    pub fn gate_is(f: &Flown) -> Option<String> {
-        round::gate(f)
-    }
-    pub fn seat(f: &Flown) -> Option<String> {
-        let k = f.boarding.as_ref()?.sitting.as_ref()?.place;
-        (k != sim::seated::pilot_of(f.craft())).then(|| crate::commands::named::seat(f.craft(), k))
+
+    #[test]
+    fn a_far_height_is_told_short() {
+        assert_eq!([12.34, 15_368.0, 193_514_860.0, 4.2e9].map(metres), ["12.3 m", "15.37 km", "193 514 km", "4.20 million km"]);
     }
 }
-#[cfg(not(feature = "driven"))]
-mod said {
-    use crate::flown::Flown;
-    pub fn waits(_: &Flown) -> Option<String> {
-        None
-    }
-    pub fn use_key(_: &Flown) -> Option<(String, String)> {
-        None
-    }
-    pub fn gate_is(_: &Flown) -> Option<String> {
-        None
-    }
-    pub fn seat(_: &Flown) -> Option<String> {
-        None
-    }
-}
-use said::{gate_is, seat, use_key, waits};

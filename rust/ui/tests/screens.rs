@@ -282,6 +282,28 @@ fn the_developer_s_panel_has_the_pointer_over_it_alone() {
     assert!(!at(&mut s, [1800.0, 1030.0], 5), "the bottom right is the game's");
 }
 
+/// However many its lines, and in a small window, its buttons are on the screen, those that are on told so by their light; the pointer over one is the panel's.
+#[test]
+fn the_developer_s_buttons_are_always_on_the_screen() {
+    for size in [[1920, 1080], [1280, 720], [1024, 768], [3440, 1440]] {
+        let mut s = Screens::new(Settings::default(), true);
+        s.dev.0 = true;
+        s.tells();
+        let figure = |n: &'static str| ui::DevLine::Graph(n, "1.00 ms".into(), vec![1.0, 2.0, 1.0], 16.7);
+        let lines = [vec![ui::DevLine::Head("WORLD")], vec![figure("Clock"); 30], vec![ui::DevLine::Head("FRAMES")], vec![figure("sky"); 60], vec![ui::DevLine::Head("TO COME BACK"), ui::DevLine::Row("Spot", "3000 5.1N".into())]].concat();
+        let here = Here { dev: Some(lines), pace: Some(sim::clock::Pace::Live), hour: Some(14.0), ..Here::default() };
+        for k in 0..10 {
+            s.frame(&mut Input { size, time: f64::from(k) * 0.05, ..Input::default() }, &here);
+        }
+        for name in ["F12 mark", "F5 no HUD", "test gates"] {
+            let [x, y] = on_card(&s, name).unwrap_or_else(|| panic!("{name} at {size:?}"));
+            assert!(x > 0.0 && x < size[0] as f32 && y > 0.0 && y < size[1] as f32 - 8.0, "{name} at {size:?}: {x},{y}");
+        }
+        let words = &s.told.as_ref().expect("told").words;
+        assert!(words.iter().any(|w| w.text == "Spot"), "what one comes back by is kept: {size:?}");
+    }
+}
+
 /// The paused menu open, the panel stands beside it: a click on its buttons is the menu's (seen on a picture, 2026-12-24: it lay over them).
 #[test]
 fn the_developer_s_panel_stands_beside_the_menu() {
