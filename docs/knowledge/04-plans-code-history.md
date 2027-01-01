@@ -10,6 +10,7 @@ Part of [KNOWLEDGE](../KNOWLEDGE.md), the way in to all we gathered: find your r
 | **What waits**, not started or put off, and why | [BACKLOG](../BACKLOG.md): [before the cutover](../backlog/01-before-the-cutover.md), [the worlds](../backlog/02-the-worlds.md), [the 3D game](../backlog/03-the-3d-game.md), [what the older sessions left, and what the owner was asked and never answered](../backlog/04-from-the-older-sessions.md) |
 | The rebuild's phases, what must match the old app | [rebuild-plan/02](../rebuild-plan/02-3-phases.md) |
 | **Every plan of the Rust game**, a row each, with where its phases are, in the nine categories of "Finishing the game", their sum (the owner's overview reads it) | [RUST_PLANS](../RUST_PLANS.md); the order they go in, and the work with no plan of its own: [rust-plan 14](../rust-plan/14-finishing-the-game.md) |
+| **The graphics settings** (a plan, 2027-01-01): what each costly part costs, what it could give up at Low and Medium and where that is in the code, the presets, the steps | [graphics-settings](../rust-plan/14-finishing-the-game/graphics-settings.md) |
 | Where a plan stands | its own index (`docs/NAME_PLAN.md`, `docs/rust-plan/NN-name.md`), then its phases' "Done": never here, where it would grow old |
 | **The owner's standing rules** | CLAUDE.md (how to work, what must hold), [LOOK_RULES](../LOOK_RULES.md) (how it must look) |
 | Their decisions, by subject: terrain | [terrain/10-13](../terrain/10-13-progress.md) (section 13) |
