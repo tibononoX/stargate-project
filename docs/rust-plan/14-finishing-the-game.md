@@ -91,6 +91,9 @@ Put right on 2026-12-29: the light, the suns, the mountains, the plants' look, f
 Work with no end is no phase: it has a session that stays, and a page of the overview of its own.
 
 - **Bugs**: Debug - Tickets, from the page Issues. Each session closes the tickets it mended ([WORKFLOW](../WORKFLOW.md), 8). A failing test is a ticket too.
+  The hunt for bugs in play is **paused** since the morning of 2027-01-01, at the owner's word, until they say to go on. Found and mended that night: 301, 302, 303. Found and left open: 310 to 313 (the deep sea
+  held one up, a frozen sea with no detail, a shadow cut on snow, dark veins on green land: that one the owner's to say). Not tried yet: a storm at sea, saving and the menus aboard, landing on a person, the
+  Tel'tak by the sea, the free camera's three modes.
 - **Merging**: Tool - Merging. **What to look into or plan next**: Doc - Research and plans. A plan it writes gets its row in the index once the owner agrees to it, never before.
 - **What waits with no plan**: [the backlog](../BACKLOG.md). It is not counted: nothing there has been agreed as work.
 

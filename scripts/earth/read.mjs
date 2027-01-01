@@ -1,5 +1,5 @@
 // Readers for what scripts/earth/fetch.mjs brings, with Node alone: a classic netCDF file's variable; a GeoTIFF's first picture (strips or tiles, none,
-// LZW or deflate packing, with or without the horizontal predictor); a netCDF-4 (HDF5) file's variable; a zip's file.
+// LZW or deflate packing, with or without the horizontal predictor; of 8 bits, or of 32-bit numbers with either predictor); a netCDF-4 (HDF5) file's variable; a zip's file.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
@@ -95,7 +95,18 @@ function lzw(input, expected) {
   return out;
 }
 
-/** A GeoTIFF's first picture, one number a pixel: its width, height, the numbers, and its place (top left corner, degrees a pixel). */
+/** A row of 32-bit numbers as it was before its packing's predictor: 3 (each number's four bytes apart, the greatest first, each the step from the one before), or none. */
+function numbers(row, pw, predictor) {
+  if (predictor !== 3) return (x) => row.readFloatLE(4 * x);
+  for (let k = 1; k < 4 * pw; k++) row[k] = (row[k] + row[k - 1]) & 255;
+  const four = Buffer.alloc(4);
+  return (x) => {
+    for (let k = 0; k < 4; k++) four[k] = row[k * pw + x];
+    return four.readFloatBE(0);
+  };
+}
+
+/** A GeoTIFF's first picture, one number a pixel: its width, height, the numbers, and its place (top left corner, degrees a pixel along and down). */
 export function geotiff(path) {
   const b = readFileSync(path);
   const little = b.toString('latin1', 0, 2) === 'II';
@@ -115,7 +126,8 @@ export function geotiff(path) {
   }
   const [wide, high] = [tags[256][0], tags[257][0]];
   const bits = tags[258]?.[0] ?? 8;
-  if (bits !== 8) throw new Error(`${path}: ${bits} bits a pixel, only 8 read here`);
+  const float = bits === 32 && tags[339]?.[0] === 3 && little;
+  if (bits !== 8 && !float) throw new Error(`${path}: ${bits} bits a pixel, only 8 and little-endian floats read here`);
   const packing = tags[259]?.[0] ?? 1;
   const predictor = tags[317]?.[0] ?? 1;
   const tiled = tags[322] !== undefined;
@@ -123,13 +135,20 @@ export function geotiff(path) {
   const offsets = tiled ? tags[324] : tags[273];
   const counts = tiled ? tags[325] : tags[279];
   const across = Math.ceil(wide / pw);
-  const out = new Uint8Array(wide * high);
+  const out = new (float ? Float32Array : Uint8Array)(wide * high);
+  const size = pw * ph * (bits / 8);
   offsets.forEach((start, k) => {
     const raw = b.subarray(start, start + counts[k]);
-    const piece = packing === 1 ? raw : packing === 5 ? lzw(raw, pw * ph) : packing === 8 || packing === 32946 ? inflateSync(raw) : null;
+    const piece = packing === 1 ? raw : packing === 5 ? lzw(raw, size) : packing === 8 || packing === 32946 ? inflateSync(raw) : null;
     if (!piece) throw new Error(`${path}: packing ${packing} not read here`);
     const [x0, y0] = tiled ? [(k % across) * pw, Math.floor(k / across) * ph] : [0, k * ph];
+    if (float && predictor === 2) throw new Error(`${path}: predictor 2 of floats not read here`);
     for (let y = 0; y < ph && y0 + y < high; y++) {
+      if (float) {
+        const of = numbers(Buffer.from(piece.subarray(4 * y * pw, 4 * (y + 1) * pw)), pw, predictor);
+        for (let x = 0; x < pw && x0 + x < wide; x++) out[(y0 + y) * wide + x0 + x] = of(x);
+        continue;
+      }
       let left = 0;
       for (let x = 0; x < pw; x++) {
         let v = piece[y * pw + x] ?? 0;
@@ -139,7 +158,7 @@ export function geotiff(path) {
     }
   });
   const [tie, scale] = [tags[33922], tags[33550]];
-  return { wide, high, values: out, west: tie?.[3], north: tie?.[4], step: scale?.[0] };
+  return { wide, high, values: out, west: tie?.[3], north: tie?.[4], step: scale?.[0], stepDown: scale?.[1] };
 }
 
 /** The names in a zip, and one of them taken out into a folder: by Windows' own tar (bsdtar reads zips), elsewhere by unzip. */
