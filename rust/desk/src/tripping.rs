@@ -105,7 +105,7 @@ pub struct Trip {
     /// How many trips were made.
     pub gone: u32,
     /// The last of them: how long the ride took, of that its world to be made, then all it shows, s.
-    pub(crate) rode: Option<[f64; 3]>,
+    pub rode: Option<[f64; 3]>,
 }
 impl Trip {
     /// Whether one is between two gates: nothing of one's own moves then.
