@@ -109,6 +109,8 @@ pub struct Lying {
     /// The hands that make the big things' tiles and the small ones', the tile each is at, and a list's room to give it back: a beat makes none
     /// itself, unless all are asked now.
     strewers: [(Hand<Strewing>, Option<Tile>, Vec<world::strewn::Lying>); 2],
+    /// The tiles of each whose job fell once.
+    fallen: [crate::fallen::Fallen<Tile>; 2],
     quarry: crate::quarry::Quarry,
     /// Each kind's ball, once they are made.
     balls: Vec<Ball>,
@@ -175,7 +177,7 @@ fn lotted(lists: impl Iterator<Item = (usize, Lain)>, lain: &mut Vec<Lain>, lots
 
 impl Lying {
     pub fn new(p: &Placed, pool: &Pool) -> Lying {
-        Lying { kept: None, left: [false; 6], big: Strewn::new(What::Big), small: Strewn::new(What::Small), strewers: [0, 1].map(|_| (Hand::new(Strewing::default(), strewn), None, Vec::new())), quarry: crate::quarry::Quarry::new(p, pool), balls: vec![Ball::NONE; things::MANY], lists: Vec::with_capacity(MOST), order: Vec::with_capacity(MOST), kinds: Vec::new(), lain: Vec::with_capacity(MOST), lots: Vec::with_capacity(LOTS), far: [Specked::new(What::Big), Specked::new(What::Small)], shown: Vec::with_capacity(4096), cast: [0, 1].map(|_| (Vec::with_capacity(MOST), Vec::with_capacity(LOTS))), turf: crate::turfed::Turfed::new(p), meadow: crate::meadowed::Meadowed::new(p, pool), placed: Default::default(), lips: Default::default(), sow: None, strew_shown: None, shown_things: Vec::new(), torn: Vec::with_capacity(crate::lain::TORN), parts: Vec::new() }
+        Lying { fallen: Default::default(), kept: None, left: [false; 6], big: Strewn::new(What::Big), small: Strewn::new(What::Small), strewers: [0, 1].map(|_| (Hand::new(Strewing::default(), strewn), None, Vec::new())), quarry: crate::quarry::Quarry::new(p, pool), balls: vec![Ball::NONE; things::MANY], lists: Vec::with_capacity(MOST), order: Vec::with_capacity(MOST), kinds: Vec::new(), lain: Vec::with_capacity(MOST), lots: Vec::with_capacity(LOTS), far: [Specked::new(What::Big), Specked::new(What::Small)], shown: Vec::with_capacity(4096), cast: [0, 1].map(|_| (Vec::with_capacity(MOST), Vec::with_capacity(LOTS))), turf: crate::turfed::Turfed::new(p), meadow: crate::meadowed::Meadowed::new(p, pool), placed: Default::default(), lips: Default::default(), sow: None, strew_shown: None, shown_things: Vec::new(), torn: Vec::with_capacity(crate::lain::TORN), parts: Vec::new() }
     }
     /// Its grass drawn, near and far, or none of it (the Ascended Editor's Nature Viewer).
     pub fn grass_shown(&mut self, on: bool) {
@@ -487,7 +489,7 @@ impl Lying {
         for (k, strewn) in [&mut self.big, &mut self.small].into_iter().enumerate() {
             let (hand, at, back) = &mut self.strewers[k];
             let placed = &mut self.placed[k];
-            if at.is_some() {
+            if let Some(asked) = *at {
                 match hand.take(|r| r.of.as_ref().filter(|o| Arc::ptr_eq(&o.0, p)).map(|o| (o.1, o.2)).map(|(c, t)| (c, t, std::mem::take(&mut r.lying), std::mem::take(&mut r.onto)))) {
                     Hold::Working => continue,
                     Hold::Done(Some((c, t, lying, onto))) => {
@@ -499,6 +501,8 @@ impl Lying {
                             placed.tiles.push((t, c, onto));
                         }
                     }
+                    // (Left bare: no more asked for, nor waited for.)
+                    Hold::Failed if !self.fallen[k].again(asked) => *back = strewn.put(asked, std::mem::take(back)),
                     Hold::Done(None) | Hold::Free | Hold::Failed => {}
                 }
                 *at = None;

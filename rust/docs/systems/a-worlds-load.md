@@ -8,6 +8,7 @@ From the click to the player standing in the world with nothing missing, as fast
 ## Owns
 
 - `desk/src/stood.rs`
+- `desk/src/fallen.rs`
 - `world/src/kept.rs`
 - `desk/tests/load.rs`
 
@@ -41,6 +42,7 @@ Another thing kept: a kind of its own, its name, and `kept` round what makes it.
 - What is kept is what would be made, or is not believed: `what_is_kept_is_believed_only_while_it_is_what_is_made`; a file spoilt is none: `what_is_kept_is_read_back_and_a_spoilt_file_is_not`.
 - A square read back is the square made: `a_square_kept_is_the_square_made`.
 - A world is waited for as long as its jobs go on, 60 s without one done or four minutes at the most (`made::Patience`), however little of the processor other programs leave it: `a_world_is_waited_for_while_its_jobs_go_on`.
+- What falls is not waited for without end: a tile of trees or of things, near or far, and a square's cave whose job fell is asked for once more, then left bare, said in the log (`Fallen`): `a_thing_whose_job_falls_is_asked_for_once_more`. Anything else: a ride ends without it, 30 s after the third job that fell in it (`Hung`), and where the world there is what cannot be made, one is put back before the gate one went into: `a_wait_is_given_up_once_jobs_keep_falling_and_not_for_one_or_two`. A loading screen has its own end, 120 s.
 - Its ships are waited for too, as they are seen from where one stands (`Shipped::waits`): a parked jumper used to come whenever its jobs were done, on a busy computer after the loading screen: `a_load_holds_to_its_parts`.
 - Hidden, the land comes whole at once, its shadow with it: `a_land_that_nobody_sees_comes_whole_at_once`.
 - No piece of the land, no page of it, nor its shadow is asked for before the card can make it (`Land::lacks`, `Scene::lacks_land`): held as made once told, those a page's card could not make yet stayed flat and white for good (2026-12-23): `a_land_that_nobody_sees_comes_whole_at_once`. What makes them is asked of the compiler first.

@@ -39,6 +39,7 @@ A long job asks `still` between its pieces. A new need: a line of its own, only 
 ## What must hold
 
 - A job answers, or says it failed; a fault in one stops no other: `jobs_answer_or_say_they_failed`.
+- One that falls is told in the log by where it was asked, each time there are twice as many, and counted (`Worked::fell`, `Pool::fell`): `jobs_answer_or_say_they_failed`.
 - The most needed goes first, the unwanted not at all: `the_most_needed_first_and_the_unwanted_not_at_all`.
 - A job may ask for others: `a_job_may_ask_for_others`.
 - A hand works again and again, and goes on after a fault: `a_hand_works_again_and_again`.
