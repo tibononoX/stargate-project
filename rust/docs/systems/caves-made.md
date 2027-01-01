@@ -24,6 +24,7 @@ Then its walls in the land, their paint, the light that comes in by its mouth, a
 - `forms/examples/cave_plan.rs`
 - `world/src/caves.rs`
 - `world/src/caves/bare.rs`
+- `world/src/caves/brows.rs`
 - `world/src/caves/lids.rs`
 - `world/src/caves/walled.rs`
 - `world/tests/caves.rs`

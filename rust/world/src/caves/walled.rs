@@ -14,6 +14,7 @@ use forms::rocks::kinds::{Place, Stone, Way};
 use forms::rocks::whole::{CORNER, Form, form_of};
 
 use super::Site;
+use super::brows;
 use super::lids::{self, Ended};
 use crate::map::ways::{V3, dot};
 use crate::worlds::{Ground, Own, Placed};
@@ -178,7 +179,7 @@ impl Site {
         // Its walls to where they come out of the land.
         let (net, under) = self.cut((&mesh, &over), &beds);
         let walls = lids::ended(&net, &under);
-        let lid = lids::lid(&walls.rim, beds);
+        let lid = lids::lid(&walls.rim, &beds);
         let gaps = [false, true].map(|there| Gap::of(&lid, &|at| hole.is_some_and(|h| h.by(at)) == there));
         self.blocks(&mesh, (&sky, &over), rubble, (land, &gaps), &mut blocks);
         let on = |r: usize| (0..=mesh.columns).map(|k| sky[r * mesh.ring + k]).sum::<f32>() / (mesh.columns + 1) as f32;
@@ -187,6 +188,7 @@ impl Site {
         let mut sky = self.carved(&walls, &light, &mesh.rings);
         let Ended { corners, faces, rim, mut over } = walls;
         let mut mesh = Mesh { corners, faces, ..Mesh::default() };
+        brows::browed(&rim, self.own(), &beds, (&mut mesh.corners, &mut mesh.faces), (&mut sky, &mut over));
         lids::spilt(&rim, land, (&mut mesh, &mut sky, &mut over));
         Some(Walled { rooted, drips, blocks, openings, gaps, lid, day, mesh, sky, over })
     }
