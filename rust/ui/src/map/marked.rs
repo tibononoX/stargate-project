@@ -36,6 +36,8 @@ pub struct Places {
     pub made: Option<u64>,
     /// The way to where one goes (the store's `to`), as it is now.
     pub going: Option<super::going::Going>,
+    /// The last mark made by looking, on foot (none: nothing was there to mark), and for how long it has been told, s.
+    pub said: Option<(Option<u64>, f64)>,
 }
 impl Places {
     /// Whether a system is bookmarked, by its gate's seed.
@@ -307,6 +309,10 @@ impl Marked {
                 ui.label(egui::RichText::new("The land has changed here").font(look::read(0.85)).color(AMBER));
             }
             super::going::on_card(ui, own, To::new(m.place.clone(), way::What::Mark(m.id), &m.name));
+            let tip = if m.shown { "On the compass, on foot: press to take it off" } else { "Put on the compass, on foot" };
+            if look::button(ui, "On the compass", true, m.shown).on_hover_text(tip).clicked() {
+                own.asks.push(Placing::Put(m.clone().showing(!m.shown)));
+            }
             let word = if self.taking { "Take it off for good" } else { "Take off" };
             if look::button(ui, word, true, self.taking).clicked() {
                 if self.taking {
@@ -325,6 +331,16 @@ impl Marked {
     }
 }
 
+/// The mark just made by looking, in the corner over the hints: its icon and its name; or that nothing was there.
+pub fn in_corner(p: &egui::Painter, right: Pos2, told: &Places) {
+    let Some((id, since)) = told.said else { return };
+    // (As the leg in hand is told, and gone as it is.)
+    let alpha = (super::going::TOLD - since).clamp(0.0, 1.0) as f32;
+    let mark = id.and_then(|id| told.marks.as_ref()?.get(id));
+    let (words, i, c) = mark.map_or(("Nothing to mark there", Icon::Question, SECOND), |m| (&*m.name, m.icon, TEXT));
+    let r = p.text(right, Align2::RIGHT_CENTER, words, look::read(1.0), look::faded(c, alpha));
+    icon(p, pos2(r.left() - 1.1 * UNIT, right.y), 16.0, i, look::faded(if mark.is_some() { CYAN } else { SECOND }, alpha));
+}
 /// How far a mark is along the ground from a place of the same ball (degrees), its radius in m; none, it is no spot of it.
 pub fn far(m: &Mark, here: Option<[f64; 2]>, radius: f64) -> Option<f64> {
     let Some(Spot::On { lat, lon, .. }) = m.place.spot else { return None };
