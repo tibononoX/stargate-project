@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { closeSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
@@ -8,7 +8,7 @@ import { SHUT, advice, answers, asks, away, beside, big, card, cut, doubtful, dr
 import { CARD_MB, cards, keepCard } from './laptopCard.mjs';
 import { ours, putBack } from './laptopCargo.mjs';
 import { LIST, fell, pictured } from './laptopDrive.mjs';
-import { DRIVEN, begins, called, carded, cleared, faded, held, joined, nobodys, opens, over, program, says, take, tells, wrote } from './laptopThere.mjs';
+import { DRIVEN, begins, called, carded, cleared, faded, held, joined, nobodys, opens, over, program, says, take, tells, written, wrote } from './laptopThere.mjs';
 import { here, mayStart } from './turn.mjs';
 import { textOf } from './turnCheck.mjs';
 import { wanted } from './turnTests.mjs';
@@ -171,6 +171,20 @@ test('two that draw go together where what each was measured to take fits its ca
   // One that failed with another beside it is alone again.
   keepCard(dir, 'desk', '[laptop] graphics card shared', ['hud']);
   expect(cards(dir).mb('desk:hud') > CARD_MB).toBe(true);
+}));
+
+test('what a run says is read as it is written: what is not filled yet is left for the next time, but for the last', () => within((at) => {
+  const file = path.join(at, 'said.txt');
+  writeFileSync(file, 'one\n\0\0\0\0');
+  const from = openSync(file, 'r');
+  try {
+    const more = written(from);
+    expect([String(more()), more()]).toEqual(['one\n', undefined]);
+    writeFileSync(file, 'one\ntwo\n\0');
+    expect([String(more()), more(), String(more(true)), more(true)]).toEqual(['two\n', undefined, '\0', undefined]);
+  } finally {
+    closeSync(from);
+  }
 }));
 
 test('what each program takes of the card is told apart there, and nobody\'s where two drew', () => {

@@ -41,7 +41,7 @@ The owner, 2026-12-29: "I have a laptop I could use, it's less powerful than thi
   failed, and no guess goes by it. The first (2026-12-29): the desk's `opening`, its card's 4 GB full.
 - **What fails there by the clock or the card is run again here before it counts**: its graphics card is another (an RTX 3050 beside the RTX 4060 Ti here), and it is slower (a test of the land's with a time of its own ran out of it, 2026-12-29).
   So are all that fail of `desk`, `draw`, `ui` and `ascended`. A sum that comes out wrong in the others counts at once: you are told in a minute, not after a second wait. **Never begin a command with `STARGATE_HERE=1` for good**, nor say it in a script: it keeps
-  here, for once, a job that draws, or any for an hour after one of your folder failed there; for the others it is not heeded, and says so (2027-01-01: in 36 hours up to five hours of jobs were kept here so, small sums among them, `stays`).
+  here, for once, a job that draws, or any for an hour after one of your folder failed there; for the others it is not heeded, and says so; `STARGATE_THERE=1`, a trial of the laptop itself, is done there alone: what it does not do ends (2027-01-01: in 36 hours up to five hours of jobs were kept here so, small sums among them, `stays`).
 - **Its figures say nothing of this computer**: what it did is marked (`away`) and left out of the estimates of builds, of what a job takes, and of the places used.
 
 ## How it is set up

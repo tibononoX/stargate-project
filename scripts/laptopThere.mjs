@@ -289,6 +289,19 @@ export function program(home, words) {
   return [process.execPath, ['tools/drive.mjs', at, `--open=${path.join(home, 'target', 'live', process.platform === 'win32' ? 'desk.exe' : 'desk')}`, `--do=${path.join(home, 'src', DRIVEN)}-there.txt`, '--unseen', ...words.slice(1)]];
 }
 
+/** What was written in the open file `from` since the last time, piece by piece; undefined, no more. What Windows has made room for and not yet filled reads as zeros: left for the next time, but for the `last`. */
+export function written(from) {
+  const some = Buffer.alloc(1 << 16);
+  let at = 0;
+  return (last = false) => {
+    const n = readSync(from, some, 0, some.length, at);
+    const empty = last ? -1 : some.subarray(0, n).indexOf(0);
+    const d = Buffer.from(some.subarray(0, empty < 0 ? n : empty));
+    at += d.length;
+    return d.length ? d : undefined;
+  };
+}
+
 function run(base, name, id, words) {
   const home = path.join(homes(base), name);
   const ticket = json(text(ticketOf(base, id)), { id, started: Date.now() });
@@ -299,8 +312,10 @@ function run(base, name, id, words) {
   // (The driver asks who else has a copy open: nobody there.)
   const env = { ...process.env, CARGO_TARGET_DIR: path.join(home, 'target'), STARGATE_TURNS: path.join(home, 'turns'), STARGATE_TURN: ticket.who, ...(half && { CARGO_BUILD_JOBS: half, RUST_TEST_THREADS: half }) };
   // (Both of cargo's voices to one file, as scripts/rustTests.mjs has them, so that each result stays under its program's name.)
-  const log = path.join(home, 'said.txt');
-  const fd = openSync(log, 'w');
+  // (Its own, written on at its end: a program left from the run before, still at it, or one that wrote from a place of its own, left another's words out. 2027-01-01: the results of four programs.)
+  for (const f of readdirSync(home).filter((f) => /^said.*\.txt$/.test(f))) try { rmSync(path.join(home, f), { force: true }); } catch { /* still written in: the next time */ }
+  const log = path.join(home, `said-${id}-${Date.now()}.txt`);
+  const fd = openSync(log, 'a');
   writeFileSync(path.join(home, 'began'), '');
   // (A folder that git leaves out is not sent: a picture asked for in `out/` has nowhere to go.)
   for (const w of words) {
@@ -328,10 +343,9 @@ function run(base, name, id, words) {
   smi?.stdout.on('data', (d) => card.mb(Number(d.toString().trim().split(/\s+/).at(-1))));
   let shared = false;
   const from = openSync(log, 'r');
-  const some = Buffer.alloc(1 << 16);
-  const read = () => {
-    for (let n; (n = readSync(from, some, 0, some.length, null)) > 0;) {
-      const d = Buffer.from(some.subarray(0, n));
+  const more = written(from);
+  const read = (last = false) => {
+    for (let d; (d = more(last));) {
       process.stdout.write(d);
       hears(d.toString('latin1'), crate);
       card?.hears(d.toString('latin1'));
@@ -339,7 +353,7 @@ function run(base, name, id, words) {
   };
   child.stdout?.on('data', (d) => process.stdout.write(d));
   child.stderr?.on('data', (d) => { process.stderr.write(d); hears(d.toString('latin1'), crate); });
-  const reads = setInterval(read, 300); // Not an animation: a script's own look.
+  const reads = setInterval(() => read(), 300); // Not an animation: a script's own look.
   // (Put away as nobody's, it is not written anew. 2026-12-31: a program its card's driver never let end was listed there for two hours, thirty times put away.)
   const beat = setInterval(() => { if (!lost && has()) beats(); }, 30_000); // Not an animation: a script's own look.
   let lost = false;
@@ -359,7 +373,7 @@ function run(base, name, id, words) {
     clearInterval(beat);
     clearInterval(looks);
     clearInterval(reads);
-    read();
+    read(true);
     smi?.kill();
     if (card && !lost) process.stdout.write(card.told(shared));
     if (lost) over(base, id, 1, Date.now(), { lost });
