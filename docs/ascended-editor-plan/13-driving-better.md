@@ -231,7 +231,7 @@ Counted in the lists still kept of the last three days, 190 that take pictures: 
 
 ## Asked since
 
-- **The editor's window moved by hand while a session drives it** (the owner, 2027-01-01: "when a session opens the AE for testing purposes, I can't drag its window to move it"): its heading moves it, its edges size it, its three put it away, over the whole screen or shut it, a tab's window out too; nothing else of it hears that hand, and no order moves it. Built, 2027-01-01; the owner dragged it themself: "it works".
+- **The editor's window moved by hand while a session drives it** (the owner, 2027-01-01: "when a session opens the AE for testing purposes, I can't drag its window to move it"): its heading moves it, its edges size it, its three put it away, over the whole screen or shut it, a tab's window out too; nothing else of it hears that hand, and no order moves it. Built, 2027-01-01; the owner dragged it themself: "it works"; handed over the same day.
 
 ## Left out
 
