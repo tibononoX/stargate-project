@@ -262,9 +262,9 @@ fn the_game_s_name_says_how_much_is_to_come_live() {
     use overview::pages::{Page, mark};
     use overview::view::branches::Live;
     let mut v = All::made().view(NOW);
-    v.tree.live = Some(Live { when: "0.2.0, Thu 24 Dec, 13:20".into(), to_come: 191, ..Live::default() });
+    v.tree.live = Some(Live { when: "a0.2.0, Thu 24 Dec, 13:20".into(), to_come: 191, ..Live::default() });
     let told = |v: &overview::view::View| mark(Page::Game, v);
-    assert_eq!(told(&v), Some(("+191".into(), "191 to come live: not in 0.2.0, Thu 24 Dec, 13:20 yet".into())));
+    assert_eq!(told(&v), Some(("+191".into(), "191 to come live: not in a0.2.0, Thu 24 Dec, 13:20 yet".into())));
     v.tree.live = Some(Live::default());
     assert_eq!(told(&v), None);
     v.tree.live = None;
