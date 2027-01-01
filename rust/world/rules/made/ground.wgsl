@@ -110,13 +110,6 @@ fn coversHere(q: vec3f, high: f32, n_in: vec3f, px: f32, way: vec3f) {
   let up_: f32 = clamp(n.y, 1e-3, 1.0);
   wetTan_ = sqrt(1.0 - up_ * up_) / up_;
   wetFloor_ = v_shape.x;
-  // (Its bed's slope, by how its depth changes along the ground, over its water's edge and under it.)
-  let over_: vec3f = dpdx(q);
-  let down_: vec3f = dpdy(q);
-  let falls_: vec2f = vec2f(dpdx(pieceWater_.x), dpdy(pieceWater_.x));
-  let both_: f32 = dot(over_, down_);
-  let most_: vec2f = vec2f(dot(down_, down_), dot(over_, over_));
-  wetBed_ = sqrt(max(0.0, dot(falls_ * falls_, most_) - 2.0 * falls_.x * falls_.y * both_) / max(most_.x * most_.y - both_ * both_, 1e-12));
   var t1_: f32;
   if (abs(above_) < 2.4 && wetTan_ < 0.06 && waterKept()) {
     t1_ = tideOf(lookAt_(20, LOOK20_, q, 97), wetLow_);

@@ -201,6 +201,8 @@ fn main_() {
     gMud = max(gMud, gMarsh * (1.0 - gSteep) * (gEarth + gHum));
     let gSeep: f32 = seepAt(pieceWater_.x, 0.5 * dDeep_) * (1.0 - gSnow) * (1.0 - saltK_);
     gMud = max(gMud, 0.7 * gSeep * gSeep * (1.0 - gSteep) * (gEarth + gHum));
+    // (Its sea's floor, which the waves lay bare: sand and stones, a mangrove's too.)
+    gMud *= 1.0 - bedBare_;
     // (Its small stones: hardly one in the grass and the litter, which hide them; none in mud, in water, on salt: ground/stones_laid.wgsl.)
     laidYear_ = vec2f(own_.x - fr.u_land.z * v_at.y, own_.y);
     stonesTold_(q_, v_at.xz, normalize(v_way), min(mesh.y, n.y), (1.0 - 0.85 * gGround * (gGrass + gLitter)) * (1.0 - clamp(gMud + waterK_ * (1.0 - bedBare_) + saltK_, 0.0, 1.0)), gSnow, bared_ * (1.0 - saltK_), overSea(v_at.y + finerRise_ - fr.u_land.x, sealess_), px);
