@@ -61,7 +61,7 @@ Part of [the lore](../LORE.md), whose page tells the marks. The years: [the time
   - *The host*: When the people whom Qetesh had ruled rose against her, they tortured Vala, for they took the two for one (9.05). She went back to them in Qetesh's clothes, and played the god (9.05).
   - *Burnt*: In the Ori's galaxy a village burnt her alive for strange behaviour, and a Prior gave her back her life (9.02).
   - *Her child*: She found herself with child by nobody, in a village where one is burnt for less; she told Tomin that it was a miracle and theirs (9.19).
-  - *One of them*: With her memory gone, she waited at tables in a small town, and was as good at it as at stealing (10.08).
+  - *One of them*: With her memory gone, she waited at tables in a small town, and was frightened by what she could do (10.08).
   - *Adria*: Her daughter calls her mother, and has her thrown about when she does not obey (10.19).
 - **Charles Kawalsky** *(major; also Kowalsky)*: O'Neill's old friend, first on Abydos (Film 1994). A Goa'uld took him; it died with him when the gate shut on his head (1.01, 1.03).
 

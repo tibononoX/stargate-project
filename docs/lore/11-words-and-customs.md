@@ -59,4 +59,6 @@ Part of [the lore](../LORE.md), whose page tells the marks. Faith of the Ori: [t
 - **The Fountain of Youth** *(tale)*: See Telchak (7.11).
 - **The Devil** *(tale)*: See Sokar (2.17, 3.08).
 - **Kheb** *(tale and world)*: Where a Jaffa's soul goes when the body dies, and where no Goa'uld dares go (3.20, 5.18). It is a real world, with a monk, a temple, and Oma (3.20).
+  - *What is taught*: A monk answers in riddles among candles, and says that he has been there all along (3.20).
+  - *What guards it*: Jaffa who came armed lay burnt where they stood, with nothing round them touched, as if by lightning (3.20). More came, shot the monk, and would not leave (3.20).
 - **The tale of the candle and the flame** *(tale)*: Oma's: the hand that shades it makes it dark for itself (3.20).
