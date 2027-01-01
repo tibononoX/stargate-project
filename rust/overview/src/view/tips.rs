@@ -1,8 +1,9 @@
 //! What shows over a job pointed at, the same on every page (the owner, 2027-01-01: "Reorganize the hover tooltips/descriptions for better layout, better info,
 //! colored text and icons"): whose it is, what it is for, then a fact a line. Drawn by `pages/tips.rs`.
-use super::laptop::{gave, may};
+use super::laptop::{Far, gave, may};
 use super::{Job, job};
 use crate::clock::{between, counted, left, near, since, took};
+use crate::read::far::Dials;
 use crate::read::guess::said;
 use crate::read::steps::Way;
 use crate::read::turns::{Done, Load, Past, Ticket, heavy, plain};
@@ -169,6 +170,27 @@ pub fn past(p: &Past, job: Job, who: &str, what: &str) -> Tip {
     facts.extend(waited(p.started - p.asked));
     facts.extend(p.away.then(|| fact(Mark::Laptop, "Laptop", Tone::Far, "did it")));
     Tip { facts, meanwhile: p.load.as_ref().map_or(Vec::new(), meanwhile), ..Tip::of(job, who, what) }
+}
+
+/// The laptop itself: how it is, and what it is at, as it last said.
+pub fn laptop(f: &Far, live: Option<&Dials>, now: i64) -> Tip {
+    let of = |[used, all]: [f32; 2]| format!("{used:.1} of {all:.0} GB");
+    let warm = |load: f32, heat: Option<f32>, watts: Option<f32>| {
+        let heat = heat.map_or(String::new(), |h| format!(", {h:.0} °C"));
+        format!("{:.0} %{heat}{}", 100.0 * load, watts.map_or(String::new(), |w| format!(", {w:.0} W")))
+    };
+    let plain = |mark, name, says: String| fact(mark, name, Tone::Plain, says);
+    let mut facts = Vec::new();
+    if let Some(d) = live {
+        facts.push(plain(Mark::Processor, "Processor", warm(d.processor, d.heat, d.watts)));
+        facts.push(plain(Mark::Memory, "Memory", of(d.memory)));
+        if let Some(c) = &d.card {
+            facts.push(plain(Mark::Card, "Graphics card", warm(c.load, Some(c.heat), Some(c.watts))));
+            facts.push(plain(Mark::Memory, "Its memory", of(c.memory)));
+        }
+    }
+    let why = if f.slots.is_empty() || !f.answers() { f.words(now) } else { String::new() };
+    Tip { who: "Laptop, over the network".into(), kind: f.name(), what: why, facts, ..Tip::default() }
 }
 
 fn ended(good: bool, back: bool, ms: i64, what: &str) -> Fact {

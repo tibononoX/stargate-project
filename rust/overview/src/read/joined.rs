@@ -106,8 +106,12 @@ fn holds(h: &mut Held, said: &mut Option<Said>, dir: &Path, jobs: &BTreeMap<Stri
     loop {
         match h.from.try_recv() {
             Ok(line) => {
-                let Some(opens) = serde_json::from_str::<Value>(&line).ok().and_then(|v| Some(v.get("opens")?.as_str()?.to_string())) else { continue };
-                (h.heard, *said) = (now, Some(Said::of(&opens)));
+                let v: Value = serde_json::from_str(&line).unwrap_or_default();
+                let Some(opens) = v.get("opens").and_then(Value::as_str) else { continue };
+                if let Some(live) = v.get("live") {
+                    super::far::hear(dir, live, now);
+                }
+                (h.heard, *said) = (now, Some(Said::of(opens)));
                 std::fs::write(dir.join(HEARD), serde_json::json!({ "at": now, "opens": opens }).to_string()).ok();
             }
             Err(TryRecvError::Empty) => break,

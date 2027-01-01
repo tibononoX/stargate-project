@@ -3,6 +3,9 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use overview::clock::now;
+use overview::live::{Card, Live, Point};
+use overview::read::far::{self, look, tell};
+use overview::read::heat::Heat;
 use overview::read::joined::{Line, there};
 use overview::read::laptop::{Asking, Link, Said, as_there, silent};
 use overview::read::turns::Ticket;
@@ -61,6 +64,19 @@ fn each_side_hears_what_is_new() {
     });
     let says = std::fs::read_to_string(dir.join("laptop-says.json")).expect("for the turns that wait");
     assert!(says.contains(r#""opens":"no""#), "{says}");
+    // What the laptop's processor and the rest are at comes by the same line; ten seconds later it is told no more.
+    let p = Point { processor: 0.5, card: 0.25, ..Point::default() };
+    let card = Some(Card { name: "A card".into(), memory: [1.0, 4.0], heat: 60, watts: 45 });
+    let live = Live { points: vec![p], memory: [6.0, 16.0], card, heat: Some(Heat { heat: 71.0, watts: None }), ..Live::default() };
+    assert_eq!(look(&dir, now()), None);
+    until("its figures come", || {
+        tell(&far, &live);
+        keep(&mut line);
+        look(&dir, now()).is_some()
+    });
+    let card = Some(far::Card { load: 0.25, memory: [1.0, 4.0], heat: 60.0, watts: 45.0 });
+    assert_eq!(look(&dir, now()), Some(far::Dials { processor: 0.5, heat: Some(71.0), watts: None, memory: [6.0, 16.0], card }));
+    assert_eq!(look(&dir, now() + 11_000), None);
     // Switched off here, it is let go of: the other side knows.
     std::fs::write(dir.join("laptop-off.json"), "{}").expect("written");
     until("it is closed", || {
