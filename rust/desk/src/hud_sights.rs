@@ -294,7 +294,7 @@ mod tests {
         use forms::caves::tube::{Mouth, Tube};
         let of = |a: f64| {
             let chart = world::moment::Chart { turn: world::moment::Chart::default().frame([a.sin(), a.cos(), 0.0]), at_gate: false };
-            Site { cell: world::caves::Cell { face: 0, i: 0, j: 0 }, chart, high: 5.0, cave: Cave::Lava(Tube::new(7, 9.81, Mouth::Fallen { deep: 8.0 })) }
+            Site { cell: world::caves::Cell { face: 0, i: 0, j: 0 }, chart, high: 5.0, cave: Cave::Lava(Tube::new(7, 9.81, Mouth::Fallen { deep: 8.0, leans: [0.0; 2] })) }
         };
         let peak = Place { way: [0.0, 1.0, 0.0], high: 0.0, what: "", fact: Words::default(), size: 1.0, kind: Kind::Peak, great: 5_000.0, state: None, rock: "", there: true };
         let mut list = vec![peak];
