@@ -56,7 +56,8 @@ struct Mowing {
 }
 type Spot = (usize, (i32, i32));
 fn mown(room: &mut Mowing, wanted: &Wanted<'_>) {
-    (room.made.clear(), room.cards.clear());
+    room.made.clear();
+    room.cards.clear();
     let Some((p, chart)) = &room.of else { return };
     let turf = room.turf.get_or_insert_with(|| Turf::new(p.mapped.map.size));
     for (r, at) in room.asks.iter().take_while(|_| wanted.still()) {

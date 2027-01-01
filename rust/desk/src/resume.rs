@@ -154,7 +154,7 @@ impl Resume {
             let v: serde_json::Value = serde_json::from_str(line).ok()?;
             (v["t"].as_f64()? <= second).then(|| Resume::read(v["here"].as_str()?)).flatten()
         };
-        text.lines().filter(|l| l.contains("\"here\"")).filter_map(kept).last().ok_or(format!("{}: it did not keep where it was by then", file.display()))
+        text.lines().filter(|l| l.contains("\"here\"")).filter_map(kept).next_back().ok_or(format!("{}: it did not keep where it was by then", file.display()))
     }
 
     pub fn written(&self) -> String {
