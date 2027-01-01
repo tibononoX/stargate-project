@@ -86,8 +86,12 @@ impl Leaf {
     }
     /// The map's squares of a level (`from_level`) it is baked from, some of them told more than once: those its map is read in, which is read aside of its
     /// place (`aside`, as the shaders' `asideOf`: up to 0.005 radii, one of the fourth level's squares). By ways over it a quarter of it apart, and
-    /// those as far round each as half the way to the next and a little more, as wide as that reading may stretch them.
+    /// those as far round each as half the way to the next and a little more, as wide as that reading may stretch them. None of level 0: a moon so small
+    /// (under some 18 km in radius, `finest`) has its whole map alone. (Told as squares of a level there is none of, they ended the game: ticket 305.)
     pub fn from(self, level: u32, radius_km: f64, mut put: impl FnMut(TileKey)) {
+        if level == 0 {
+            return;
+        }
         let (n, across) = (f64::from(level_size(level) / TILE), f64::from(ACROSS[self.level as usize]));
         let round = 1.1 * n / across / f64::from(OVER);
         // (A hundred places in a few squares: one told among the last few is not told again, each being looked up by who asks.)
@@ -615,6 +619,23 @@ mod tests {
             format!("const BAKED_SIDE_: f32 = {SIDE}.0;"),
         ] {
             assert!(rules.contains(&said), "farPages.wgsl lacks: {said}");
+        }
+    }
+
+    /// A world of any size asks for squares of the levels it has alone: a moon of a few km for none.
+    #[test]
+    fn a_page_asks_for_no_square_of_a_level_its_world_has_not() {
+        for (km, has) in [(5.0, 0), (12.2, 0), (40.0, 1), (100.0, 2), (370.0, 3), (7600.0, 4)] {
+            let (finest, mut asked) = (finest(km), 0);
+            assert_eq!(finest, has, "{km} km");
+            for level in 0..LEVELS as u8 {
+                let leaf = Leaf { level, face: 2, i: 1, j: 3 };
+                leaf.from(leaf.from_level(finest), km, |k| {
+                    assert!((1..=finest).contains(&k.level), "{km} km, {leaf:?}: {k:?}");
+                    asked += 1;
+                });
+            }
+            assert_eq!(asked == 0, finest == 0, "{km} km: {asked}");
         }
     }
 
