@@ -217,9 +217,9 @@ impl Shipped {
     pub(crate) fn waits(&self) -> bool {
         self.ready[self.level].is_none() || self.nooks.0.is_none() && self.craft.spec().nooks.is_some()
     }
-    /// Whether it was drawn at each of its levels.
+    /// Whether it was drawn at each of its levels, all of it there.
     pub(crate) fn had(&self) -> bool {
-        self.given.iter().all(|g| *g)
+        self.given.iter().all(|g| *g) && !self.waits()
     }
     /// The levels another of its craft has on the card, had by this one too: there once, however many of a craft there are.
     pub(crate) fn shares(&mut self, of: &Shipped) {
