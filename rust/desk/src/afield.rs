@@ -371,9 +371,13 @@ impl Afield {
                     self.crests.put(key(tile), crests.unwrap_or_default());
                     self.there.push(there);
                 }
-                At::Done(None) | At::Free | At::Failed => {
+                At::Done(None) | At::Free => {
                     *at = None;
                     self.spread.forgets(tile);
+                }
+                At::Failed => {
+                    *at = None;
+                    self.spread.fell(tile);
                 }
             }
         }

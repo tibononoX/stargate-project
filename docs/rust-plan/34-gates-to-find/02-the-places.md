@@ -31,6 +31,8 @@ Starfield's places tire because each is one finished building, met again with th
 
 ## Something to solve
 
+(The first three to be built: [35, part 5](../35-the-first-loop/05-something-to-solve.md).)
+
 One kind of thing is learnt at its door, and used further in. Made backwards from its answer, so that it can always be solved, and **tried by a program on thousands of worlds**. Where the world itself is the key, no other game can do it:
 
 | Riddle | How |

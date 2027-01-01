@@ -1,8 +1,8 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-// (The frame's passes, the sea's waves', `waves.rs`, the jumper's hologram's, `holo.rs`, and the glow's, `glow.rs`.)
-const PASSES: u32 = crate::list::FRAME.len() as u32 + 4;
+// (The frame's passes, the sea's waves', `waves.rs`, the water's near the eye, `ran.rs`, the jumper's hologram's, `holo.rs`, and the glow's, `glow.rs`.)
+const PASSES: u32 = crate::list::FRAME.len() as u32 + 5;
 /// How many frames' answers are on their way at once.
 const AWAY: usize = 4;
 /// Where the stretches' marks (`laps.rs`) begin among the times read, after the passes': the card asks for a whole number of 256 bytes.

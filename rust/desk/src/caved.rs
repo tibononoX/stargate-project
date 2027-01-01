@@ -123,6 +123,8 @@ pub struct Caved {
     hands: Option<[Hand<Room>; HANDS]>,
     /// The square each is at.
     asked: [Option<Cell>; HANDS],
+    /// Those whose job fell once.
+    fallen: crate::fallen::Fallen<Cell>,
     /// Squares known, each with its cave if it has one.
     known: Vec<(Cell, Option<Cave>)>,
     round: Vec<Cell>,
@@ -133,7 +135,7 @@ pub struct Caved {
 }
 impl Default for Caved {
     fn default() -> Caved {
-        Caved { world: None, hands: None, asked: [None; HANDS], known: Vec::new(), round: Vec::new(), near: Vec::new(), shown: [None; MOST] }
+        Caved { fallen: Default::default(), world: None, hands: None, asked: [None; HANDS], known: Vec::new(), round: Vec::new(), near: Vec::new(), shown: [None; MOST] }
     }
 }
 
@@ -272,6 +274,7 @@ impl Caved {
             hands.iter().for_each(Hand::stop);
             (self.world, self.asked) = (Some(p.clone()), [None; HANDS]);
             self.known.clear();
+            self.fallen.clear();
             self.shown = [None; MOST];
             (0..MOST).for_each(|k| scene.cave_walls(k, None));
         }
@@ -282,7 +285,7 @@ impl Caved {
                         self.known.push((cell, cave.map(|m| (m.rest)(m.walls.taken(&card.device, walls)))));
                     }
                 }
-                At::Failed => self.known.extend(asked.take().map(|c| (c, None))),
+                At::Failed => self.known.extend(asked.take().filter(|c| !self.fallen.again(*c)).map(|c| (c, None))),
                 _ => {}
             }
         }
