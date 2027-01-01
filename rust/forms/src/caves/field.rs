@@ -4,7 +4,7 @@ use base::sums::mix;
 use core::cell::OnceCell;
 
 use super::build::{Build, FAR, Post, toward};
-use super::sheets::{Hollowed, STEP, Sheets};
+use super::sheets::{Hollowed, STEP, Sheets, length_of};
 
 /// The most it goes past its sheets' room, m.
 pub const MOST: f64 = FAR;
@@ -15,6 +15,8 @@ const EDGED: usize = 7;
 /// Under so much rock, m, none of it went back; under more, at the most so much a metre.
 const THIN: f64 = 0.3;
 const WEARS: f64 = 0.5;
+/// A hole in its roof and its ragged edge end so far from its middle, of how wide it is.
+const CLEAR: f64 = 1.35;
 
 /// The land over a cave, as high as told each `APART` along x and z.
 pub struct Land {
@@ -119,7 +121,9 @@ impl<'a> Field<'a> {
         let at = [c.at[0], y, c.at[1]];
         let (way, far) = toward(at, [c.middle[0], mid, c.middle[1]]);
         // (Little of it went where little rock lies over it, and none at its mouth: its edge there is its sheets'.)
-        let back = self.build.back(&c.post, y, (floor, c.hall)).min((c.land - y - THIN) * WEARS);
+        // (Nor beside a hole in its roof: between the two a thin curtain of rock was left hanging.)
+        let hole = self.of.hole().map_or(f64::MAX, |h| length_of([c.s - h.on[0], c.right - h.on[1]]) - h.wide * CLEAR);
+        let back = self.build.back(&c.post, y, (floor, c.hall)).min((c.land - y - THIN).min(hole) * WEARS);
         if back <= 0.0 {
             return What::Rock;
         }

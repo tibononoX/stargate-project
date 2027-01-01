@@ -40,8 +40,8 @@ const DRIPS: usize = 420;
 const ROUND: f64 = 6.0;
 const OFF: [f64; 2] = [0.15, 1.1];
 /// How many stones lie along a wall's foot, a metre of it in a passage and in a hall, before the gaps between their heaps; how large at the most, m.
-const FOOT: [f64; 2] = [3.0, 9.0];
-const SLABS: [f64; 2] = [0.5, 2.1];
+const FOOT: [f64; 2] = [4.0, 14.0];
+const SLABS: [f64; 2] = [0.7, 2.6];
 /// Past its last hall with no way on, it narrows to this share of its passage: a hall's own wall, no niche in it.
 const SHUT: f64 = 0.35;
 
@@ -208,7 +208,7 @@ impl Halls {
             if chance > heaped * mix(FOOT[0] / FOOT[1], 1.0, hall) {
                 continue;
             }
-            let wide = mix(0.14, mix(SLABS[0], SLABS[1], hall), t * t * t);
+            let wide = mix(0.2, mix(SLABS[0], SLABS[1], hall), t * t);
             let right = side * (self.half_at(s) * (0.97 - 0.34 * out * out) - 0.35 * wide);
             if right * side < WAY + wide * 0.7 {
                 continue;

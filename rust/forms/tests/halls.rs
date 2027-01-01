@@ -104,7 +104,8 @@ fn its_stones_hang_and_stand() {
                 assert!((0..3).map(|k| out[k] * said[k]).sum::<f32>() > -1e-4, "{seed}: turned inside out, {d:?}");
             }
         }
-        many += t.drips.len();
+        // (The thin ones round a large one meet nothing.)
+        many += t.drips.iter().filter(|d| d.rises > 0.0 || d.wide > 0.09).count();
         most = most.max(t.drips.len());
     }
     println!("{} a cave, {most} at the most; {met} of {many} have met", many / 334);

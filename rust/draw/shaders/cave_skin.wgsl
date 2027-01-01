@@ -187,7 +187,9 @@ fn skinGrown_(spot: vec3f, r: Rocky_, broad: f32, by: Near_, tone: f32) -> vec3f
   let run: f32 = rockRelief(spot * vec3f(1.0, 0.07, 1.0), 9.0).x;
   let old: f32 = rockRelief(spot * vec3f(1.0, 0.3, 1.0) + 13.0 * r.own, 1.6).x;
   var c: vec3f = mix(vec3f(0.62, 0.55, 0.44), vec3f(0.44, 0.28, 0.16), smoothstep(0.35, 0.65, 0.6 * old + 0.4 * run + 0.5 * (r.iron - 0.5)));
-  c = mix(c, vec3f(0.34, 0.27, 0.2), 0.7 * smoothstep(0.5, 0.64, 0.6 * broad + 0.4 * by.mid));
+  // (In streaks as well: in patches it was a cloud.)
+  let clay: f32 = rockRelief(spot.zyx * vec3f(1.0, 0.05, 1.0) + 7.0 * r.own, 3.2).x;
+  c = mix(c, vec3f(0.34, 0.27, 0.2), 0.7 * smoothstep(0.48, 0.62, 0.2 * broad + 0.55 * clay + 0.25 * by.some));
   return c * (0.9 + 0.5 * (run - 0.5) + 0.35 * (by.grain - 0.5) + 0.8 * tone);
 }
 // A place of its wall as it is seen: `spot` in the cave, m; `n0` its way out; `way` from the eye to it, `far` off; `lamp` the way to the lamp from it.
@@ -263,7 +265,7 @@ fn skin_(spot: vec3f, n0: vec3f, dx: vec3f, dy: vec3f, way: vec3f, far: f32, lam
   var climb: vec3f = three.climb * (1.0 - 0.75 * r.grown) + 0.55 * close * tiny.climb + 0.7 * between * pitted.climb + 0.45 * (grain.yzw - 0.5) * close + 0.12 * (mid.yzw - 0.5);
   climb += (1.0 - r.grown) * (0.5 * (1.0 - floor_) * (1.0 - 0.8 * between) * wide.climb.zyx + close * 0.55 * (sand.yzw - 0.5));
   // (What dripped grew in rings, a finger apart, never quite level.)
-  climb += r.grown * (0.5 * (rockRelief(spot * vec3f(0.15, 1.0, 0.15), 22.0).yzw - 0.5) + 0.5 * (rockRelief(spot * vec3f(1.0, 0.1, 1.0), 12.0).yzw - 0.5) * vec3f(1.0, 0.1, 1.0));
+  climb += r.grown * (0.5 * (rockRelief(spot * vec3f(0.15, 1.0, 0.15), 22.0).yzw - 0.5) + (0.8 * (rockRelief(spot * vec3f(1.0, 0.1, 1.0), 12.0).yzw - 0.5) + 0.7 * (rockRelief(spot * vec3f(1.0, 0.07, 1.0), 4.5).yzw - 0.5)) * vec3f(1.0, 0.1, 1.0));
   climb -= n0 * dot(climb, n0);
   // (Water lies over the small of it.)
   let wetter: f32 = smoothstep(0.62 - 0.35 * r.wet, 0.8 - 0.35 * r.wet, rockRelief(spot + 21.0 * r.own, 0.24).x + 0.25 * r.grown + 0.2 * (0.5 - high));
@@ -285,7 +287,8 @@ fn skin_(spot: vec3f, n0: vec3f, dx: vec3f, dy: vec3f, way: vec3f, far: f32, lam
   let wet: f32 = wetter;
   c *= 1.0 - 0.38 * wet;
   // Its hollows see less of all that falls on it, and what stands before them stops the lamp.
-  let shade: f32 = mix(0.3, 1.0, smoothstep(0.05, 0.6, high)) * mix(0.7, 1.0, smoothstep(0.2, 0.6, wide.told.y)) * (1.0 - 0.7 * crack) * (1.0 - 0.45 * r.rooted);
+  // (Cups less: across a hall their rims drew a pale net.)
+  let shade: f32 = mix(mix(0.3, 0.8, cupped), 1.0, smoothstep(0.05, 0.6, high)) * mix(0.7, 1.0, smoothstep(0.2, 0.6, wide.told.y)) * (1.0 - 0.7 * crack) * (1.0 - 0.45 * r.rooted);
   var lit: f32 = mix(0.62, 1.0, smoothstep(0.1, 0.5, high));
   if (deep > 0.001) { lit *= skinPast_(q, n0, lamp, vec2f(deep, high), side, main_, dx, dy); }
   return Skin_(c, n, high, mix(0.82, 0.55, wet) + 0.1 * (grain.x - 0.5), shade, lit * (1.0 - 0.8 * crack));
