@@ -28,6 +28,10 @@ it leads to is known (`rules::galaxy::place`). Every gate has a jumper and a Tel
 owner liked [sum]: one seed in 209 falls within 100 light years of a gate of it, one in 34 within 200: millions of tries, a minute or so for a program in Rust, **done once**. With fewer gates the net is drawn again, with fewer hubs (some 125) so that roads stay roads: looked at in the explorer first. What is kept is a list of numbers, some 50 KB. The show's worlds keep
 their addresses, and world 3000 is one of the list (the owner, 2026-12-27).
 
+**Four of the show's worlds get another seed then** (found when the lore was checked against the episodes, 2027-01-01; not changed before): their land is not the show's. **Kallana** (9.06): a desert, sand and stone ruins by the gate, air one breathes; ours is rock with air one cannot. **Korra's planet** (3.07): a forest
+with clearings, a dry riverbed that ends at a cave; ours is heath. **Nassya** (2.02): a beach, the gate and a village by it; ours is forest. **P3X-403** (7.07): a forest on hills, a ridge above, an old mine; ours is rock. The address is kept: a world of the show has its own beside its seed (`rust/tools/today/ours.ts`, as P3W-451 was done). Read in the transcripts, not in the picture: a still is looked at first
+([how](../SHOW_LOOKUP.md)). What the game says of 115 worlds has its mended words ready in the lore's worlds, "For the Rust game": put in with the same step.
+
 **2. Any gate of the list answers**, known or not, once its seventh symbol is in, and not before. A true address read on screen in the show works: that stays, as a gift to who remembers it.
 
 **3. The book is empty.** A new journey starts on a world of the list, its gate near, no address known. What one finds is written in the book with where and when; so is each world one has been to, so that the way back is never lost. The galaxy's map shows the
