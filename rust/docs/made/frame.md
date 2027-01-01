@@ -6,33 +6,35 @@ Made from the code by `tools docs`, never by hand.
 |---|---|---|---|---|---|---|
 | 1 | air | air |  | FarAir |  | Climbing |
 | 2 | pack | pack |  | Packed | Depth, begun anew | Always |
-| 3 | coarse | coarse | Packed | Normal | Depth, read | Always |
-| 4 | sort | sort | Packed, Normal, Depth | Tiles, Drawn, Burning |  | Always |
-| 5 | mark | mark | Packed, Tiles, Drawn |  | Depth, its marks alone written | Always |
-| 6 | early | caveLid, caveHole, gate_early, dhd_early, ship_early, trees_early, sown_early | FarAir |  | Depth, gone on with | Always |
-| 7 | things | gate, dhd, person, ship, stones, cave, sownFar, stoneFar, blades, cards | FarAir | Colour | Depth, gone on with | Always |
-| 8 | trees | trees, sown | FarAir | Colour, as it was left | Depth, read | Always |
-| 9 | afar | afar | FarAir | Colour, as it was left | Depth, gone on with | Always |
-| 10 | dotted | dotted | FarAir | Dotted |  | Dotted |
-| 11 | dots | dots | Dotted | Colour, as it was left | Depth, gone on with | Always |
-| 12 | walls | wallsKept, walls | Packed, Normal, Tiles, Drawn, FarAir, WallsWere, Depth | Walls | Depth, read | Always |
-| 13 | colour | colour, under, gateLines | Packed, Normal, Walls, Burning, FarAir, Depth | Colour, as it was left | Depth, read | Always |
-| 14 | sky | others, sky, over |  | Colour, as it was left | Depth, gone on with | Always |
-| 15 | beds | bed |  | Beds |  | Watered |
-| 16 | topped | water_early | Beds |  | Topped, begun anew | Watered |
-| 17 | behind |  | Colour | Behind, copied from Colour |  | Watered |
-| 18 | water | water | Packed, Depth, Beds, Behind, FarAir | Colour, as it was left | Topped, read | Watered |
-| 19 | laid | water_laid | Beds |  | Depth, gone on with | Watered |
-| 20 | cloudCast | cloudCast | Depth | Cast |  | Clouded |
-| 21 | clouds | clouds | Depth, FarAir, Cast | Colour, as it was left | Depth, read | Clouded |
-| 22 | through | sheetdeep, sunseen, sheet, lay, beyond, beyondHim, imprint, shipGlass, shipGlow | FarAir | Colour, as it was left | Depth, gone on with | Always |
-| 23 | smooth | smooth | Colour, Depth, History | Smoothed |  | Always |
-| 24 | rays | rays | Smoothed, Depth | Shafts |  | Always |
-| 25 | tone | tone | Colour, Smoothed, Shafts, Depth | View |  | Always |
-| 26 | near | near | Depth, View |  | Near, begun anew | Smaller |
-| 27 | hud | onland, outlined, sped, hud | Depth, Smoothed | View, as it was left | Near, read | Always |
-| 28 | keep | keep | Smoothed | History |  | Always |
-| 29 | show | show | View | Screen |  | Shown |
+| 3 | hollowed | caveLid, caveHole |  |  | Depth, gone on with | Hollowed |
+| 4 | behindIt | cavePack |  | Packed, as it was left | Depth, gone on with | Hollowed |
+| 5 | coarse | coarse | Packed | Normal | Depth, read | Always |
+| 6 | sort | sort | Packed, Normal, Depth | Tiles, Drawn, Burning |  | Always |
+| 7 | mark | mark | Packed, Tiles, Drawn |  | Depth, its marks alone written | Always |
+| 8 | early | gate_early, dhd_early, ship_early, trees_early, sown_early | FarAir |  | Depth, gone on with | Always |
+| 9 | things | gate, dhd, person, ship, stones, cave, sownFar, stoneFar, blades, cards | FarAir | Colour | Depth, gone on with | Always |
+| 10 | trees | trees, sown | FarAir | Colour, as it was left | Depth, read | Always |
+| 11 | afar | afar | FarAir | Colour, as it was left | Depth, gone on with | Always |
+| 12 | dotted | dotted | FarAir | Dotted |  | Dotted |
+| 13 | dots | dots | Dotted | Colour, as it was left | Depth, gone on with | Always |
+| 14 | walls | wallsKept, walls | Packed, Normal, Tiles, Drawn, FarAir, WallsWere, Depth | Walls | Depth, read | Always |
+| 15 | colour | colour, under, gateLines | Packed, Normal, Walls, Burning, FarAir, Depth | Colour, as it was left | Depth, read | Always |
+| 16 | sky | others, sky, over |  | Colour, as it was left | Depth, gone on with | Always |
+| 17 | beds | bed |  | Beds |  | Watered |
+| 18 | topped | water_early | Beds |  | Topped, begun anew | Watered |
+| 19 | behind |  | Colour | Behind, copied from Colour |  | Watered |
+| 20 | water | water | Packed, Depth, Beds, Behind, FarAir | Colour, as it was left | Topped, read | Watered |
+| 21 | laid | water_laid | Beds |  | Depth, gone on with | Watered |
+| 22 | cloudCast | cloudCast | Depth | Cast |  | Clouded |
+| 23 | clouds | clouds | Depth, FarAir, Cast | Colour, as it was left | Depth, read | Clouded |
+| 24 | through | sheetdeep, sunseen, sheet, lay, beyond, beyondHim, imprint, shipGlass, shipGlow | FarAir | Colour, as it was left | Depth, gone on with | Always |
+| 25 | smooth | smooth | Colour, Depth, History | Smoothed |  | Always |
+| 26 | rays | rays | Smoothed, Depth | Shafts |  | Always |
+| 27 | tone | tone | Colour, Smoothed, Shafts, Depth | View |  | Always |
+| 28 | near | near | Depth, View |  | Near, begun anew | Smaller |
+| 29 | hud | onland, outlined, sped, hud | Depth, Smoothed | View, as it was left | Near, read | Always |
+| 30 | keep | keep | Smoothed | History |  | Always |
+| 31 | show | show | View | Screen |  | Shown |
 
 ## What they make
 
