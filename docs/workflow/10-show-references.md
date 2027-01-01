@@ -33,13 +33,4 @@ node F:/devWeb/stargate-react/scripts/showRef.mjs --find="Gate, Glyphs"    those
 
 ## What is said, and when
 
-There are English subtitles for every episode: SG-1, Atlantis and half of Universe's first season have them in the owner's videos; the other thirty of Universe were found online (the owner's yes, 2027-01-01) and fitted to the videos, to a second or so. The three films have none yet. This tells which lines say a thing, each with its moment, so that a still is taken there at once (`showRef.mjs --at`):
-
-```
-node F:/devWeb/stargate-react/scripts/showSubs.mjs --find="chaapa-ai" "<a video, or a folder of them>"
-```
-
-- A video is read once, in some 1.2 seconds, and its lines kept in `F:/Stargate/shows-subs`; after that they are read from there.
-- **Shorter than the transcripts** the lore is made from (some 20 to 40 % fewer words on four episodes), and they seldom say who speaks: good for a name, a doubtful line or a moment, not for what happens.
-- They are not ours: **never a line of them in the repository**.
-- Stargate Origins is not canon ([the lore](../LORE.md)): the script never reads it.
+Every episode's lines can be searched, each with its moment, so that a still is taken there at once (`--at`, above): [look something up in the show](../SHOW_LOOKUP.md).

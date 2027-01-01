@@ -1,7 +1,10 @@
 // The subtitles inside the owner's videos of the show, read fast.
 //
-//   node F:/devWeb/stargate-react/scripts/showSubs.mjs <file or folder>... [--lang=eng] [--find=<regex>] [--kept=<folder>]
+//   node F:/devWeb/stargate-react/scripts/showSubs.mjs --find=<regex> [--in="4.05"] [--around=3]        in all that is kept: every episode
+//   ... --in="4.05"                                                                                     an episode's lines, all of them
+//   ... <file or folder>... [--lang=eng] [--find=<regex>] [--kept=<folder>]                             videos, read and kept
 //
+// How to look something up in the show: docs/SHOW_LOOKUP.md. --in is an episode as our docs write it ("4.05", "Atl 1.01", "Uni 2.12"), a season ("4", "Atl 1") or a show ("SG-1", "Atl", "Uni").
 // --find tells which lines say it, each with its file and its moment; without it, it says what each file has. A video is read once: its lines are kept as an
 // .srt in the owner's own folder, outside the repository, which is public: the lines are not ours, and never go in it.
 //
@@ -16,6 +19,8 @@ import { fileURLToPath } from 'node:url';
 
 /** Where the lines already read are kept. */
 export const KEPT = 'F:/Stargate/shows-subs';
+/** Where the owner's videos are: a kept file lies under its own folder as its video does here. */
+const VIDEOS = 'M:/Videos/Series/The Stargate Universe';
 /** How many times a video is opened at once: 4 took 1.6 s a video on the owner's hard disk, 16 took 1.2, 64 no less. */
 const HANDS = 16;
 
@@ -190,17 +195,51 @@ export async function keptOr(name, lang, kept) {
   return got;
 }
 
+/** The episodes a file holds, as our docs write them: "4.05", "Atl 1.01"; two for a double one. */
+export function marksOf(name) {
+  const show = /Atlantis/i.test(name) ? 'Atl ' : /Stargate Universe[\\/]Saison|\d - Stargate Universe/i.test(name) ? 'Uni ' : '';
+  const season = /S(\d\d)E\d\d/i.exec(path.basename(name));
+  return season ? [...path.basename(name).split(' - ')[0].matchAll(/E(\d\d)/gi)].map((m) => `${show}${Number(season[1])}.${m[1]}`) : [];
+}
+/** Whether an episode is meant by "4.05", by its season "4" or by its show "SG-1", "Atl", "Uni"; by nothing, each is. */
+export const meant = (mark, by = '') => !by || mark === by || mark.startsWith(`${by}.`) || mark.startsWith(`${by} `) || (/^sg-?1$/i.test(by) && /^\d/.test(mark));
+/** Every kept file of a tongue, show by show, in the order of the seasons. */
+export function keptFiles(kept, lang) {
+  const all = (d) => readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true })).flatMap((e) => (e.isDirectory() ? all(path.join(d, e.name)) : /\.srt$/i.test(e.name) ? [path.join(d, e.name)] : []));
+  return existsSync(path.join(kept, lang)) ? all(path.join(kept, lang)).filter(canon) : [];
+}
+const bare = (t) => t.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
+
+/** What is asked of all that is kept: no video is opened. */
+function inKept({ find, lang = 'eng', kept = KEPT, around = 0, ...opt }) {
+  const files = keptFiles(kept, lang).map((name) => ({ name, marks: marksOf(name) })).filter(({ marks }) => marks.some((m) => meant(m, opt.in)));
+  if (!files.length) return console.log(`Nothing kept of "${opt.in ?? lang}" in ${kept}`);
+  const is = find && new RegExp(find, 'i');
+  let many = 0;
+  for (const { name, marks } of files) {
+    const all = unsrt(readFileSync(name, 'utf8')).map((l) => ({ at: clock(l.from, ''), text: bare(l.text) }));
+    const hits = all.flatMap((l, i) => (!is || is.test(l.text) ? [i] : []));
+    many += hits.length;
+    if (is && around) for (const i of hits) console.log(`${marks.join(', ')}\n${all.slice(Math.max(0, i - around), i + around + 1).map((l) => `  ${l === all[i] ? '>' : ' '} ${l.at} | ${l.text}`).join('\n')}`);
+    else for (const i of hits) console.log(`${marks.join(', ')} | ${all[i].at} | ${all[i].text}`);
+  }
+  if (is) console.log(`${many} found, in ${files.length} files`);
+  if (files.length === 1) console.log(`Its video: ${path.join(VIDEOS, path.relative(path.join(kept, lang), files[0].name)).replace(/\\/g, '/').replace(/\.srt$/, '.mkv')}`);
+}
+
 async function main(args) {
   const opt = Object.fromEntries(args.filter((a) => a.startsWith('--')).map((a) => [a.slice(2).split('=')[0], a.slice(a.indexOf('=') + 1)]));
-  const files = args.filter((a) => !a.startsWith('--')).flatMap(videos);
-  if (!files.length) { console.log('node scripts/showSubs.mjs <file or folder>... [--lang=eng] [--find=<regex>] [--kept=<folder>]'); return; }
+  const given = args.filter((a) => !a.startsWith('--'));
+  if (!given.length && (opt.find || opt.in)) return inKept({ ...opt, around: Number(opt.around ?? 0) });
+  const files = given.flatMap(videos);
+  if (!files.length) { console.log('node scripts/showSubs.mjs --find=<regex> [--in="4.05"] [--around=3], or <file or folder>... [--lang=eng] [--find=<regex>] [--kept=<folder>] (docs/SHOW_LOOKUP.md)'); return; }
   const find = opt.find && new RegExp(opt.find, 'i');
   for (const name of files) {
     const short = path.basename(name, path.extname(name));
     const began = Date.now();
     try {
       const { how, all, has } = await keptOr(name, opt.lang ?? 'eng', opt.kept ?? KEPT);
-      if (find) for (const l of all) { const t = l.text.replace(/<[^>]+>/g, '').replace(/\s+/g, ' '); if (find.test(t)) console.log(`${short.slice(0, 34)} | ${clock(l.from, '')} | ${t}`); }
+      if (find) for (const l of all) { const t = bare(l.text); if (find.test(t)) console.log(`${short.slice(0, 34)} | ${clock(l.from, '')} | ${t}`); }
       if (!find || how === 'none') console.log(`${short.slice(0, 60)} | ${how === 'none' ? `none as text (${has.join(', ') || 'no subtitles'})` : `${all.length} lines, by ${how}, ${((Date.now() - began) / 1000).toFixed(1)} s`}`);
     } catch (e) { console.log(`${short.slice(0, 60)} | not read: ${e.message}`); }
   }
