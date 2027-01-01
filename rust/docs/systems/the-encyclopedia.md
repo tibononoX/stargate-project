@@ -38,6 +38,7 @@ One reader of the docs, the site's (`server/src/lore.ts`); [game.js](../../../lo
 - **A word, an entry, a volume, a world, an event, a people or its colour**: in the docs ([what comes in by itself](../../../docs/LORE.md)). The file is made again with the merge, or by `npx tsx scripts/loreInGame.mjs`. Nothing here.
 - **A page of another kind**: a `Side`, its row in `listed::volumes`, its function in `lore::pages`.
 - **A volume's drawing**: [icons.js](../../../lore/page/icons.js), for the site and the game alike; one without has a book.
+- **"See also" under a name**: `drawn::others`, from an entry's `same`.
 
 ## What must hold
 
