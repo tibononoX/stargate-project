@@ -316,7 +316,7 @@ impl Flown {
     fn rides(&mut self, card: &Card, pool: &Pool, scene: &mut Scene) -> Result<(), String> {
         let Some(going) = &self.trip.going else { return Ok(()) };
         // (What the near ground's rings there are kept in, made in the first frame over it else; not on a card short of memory, that has two worlds now.)
-        if going.there.is_none() && !self.others.ahead.thrift {
+        if going.there.is_none() && !self.others.ahead.thrift && !self.small {
             self.ringed.ahead(card, pool, 0.0);
         }
         // (Behind the white of the first frame of it: what is left to do at once is done unseen.)

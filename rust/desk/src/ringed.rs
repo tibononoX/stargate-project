@@ -74,8 +74,17 @@ pub(crate) struct Near<'a> {
 impl Near<'_> {
     /// Once a beat (`Ringed::beat`).
     pub fn beat(self, by: (&Card, &Pool), scene: &mut Scene, (high, pixel): (f64, f64)) -> Result<(), String> {
-        // (Come to, its own are made once the world left is gone: the two at once were 240 MB for half a second.)
-        let high = if self.unseen || (self.small && self.covered && self.leaving.any()) { FAR } else { high };
+        // (Come to, its own are asked for once the world left is gone, and put there once made: the two at once were 240 MB for half a second.)
+        if self.small && self.covered && !self.unseen && scene.lacks_rings(high) {
+            if self.leaving.any() {
+                return Ok(());
+            }
+            self.ringed.ahead(by.0, by.1, high);
+            if self.ringed.waits() {
+                return Ok(());
+            }
+        }
+        let high = if self.unseen { FAR } else { high };
         if left_behind((self.small, self.unseen), high)
             && let Some(rings) = scene.rings_out(&by.0.device)?
         {
