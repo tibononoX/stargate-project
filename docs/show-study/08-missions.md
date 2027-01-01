@@ -1,0 +1,82 @@
+# The show, read whole: how a mission goes
+
+A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
+
+## Step by step
+
+1. **The address** comes out of the computer with a number for a name (1.05).
+2. **The probe** goes half an hour ahead: air, temperature, radiation, a picture, in infrared if it is dark (1.05, 1.22). A small aircraft can be sent instead and flies on by itself (1.17).
+3. **The briefing** around one table: what is known, who goes, until when. The doctor and the scientists may say no.
+4. **The bags**: weapons, radio, water, three days' food, a small stove, blankets, lamps, first aid, a video camera, sample boxes, one notebook for each world (1.13, 1.18). A supply cart follows if they stay (1.01, 1.11).
+5. **Through, in twos**, the leader first or last. A second team ten counts behind when it may be bad (1.05).
+6. **On arrival**: spread out, look at the sky and the trees, find the DHD, find a road. The bags stay by the gate, which they regret (1.08).
+7. **Half stay within reach of the gate**, half go on (1.01, 1.12). Mines or alarms round a camp at night; watches by turns (1.01, 1.06).
+8. **The limit**: 24 hours, or a word (1.01, 1.12). Silence brings a probe, then a team.
+9. **Home**: the code first, a radiation check on the ramp, the doctor, then each tells what happened, half an hour later (1.05, 1.07, 1.13).
+10. **What it leaves**: samples, a file, a mark against the address: go back, never, or bring a gift (1.07, 1.10).
+- **A small aircraft** flown from the base through the gate goes further than the probe, and sees warmth; it can miss a small camp, and where it falls it does harm (2.13, 2.19).
+- **On ground with no air**: suits, a cart that follows by itself (2.07).
+- **A place to flee to** is chosen beforehand, far off, and its people picked (2.01).
+- **The base searches too**: a lost friend's prayer is an address tried every day, a beam built in months, a world asked for help (3.17).
+- **Tracks are read**: how many, what they carried, who limps, how long ago (3.07, 3.20).
+- **A search for one who was taken**: an aircraft overhead, his radio's trace, boot marks, his own arrows on a cave's wall (4.08).
+- **A place is kept for strangers' goods and a question is asked before**: who is your enemy? Nobody had asked (4.02).
+- **A gate held by others is taken from home**: an aircraft the size of a table sees them, missiles, then the team within a minute (5.20).
+- **Two teams, two chiefs, two orders**, and a count of the water (5.08).
+- **New people are tested by an alarm they believe** (5.13).
+
+## Times told
+
+| What | How long | Episode |
+|---|---|---|
+| Notice before a first crossing | 1 h | 1.05 |
+| A second crossing, to help | 15 to 30 min | 1.05 |
+| The base's patience after a code with nobody behind it | 6 h | 1.06 |
+| A long stay | 4 to 5 weeks (a team among a people); 3 months (an observatory) | 1.06, 1.15 |
+| Rest after a death | 7 days | 1.13 |
+| Worlds seen in the first months | 19, by 9 teams at the start | 1.01, 1.08 |
+| A day's log | a team thinks 20 to 30 min went by; the base's clock says 4 h | 1.13 |
+| On foot to a fallen aircraft 10 miles off, and back | 6 h | 2.19 |
+| Word home from a team that stays | once a week | 2.05 |
+| Searching for a lost team | three weeks, with planes and balloons | 2.22 |
+| Inside, near an open gate to a black hole, and outside | 20 min, and 22 h | 2.16 |
+| Cut off on a world, before the way was dug out | some 3 months | 3.17 |
+| Nobody remembers | 15 h | 3.16 |
+| Under a false lord's mercy, until two of the same person fall ill | 48 h | 3.06 |
+| The same day, lived again | ten hours, for three months | 4.06 |
+| Before the fire reaches the village | 26 h | 4.09 |
+| Air left in a small craft adrift | some hours | 4.12 |
+| To be free of the light | two to three weeks | 4.18 |
+| Hidden by a great sun, without shields | one hour | 5.01 |
+| One held in the gate, before somebody dials | 48 h, by order | 5.14 |
+| 40 km with a stretcher, over broken ground | under nine hours | 5.16 |
+| A cargo ship, mended on the spot | two days | 5.17 |
+| An asteroid of 137 km, seen to fall | 11 days | 5.17 |
+
+## Orders, and who gives them
+
+- **Look for threats first, make friends, bring back what is useful**; knowledge is asked for as well as weapons (1.01, 1.05). Those who pay want weapons (1.08, 1.17, 1.21).
+- **Do not meddle** in a people's justice, even for a friend (1.16). **Do not leave anyone behind**: the team's own rule, and it wins.
+- A lost person is missing, not dead, for as long as anyone searches (1.18). One who died gets a wreath through the gate (1.13).
+- An order is disobeyed once in the season, with a bag packed and the doors shut behind (1.22).
+- An ally may visit (1.17); a refugee may stay, under a false birthplace (1.15).
+
+## What goes wrong in a mission, again and again
+
+- The probe told the truth of an hour ago, or of one direction only (1.05, 1.11, 1.17).
+- Someone eats, touches, or accepts (1.07, 1.09, 1.20).
+- One of them wanders off, and it is how the truth is found (1.09, 1.16, 1.20).
+- What they bring home is worse than what they met (1.05, 1.07, 1.15).
+- The base hears nothing and has to choose how long to wait (1.06, 1.18).
+- **They do the harm themselves**, without knowing: a plant crushed, a guard broken, a disease of ours (2.06, 2.19). The season returns to mend it each time.
+- A friend is not who they seem: a hunter, a spy, a son (2.02, 2.08, 2.12).
+- Home itself is false: noticed by a chief out of character, a door that opens on a wall (2.04, 2.22).
+- **They are the bait**: an easy flying scout, a pretty beach on the camera, a friend's voice (3.07, 3.16, 3.14).
+- **Someone they let go free** did it again elsewhere: a whole people paid (3.11).
+- **Asked to take from friends**, one of them refuses and another seems to agree; friends find out (3.18).
+- **They helped the wrong side**, for what it offered (4.02). **They brought a harm without knowing**: a probe's radio, a probe in living water, a light in a cage (4.07, 4.19, 4.20).
+- **A people they had freed was left alone**, and paid (4.21).
+- **The gift was the trap** (4.16); the gear had an old master's order in it (4.12).
+- **They harmed a world by arriving** (5.05). **They were blamed for what they had prevented** (5.21). **They brought home what had killed a world** (5.19).
+- **A friend who suddenly gives much has somebody behind them** (5.09). **Thieves of our own had killed the keeper**, and said nothing until it was nearly too late (5.20).
+- **They freed some, and left a war** (5.07).

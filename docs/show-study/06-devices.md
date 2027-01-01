@@ -1,0 +1,67 @@
+# The show, read whole: devices
+
+A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Weapons: [05](05-ships-and-weapons.md).
+
+| Device | What it does | How it is worked | Its limits | Episode |
+|---|---|---|---|---|
+| Sky shield | Two beams climb from two ends of a valley, meet, and an orange dome stands over it: the sun no longer burns | Both must be switched on, by two people who see one signal | Half of it does nothing; one valley only | 1.06 |
+| Thor's Hammer | A tall stone: a hum, then a blue ray goes over each arrival in turn. It sends away anyone with a Goa'uld, and whoever holds them | By itself | Time to dial while it hums, if one is quick; one shot from outside breaks it | 1.10 |
+| Its last arch | Kills the parasite, spares the person | One walks through | A Jaffa dies of it: he lives by his own | 1.10 |
+| A message | A figure of light speaks to whoever arrives, and does not hear | Set off by arriving | Centuries old, still right | 1.10 |
+| The book of light | Shapes in the air, each a kind of matter, as a language anyone could learn; one turns the page with a hand | A pedestal; angle from marks in the floor, and height | Too big for one life | 1.11 |
+| The sleep sender | A whole village sleeps at sunset, wakes at sunrise | Hidden in a statue's foot; two frequencies | A beach walk is out of range; break it, and nobody is woken | 1.09 |
+| Writing stone | A tablet's text changes as a stone is passed over it | By hand | | 1.09 |
+| Sarcophagus | Mends any wound, brings back the dead | A turning knob on its lid; opens by itself when done | Hit by a beam, it bursts | 1.14, 1.22 |
+| Healing hand device | Closes a wound in moments, with effort | Only by one who has carried a Goa'uld | It costs the healer's calm | 1.10 |
+| The mirror | A slab that leads to another version of the same world | A small control in the hand; touched, a shock | It looks as if nothing happened | 1.20 |
+| The false memory | Everyone remembers the same death | A table, lights, a great tube of bubbles | Small details do not fit; hours are missing | 1.13 |
+| The search of a mind | Brings back a page read years ago | The same table | It hurts, and could kill | 1.13 |
+| The armband | One walks through a wall, and takes along whoever holds one's hand | A touch | Needs the wearer | 1.17 |
+| The folded beam | A light to the sky that arrives at once, however far | Set on the ground, on a clear night | One must know one's place among the stars | 1.17 |
+| A feeling kept | Gives another what one felt | A touch, eyes shut | | 1.17 |
+| The sphere in the ring | A face and a voice from a far ship | Hung in an empty gate | | 1.22 |
+| The scanning ball | Rolled through a gate first, it glows, looks round, looks a person over | Thrown | | 1.01 |
+| The caretaker's bodies | A copy of a person, stronger, quicker at sums | A machine that took hours | Only near its power: some hours away from it, then weakness; two minds in one body go mad | 1.19 |
+| The bomb in a child | Grows from two harmless things | Woken by being near a gate | It sleeps again away from it, and melts | 1.15 |
+| The dreamers' chairs | Seize whoever comes near, and give all sleepers one dream | One sits; a keeper runs it | The same scene again and again; the door out was never locked | 2.04 |
+| The light that arrests | Comes down from above with a hum; one stands in a dark court, before voices | By those who judge | One sentence for every fault | 2.03 |
+| The hall under the stone | A red gem in an obelisk takes one below: a beam over a pit, then a riddle in drawings (a circle and its half-width), then a true talk with the Asgard | A touch; thinking | Made for a people once it is old enough | 2.06 |
+| The weather stone | Rings turned in a given order: rain, sun, wind for a whole planet | By hand, in a statue's palm | Away from its place it upsets the weather wherever it is | 2.14 |
+| The library that grips | Comes out of a wall, holds the head, pours in all the Ancients knew | One steps in the ring and looks | Too much for a mind: one forgets one's own words | 2.15 |
+| Tunnel crystals | Planted, they grow rooms and passages in minutes; others make them vanish | By hand | Whoever is behind when they vanish is lost | 2.11, 2.12 |
+| The exchange of bodies | Two people, two handles each: each wakes as the other | Both hold at once | Never back between the same two: one goes round by others | 2.17 |
+| The memory disc | What one remembers stands in the air as moving pictures | Pressed on the temple | It starts by itself, and it hurts | 2.22 |
+| The far-speaking ball | Talks over any distance | The size of a palm | Found on a spy | 2.08, 2.12 |
+| The page-turner | A tablet's pages turn, and something has come out | Touched | Made for one enemy, it does not know friends | 3.04 |
+| The teaching machines | What a child has learnt in twelve years is given to all | Tiny machines taken out of one head | The child is left with none | 3.05 |
+| The worlds' control | Turns the mirror from one version of the world to the next, a little different each time | A ring under the thumb | Switched off, one's own is lost among them all | 3.06 |
+| The mask | Another's face, voice and clothes | A disc on the chest, a piece on the sleeper | A certain steady tone | 3.14 |
+| The passenger | Shows itself, to some only, and wishes to taste everything | Nobody asked for it | It wants to live | 3.16 |
+| The great likeness | A god as tall as the trees, speaking over a camp | A ball on a stand, and a recording | Believed as long as nobody asks | 3.09 |
+| The healing light | Eyes burnt by a flash see again | A lamp of theirs | | 3.19 |
+| The skull | Who looks into its eyes steps out of the world: there, unseen and unheard, hands passing through things | Eyes, a little time | Only the same skull, in its own place, undoes it | 3.21 |
+| The thing that hides | A small box makes its owner vanish; a village of hunters lives by it | By hand | Stolen, they are prey | 3.18 |
+| The armbands | Runs, jumps, reads, hits as ten | Worn, and then they do not come off | Hunger and pride; they fall one day, perhaps behind a wall | 4.03 |
+| The altar of hours | Turns ten hours round | Stones moved on a table | Whoever stands by it alone remembers | 4.06 |
+| The chair of questions | Compares what one says with what one remembers | A disc on the brow | It finds a lie the liar does not know of | 4.05 |
+| The sleeper's jar | Keeps a master asleep for thousands of years | Sealed | One was cracked | 4.13 |
+| The amulet | A key to a wall in a temple of the desert | Held to the wall | Behind it, a weapon, and a ship under the sand | 4.13 |
+| The moving light | Peace, and no more wish for anything | Under its foot, a small thing with notches | Its hand-piece works near it alone | 4.18 |
+| The ship of a dead people | Carries all they were, and remakes a world for them | By an envoy one day old | It knows 2,634 things a world must have, and millions of worlds | 4.09 |
+| The plates that move one | Step on one, stand elsewhere | A public thing, as a tram | | 4.16 |
+| The green hand on the tree | Lights a dead fire, and calls the rings that lead down | One's hand laid on it | Who stands beside comes too | 5.06 |
+| The false friend | One is remembered by all as an old companion | A breath of something | Only those who were near | 5.04 |
+| The ring of the servant | The master takes one for his own man | A scratch | One gesture wrong, and he doubts | 5.15, 5.16 |
+| Tunnel crystals, by shape | Small square: a short straight; long: a long one; lozenge: up to the open | Pressed into the wall | The wrong one brings down the roof | 5.16 |
+| The four listeners | Hear a ship as it arrives, and warn those who would come | One in each direction, 40 km from the gate | Turned round, they call for help | 5.16 |
+| The flame that lives with its keeper | Burns in the chief's room as long as the guardian's keeper lives | A band on his wrist | One can lie with it | 5.20 |
+| The lock of sounds | A wall of force opens to notes and colours, a hundred patterns that change | Pillars with pieces of coloured glass | Two weeks by force, an hour by ear | 5.20 |
+| One's image sent | One stands and speaks elsewhere, and shots go through | A plate one must not step off | One sees nothing of where one really is | 5.22 |
+
+## What they have in common
+
+- **A device has a place and a reach.** One can walk out of it. Half the solutions of the season are that (1.09, 1.15, 1.19).
+- **It is found in two steps**: the thing in plain sight, then the part under it or across from it (1.06, 1.09, 1.10).
+- **It is worked by a hand, a touch, an order of signs**, never by a keyboard. Ours have keyboards.
+- **It works alone**, long after its makers: nobody is there to explain, so it is understood by what it does.
+- **It has one price**, told late.
