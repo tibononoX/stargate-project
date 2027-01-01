@@ -438,10 +438,10 @@ mod tests {
         let (x, none) = live(5);
         assert!(x > 0.0 && x < none.cards[0].2.left());
         // Each release before ends in a line of its own, a day cut in two by it too; the live one's is no such line.
-        let out: Vec<Knot> = all.iter().cloned().zip(["", "0.2.0", "0.2.0", "0.1.1", "0.1.0"]).map(|(one, v)| Knot { live: !v.is_empty(), version: v.into(), ..one }).collect();
+        let out: Vec<Knot> = all.iter().cloned().zip(["", "a0.2.0", "a0.2.0", "a0.1.1", "a0.1.0"]).map(|(one, v)| Knot { live: !v.is_empty(), version: v.into(), ..one }).collect();
         let mut cut = Laid::default();
         let _ = ctx.run_ui(egui::RawInput::default(), |ui| cut = lay(ui.painter(), &out.iter().enumerate().collect::<Vec<_>>(), true, 60.0 * UNIT, 7));
-        assert_eq!(cut.before.iter().map(|b| b.0.as_str()).collect::<Vec<_>>(), ["0.1.0", "0.1.1"]);
+        assert_eq!(cut.before.iter().map(|b| b.0.as_str()).collect::<Vec<_>>(), ["a0.1.0", "a0.1.1"]);
         for (k, (_, x)) in cut.before.iter().enumerate() {
             assert!(*x > cut.cards[k].2.right() && *x < cut.cards[k + 1].2.left() && cut.cards[k + 1].2.top() == 0.0);
         }

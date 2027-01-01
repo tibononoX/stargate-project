@@ -123,6 +123,15 @@ pub trait Hollowed {
     fn half(&self) -> f64;
     fn high(&self) -> f64;
     fn half_at(&self, s: f64) -> f64;
+    /// How far along its mouth's face of rock is, m: open to the sky before it.
+    fn face(&self) -> f64;
+    /// How far from its middle line it goes at the most so far along, its mouth's sides with it; the same of all of it.
+    fn wide_at(&self, s: f64) -> f64 {
+        self.half_at(s) + super::mouths::spreads(self, s)
+    }
+    fn widest(&self) -> f64 {
+        super::mouths::widest(self)
+    }
     fn blocks(&self) -> &[Block];
     fn drips(&self) -> &[Drip] {
         &[]
@@ -165,7 +174,7 @@ pub fn over([x, z]: [f64; 2], own: u32) -> f64 {
     let row = |dj: i32| mix(chance(i as i32, j as i32 + dj, own), chance(i as i32 + 1, j as i32 + dj, own), smooth(0.0, 1.0, x - i));
     mix(row(0), row(1), smooth(0.0, 1.0, z - j)) * 2.0 - 1.0
 }
-fn chance(i: i32, j: i32, own: u32) -> f64 {
+pub(super) fn chance(i: i32, j: i32, own: u32) -> f64 {
     let h = (i as u32).wrapping_mul(374_761_393).wrapping_add((j as u32).wrapping_mul(668_265_263)).wrapping_add(own.wrapping_mul(1_440_662_683));
     let h = (h ^ (h >> 13)).wrapping_mul(1_274_126_177);
     f64::from((h ^ (h >> 16)) & 0xffff) / 65535.0
