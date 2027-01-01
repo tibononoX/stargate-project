@@ -19,7 +19,7 @@ Part of [the lore](../LORE.md), whose page tells the marks. The years: [the time
 - **SG teams** *(unit)*: Begun with nine, four people in each; some are soldiers, some scientists, and SG-4 was Russian for a time (1.01, 6.01, 6.16).
   - *Their orders*: The first nine were to look, to judge what was dangerous, and to make friends where they could (1.02).
   - *What a rescue costs*: SG-13 was brought home at the price of lives, and Richard Woolsey came to ask whether it had been worth it (7.18).
-- **The iris** *(device)*: A shield of blades over the gate, first titanium, then mixed with trinium: whoever arrives on it is no more (1.01, 2.15). One sends a signal first, by a small box on the arm (1.01).
+- **The iris** *(device)*: A shield of blades over the gate, first titanium, then mixed with trinium: whoever arrives on it is no more (1.01, 2.16). One sends a signal first, by a small box on the arm (1.01).
 - **The Alpha Site** *(base)*: A second base on another world, for when Earth falls (2.01). Found, lost, moved several times (2.01, 6.09, 7.16, 8.08).
   - *How it was found*: Anubis read the place of the first one in the mind of Jonas Quinn (7.16). The next was given a gate brought by a Tok'ra ship, so that nobody would know its address, and was attacked all the same (7.16).
   - *How it ended*: It blew itself up so as not to fall into the enemy's hands, and left its people scattered in the woods round about (7.16).
@@ -60,13 +60,13 @@ Part of [the lore](../LORE.md), whose page tells the marks. The years: [the time
   - *The fourth seat*: With Daniel Jackson gone, the Russians wanted a man of theirs there; O'Neill would not have one, and George Hammond was losing patience with him (6.01). Jonas Quinn sat there for a year, and gave the place back (6.03, 7.02).
   - *Who led it*: Jack O'Neill, until he was given the whole base (8.02). Cameron Mitchell came to join it and was told that he was to lead it (9.01).
   - *The last to join*: Vala Mal Doran, given its badge in a box (10.08).
-- **Jack O'Neill** *(colonel, then general)*: He had lost his son, who shot himself with O'Neill's own gun, and went to Abydos meaning not to come back (Film 1994, 1.07). He plays the fool, and looks at far galaxies from his own roof (1.01). Led SG-1 seven years, then the base (8.02), then the defence of all Earth (Uni 1.19). He carried the Ancients' knowledge twice (2.16, 7.21).
-  - *The prisoner*: A friend thought him dead and took the others home; he spent four months in an Iraqi prison, and told that friend years later that he would not forgive him (2.15).
+- **Jack O'Neill** *(colonel, then general)*: He had lost his son, who shot himself with O'Neill's own gun, and went to Abydos meaning not to come back (Film 1994, 1.07). He plays the fool, and looks at far galaxies from his own roof (1.01). Led SG-1 seven years, then the base (8.02), then the defence of all Earth (Uni 1.19). He carried the Ancients' knowledge twice (2.15, 7.21).
+  - *The prisoner*: A friend thought him dead and took the others home; he spent four months in an Iraqi prison, and told that friend years later that he would not forgive him (2.16).
   - *His son again*: A being of crystal took his shape, and found in his memories nothing stronger than the boy (1.07).
   - *Lives not his*: On Argos he was growing old so fast that he had two weeks left (1.09). On Edora the gate was lost under the rock, and after three months he had put his old life away and been asked to father a child, when Carter dug through to him (3.17).
   - *The spy*: To find a thief among our own teams he had to be disgraced in front of his friends, who were only told when it was over (3.18).
   - *Carter*: Under a machine that hears lies he had to say that he cared about her more than he was supposed to (4.05).
-  - *The Ancients' knowledge*: The first time, it drew him to the Asgard, who took it out of him (2.16). The second time he was frozen with it, and Thor's people needed what was in his head before they took it away (7.22, 8.02).
+  - *The Ancients' knowledge*: The first time, it drew him to the Asgard, who took it out of him (2.15). The second time he was frozen with it, and Thor's people needed what was in his head before they took it away (7.22, 8.02).
   - *In command*: In his first week as general he began a letter to say that he wished he were not (8.04).
 - **Daniel Jackson** *(scholar; also Dan'yel)*: Laughed at for saying that the pyramids are older than the Egyptians, and right (Film 1994). He stayed on Abydos for Sha're, lost her (1.01, 3.10), died saving a world that blamed him and ascended (5.21), was sent back for having meddled (6.22, 7.01), then was killed again by Replicator Carter and came back once more (8.17, 8.18).
   - *His childhood*: He saw both his parents die under the stones of a temple that they were putting up in a museum (2.04). His grandfather was laughed at, as he was to be himself, for a skull that carried one among giants (3.21).

@@ -29,7 +29,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Weapons: [05](05-ships-and-
 | The weather stone | Rings turned in a given order: rain, sun, wind for a whole planet | By hand, in a statue's palm | Away from its place it upsets the weather wherever it is | 2.14 |
 | The library that grips | Comes out of a wall, holds the head, pours in all the Ancients knew | One steps in the ring and looks | Too much for a mind: one forgets one's own words | 2.15 |
 | Tunnel crystals | Planted, they grow rooms and passages in minutes; others make them vanish | By hand | Whoever is behind when they vanish is lost | 2.11, 2.12 |
-| The exchange of bodies | Two people, two handles each: each wakes as the other | Both hold at once | Never back between the same two: one goes round by others | 2.18 |
+| The exchange of bodies | Two people, two handles each: each wakes as the other | Both hold at once | Never back between the same two: one goes round by others | 2.17 |
 | The memory disc | What one remembers stands in the air as moving pictures | Pressed on the temple | It starts by itself, and it hurts | 2.22 |
 | The far-speaking ball | Talks over any distance | The size of a palm | Found on a spy | 2.08, 2.12 |
 | The page-turner | A tablet's pages turn, and something has come out | Touched | Made for one enemy, it does not know friends | 3.04 |
