@@ -22,7 +22,7 @@ import { handOver, pictures } from './turnPictures.mjs';
 import { renewed, renews } from './turnRenew.mjs';
 import { gone, plan, swept } from './turnSteps.mjs';
 import { sweeps } from './turnSweep.mjs';
-import { advice, asks, away, big, draws, free, gaveBack, goes, instead, knows, laptop, wasLost } from './laptop.mjs';
+import { advice, asks, away, free, gaveBack, instead, laptop, offered, wasLost } from './laptop.mjs';
 import { holds, longest, stopped } from './turnHeld.mjs';
 import { wrongLists } from './turnList.mjs';
 import { asksFrames, counted, doorClosed, fits, lonely, refused, until, untimed } from './turnTimed.mjs';
@@ -637,10 +637,7 @@ async function main() {
   const about = tests?.calls ? { ...round(past, t.who, plan(tests.rest)), later: !!plan(tests.after), rest: tests.rest } : undefined;
   if (about) me.tested = first(tests, about, builder);
   // (Nothing heavy but tests, or a search, that need no more than their checkout: it may go to the laptop. docs/workflow/16-the-laptop.md)
-  const far = tests && !t.timing && !process.env.STARGATE_HERE && goes(tests) && knows(text) ? laptop(dir) : undefined;
-  me.far = far ? true : undefined;
-  me.big = (far && big(tests)) || undefined;
-  me.draws = (far && draws(tests)) || undefined;
+  const far = offered(dir, me, tests, text, past);
   me.brief = brief(past, me);
   me.lasts = lasts(past, me);
   const off = asked(past, me);
@@ -776,7 +773,7 @@ async function main() {
     rmSync(file, { force: true });
     gone(dir, id);
     console.log(`[turn] the laptop did not do it (${why}): it waits for its turn here`);
-    process.env.STARGATE_HERE = '1';
+    process.env.STARGATE_HERE = 'back';
     return main();
   }
   const kept = left(dir, me);

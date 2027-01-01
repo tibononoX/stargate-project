@@ -240,9 +240,9 @@ export function tells(dir, id, now = Date.now, began = now()) {
     line = lines.pop().slice(-2000);
     let any = false;
     for (const l of lines) {
-      const crate = /^\s*Compiling (\S+)/.exec(l);
+      const crate = /^\s*(Compiling|Checking) (\S+)/.exec(l);
       const runs = /^\s*Running (unittests )?(\S+) \(/.exec(l);
-      if (crate) { step('build'); steps.at(-1).marks.push([crate[1], now() - began]); at = crate[1]; }
+      if (crate) { step(crate[1] === 'Checking' ? 'check' : 'build'); steps.at(-1).marks.push([crate[2], now() - began]); at = crate[2]; }
       else if (/^\s*(?:Updating|Downloading|Downloaded) /.test(l)) at = '> Fetching code libraries';
       else if (runs) { step('test'); test = runs[1] ? name : `${name}-${path.basename(runs[2].replaceAll('\\', '/'), '.rs')}`; at = test; }
       else if (test && /^test result:/.test(l)) steps.at(-1).marks.push([test, now() - began]);
@@ -250,6 +250,33 @@ export function tells(dir, id, now = Date.now, began = now()) {
       any = true;
     }
     if (any) try { put(file, { steps, now: at }); } catch { /* read just then: the next time */ }
+  };
+}
+
+/** What each test program that draws takes of the card, the most of it, MB: `hears` what cargo says, `mb` what the card holds just now. `told`, the line by which the desktop keeps it (scripts/laptopCard.mjs); another
+ *  that draws beside it, `shared`, nobody's figure is told. What is still held half a second after one began may be the one's before. */
+export function carded(now = Date.now) {
+  const most = {};
+  let [unit, since, line, any] = [undefined, 0, '', false];
+  return {
+    hears(d) {
+      const lines = (line + d).split(/\r?\n/);
+      line = lines.pop().slice(-2000);
+      for (const l of lines) {
+        const run = /^\s*Running (?:unittests )?(\S+) \((?:.*[\\/])?([^\\/]+?)-[0-9a-f]{16}(?:\.exe)?\)/.exec(l);
+        if (!run) continue;
+        const file = run[1].replaceAll('\\', '/');
+        unit = file.startsWith('tests/') ? run[2] : /(^|\/)lib\.rs$/.test(file) ? 'lib' : `bin-${run[2]}`;
+        since = now();
+        most[unit] ??= 0;
+      }
+    },
+    mb(n) {
+      if (!Number.isFinite(n)) return;
+      any = true;
+      if (unit && now() - since > 500) most[unit] = Math.max(most[unit], n);
+    },
+    told: (shared) => (shared ? '[laptop] graphics card shared\n' : any && unit ? `[laptop] graphics memory, MB: ${Object.entries(most).map((e) => e.join('=')).join(' ')}\n` : ''),
   };
 }
 
@@ -295,6 +322,11 @@ function run(base, name, id, words) {
   const hears = tells(turns(base), id, Date.now, ticket.started);
   if (words[0] === 'drive') hears('', 'game');
   const crate = words[words.indexOf('-p') + 1];
+  // (Whole programs of a crate that draws, as scripts/rustTests.mjs asks for them.)
+  const card = words[0] === 'test' && words.includes('--no-fail-fast') && ['ascended', 'desk', 'draw', 'ui'].includes(crate) ? carded() : undefined;
+  const smi = card && spawn('nvidia-smi', ['--query-gpu=memory.used', '--format=csv,noheader,nounits', '-lms', '250'], { stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true }).on('error', () => { /* then it is not known */ });
+  smi?.stdout.on('data', (d) => card.mb(Number(d.toString().trim().split(/\s+/).at(-1))));
+  let shared = false;
   const from = openSync(log, 'r');
   const some = Buffer.alloc(1 << 16);
   const read = () => {
@@ -302,6 +334,7 @@ function run(base, name, id, words) {
       const d = Buffer.from(some.subarray(0, n));
       process.stdout.write(d);
       hears(d.toString('latin1'), crate);
+      card?.hears(d.toString('latin1'));
     }
   };
   child.stdout?.on('data', (d) => process.stdout.write(d));
@@ -316,7 +349,7 @@ function run(base, name, id, words) {
   const stop = () => { lost = true; since ??= Date.now(); kill(child.pid); };
   let missed = 0;
   // (Again at each look while it is there: once was not always enough on a full computer.)
-  const looks = setInterval(() => { if (!shut && !watched(base)) { shut = true; stop(); } else if (lost || nobodys(base, id) || (missed = has() ? 0 : missed + 1) > 1) stop(); if (Date.now() - since > 30_000) ends(1); }, 2000); // Not an animation: a script's own look.
+  const looks = setInterval(() => { shared ||= Boolean(card) && tickets(base).some((t) => t.id !== id && t.draws); if (!shut && !watched(base)) { shut = true; stop(); } else if (lost || nobodys(base, id) || (missed = has() ? 0 : missed + 1) > 1) stop(); if (Date.now() - since > 30_000) ends(1); }, 2000); // Not an animation: a script's own look.
   process.stdout.on('error', () => { /* nobody hears it any more */ });
   process.stdin.on('end', stop).on('error', stop).resume();
   // (Or what it runs cannot be ended, which nothing here can help: it is let go of.)
@@ -327,6 +360,8 @@ function run(base, name, id, words) {
     clearInterval(looks);
     clearInterval(reads);
     read();
+    smi?.kill();
+    if (card && !lost) process.stdout.write(card.told(shared));
     if (lost) over(base, id, 1, Date.now(), { lost });
     // (`SHUT` of scripts/laptop.mjs.)
     process.stdout.write('', () => process.exit(shut ? 97 : code));
