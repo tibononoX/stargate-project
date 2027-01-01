@@ -2,42 +2,88 @@
 
 Part of [the lore](../LORE.md), whose page tells the marks. How our game does it: [the gate system](../GATE_SYSTEM.md). All that goes wrong with one: [the show study](../show-study/02-the-gate-in-trouble.md).
 
-- **Stargate** *(device; also chappa'ai, astria porta, the ring, the Ring of the Ancestors)*: A ring of naquadah that joins itself to another by a hole through space, for some minutes (Film 1994, 1.01). Made by the Ancients (4.06, 6.04), after a drawing by Amelius (Ark). Thousands stand in our galaxy, some moved by the Goa'uld.
-  - *What it eats*: It can draw power from whatever is thrown at it, and holds it; too much of it, for too long, and it would burst (2.15, 6.01).
+- **Stargate** *(device; also chappa'ai, astria porta, the ring, the Ring of the Ancestors)*: A ring of naquadah that joins itself to another by a hole through space, for some minutes (Film 1994, 1.01, 1.20). Made by the Ancients (4.06, 9.02), after a drawing by Amelius (Ark). Thousands stand in our galaxy (1.11). The Goa'uld set some of them where they now are, ours of Giza among them, but did not build them (1.18). Jaffa and Goa'uld say chappa'ai (1.14), the Ancients said astria porta (9.02), and in Pegasus it is the Ring of the Ancestors (Atl 2.03, 2.13).
+  - *What it eats*: It can draw power from whatever is thrown at it, and holds it; too much of it, for too long, and it would burst (1.11, 2.16, 6.01).
   - *What it remembers*: It keeps the pattern of whoever goes through until all of it has come; the next call wipes that away, and Teal'c was nearly wiped so (5.14).
   - *Two on Earth*: A second one was found under the ice of the Antarctic when ours threw two people out of it by mistake (1.18). Of two on one world, the one with its dial calls itself the first, and all who come arrive there (5.14).
-- **The signs** *(rule; also symbols, glyphs)*: Thirty-nine on ours, each a group of stars seen from Earth: six fix a place, the seventh says from where (Film 1994, 1.01, Uni 1.01).
-- **An eighth sign** *(rule; also the eighth chevron)*: For another galaxy, and far more power (2.16, 7.22).
-- **A ninth sign** *(rule; also the ninth chevron)*: For Destiny (Uni 1.01).
-- **Chevrons** *(part)*: Nine lights round it that lock on each sign (1.01).
-- **The wave** *(danger; also the kawoosh, the vortex)*: As it opens, a burst that leaves nothing of what it meets (1.01, 1.03).
-- **The DHD** *(device; also dial home device, the dialing device)*: The stand with the signs and a red dome; it also gives the power, and speaks with other gates (1.01, 4.07).
+- **The signs** *(rule; also symbols, glyphs)*: The marks round a gate's ring, thirty-nine on ours, each a group of stars seen from Earth: six fix a place, the seventh says from where (Film 1994, 1.01, Uni 1.01).
+- **An eighth sign** *(rule; also the eighth chevron)*: One sign more than the usual seven calls a gate in another galaxy, and asks for far more power (2.15, Atl 1.01).
+- **A ninth sign** *(rule; also the ninth chevron)*: All nine signs of a gate used at once: they lead to no world, but aboard one ship, Destiny (Uni 1.01). The power for it came from the heart of a whole world, and the two worlds used so blew up (Uni 1.01, 2.15).
+- **Chevrons** *(part)*: The nine lights round a gate's ring: one of them locks at each sign that is set (1.01, Uni 1.01).
+- **The wave** *(danger; also the kawoosh, the vortex)*: The burst that leaps out of a gate as it opens, and leaves nothing of what it meets (2.03, 6.09).
+  - *Who stood too near*: On the prison world of Hadante people waited before the gate in the hope of getting out, and only their feet were left (2.03).
+  - *As a weapon*: Teal'c pushed a guard of Heru'ur into it (2.09). A device of the Ori's side that nobody could put out was thrown into it and was gone (9.03). The burst of the Supergate took a whole Ori ship (10.03).
+  - *As a shelter*: On a world of stinging plants a few of Destiny's crew lay flat under it while it kept the plants away (Uni 2.05).
+  - *As a grave*: Tok'ra and Jaffa who fell together were laid on a scaffold before it (6.09).
+- **The DHD** *(device; also dial home device, the dialing device)*: The stand near a gate from which one calls another: it bears the signs and a red dome, gives the power, and speaks with other gates (1.11, 1.18, 7.09).
   - *How Earth does without*: Our computers dial in its place, and we pass over more than half of what the gate tries to tell us (5.14).
   - *Where ours was*: The Germans had taken it from Giza, and the Russians took it from them; with it they ran a gate of their own in secret (4.07).
-- **One way only** *(rule)*: Matter goes from the one who calls to the other; radio goes both ways (1.01, 1.06).
-  - *How long*: Thirty-eight minutes at the most; a black hole at one end, or the Ori, can hold it longer (2.15, 9.06).
+  - *How long it lives*: Its power comes to an end: the one of the Antarctic served a few times and died, which told us how old its gate was (6.04).
+  - *Robbed of its crystals*: Without them nobody leaves (3.07). Aris Boch took one to hold SG-1 on his world, and gave it back at the end (3.07). Aiden Ford took them all to keep his friends with him (Atl 2.10).
+  - *Blown up*: The Genii had put a charge in one, which went off at the first sign pressed (Atl 3.09).
+  - *Stuck in mid-call*: On a world with two hot suns one seized up with its call half made, and held the ring so that it could not be turned by hand either (2.15). Jack O'Neill, his head full of what the Ancients knew, drew how to mend it, and the drawing was sent through (2.15).
+- **One way only** *(rule)*: Through an open gate people and things go only from the side that called; radio goes both ways (4.07).
+  - *How long*: Thirty-eight minutes at the most; a black hole at one end, or the Ori, can hold it longer (2.16, 9.06).
   - *Cut short*: If the gate on the far side is broken while somebody is on the way, the one at home holds them and does not give them back (5.14).
-- **Thirty-eight minutes** *(rule; also 38 minutes)*: The longest a gate stays open, unless something very great feeds it: a black hole, Anubis's beam, the Ori's prayers (2.15, 6.01, Atl 1.04).
-- **Whole or not at all** *(rule)*: The far gate waits until all of a thing is in; what is half in when it shuts is cut (Atl 1.04, 1.03).
-- **The pattern in the buffer** *(rule; also the buffer)*: If it fails at the far end, one stays in the gate as a memory, and is lost at the next call (5.14).
-- **Second gate on one world** *(rule; also the second gate)*: The one with the DHD wins (1.18, 4.07).
-- **Stars drift** *(rule; also stellar drift)*: Addresses slip over the ages. DHDs put it right between them; ours had to be told, and until then only Abydos, which is near, could be reached (1.01).
-- **Buried** *(rule)*: A gate under earth or ice cannot open to one's side, unless there is room before it (1.01, 3.17).
-- **Flares** *(danger; also solar flare)*: A hole that passes near a flaring sun bends back to Earth, in another year (2.21, 4.16, Uni 1.08, Continuum).
-- **Through a sun** *(danger)*: The same road can hurt the sun it crosses (5.05).
-- **Dialled to a black hole** *(danger; also black hole)*: Time slows in the whole base, and the gate will not shut (2.15).
-- **Gates of Pegasus** *(device; also space gate)*: Newer, blue, with signs of light that run round while the ring stands still; some hang in space (Atl 1.01).
-- **Gates of Destiny** *(device)*: The oldest: the whole ring turns, and they reach only as far as the ship's own neighbours (Uni 1.01, 1.03).
-- **Gate bridge** *(route; also the gate bridge)*: See Midway (Atl 3.10, 4.17).
+- **Thirty-eight minutes** *(rule; also 38 minutes)*: The longest a gate stays open, unless something very great feeds it: a black hole, Anubis's beam, the Ori's prayers (2.16, 6.01, 9.06, Atl 1.04).
+- **Whole or not at all** *(rule)*: The far gate gives nothing back until the whole of a thing has gone in at the near one; what is half in when it shuts is cut in two (Atl 1.04).
+- **The pattern in the buffer** *(rule; also the buffer)*: A gate holds whoever arrives in its memory until all of them has come; if the other end fails, one stays there, and is lost at the next call (5.14). To fetch Teal'c out, a DHD lent by the Russians was joined to our gate without its master crystal, as a Goa'uld prisoner had advised; the gate opened with no burst, he walked out, and the DHD blew up (5.14).
+- **Second gate on one world** *(rule; also the second gate)*: Where a world has two gates, the one that has its DHD takes every call (4.07, 5.14).
+  - *How the Russians did*: They joined theirs to its DHD only while they used it, so that we would notice nothing (4.07).
+  - *Hidden in our noise*: Our own rogues opened the stolen one a split second after ours, so that the surge of the first hid that of the second (2.14).
+- **Stars drift** *(rule; also stellar drift)*: The stars move, so the address of a gate goes wrong over the ages (1.01). DHDs put it right between them, by calls of their own (7.09). Ours had to be told, and until then only Abydos, which is near, could be reached (1.01, 5.10).
+- **Buried** *(rule)*: A gate under earth or ice cannot open to one's side, unless there is room before it (1.01, 3.17, 6.04).
+  - *On purpose*: The people of Abydos buried theirs for a year and dug it out again on the day, as Daniel Jackson had asked (1.01, 2.09).
+  - *Under melted rock*: A stone from the sky fell on Edora while the gate was open, and the metal set hard just over it, like our iris (3.17). Samantha Carter built a beam to melt it, the opening dug a hole of its own, and Teal'c went through to dig the rest of the way with four hours of air (3.17).
+  - *Forgotten*: On Tagrea nobody believed any more that there had been a gate (6.20). The computer calls the dead addresses again from time to time, and so a gate dug up by a young man of Bedrosia answered (3.19).
+- **Turning it by hand** *(way; also manual dialling)*: Where the DHD is missing or broken, people can push the ring round to each sign themselves, if something else gives the power (1.11, 2.03).
+  - *Where the power came from*: Lightning led into the ring (1.11). A root that Linea had grown, in the prison of Hadante (2.03). The heart of a Goa'uld bomb, in a museum (10.16).
+  - *What it keeps in store*: A gate just unhooked has enough left in it for one call (3.22).
+- **The leap** *(event; also the jump)*: When too much force strikes an open gate, the passage lets go of its far end and takes hold of another gate near it (1.18, 2.16).
+- **Kept busy** *(danger)*: A gate that is being called cannot call out, so an enemy who calls it again and again shuts its people in (1.20, 2.18).
+  - *Against Sokar*: He called as soon as each call ended, and aimed a beam at our iris to burn through it (2.18). Samantha Carter made our computer quicker, so that for once we called first (2.18).
+  - *Against Anubis*: His beam fed our gate through the iris until it was near to bursting (6.01). Jack O'Neill carried it away under the X-302, and it blew up three million miles from the Earth (6.02).
+  - *Against the Replicators of Pegasus*: They flew a gate of their own above Atlantis and shot a beam through it at the city (Atl 3.20). With that gate open so near, the city's own could call nobody, and Atlantis had to fly away (Atl 3.20).
+- **Stolen gates** *(event)*: A gate can be pulled up and carried off, and once moved it has another address (7.16, 8.10).
+  - *Ours*: The Trust beamed it from its room into the hold of a ship, and meant to fire rockets of poison through it at worlds of the Goa'uld; we took it back (8.10).
+  - *A dozen others*: Ba'al took some twelve with their DHDs, for a small realm of his own (9.16). Nerus had found how to keep a moved gate from telling the others where it was (9.16).
+- **Gate shield** *(device)*: A wall of force that closes the gate of Atlantis, as the iris closes ours (Atl 1.03, 1.11). When it was raised against the Genii, five of their sixty men had come through (Atl 1.11).
+- **Flares** *(danger; also solar flare)*: A journey by gate that passes near a flaring sun can bend back to where it began, and end in another year (2.21, 4.16, Uni 1.08, Continuum).
+  - *Those it caught*: SG-1 came out in 1969, and on the way back, a few seconds too early, far ahead in time (2.21). John Sheppard came out of his own gate 48,000 years late (Atl 4.20). Atlantis has a guard against it in its gate, which had stopped working (Atl 4.20).
+  - *How one gets home*: By another flare of the right kind, whose hour must be known: General Hammond had given SG-1 two of them on a paper, and Sheppard had to wait for his (2.21, Atl 4.20).
+  - *A word to oneself*: In a year that no longer is, our people used the Aschen's own machines to foretell a flare, and threw a note back to warn us of them (4.16). A camera left on a jungle world did the same for Destiny (Uni 1.08).
+  - *At will*: Ba'al had small watchers round hundreds of suns, so that one could pick a flare and a year (Continuum).
+- **Through a sun** *(danger)*: The way between two gates can pass through a sun, and do it harm (5.05).
+  - *What we did*: A heavy metal that our passage had picked up on its way poisoned the sun of K'tau, and its light turned red (5.05). Gates have a guard against such calls, and our computer had passed over it (5.05).
+  - *How it was mended*: We meant to shoot another heavy element into the sun, and the rocket was blown up on the ground by a believer who feared it (5.05). The sun then came right by itself; nobody knows for sure whether the Asgard had a hand in it (5.05).
+- **Dialled to a black hole** *(danger; also black hole)*: A gate joined to one beside a black hole will not shut, and its pull comes through and slows time (2.16).
+  - *How we met it*: SG-10 was running from it on P3W-451, and could not be helped (2.16). In our base seconds went by while hours did outside (2.16).
+  - *How it was shut*: A bomb made to strike all in one direction pushed the passage over to another gate, and then it could be closed (2.16).
+  - *To burst a sun*: We threw the Tok'ra's gate, open to that same place, into the sun of Vorash; it sucked so much of it away that the sun burst, and took the fleet of Apophis with it (4.22).
+- **Gates of Pegasus** *(device; also space gate)*: The gates of that galaxy are newer than ours, and blue, with signs of light that run round while the ring stands still; some hang in space (Atl 1.01).
+  - *In orbit*: Small engines in the ring push it back to its place when something has knocked against it (Atl 5.05).
+  - *The one that can call Earth*: Of them all, only the gate of Atlantis can (Atl 1.03, 1.05).
+  - *Stronger than ours*: Where one of each stands near the other, theirs takes the calls (Atl 5.20). The Wraith had one aboard over the Earth, so nobody there could call out, and whoever called Earth came out in their ship (Atl 5.20).
+- **Gates of Destiny** *(device)*: The oldest kind of gate, aboard Destiny and along her way: the whole ring turns, its chevrons with it (Uni 1.01). They reach only a small group of gates round about (Uni 1.15).
+  - *How one calls*: With a small box in the hand, for there is no DHD (Uni 1.03). It tells which gates are near enough, and not where they lie (Uni 1.15).
+  - *To hold the ship*: Eli Wallace put his arm into the open gate, and neither the gate nor Destiny left at the hour, until all were back (Uni 1.03).
+  - *Who hears them*: Each call was heard by the drones, which came for the ship and for those on the ground (Uni 2.17). So the crew gave up calling, or set a shuttle to sound like a gate and draw them off (Uni 2.17, 2.20).
+  - *One that could only blink*: Those left on a world made its signal go on and off in Morse, and it was read aboard (Uni 2.17).
+- **Gate bridge** *(route; also the gate bridge)*: A road of gates between our galaxy and Pegasus, with the station Midway half way (Atl 3.10, 4.17).
   - *How it works*: Thirty-four gates, taken from both galaxies, hang in the void between them, and each hands one on to the next; before that the way took three weeks by ship (Atl 3.10).
-  - *How it ended*: Wraith had got into the station in the middle, and made sure that nobody else would have it (Atl 4.17).
-- **Supergate** *(device; also the great gate)*: Some hundreds of metres of blocks in space by a black hole, for the Ori's fleet (9.06, 9.20).
-  - *What it costs*: A world was crushed into a small black hole to feed it (9.20).
-  - *How it was blocked*: It cannot be called by a common gate, for it needs far more power than one has. We called from Pegasus, from a gate beside a black hole, and made the passage leap from a common gate near by into the great one (10.03).
-- **The gate of the Tollan** *(device)*: The only one made by others; slimmer, and whoever dials it needs to be expected (3.15, 5.09).
-- **Orlin's gate** *(device; also Orlin)*: Built in a cellar out of a toaster and some parts bought by post; it worked once (5.03).
-- **The map of Abydos** *(place; also the cartouche)*: A hall of thousands of addresses cut in stone: the lords' own map (1.01).
-- **Addresses from the Ancients** *(list)*: O'Neill, his head full, typed in many which the lords never knew (2.16).
-- **Avenger** *(program; also the virus)*: Felger's: it mixed up the signs, and the DHDs passed it on to all gates but those cut off (7.09).
-- **All gates at once** *(event)*: Ba'al's program dialled every gate in the galaxy together (8.17).
-- **The harm of a gate** *(event)*: Peoples met by it have paid for our coming more than once: a red sun (5.05), a war (8.05), a village burnt (5.06).
+  - *How it ended*: The Wraith took the station in the middle to come to Earth, and locked its computers; one of ours then set off its self-destruct by mistake, and nobody could stop it (Atl 4.17). One of the gates left over was given to Atlantis, which had lost its own (Atl 5.11).
+- **Supergate** *(device; also the great gate)*: A ring three to four hundred metres across, put together in space from many blocks beside a black hole, so that the Ori's ships could come through (9.06, 9.20).
+  - *What it costs*: A world was crushed into a small black hole to feed it (9.06, 9.20).
+  - *How it was blocked*: It cannot be called by a common gate, for it needs far more power than one has (10.03). We called from Pegasus, from a gate beside a black hole, and made the passage leap from a common gate near by into the great one (10.03).
+  - *How it was freed*: Daniel Jackson, made a Prior, needed it to send Merlin's weapon to the Ori's galaxy (10.14). A great bomb set behind the gate in Pegasus broke that one, and the passage with it (10.14).
+- **The gate of the Tollan** *(device)*: A gate that the Tollan built themselves, since their new world had none; it is smaller than ours (3.15).
+- **Orlin's gate** *(device; also Orlin)*: A small gate that Orlin built in Samantha Carter's cellar out of a toaster and some parts bought by post; it worked once (5.03).
+- **The map of Abydos** *(place; also the cartouche)*: A hall where thousands of addresses are cut in stone: the map of the gates that the Goa'uld left on Abydos (1.01, 1.11, 3.20).
+  - *What it gave us*: With its old addresses Samantha Carter could reckon how the stars had moved since, and the gate reached other worlds again (1.01, 5.10).
+  - *What it leaves out*: Worlds that the Goa'uld never charted, such as Ernest Littlefield's (1.11).
+- **Addresses from the Ancients** *(list)*: Many addresses that no Goa'uld had charted, typed into our computer by Jack O'Neill while his head was full of what the Ancients knew (2.15).
+- **Avenger** *(program; also the virus)*: A program of ours against gates: Felger wrote it to mix up the signs of one gate of Ba'al's (7.09). Ba'al changed it, so that the DHDs passed it on to every gate in the galaxy; ours, which has none, could still call out (7.09).
+  - *What it did*: Twelve of our fifteen teams were cut off (7.09). Ba'al, who had the most ships, fell upon the other lords (7.09).
+  - *How it was cured*: Felger and Samantha Carter went to the gate where it had begun, on a world held by Ba'al, and started its DHD afresh without the control crystal; the rest were mended from there (7.09).
+- **All gates at once** *(event)*: The one time that every gate in the galaxy was called together, by a program of Ba'al's, so that the wave of Dakara would reach all the Replicators at once (8.17). Nerus says that it was he who had found out how (9.06).
+- **The harm of a gate** *(event)*: Peoples whom we met by the gate have paid for our coming more than once: a red sun (5.05), a war (8.05), a whole people killed by a sickness, so that one child would carry a bomb to our gate (1.15).
