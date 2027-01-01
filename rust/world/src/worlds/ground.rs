@@ -168,6 +168,13 @@ impl Ground {
             f(ground)
         })
     }
+    /// The same for what the frame itself reads (`Mapped::frame_reads`).
+    pub fn lent_to_frame<T>(p: &Placed, f: impl FnOnce(&mut Ground) -> T) -> T {
+        p.mapped.frame_reads(|ground| {
+            ground.moved();
+            f(ground)
+        })
+    }
     /// The squares round the way d (the gate's frame) held, from where they are kept; another world's forgotten. False: one is not there yet, and nothing is to be
     /// read there till it is.
     pub fn hold<'a>(&mut self, p: &Placed, d: V3, of: impl Fn(TileKey) -> Option<&'a TileNumbers>) -> bool {
