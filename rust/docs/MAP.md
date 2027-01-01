@@ -78,7 +78,7 @@ In brackets, what holds it; "read" means nobody but the one who reads the change
 | where a tree or a stone stands | [where things stand](systems/where-things-stand.md) |
 | a planet's map, the order it is made in | [a planet's map](systems/a-planets-map.md) |
 | a tile of its finer levels, its streams | [the map's tiles](systems/tiles-of-the-map.md) |
-| its plates, its sea, its coasts, its volcanoes, its big craters; the sea's waves and the light off them | [its plates and its sea](systems/plates-and-sea.md); [the sea as it is seen](systems/the-sea-seen.md) |
+| its plates, its sea, its coasts, its volcanoes, its big craters; the sea's waves and the light off them; surf, water simulated near one | [its plates and its sea](systems/plates-and-sea.md); [the sea as it is seen](systems/the-sea-seen.md); [the water simulated](systems/the-water-simulated.md) |
 | its warmth, its rain, its winds; its rivers, its lakes, its valleys, its old shores | [climate](systems/climate.md); [water and rivers](systems/water-and-rivers.md) |
 | where the gate stands, what biome it is there | [the gate's place](systems/the-gates-place.md) |
 | which pieces are drawn, how fine | [the land's pieces](systems/the-lands-pieces.md) |

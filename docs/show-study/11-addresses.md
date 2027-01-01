@@ -85,6 +85,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Every way an address is fou
 | Read in a light only the unseen can see | 9.18 |
 | Three names in a prophecy, with no signs: the first step only | 9.20 |
 | By a beacon hidden in a cake, carried by the one who runs back to his master | 9.16 |
+| Cut in a stone in a walled-up cave; the seventh sign is missing. It is found in a boy's drawing of the day of victory: the pyramid, and the three moons above it | Film 1994 |
+| In the enemy's holy book: a mountain that burst and buried a place. Somebody who knows it by heart hears a vision told, and puts the two together | Ark |
+| By telephone, from a president under fire: the others have a gate too, and here is where | Continuum |
 
 ## Stolen, hidden, lost
 
@@ -130,6 +133,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Every way an address is fou
 | A prisoner's world whose DHD has been carried off: a sentence | Atl 5.13 |
 | It leaves the list as the ship leaves: three people dial it seconds too late | Uni 1.15 |
 | The gate is buried, or has lost a piece: its address is no longer on the list | Uni 2.02, 2.17 |
+| The gate never comes to its new owners: the ship that carried it is taken on the way | Continuum |
 
 ## What it means
 

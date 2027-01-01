@@ -1,7 +1,8 @@
 // The files that fill the disks go by themselves (the owner, 2026-12-30: "How can we automatically delete the files that takes space automatically, so I don't have to manually tell you to
-// deleted them when they overfill drives?"). Once an hour at most, as a job starts, in a program of its own beside it: what is old of three kinds, and sooner where the disk is low.
+// deleted them when they overfill drives?"). Once an hour at most, as a job starts, in a program of its own beside it: what is old of four kinds, and sooner where the disk is low.
 //   cache       what the graphics driver keeps of the programs it compiled: the oldest go until 8 GB is left (the owner's other games make theirs again)
 //   builds      the sessions' builds in `stargate-build` nobody wrote in for 3 days: what cargo made in the folders it marked as its own, nothing else there
+//   trees       the same in the sessions' own checkouts, `.claude/worktrees/*/rust/target` (the owner, 2027-01-01: "Extend the sweep": some 60 GB stood there, second builds unused for days)
 //   leftovers   what our own tests and scripts left in the temporary folder, by its name, 2 days old
 //   node scripts/turnSweep.mjs --list          what it would take now, and why; deletes nothing
 // What went is told in a line of `swept.jsonl`, beside the turns, which the overview reads (rust/overview/src/read/swept.rs).
@@ -14,9 +15,9 @@ import { pathToFileURL } from 'node:url';
 const GB = 2 ** 30;
 const [HOUR, DAY] = [3600_000, 86_400_000];
 /** What stays: GB of the cache, days since the last file written for the others; as usual, and with the disk under so many GB free (the marks of the overview's own notice, `marks` of rust/overview/src/read/machine.rs). */
-export const USUAL = { cache: 8, builds: 3, leftovers: 2 };
-export const LOW = { cache: 3, builds: 1, leftovers: 1 };
-export const UNDER = { cache: 10, builds: 30, leftovers: 10 };
+export const USUAL = { cache: 8, builds: 3, trees: 3, leftovers: 2 };
+export const LOW = { cache: 3, builds: 1, trees: 1, leftovers: 1 };
+export const UNDER = { cache: 10, builds: 30, trees: 30, leftovers: 10 };
 export const KINDS = Object.keys(USUAL);
 /** A shader written so lately is a game's that runs. */
 const FRESH_MS = 10 * 60_000;
@@ -25,11 +26,13 @@ export const NEVER = ['overview', 'turns', 'tests-passed', 'answers', 'release',
 /** How far down there a build is looked for: `<session>/<try>/target/<another machine's>`. */
 const DEEP = 5;
 
-/** Where the three are. In a trial, the turns in a folder of its own, only what `STARGATE_SWEEP` names: `cache`, `builds` and `temp` in it; without it, nothing is swept. */
+/** The folder of the sessions' checkouts, from a script of one of them or of the main folder. */
+const TREES = path.join(path.dirname(import.meta.dirname).split(/[\\/]\.claude[\\/]worktrees[\\/]/)[0], '.claude', 'worktrees');
+/** Where the four are. In a trial, the turns in a folder of its own, only what `STARGATE_SWEEP` names: `cache`, `builds`, `trees` and `temp` in it; without it, nothing is swept. */
 export function roots(dir, env = process.env) {
-  if (env.STARGATE_SWEEP) return { cache: path.join(env.STARGATE_SWEEP, 'cache'), builds: path.join(env.STARGATE_SWEEP, 'builds'), leftovers: path.join(env.STARGATE_SWEEP, 'temp') };
+  if (env.STARGATE_SWEEP) return { cache: path.join(env.STARGATE_SWEEP, 'cache'), builds: path.join(env.STARGATE_SWEEP, 'builds'), trees: path.join(env.STARGATE_SWEEP, 'trees'), leftovers: path.join(env.STARGATE_SWEEP, 'temp') };
   if (env.STARGATE_TURNS) return undefined;
-  return { cache: env.LOCALAPPDATA && path.join(env.LOCALAPPDATA, 'NVIDIA', 'DXCache'), builds: path.dirname(dir), leftovers: os.tmpdir() };
+  return { cache: env.LOCALAPPDATA && path.join(env.LOCALAPPDATA, 'NVIDIA', 'DXCache'), builds: path.dirname(dir), trees: TREES, leftovers: os.tmpdir() };
 }
 const freeOf = (at) => { const s = statfsSync(at); return (s.bavail * s.bsize) / GB; };
 /** What stays of a kind, by how much is free where it lies. */
@@ -109,22 +112,30 @@ export function pieces(at) {
   return all.filter(made).map((d) => d.name).sort((a, b) => (b === PARTS[0]) - (a === PARTS[0]));
 }
 
+/** The same in each checkout of a session under `trees`, in its `rust/target` alone, which git leaves out. Not where that is a link; nor where `rust/tools/dev.ps1` runs the game from, which has its copies there
+ *  (`dev-run`): what the owner starts is built and opened so. */
+export function ofTrees(trees) {
+  const real = (at) => lstatSync(at, { throwIfNoEntry: false })?.isDirectory() === true;
+  return folders(trees).map((n) => path.join(trees, n)).filter((at) => existsSync(path.join(at, '.git')) && existsSync(path.join(at, 'rust', 'Cargo.toml')) && real(path.join(at, 'rust')))
+    .map((at) => path.join(at, 'rust', 'target')).filter((at) => real(at) && !existsSync(path.join(at, 'dev-run'))).flatMap(profiles);
+}
+
 const plain = (p) => p.replaceAll('\\', '/').replace(/^\/([a-z])\//i, '$1:/').toLowerCase();
 const inside = (p, dir) => p === dir || p.startsWith(`${dir}/`);
-/** Why a build is left alone, old as it is: a job that runs or waits names its folder; one that names none is of its session, or speaks of it; a program runs from it. */
+/** Why a build is left alone, old as it is: a job that runs or waits names its folder; one that names none is of its session or its checkout, or speaks of it; a program runs from it. */
 export function used(at, builds, jobs, programs) {
   const [p, all] = [plain(at), plain(builds)];
   const top = p.slice(all.length + 1).split('/')[0];
   if (jobs.some((t) => (t.targets ?? []).some((d) => inside(p, plain(d))))) return 'a job builds there';
-  if (jobs.some((t) => !t.targets && (t.who === top || `${plain(t.what ?? '')} `.match(/[a-z]:\/[^\s"';]+/g)?.some((w) => inside(w, `${all}/${top}`))))) return 'its session has a job';
+  if (jobs.some((t) => !t.targets && (t.who === top || (t.root && inside(plain(t.root), `${all}/${top}`)) || `${plain(t.what ?? '')} `.match(/[a-z]:\/[^\s"';]+/g)?.some((w) => inside(w, `${all}/${top}`))))) return 'its session has a job';
   if (programs.some((w) => inside(plain(w), p))) return 'a program runs from it';
   return undefined;
 }
 
 /** The builds nobody wrote in for `most` days. `jobs()` and `programs()`, those there are, the jobs asked again before each; undefined, not known, and none goes. */
-export function builds(dir, most, now, take, { jobs, programs, says = () => {} }) {
+export function builds(dir, most, now, take, { jobs, programs, says = () => {} }, of = profiles) {
   const out = [];
-  for (const at of profiles(dir)) {
+  for (const at of of(dir)) {
     try {
       const { old, last, size: whole } = weigh(at, now - most * DAY);
       if (!old || !last) continue;
@@ -207,11 +218,11 @@ function programs() {
   return all.length ? all : undefined;
 }
 
-/** Goes through the three, `take` for each thing; what went, by kind. One that fails says nothing of the next. */
+/** Goes through the four, `take` for each thing; what went, by kind. One that fails says nothing of the next. */
 export function sweep(at, dir, now, take, more = {}) {
   let open;
   const about = { jobs: () => jobs(dir), programs: () => (open ??= programs()), ...more };
-  const does = { cache, builds, leftovers };
+  const does = { cache, builds, trees: (...a) => builds(...a, ofTrees), leftovers };
   return Object.fromEntries(KINDS.map((kind) => {
     try {
       return [kind, at[kind] && existsSync(at[kind]) ? does[kind](at[kind], limit(kind, (more.free ?? freeOf)(at[kind])), now, take, about) : []];
@@ -220,12 +231,27 @@ export function sweep(at, dir, now, take, more = {}) {
     }
   }));
 }
+/** The same, and first what the last one had begun on a disk that was low and was cut off in: by that moment and its days, or the others it had found would wait for three (2027-01-01: two of four were left so).
+ *  `whole`, told at the end: nothing stopped it, and its mark goes. */
+export function goesOn(at, dir, now, take, more = {}, whole = () => true) {
+  const mark = path.join(dir, 'sweep-begun.json');
+  let left;
+  try { left = JSON.parse(read(mark)); } catch { /* none was cut off */ }
+  const free = more.free ?? freeOf;
+  const first = left && sweep(Object.fromEntries(left.low.map((k) => [k, at[k]])), dir, left.at, take, { ...more, free: () => 0 });
+  const low = ['builds', 'trees'].filter((k) => at[k] && existsSync(at[k]) && free(at[k]) < UNDER[k]);
+  if (low.length && whole()) writeFileSync(mark, JSON.stringify({ at: now, low }));
+  const gone = sweep(at, dir, now, take, more);
+  if (whole()) rmSync(mark, { force: true });
+  return first ? Object.fromEntries(KINDS.map((k) => [k, [...first[k], ...gone[k]]])) : gone;
+}
 const sum = (all) => all.reduce((n, f) => n + f.size, 0);
 /** What went, as it is written down: when, how much of each kind in bytes, how many, and which builds. None, nothing did. */
 export function line(gone, at, now, took) {
   if (!KINDS.some((k) => gone[k].length)) return undefined;
   const of = (f) => Object.fromEntries(KINDS.map((k) => [k, f(gone[k])]));
-  return { at: now, took, freed: of(sum), many: of((all) => all.length), builds: gone.builds.map((b) => path.relative(at.builds, b.at).replaceAll('\\', '/')) };
+  const named = (k) => gone[k].map((b) => path.relative(at[k], b.at).replaceAll('\\', '/'));
+  return { at: now, took, freed: of(sum), many: of((all) => all.length), builds: named('builds'), trees: named('trees') };
 }
 
 /** Whether it is an hour since the last one, said to one alone: all that read the same mark ask for the same file, which one of them can make. */
@@ -265,7 +291,8 @@ function go(dir) {
   const [at, began] = [roots(dir), Date.now()];
   // (Nothing goes on beside a timing, nor the owner's game: the rest another time.)
   const quiet = () => jobs(dir)?.some((t) => t.started && t.timing) === false;
-  const gone = sweep(at, dir, began, (f) => quiet() && away(f.at));
+  let stopped = false;
+  const gone = goesOn(at, dir, began, (f) => (quiet() ? away(f.at) : ((stopped = true), false)), {}, () => !stopped);
   const said = line(gone, at, began, Date.now() - began);
   if (said) appendFileSync(path.join(dir, 'swept.jsonl'), `${JSON.stringify(said)}\n`);
 }
@@ -274,15 +301,15 @@ function list(dir) {
   const [at, began] = [roots(dir), Date.now()];
   if (!at) return console.log('the turns are in a folder of their own (STARGATE_TURNS): nothing is swept without STARGATE_SWEEP');
   const size = (b) => (b >= GB / 10 ? `${(b / GB).toFixed(1)} GB` : `${(b / 2 ** 20).toFixed(1)} MB`);
-  const left = [];
-  const gone = sweep(at, dir, began, () => true, { says: (p, why, n) => left.push(`  ${size(n).padStart(9)}  ${path.relative(at.builds, p)}: old, but left alone, ${why}`) });
+  const left = { builds: [], trees: [] };
+  const gone = sweep(at, dir, began, () => true, { says: (p, why, n) => { const k = inside(plain(p), plain(at.trees)) ? 'trees' : 'builds'; left[k].push(`  ${size(n).padStart(9)}  ${path.relative(at[k], p)}: old, but left alone, ${why}`); } });
   for (const kind of KINDS) {
     const all = gone[kind].sort((a, b) => b.size - a.size);
     const free = at[kind] && existsSync(at[kind]) ? `, ${Math.round(freeOf(at[kind]))} GB free there` : ', not there';
     console.log(`${kind}: ${all.length} to go, ${size(sum(all))} (${at[kind]}${free})`);
     for (const f of all.slice(0, 25)) console.log(`  ${size(f.size).padStart(9)}  ${path.relative(at[kind], f.at)}: ${kind === 'cache' ? `${days(began - f.last)} old, ` : ''}${f.why}`);
     if (all.length > 25) console.log(`  and ${all.length - 25} more`);
-    if (kind === 'builds' && left.length) console.log(left.join('\n'));
+    if (left[kind]?.length) console.log(left[kind].join('\n'));
   }
   console.log(`looked at in ${((Date.now() - began) / 1000).toFixed(1)} s; nothing was deleted`);
 }

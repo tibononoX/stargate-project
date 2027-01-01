@@ -176,6 +176,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. For [the RPG direction](../
 | Coming to answer, when one could have stayed away | Atl 5.13 |
 | Bringing back the sword of the one who stayed behind | Atl 5.03 |
 | Showing them one's ship, and what is done there | Uni 2.15 |
+| By what has no price: a bar of chocolate, a lighter given for good, a bird mimed at table. And words learnt by reading a wall aloud, she putting each one right | Film 1994 |
 
 ## How it is lost
 
@@ -196,3 +197,4 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. For [the RPG direction](../
 - By not saying at once that one woke the hunters (Atl 1.07, 1.08); by taking the treasure out of the house "for a test" (Atl 1.06).
 - By offering to take people away from a danger they cannot see, when they own something one wants (Atl 2.19); by using a bargain as cover for an old revenge (Atl 2.06).
 - By being the one who was there before the hunters came: they shoot as they see his face (Atl 3.04). By telling a village the truth of its hero (Atl 3.13).
+- By shutting the town's doors before a storm with no word in common to say why: the guests take it for a trap, and shoot (Film 1994).

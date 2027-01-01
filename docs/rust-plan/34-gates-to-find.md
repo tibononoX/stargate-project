@@ -4,7 +4,7 @@ Part of [RUST_PLAN](../RUST_PLAN.md). Asked by the owner on 2027-01-01, as the f
 humans NPCs for now, but a way to discover new planets/addresses / That'd also mean some world won't have ships, and that ships can be found stranded somewhere, unlock exploration etc / ... we need to properly seed the galaxy, have an empty address book from the
 start and go from here / ... Seeding the gates and making them dialable in game when its address is dialed". Written the same day. **A proposal: nothing is built.** Hours are guesses.
 
-**Gone over again with the owner the same day**: fewer gates, a scanning on foot, places to walk to and go through. In parts: [1. Scanning, with two tools](34-gates-to-find/01-the-device.md), [2. The places by the gate](34-gates-to-find/02-the-places.md), [3. Transport rings, and places that are each their own](34-gates-to-find/03-rings-and-unique-places.md).
+**Gone over again with the owner the same day**: fewer gates, a scanning on foot, places to walk to and go through. In parts: [1. Scanning, with two tools](34-gates-to-find/01-the-device.md), [2. The places by the gate](34-gates-to-find/02-the-places.md), [3. Transport rings, and places that are each their own](34-gates-to-find/03-rings-and-unique-places.md), [4. The rings and the underground laboratory](34-gates-to-find/04-the-rings-and-the-laboratory.md) (FN12 and FN13 in full).
 
 **How it gets built, step by step: [35, the first loop](35-the-first-loop.md)**, since the same day.
 

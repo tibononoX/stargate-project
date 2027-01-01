@@ -36,6 +36,8 @@ hand, in first person; what they mark is seen while raised and gone once lowered
 
 ## How it is used
 
+(The first tool as it is to be built, a little plainer than this: [35, part 3](../35-the-first-loop/03-the-reader.md).)
+
 1. **Raised**: the world a little dimmed, a fine outline on what can be read near the middle of the view.
 2. **A pulse**: a ring goes out over the land, as far as the tool reaches; what it meets answers for some seconds with a small icon and a sound of its own, by the kinds that tool knows.
 3. **Held on one thing**, a second or two: its page, in short lines ([what a find tells](../31-the-maps/11-the-catalogue.md), designed already), kept in the catalogue.

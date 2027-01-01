@@ -18,7 +18,7 @@ Starfield's places tire because each is one finished building, met again with th
 | Who built it | Who ruled there ([LORE_FACTIONS](../../LORE_FACTIONS.md)), which people of the Earth were brought | Egyptians under Ra |
 | What for | The land | A temple, a tomb, a mine, a granary, a watch over the gate |
 | What happened | The world's own past; the powers' | The river moved; ash; taken away in one night |
-| How long ago | | Roofs whole; walls to the knee; only the ground's shape |
+| How long ago | Who built it: an age for each ([LORE_TIMELINE](../../LORE_TIMELINE.md#what-it-gives-the-game-ours-proposed)) | Roofs whole; walls to the knee; only the ground's shape |
 | What is left | The four above | The lamps still hung, and nobody took the grain |
 
 - **Plan, then pieces, then wear.** A plan drawn by rule (a court, a hall, rooms, what is under them), built of parts that fit, then broken, buried, overgrown by the world's own plants, as the gate is already.
@@ -30,6 +30,8 @@ Starfield's places tire because each is one finished building, met again with th
 - **Three rooms that matter**: one that tells who they were, one that stops you, one that holds the address. The rest is small, or shut.
 
 ## Something to solve
+
+(The first three to be built: [35, part 5](../35-the-first-loop/05-something-to-solve.md).)
 
 One kind of thing is learnt at its door, and used further in. Made backwards from its answer, so that it can always be solved, and **tried by a program on thousands of worlds**. Where the world itself is the key, no other game can do it:
 

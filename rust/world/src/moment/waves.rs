@@ -323,7 +323,7 @@ pub struct Body {
     pub seed: u32,
 }
 impl Body {
-    fn of(place: &Placed) -> Body {
+    pub fn of(place: &Placed) -> Body {
         Body { radius: place.globe.radius, pull: (place.mapped.facts.body.gravity * 9.81).max(0.2), push: pushes(place), seed: place.mapped.facts.seed }
     }
 }

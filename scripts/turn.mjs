@@ -22,7 +22,7 @@ import { handOver, pictures } from './turnPictures.mjs';
 import { renewed, renews } from './turnRenew.mjs';
 import { gone, plan, swept } from './turnSteps.mjs';
 import { sweeps } from './turnSweep.mjs';
-import { advice, asks, away, big, draws, free, gaveBack, goes, instead, knows, laptop, wasLost } from './laptop.mjs';
+import { advice, asks, away, free, gaveBack, instead, laptop, offered, wasLost } from './laptop.mjs';
 import { holds, longest, stopped } from './turnHeld.mjs';
 import { wrongLists } from './turnList.mjs';
 import { asksFrames, counted, doorClosed, fits, lonely, refused, until, untimed } from './turnTimed.mjs';
@@ -37,8 +37,9 @@ export const AT_ONCE = 2;
 /** A run of pictures lets others go before it, while another one runs, for this long at most. */
 export const PASSED_MS = 5 * 60_000;
 /** Who may ask to go first: `merging`, for the owner's overview (the owner, 2026-12-23: "it needs to be up to date fast"); and a session whose feature the owner
- *  puts before the rest, until that is merged (the same day, of the worlds' clock at real time, merged since: "Can you move it as a priority feature?"): none now. */
-const FIRST = ['merging'];
+ *  puts before the rest, until that is merged (the same day, of the worlds' clock at real time, merged since: "Can you move it as a priority feature?"): now `optimization`, for the loading
+ *  fixes (the owner, 2027-01-01: "in priority in the shared game so other sessions can benefit from it sooner"), out of it once they are merged. */
+const FIRST = ['merging', 'optimization'];
 /** Who plays: their game goes before all, waits for what runs, then has all turns until it is closed (the owner, 2026-12-23: "it should wait for current turn to end
  *  and then open the game for me, keeping both slots frozen until I close it"). To the rest it is a timing: nothing beside it. */
 const OWNER = 'owner';
@@ -637,10 +638,7 @@ async function main() {
   const about = tests?.calls ? { ...round(past, t.who, plan(tests.rest)), later: !!plan(tests.after), rest: tests.rest } : undefined;
   if (about) me.tested = first(tests, about, builder);
   // (Nothing heavy but tests, or a search, that need no more than their checkout: it may go to the laptop. docs/workflow/16-the-laptop.md)
-  const far = tests && !t.timing && !process.env.STARGATE_HERE && goes(tests) && knows(text) ? laptop(dir) : undefined;
-  me.far = far ? true : undefined;
-  me.big = (far && big(tests)) || undefined;
-  me.draws = (far && draws(tests)) || undefined;
+  const far = offered(dir, me, tests, text, past);
   me.brief = brief(past, me);
   me.lasts = lasts(past, me);
   const off = asked(past, me);
@@ -696,7 +694,6 @@ async function main() {
       const all = here(every);
       const on = ways(me, all, now);
       me.away = (!on.stopped && answers() && free(every, me)) || undefined;
-      // (`STARGATE_THERE`: for a trial of the laptop, never here.)
       if (me.away || (!(far && process.env.STARGATE_THERE) && mayStart(all, me.id, now, on))) {
         me.until = me.away ? undefined : until(me, all.filter((o) => counted(o, MODES[on.how].timings, on.off)), now);
         me.started = now;
@@ -766,17 +763,18 @@ async function main() {
   }
   if (t.timing && me.slow) console.log('[turn] the owner put the turns in the mode Slower during this timing: its figures do not count. Ask for it again; it waits until that is over.');
   const load = me.away ? (seen(), undefined) : seen();
-  // (Cut off there, it goes back to the place it had, for this computer: what had passed is not run again.)
   const why = me.away && wasLost(dir, me.id);
   if (there) await there(why ? undefined : code);
   if (why) {
+    // (It goes back to the place it had, for this computer, what had passed not run again; one asked for there alone, a trial of it, ends.)
     const { id, who, kind, asked } = me;
     gaveBack(dir, me, why);
-    writeFileSync(path.join(dir, `${id}.place`), JSON.stringify({ id, who, root: me.root, kind, asked, at: Date.now() }));
     rmSync(file, { force: true });
     gone(dir, id);
-    console.log(`[turn] the laptop did not do it (${why}): it waits for its turn here`);
-    process.env.STARGATE_HERE = '1';
+    console.log(`[turn] the laptop did not do it (${why}): ${process.env.STARGATE_THERE ? 'asked for there alone, it ends' : 'it waits for its turn here'}`);
+    if (process.env.STARGATE_THERE) return code || 1;
+    writeFileSync(path.join(dir, `${id}.place`), JSON.stringify({ id, who, root: me.root, kind, asked, at: Date.now() }));
+    process.env.STARGATE_HERE = 'back';
     return main();
   }
   const kept = left(dir, me);
