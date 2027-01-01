@@ -1,6 +1,5 @@
 // What is tied to what, and where each stands on the net map: of the lore alone, with no page, for the game's own encyclopedia is made with it too (lore/game.js).
 import { lay } from './lay.js';
-import { RACES, raceOf } from './races.js';
 
 export const factsOf = (e) => [...e.facts, ...e.more.flatMap((m) => m.facts)];
 /** The entries most tied to it, the closest first: how often its own lines name them, and whether theirs name it. */
@@ -28,9 +27,6 @@ export function knots(lore, byId, isEpisode) {
   return [...all.values()];
 }
 
-/** The peoples in the order they stand round the map, those who met side by side. */
-const ROUND = ["Goa'uld", "Tok'ra", 'Human worlds', 'Earth', 'Asgard', 'Replicators', 'Other beings', 'Pegasus', 'Wraith', 'Ancients', 'Ori', 'Jaffa'].map((n) => RACES.findIndex(([name]) => name === n));
-
 /** The net map's nodes with where each stands, its links, and for each node those it is tied to, the closest first; `wide` for its height. */
 export function placed(lore, byId, isEpisode, wide) {
   const ties = knots(lore, byId, isEpisode);
@@ -41,10 +37,11 @@ export function placed(lore, byId, isEpisode, wide) {
   for (const [a, b, much] of links) near[a].push([b, much]), near[b].push([a, much]);
   const nodes = ids.map((id, i) => {
     const e = byId.get(id);
-    return { e, r: 3.5 + 2.3 * Math.sqrt(near[i].length), volume: e.volume, race: raceOf(lore.volumes[e.volume].key, lore.volumes[e.volume].sections[e.section], e.name), near: near[i].sort((a, b) => b[1] - a[1]).map(([j]) => j) };
+    return { e, r: 3.5 + 2.3 * Math.sqrt(near[i].length), volume: e.volume, race: e.whose, near: near[i].sort((a, b) => b[1] - a[1]).map(([j]) => j) };
   });
-  // (Each people keeps to a side of its own; what is no one people's goes where its links take it.)
-  for (const o of nodes) o.group = ROUND.indexOf(o.race);
-  lay(nodes, links, ROUND.length, wide).forEach(([x, y], i) => Object.assign(nodes[i], { x, y }));
+  // (Each people keeps to a side of its own, in the order the docs have them; what is no one people's, the last, goes where its links take it.)
+  const last = lore.peoples.length - 1;
+  for (const o of nodes) o.group = o.race === last ? -1 : o.race;
+  lay(nodes, links, last, wide).forEach(([x, y], i) => Object.assign(nodes[i], { x, y }));
   return { nodes, links, at };
 }

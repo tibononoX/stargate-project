@@ -3,8 +3,6 @@
 @font-face { font-family: Chakra; font-weight: 500; src: url(ChakraPetch-Medium.ttf); font-display: swap; }
 @font-face { font-family: Chakra; font-weight: 600; src: url(ChakraPetch-SemiBold.ttf); font-display: swap; }
 :root { color-scheme: dark; --ground: #01070d; --glass: #041421; --deep: #0a2c47; --teal: #12809b; --line: #2aa9cf; --faint: #2aa9cf3d; --veil: #2aa9cf1f; --cyan: #7fe9ff; --heading: #6fa8ff; --text: #d3f4ff; --second: #7fb6cb; --lime: #cbe83a; --amber: #ffb02e; }
-/* The timeline's eight lines, each people in its colour on the net map (races.js, which says how they were chosen; lorePage.test.ts holds the two alike). */
-.l0 { --own: #009eff; } .l1 { --own: #fc48e6; } .l2 { --own: #31caba; } .l3 { --own: #fed600; } .l4 { --own: #bc5b02; } .l5 { --own: #09c900; } .l6 { --own: #a200ff; } .l7 { --own: #ff2769; }
 * { box-sizing: border-box; min-width: 0; margin: 0; }
 html { background: var(--ground); color: var(--text); font: 500 1.05rem/1.5 Chakra, system-ui, sans-serif; -webkit-text-size-adjust: 100%; scrollbar-color: var(--teal) transparent; scrollbar-width: thin; }
 body { min-height: 100dvh; background: radial-gradient(120% 90% at 50% 0, var(--deep), var(--glass) 55%, var(--ground)) fixed; }
@@ -98,6 +96,10 @@ mark { background: none; color: var(--lime); }
 #entry h2 { font-size: clamp(1.25rem, 5vw, 1.9rem); line-height: 1.25; color: #fff; text-transform: none; overflow-wrap: break-word; }
 .kind { margin-top: 0.35rem; color: var(--lime); }
 .kind span { color: var(--second); }
+.same { display: flex; flex-wrap: wrap; gap: 0.2rem 1.1rem; align-items: center; margin-top: 0.3rem; color: var(--second); font-size: 0.95rem; }
+.same a { display: inline-flex; gap: 0.35rem; align-items: center; }
+.same svg { width: 1rem; height: 1rem; }
+.same small { color: var(--second); }
 .first { margin: 1.1rem 0 0.6rem; font-size: 1.25rem; line-height: 1.5; color: #fff; }
 .facts li { position: relative; padding: 0.45rem 0 0.45rem 1.3rem; }
 .facts li + li { border-top: 1px solid var(--faint); }
@@ -177,7 +179,7 @@ aside h3 small { color: var(--second); font: 500 0.95rem Chakra, sans-serif; }
 .eras a { padding-top: 0.35rem; border-top: 3px solid var(--faint); color: var(--second); }
 .eras a:hover { border-color: var(--line); color: var(--cyan); text-decoration: none; }
 .eras [aria-current] { border-color: var(--cyan); color: #fff; }
-.heads { display: flex; width: calc(8 * var(--lane)); height: 4.6rem; }
+.heads { display: flex; width: calc(var(--lines) * var(--lane)); height: 4.6rem; }
 .heads button { position: relative; flex: 1; color: var(--second); }
 .heads button::after { content: ''; position: absolute; left: calc(50% - 0.35rem); bottom: 0.35rem; width: 0.7rem; height: 0.7rem; border-radius: 50%; background: var(--own); }
 .heads span { position: absolute; left: 50%; bottom: 1.2rem; transform: rotate(-42deg); transform-origin: 0 100%; white-space: nowrap; line-height: 1; font-size: 0.9rem; }
@@ -195,7 +197,7 @@ aside h3 small { color: var(--second); font: 500 0.95rem Chakra, sans-serif; }
 .lines .on circle { stroke: #fff; }
 .lines .on .thread { stroke: var(--cyan); }
 .lines .off { opacity: 0.13; }
-.flow > li:not(.drawing) { margin-left: calc(8 * var(--lane) + 0.8rem); }
+.flow > li:not(.drawing) { margin-left: calc(var(--lines) * var(--lane) + 0.8rem); }
 .era { padding: 1.7rem 0 0.6rem; scroll-margin-top: 9.5rem; }
 .era h3 { margin: 0; font-size: 1rem; color: #fff; }
 .event { position: relative; padding: 0.5rem 0 1.1rem; scroll-margin: 12rem 0 6rem; }
@@ -244,11 +246,11 @@ aside h3 small { color: var(--second); font: 500 0.95rem Chakra, sans-serif; }
   .era { scroll-margin-top: 9.5rem; }
   .drawing { left: 9.5rem; }
   .flow > li:not(.drawing) { margin-left: 0; }
-  .event { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); column-gap: calc(8 * var(--lane) + 1.8rem); }
+  .event { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); column-gap: calc(var(--lines) * var(--lane) + 1.8rem); }
   .event .when { padding-top: 0.15rem; text-align: right; line-height: 1.3; }
   .event p { max-width: 46rem; }
   .event:hover, .event:focus { background: linear-gradient(90deg, transparent, #0b405699 30%, transparent); }
-  .era, .gone { padding-left: calc(9.5rem + 8 * var(--lane) + 0.8rem); }
+  .era, .gone { padding-left: calc(9.5rem + var(--lines) * var(--lane) + 0.8rem); }
   #hint { display: flex; gap: 1.6rem; grid-column: 1 / -1; justify-self: end; margin-top: -0.4rem; color: var(--second); font-size: 0.95rem; }
   .door #hint span:first-child, .timed #hint span:first-child, .netted #hint span:first-child { display: none; }
   kbd { padding: 0 0.5rem; background: var(--cyan); color: var(--ground); font: 600 1em Chakra, sans-serif; }

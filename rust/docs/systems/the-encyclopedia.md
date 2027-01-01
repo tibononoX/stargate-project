@@ -27,7 +27,7 @@ In: `docs/lore/in-the-game.json`, held in the program; the world one is on, by i
 
 ## How it is built
 
-One reader of the docs, the site's (`server/src/lore.ts`); [game.js](../../../lore/game.js) writes what it read as the game's file, with what a browser works out for itself done beforehand: where each entry stands on the net map ([tied.js](../../../lore/page/tied.js), [lay.js](../../../lore/page/lay.js)), whose it is ([races.js](../../../lore/page/races.js)), the drawings as lines of points ([icons.js](../../../lore/page/icons.js)). [loreInGame.test.mjs](../../../scripts/loreInGame.test.mjs) holds that file to the docs, and makes it again (`npx vitest run --project scripts scripts/loreInGame.test.mjs -u`).
+One reader of the docs, the site's (`server/src/lore.ts`); [game.js](../../../lore/game.js) writes what it read as the game's file, with what a browser works out for itself done beforehand: where each entry stands on the net map ([tied.js](../../../lore/page/tied.js), [lay.js](../../../lore/page/lay.js)), whose it is ([the lore's table](../../../docs/LORE.md)), the drawings as lines of points ([icons.js](../../../lore/page/icons.js)). [loreInGame.test.mjs](../../../scripts/loreInGame.test.mjs) holds that file to the docs, and makes it again (`npx vitest run --project scripts scripts/loreInGame.test.mjs -u`).
 
 `Lore::read` takes it in the first time the encyclopedia is opened: links by their entries' places, who speaks of whom, whom each is tied to and how closely (`all::tied`, the site's own rule). The pages are drawn from a `Lore` whatever it holds: what it has not is not listed, a link to what is not there is a plain word.
 
@@ -35,9 +35,9 @@ One reader of the docs, the site's (`server/src/lore.ts`); [game.js](../../../lo
 
 ## What is modular
 
-- **A word of the lore**: in `docs/lore/`, then the file made again. Nothing here.
+- **A word, an entry, a volume, a world, an event, a people or its colour**: in the docs ([what comes in by itself](../../../docs/LORE.md)). The file is made again with the merge, or by `npx tsx scripts/loreInGame.mjs`. Nothing here.
 - **A page of another kind**: a `Side`, its row in `listed::volumes`, its function in `lore::pages`.
-- **A people's colour, an entry's drawing**: [races.js](../../../lore/page/races.js), [icons.js](../../../lore/page/icons.js), for the site and the game alike.
+- **A volume's drawing**: [icons.js](../../../lore/page/icons.js), for the site and the game alike; one without has a book.
 
 ## What must hold
 

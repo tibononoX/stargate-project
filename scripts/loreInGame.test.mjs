@@ -1,5 +1,5 @@
-// The game's own copy of the lore (docs/lore/in-the-game.json) is what the site's reader reads in the docs today. After a change of docs/lore/, docs/LORE_TIMELINE.md or the worlds' lists, it is made again by
-// `npx vitest run --project scripts scripts/loreInGame.test.mjs -u`, and committed with them.
+// The game's own copy of the lore (docs/lore/in-the-game.json) is what the site's reader reads in the docs today. scripts/mergeDocs.mjs makes it again with each merge that changes the lore;
+// by hand: `npx tsx scripts/loreInGame.mjs`.
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
 import { gameLore, lines } from '../lore/game.js';

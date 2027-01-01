@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeEach, expect, test, vi } from 'vitest';
@@ -94,4 +94,24 @@ test('a file being changed in the trunk\'s folder is not written over', () => {
 test('another branch, told finished, is merged by its name', () => {
   commit(mine, 'Mine', { 'docs/KNOWLEDGE.md': '# Mine\n' });
   expect(mergeDocs(trunk, { branch: 'claude/mine', say: 'x' }).done).toBe(true);
+});
+
+test('the game\'s copy of the lore is made again with a merge that changes the lore, and with no other', () => {
+  const file = 'docs/lore/in-the-game.json';
+  commit(trunk, 'The lore', { 'docs/lore/01.md': 'one\n', 'docs/LORE.md': 'index\n', [file]: 'old' });
+  git(mine, 'merge', '-q', 'rust-conversion');
+  // (What it is made from: the two sides together, the lore's own pages alone.)
+  const make = vi.fn((docs) => writeFileSync(path.join(docs, 'lore/in-the-game.json'), readFileSync(path.join(docs, 'lore/01.md'), 'utf8') + readFileSync(path.join(docs, 'LORE.md'), 'utf8') + existsSync(path.join(docs, 'A.md'))));
+  commit(mine, 'A page', { 'docs/A.md': '# A\n' });
+  expect(mergeDocs(mine, { say: 'a page' }, () => [], make).done).toBe(true);
+  expect(make).not.toHaveBeenCalled();
+  commit(trunk, 'Meanwhile', { 'docs/LORE.md': 'index more\n' });
+  commit(mine, 'An entry', { 'docs/lore/01.md': 'one two\n' });
+  expect(mergeDocs(mine, { say: 'an entry' }, () => [], make)).toMatchObject({ done: true });
+  expect(readFileSync(path.join(trunk, file), 'utf8').replace(/\r/g, '')).toBe('one two\nindex more\nfalse');
+  expect(git(trunk, 'status', '--porcelain')).toBe('');
+  const was = tip();
+  commit(mine, 'An entry ill written', { 'docs/lore/01.md': 'x\n' });
+  expect(mergeDocs(mine, { say: 'x' }, () => [], () => { throw new Error('line 1'); }).says).toMatch(/could not be made.*line 1/);
+  expect(tip()).toBe(was);
 });
