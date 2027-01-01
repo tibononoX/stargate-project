@@ -124,6 +124,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Every way an address is fou
 | A DHD's memory, useless: fifty addresses read and each one visited, for the thieves had gone on through a second gate | Atl 5.13 |
 | A prisoner's world whose DHD has been carried off: a sentence | Atl 5.13 |
 | It leaves the list as the ship leaves: three people dial it seconds too late | Uni 1.15 |
+| The gate is buried, or has lost a piece: its address is no longer on the list | Uni 2.02, 2.17 |
 
 ## What it means
 

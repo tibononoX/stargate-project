@@ -176,3 +176,6 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The worlds one by one: [03]
 - **A whirl of sand** made of countless small things: drinks, takes the shape of the face before it, fights only when fired on, and brings one it likes to water (Uni 1.03, 1.06).
 - **Hunters of the night** that sleep in chimneys of earth; their bite cures an illness caught from ice (Uni 1.08).
 - **A tick too small to see**: each bearer sees what they fear or miss most. Pulled off, it goes to another (Uni 1.17).
+- **A root with snake-headed stems** under a sea of flowers: feels steps, comes at night, grows through a shirt. Long fire, and the gate's burst, stop it (Uni 2.05).
+- **Herds on two legs**, harmless until they take fright (Uni 2.08).
+- **A beast that hunts those who hunt it**: waits, lures, keeps its catch alive. It knows a fire for the work of a mind, and lets go those who lower their arms (Uni 2.16).

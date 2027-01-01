@@ -83,6 +83,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 | A village with the flu | A healer, who goes from house to house | Whoever is hunted: most will have nothing to do with him | Atl 5.09 |
 | Those whom others are hunted for | To stay. "They eat at my table", says one; "outsiders", says another | To be walked to the gate by their neighbours, at night, with pitchforks | Atl 5.12 |
 | A hundred generations in ships | A town on the ground | To lose it, as they did | Atl 5.11 |
+| A settlement of a hundred, cut off for thirty years | To be taken home | That nobody comes | Uni 2.17 |
 
 ## What they ask of a stranger
 
@@ -161,6 +162,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 | Healing one village: a hunted man hears of it, and goes to three worlds to find the healer | Atl 5.09 |
 | Coming to answer, when one could have stayed away | Atl 5.13 |
 | Bringing back the sword of the one who stayed behind | Atl 5.03 |
+| Showing them one's ship, and what is done there | Uni 2.15 |
 
 ## How it is lost
 
