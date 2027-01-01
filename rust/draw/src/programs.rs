@@ -613,7 +613,9 @@ fn deep(base: &str, r: Res, d: Deep) -> wgpu::DepthStencilState {
         "person" | "ship_early" => marks(C::Always, S::Replace, 0, 0xff),
         // (The land over a cave's mouth, where it is the nearest; then that land gone: caves.rs.)
         "caveLid" => marks(C::Always, S::Replace, 0, 0xff),
-        "caveHole" => marks(C::Equal, S::Zero, 0xff, 0xff),
+        "caveHole" => marks(C::Equal, S::Zero, 0xff, 0x80),
+        // (Whatever of it is drawn there, its two lowest bits aside: nearer land over farther too.)
+        "cavePack" => marks(C::Equal, S::Replace, 0xfc, 0x01),
         "beyond" => marks(C::NotEqual, S::Keep, crate::frame::OF_HIM, 0),
         "beyondHim" => marks(C::Equal, S::Keep, crate::frame::OF_HIM, 0),
         // (Where it is the nearest, no land to work out under it.)
@@ -680,7 +682,7 @@ mod tests {
             let Into::Colours { depth: Some((r, d)), .. } = p.into else { panic!("{base}: no depth") };
             assert!(!matches!(base, "gateLines" | "shipGlass" | "shipGlow" | "onland" | "outlined" | "sped" | "hud" | "over") && crate::horizon::targets(base, &[]).is_none(), "{base} is laid over what is there");
             let of = deep(base, r, d);
-            let clears = of.stencil.front.pass_op == (if matches!(base, "gate_early" | "person" | "ship_early" | "caveLid") { wgpu::StencilOperation::Replace } else { wgpu::StencilOperation::Zero }) && of.stencil.write_mask == 0xff;
+            let clears = of.stencil.front.pass_op == (if matches!(base, "gate_early" | "person" | "ship_early") { wgpu::StencilOperation::Replace } else { wgpu::StencilOperation::Zero }) && of.stencil.write_mask == 0xff;
             // (Lit where their depth, drawn first, is the nearest: that one cleared it.)
             assert_eq!(clears, !lit_after(base), "{base}");
         }

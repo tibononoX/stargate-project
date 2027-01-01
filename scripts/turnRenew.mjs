@@ -19,6 +19,9 @@ function scripts(at) {
   return { sum: sum.digest('hex'), last: Math.max(...files.map((f) => statSync(f).mtimeMs)) };
 }
 
+/** Whether a job has waited already, started again by its newer scripts or given back by the laptop: what is asked of one before it takes its place is not asked of it then, half an hour later. */
+export const waited = (env = process.env) => Boolean(env[TOLD] || env.STARGATE_HERE === 'back' || env.STARGATE_LATER);
+
 /** The place it takes over, told by the one that started it: `me` has its number and its hour. Gives whether that one is still there; undefined, it is a turn like any other. */
 export function renewed(me, env = process.env) {
   const told = env[TOLD]?.split('|');

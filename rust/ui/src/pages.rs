@@ -159,7 +159,7 @@ fn graphics(ui: &mut Ui, g: &mut Graphics) -> bool {
     changed |= row(
         ui,
         "Graphics preset",
-        "Quality against speed, all of Terrain and Nature set at once: Low for a weak graphics card, Ultra for a strong one. Custom: they were set one by one.",
+        "Quality against speed, all of Terrain, Nature and Water set at once: Low for a weak graphics card, Ultra for a strong one. Custom: they were set one by one.",
         |ui| {
             let mut q = g.quality;
             let c = choices(ui, &mut q, &Level::ALL.map(|l| (Some(l), l.name())));
@@ -184,6 +184,13 @@ fn graphics(ui: &mut Ui, g: &mut Graphics) -> bool {
         ("Grass distance", "How far the grass is drawn: 200 m at Low, 500 at Medium, 750 at High, 1 km at Ultra.", &mut g.grass),
     ];
     part |= parts(ui, "Nature", nature);
+    look::heading(ui, "Water");
+    part |= row(
+        ui,
+        "Surf on beaches",
+        "Near you, waves run up the sand and drain off it, and the shore throws them back. Off, lighter for a weak graphics card: the sea keeps its waves, but none runs up the beach. Off at Low, on at Medium, High and Ultra.",
+        |ui| choices(ui, &mut g.surf, &[(true, "On"), (false, "Off")]),
+    );
     if part {
         (g.quality, changed) = (None, true);
     }

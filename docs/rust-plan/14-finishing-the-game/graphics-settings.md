@@ -56,6 +56,7 @@ A name says what one sees change: "distance" where it is how far, "detail" or "q
 | | **Grass distance** | Grass and small things | How far the grass is drawn |
 | | **Rocks and plants** | new | How far stones, bushes and small plants are drawn |
 | Water and sky | **Water quality** | new | How far off the waves near you are drawn, and how finely |
+| | **Surf on beaches** | **built** | On or Off; off at Low: near you, waves run up the sand and drain off it |
 | | **Cloud quality** | new | How finely the clouds are drawn: always the same clouds |
 | Light | **Shadow quality** | new | How sharp shadows are, and how far off things cast one |
 | | **Sun rays and glow** | new | The sun's rays through gaps, and the glow round bright lights |
@@ -81,7 +82,7 @@ Read in the code; the sessions that hold the parts say what can go without spoil
 | **Ground textures** | As today; and the colour's own fineness past one's feet, if the timings find what can go: the dearest of all, and the hardest to lighten with no sign of it | `Reach::near`; `rust/draw/shaders/pass/colour.wgsl` | Debug - Sky and space speed |
 | **Shadow quality** | The near map's points (4,096 a side), how often it is drawn again, the wide map (out to 800 m), a second sun's, the land's own | `rust/world/src/moment/suns.rs` `NEAR_POINTS`, `FAR_POINTS`, `BESIDE_POINTS`, `TURN`, `WIDE_REACH`; `rust/draw/src/suns.rs`; `rust/world/src/pieces/shade.rs` `SIDE` | World - New light |
 | **Cloud quality** | Drawn at half the size as their shade is already; fewer readings of their shapes; the thick clouds near, when they come, have their levels from their first day | `rust/draw/shaders/pass/clouds.wgsl`, `cloudCast.wgsl`, `clouded.wgsl` | World - Weather |
-| **Water quality** | World - Water, 2027-01-01: the surf simulated near one, off at Low (0.3 to 0.56 ms; the sea's waves stay, none runs up the sand); how far off the water is drawn by itself (240 m on a calm, 700 in high waves), its join to be looked at from 2, 20 and 100 m; the looks for what lies under, 4, 2 at Medium, none at Low; the mirror of a calm, when it comes, none at Low | `rust/world/src/moment/ran.rs` `Ran::beat` (on its way into the game), `waves.rs` `REACHES`; `rust/draw/shaders/pass/water.wgsl` `bentTo_` | World - Water |
+| **Water quality** | World - Water, 2027-01-01: how far off the water is drawn by itself (240 m on a calm, 700 in high waves), its join to be looked at from 2, 20 and 100 m; the looks for what lies under, 4, 2 at Medium, none at Low; the mirror of a calm, when it comes, none at Low | `rust/world/src/moment/waves.rs` `REACHES`; `rust/draw/shaders/pass/water.wgsl` `bentTo_` | World - Water |
 | **Rocks and plants** | How far each is drawn, and how soon its model gives way to its picture | `rust/desk/src/lying.rs` `FAR` (3 km for the big, 250 m for the small), `REACH` (models to 420 and 60 m); `quarry.rs`, `sown.rs`; `rust/world/src/strewn.rs` | World - Plant generator |
 | **Sun rays and glow** | The rays' steps (32 a point), the glow's sizes (6) | `rust/draw/shaders/pass/rays.wgsl`; `rust/draw/src/glow.rs` | World - New light |
 | **Terrain loading** | What a frame may have made of the land, learned from the card itself: how long a frame is to take, and the least the land has of it | `rust/desk/src/allowed.rs` `FRAME`, `LEAST` | Debug - Land bugs |
@@ -101,6 +102,7 @@ preset as it is. It is still the largest saving there is on a 4K screen (110 m u
 | GS2 | **Shadow quality**, and the way a new setting goes: its row, its numbers in `Gets`, the quality that sets it, a test that High and Ultra are as before | Changed in an open game with no stop; timed at each level | 2 to 3 |
 | GS3 | **Cloud quality** | As GS2; the same clouds at each level, seen from the ground and from orbit | 2 to 3 |
 | GS4 | **Water quality** | As GS2; no line where the water near gives way to the sheet | 1 to 2 |
+| GS4a | **Built**, 2027-01-01, ahead of the rest: the owner wanted it in the coming release. **Surf on beaches**, a row of its own, On or Off: the water simulated near one (`Reach::surf`, `rust/world/src/moment/mod.rs`; 0.3 to 0.56 ms before its last mend, not timed since). It is there or it is not, so four levels would have been alike but one. Its group is called Water until the clouds join it | Changed in an open game with no stop; off, the shore is as it was before the surf | 1 |
 | GS5 | **Rocks and plants** | As GS2; nothing pops in nearer than today's fade | 1 to 2 |
 | GS6 | **Sun rays and glow**, and the ground's colour if GS1 finds something | As GS2 | 1 to 2 |
 | GS8 | **Loading**: Terrain loading, Nearby worlds; before GS7 | Flown fast and low at each: the land comes sooner or later, with no hole in it; its frames timed | 1 to 2 |

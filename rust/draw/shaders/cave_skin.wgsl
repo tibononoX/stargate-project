@@ -28,6 +28,8 @@ struct Rocky_ {
   over: f32,
   // Whether it is stone that dripped, 1 or 0.
   grown: f32,
+  // Whether it is lava, 1 or 0.
+  lava: f32,
   // How near the rock it grew on that is, 1 at it.
   rooted: f32,
   // How far its way out turned as its face wandered.
@@ -85,7 +87,8 @@ fn skinThree_(q: vec3f, w: vec3f, l: vec3f, wide: f32, dx: vec3f, dy: vec3f) -> 
 fn skinOf_(r: Rocky_, salt: f32) -> vec3f {
   let a: f32 = rockNumber(vec2f(r.bed + 17.0 * r.own, salt));
   let b: f32 = rockNumber(vec2f(r.bed - 5.0 * r.own, salt + 3.0));
-  let which: f32 = select(select(BEDDED_, BROKEN_, a > 0.28), CUPPED_, a > 0.58);
+  // (No water wore lava: it broke.)
+  let which: f32 = select(select(BEDDED_, BROKEN_, a > 0.28 || r.lava > 0.5), CUPPED_, a > 0.58 && r.lava < 0.5);
   return vec3f(b, fract(b * 37.0), r.first + which);
 }
 // How far a cave's walls wander from where they were cut, so that no edge is ruled: one smooth way in space, a decimetre or two, the same for all that is near.
@@ -157,6 +160,7 @@ struct Near_ {
 }
 // What lies on its bare stone: clay, iron, black film, its edges rubbed pale.
 fn skinStained_(stone: vec3f, spot: vec3f, n0: vec3f, r: Rocky_, by: Near_, tone: f32, hollow: f32, high: f32) -> vec3f {
+  if (r.lava > 0.5) { return stone * skinMelted_(spot, n0, r, by, tone, hollow, high) / max(r.stone, vec3f(1e-3)); }
   var c: vec3f = stone;
   // (What tells one stain from the next: ragged at every size, and by how it stands.)
   let ragged: f32 = 0.2 * (by.mid - 0.5) + 0.24 * (by.some - 0.5) + 0.12 * (by.grain - 0.5);
@@ -180,6 +184,23 @@ fn skinStained_(stone: vec3f, spot: vec3f, n0: vec3f, r: Rocky_, by: Near_, tone
   let bare: f32 = smoothstep(0.14, 0.3, tone) * smoothstep(0.3, 0.6, high + 0.3 * by.mid);
   c = mix(c, r.stone * 1.25 + 0.06, 0.55 * bare);
   return c;
+}
+// A tube's lava: near black where it froze, its rust, ochre and cream in stripes down it, ragged and speckled; bare grey rock, holed, where it broke.
+fn skinMelted_(spot: vec3f, n0: vec3f, r: Rocky_, by: Near_, tone: f32, hollow: f32, high: f32) -> vec3f {
+  let ragged: f32 = 0.12 * (by.mid - 0.5) + 0.22 * (by.some - 0.5) + 0.3 * (by.grain - 0.5) + 0.5 * tone - 0.15 * hollow;
+  // (Straight down its walls, a hand to a metre wide; its floor has none.)
+  let fell: vec3f = spot * vec3f(1.0, 0.05, 1.0) + 31.0 * r.own;
+  let falls: f32 = 1.0 - smoothstep(0.3, 0.7, n0.y);
+  let stripes: f32 = 0.6 * rockRelief(fell, 0.9).x + 0.4 * rockRelief(fell.zxy, 3.1).x;
+  let narrow: f32 = rockRelief(fell.yzx, 4.3).x;
+  var c: vec3f = r.stone * (1.0 + 1.3 * tone + 0.5 * (by.mid - 0.5) + 0.5 * (by.some - 0.5)) * mix(0.75, 1.3, rockNumber(vec2f(r.bed, 5.0 + 91.0 * r.own)));
+  c *= mix(vec3f(0.94, 0.98, 1.03), vec3f(1.12, 1.0, 0.86), smoothstep(0.4, 0.6, by.mid));
+  let rust: f32 = falls * smoothstep(0.47, 0.63, stripes + ragged);
+  c = mix(c, mix(vec3f(0.17, 0.085, 0.05), vec3f(0.27, 0.17, 0.085), smoothstep(0.35, 0.65, narrow)) * (0.8 + 1.1 * tone + 0.5 * high), 0.45 * rust);
+  let pale: f32 = falls * smoothstep(0.5, 0.66, 0.55 * rockRelief(fell + 7.0, 1.3).x + 0.45 * narrow + 1.3 * ragged);
+  c = mix(c, vec3f(0.36, 0.335, 0.29) * (0.8 + 1.0 * tone), 0.4 * pale);
+  let bare: f32 = smoothstep(0.14, 0.3, tone) * smoothstep(0.3, 0.6, high + 0.3 * by.mid);
+  return mix(c, r.stone * 1.7, 0.5 * bare);
 }
 // The colour of stone that dripped.
 fn skinGrown_(spot: vec3f, r: Rocky_, broad: f32, by: Near_, tone: f32) -> vec3f {

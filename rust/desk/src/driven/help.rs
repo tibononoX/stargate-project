@@ -74,7 +74,7 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
                     the eye put there (up from a seat first), turned so, at that moment, on foot or flying; a figure read wrong is told
   be \"the pilot's seat\"   put there at once, not walked: seated, the engine on, its HUD up; any seat; \"the gate\": on foot before it, from
                     wherever one is (to begin one's own work there; the walk, the ramp, the seats, the DHD are tried by the orders by goal); \"the cave 45\":
-                    45 m into the nearest cave drawn, looking on along it (a spot by its mouth first)
+                    45 m into the nearest cave drawn, looking on along it (a spot by its mouth first); \"the cave -12\": 12 m before it
   hour 14.5         the hour where one is
   worn 20           what each ship here bears of where it stands (sand, moss, snow), so many minutes on; worn: told alone
   worn off          none of it drawn, on the ships, the gate and its DHD, till worn on: to time it by

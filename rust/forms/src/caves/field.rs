@@ -30,7 +30,7 @@ impl Land {
     pub fn over(of: &dyn Hollowed, told: impl FnOnce(&[[f64; 2]]) -> Vec<f64>) -> Land {
         let ends = [0, 1].map(|k| {
             let (a, b) = of.line().at.iter().fold((f64::MAX, f64::MIN), |(a, b), p| (a.min(p[k]), b.max(p[k])));
-            let reach = of.half() + MOST + 2.0;
+            let reach = of.widest() + MOST + 2.0;
             [a - reach, b + reach]
         });
         let [wide, deep] = ends.map(|[a, b]| ((b - a) / Land::APART) as usize + 2);
