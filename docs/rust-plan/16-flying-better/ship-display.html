@@ -35,7 +35,6 @@
 <script src="engineering/mockup/inside.js"></script>
 <script src="displays/mockup/glass.js"></script>
 <script src="../../teltak-plan/hud/mockup/hand.js"></script>
-<script src="../../teltak-plan/hud/mockup/ship.js"></script>
 <script src="engineering/mockup/rooms.js"></script>
 <script src="engineering/mockup/map.js"></script>
 <script src="engineering/mockup/screen.js"></script>
@@ -51,7 +50,7 @@ let was = 0; const beat = (t) => { const dt = Math.min(0.05, (t - was) / 1000); 
 // Its pictures: a ship, a page, what is set first.
 window.takeStill = (ship, page, set = () => {}) => { window.still = true; S.ship = ship; S.night = false; S.own[ship] = SCREEN.own(ship); Object.assign(PANEL.P, { stat: 0, set: 0 }); PANEL.go(page); set(SCREEN.me(), PANEL.P); canvas.style.width = `${SCREEN.W / (devicePixelRatio || 1)}px`; SCREEN.sized(); for (let i = 0; i < 240; i++) PANEL.step(1 / 60); SCREEN.sized(); PANEL.draw(); const made = canvas.toDataURL('image/png'); canvas.style.width = ''; return made; };
 S.night = false;
-Promise.all([MAP.ready, ...['600 12px "Chakra Petch"', '400 12px Michroma'].map((f) => document.fonts.load(f)), ...['jumper', 'jumper-nav', 'teltak'].map(PANEL.load)]).then(() => { canvas.focus(); window.ready = true; requestAnimationFrame(beat); });
+Promise.all([MAP.ready, ...['600 12px "Chakra Petch"', '400 12px Michroma'].map((f) => document.fonts.load(f)), ...['jumper', 'jumper-nav', 'teltak', 'teltak-itself'].map(PANEL.load)]).then(() => { canvas.focus(); window.ready = true; requestAnimationFrame(beat); });
 </script>
 </body>
 </html>
