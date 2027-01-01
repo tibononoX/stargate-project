@@ -181,18 +181,19 @@ fn key_row(ui: &mut Ui, c: &Controls, pick: &mut Pick, seek: &Seek, (name, help)
 
 /// What a key does, said for each of the game's own (`OWN`) and on foot.
 const KEY_HELP: &str = "Its key: click it, then press another. Esc keeps the one it has.";
-const OWN_HELP: [&str; 6] = [
+const OWN_HELP: [&str; 7] = [
     "What is in front of you: the gate's ring, the DHD, the jumper's seat and ramp. At the jumper's controls, held: the cursor, to pick a row of its displays or mark a place of the land. Its key: click it, then press another.",
     "The next way of seeing: from behind, near or far, or through one's own eyes. On a controller, View tapped. Its key: click it, then press another.",
     "The star map: the ground round you, the system, the galaxy. On a controller, View held; pressed again, it shuts. Its key: click it, then press another.",
     "The address book: the worlds and their addresses. At the jumper's controls, its power up, a key that is also its displays' is theirs. Its key: click it, then press another.",
     "Your flashlight on or off, anywhere: a lamp on your vest, its beam where you look, or where you face seen from behind. At the jumper's controls, if the headlight has the same key, that key is the headlight's. Its key: click it, then press another.",
     "On foot, a mark on the place in the middle of your view, near or far; in a cave, where you stand. Its card on the star map names it, and puts it on the compass. Its key: click it, then press another.",
+    "A line to type commands in: another world, the hour, the gate dialled. What can be typed is told over it. At first the key left of 1. Its key: click it, then press another.",
 ];
 
 /// On foot (today's "On foot"): a key each, the game's own keys after them (the view's is the camera's); all back to the game's.
 fn on_foot(ui: &mut Ui, c: &mut Controls, pick: &mut Pick, seek: &Seek) -> bool {
-    let own = [0, 2, 3, 4, 5];
+    let own = [0, 2, 3, 4, 5, 6];
     let key = |s: Slot| controls::get(c, s).into_iter().collect::<Vec<_>>();
     let any = FOOT.iter().enumerate().any(|(i, n)| seek.hit(n, &key(Slot::Foot(i)))) || own.iter().any(|i| seek.hit(OWN[*i], &key(Slot::Own(*i))));
     if !part(ui, pick, seek, 0, "On foot", any) {

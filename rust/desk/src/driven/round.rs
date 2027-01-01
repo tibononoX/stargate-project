@@ -8,6 +8,7 @@ use sim::seated::{flies_from, pilot_of};
 
 use super::by_gate::aside;
 use crate::boarding::parked_of;
+use crate::commands::{dial, named::{seat, whose}};
 use crate::flown::Flown;
 
 /// A thing by its name, and how it is.
@@ -104,21 +105,6 @@ fn doing(f: &Flown) -> String {
         },
     }
 }
-/// A place to sit by a name of its own: the game's own hint says the same of two.
-pub fn seat(craft: Craft, k: usize) -> String {
-    let Some(p) = craft.seats().get(k) else { return "no seat".into() };
-    let (side, own) = (if p.hips[0] > 0.0 { "left" } else { "right" }, whose(craft));
-    match k {
-        _ if k == pilot_of(craft) => format!("{own}pilot's seat"),
-        _ if flies_from(craft, k) => format!("{own}co-pilot's seat"),
-        0..4 => format!("{own}{side} rear seat"),
-        _ => format!("{own}{side} bench, {}", ["at the back", "in the middle", "at the front"][(k - 4) % 3]),
-    }
-}
-/// How a thing of a ship's is begun to be named: the first's as its own hints say it ("the ramp"), another's by whose it is ("the Tel'tak's hatch").
-fn whose(craft: Craft) -> String {
-    if craft == ALL[0] { "the ".into() } else { format!("{}'s ", craft.spec().name) }
-}
 fn not_flown(craft: Craft, k: usize) -> String {
     if flies_from(craft, k) { String::new() } else { format!(", from which {} is not flown", craft.spec().name) }
 }
@@ -183,7 +169,7 @@ pub fn gate(f: &Flown) -> Option<String> {
         let lit = if g.dialed.is_empty() && g.chevrons == 0 { String::new() } else { format!(", {} symbols, {} chevrons lit", g.dialed.len(), g.chevrons) };
         format!("{:?}{lit}", g.phase).to_lowercase()
     });
-    Some(phase + &d.leads().map_or(String::new(), |l| format!(", to {}{}", super::dial::name(&d.machine, l.planet), if l.ready { ", ready to go through" } else { "" })))
+    Some(phase + &d.leads().map_or(String::new(), |l| format!(", to {}{}", dial::name(&d.machine, l.planet), if l.ready { ", ready to go through" } else { "" })))
 }
 
 /// The use key by its name, what it would do now, on foot, and how far off that is, m. None: not on foot.

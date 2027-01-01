@@ -3,20 +3,21 @@
 use std::task::Poll;
 
 use base::sums::length;
-use sim::aboard::ShipPart;
-use sim::craft::{ALL, Craft};
+use sim::craft::Craft;
 use sim::seated::flies_from;
 use world::moment::At;
 
-use super::round::seat;
-use super::things::{BEFORE, Thing, pick};
+use super::fits::places;
+use super::named::pick;
 use crate::flown::Flown;
 
+/// Before the gate one stands so far off its ring, on its chart, m; near enough to there.
+pub(crate) const BEFORE: [f64; 2] = [0.0, 3.0];
 /// The land by the gate, the jumper, its HUD waited for so many frames at the most.
 const COMES: u32 = 3600;
 const UP: u32 = 900;
 /// How it is told.
-const PUT: &str = "put there at once, as no player gets there";
+const PUT: &str = "put there at once";
 
 /// A frame of it, so many after its first.
 pub fn be(f: &mut Flown, what: &str, frames: u32) -> Poll<Result<String, String>> {
@@ -109,15 +110,10 @@ fn in_the_cave(f: &mut Flown, far: f64) -> Result<String, String> {
 fn place(what: &str) -> Result<Option<(Craft, usize)>, String> {
     let what = what.trim();
     let what = what.strip_prefix("in ").or(what.strip_prefix("before ")).unwrap_or(what);
-    let seats = ALL.into_iter().flat_map(|c| (0..c.seats().len()).map(move |k| (seat(c, k), Thing::Part(c, ShipPart::Place(k)))));
-    let all: Vec<(String, Thing)> = seats.chain([("the gate".into(), Thing::Gate)]).collect();
-    Ok(match pick(&all, what)? {
-        Thing::Part(craft, ShipPart::Place(k)) => Some((craft, k)),
-        _ => None,
-    })
+    pick(&places(), what)
 }
 /// Up from any seat, at once: whether one was sat.
-pub(super) fn up(f: &mut Flown) -> bool {
+pub(crate) fn up(f: &mut Flown) -> bool {
     let sat = f.seated;
     if sat {
         (f.seated, f.chased) = (false, None);

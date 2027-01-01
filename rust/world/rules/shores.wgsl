@@ -41,8 +41,8 @@ fn shoreDown_(deep: f32, climbs: f32, some: f32) -> f32 {
   let s: f32 = 0.5 * (deep - 5.0 + sqrt((deep - 5.0) * (deep - 5.0) + 4.0 * deep));
   let grade: f32 = max(climbs, 0.004);
   let long: f32 = 4.0 / max(shoreFace_(climbs, some) - grade, 0.02);
-  // (On a steep coast too; not under a cliff, whose foot is deep at once.)
-  return mix(s + 4.0 * (1.0 - exp_(-s / (grade * long))), deep, smoothstep(0.35, 0.60, climbs));
+  // (On a steep coast too, and under a cliff over some 12 m of its way: at once, its water's edge ran in scallops from one of the land's points to the next, ticket 308.)
+  return s + 4.0 * (1.0 - exp_(-s / (grade * mix(long, 12.0, smoothstep(0.35, 0.60, climbs)))));
 }
 
 // The gaps through its dune, a cell of 146 m each has one or none: .x how open, .y how much of the bare sand blown out behind it. up: the way inland; in_: how far past its top.
@@ -70,6 +70,12 @@ fn shoreGaps_(p: vec2f, up: vec2f, in_: f32) -> vec2f {
   return got;
 }
 
+// How much of it is a badland's bare side, told low and high at once (forms.wgsl `sidesTold_`): cut by itself, whatever its map's slope. Its map's told a level coast there, and a beach, a dune and
+// 4 m more of sea were laid on a side of 40 degrees, each within a step: a waterline in scallops, its dark floor in teeth over it (ticket 308).
+fn shoreSheer_() -> f32 {
+  return smoothstep(0.1, 0.5, formLow_ + formHigh_ - 1.0) * step(0.4, min(formLow_, formHigh_));
+}
+
 // Its shape there: how high over the sea, m, from what it was without it (h), by points px apart. q, d: its step from the frame's middle, its way out; plants: how much holds its sand.
 fn shoreOn_(h: f32, q: vec3f, d: vec3f, px: f32, plants: f32) -> f32 {
   shoreBare_ = 0.0;
@@ -83,16 +89,16 @@ fn shoreOn_(h: f32, q: vec3f, d: vec3f, px: f32, plants: f32) -> f32 {
   let climbs: f32 = length(rises);
   let p: vec2f = sheetAt_(q, d);
   let broad: vec2f = sheetSoft_(p, 9, 7403);
+  let left_: f32 = shoreBy_ * (1.0 - lost(px, 90.0)) * (1.0 - shoreSheer_());
   if (h < 0.0) {
     // (Its sand goes on under the sea.)
-    shoreBare_ = shoreBy_ * (1.0 - lost(px, 90.0)) * (1.0 - smoothstep(6.0, 14.0, -h)) * (1.0 - smoothstep(0.07, 0.14, climbs));
-    return -shoreDown_(-h, climbs, broad.x);
+    shoreBare_ = left_ * (1.0 - smoothstep(6.0, 14.0, -h)) * (1.0 - smoothstep(0.07, 0.14, climbs));
+    return mix(-shoreDown_(-h, climbs, broad.x), h, shoreSheer_());
   }
-  let left_: f32 = shoreBy_ * (1.0 - lost(px, 90.0));
   let grade: f32 = max(climbs, 0.004);
   let there: f32 = left_ * (1.0 - smoothstep(0.07, 0.14, climbs));
   let own: f32 = shoreOwn_(h);
-  let bare: f32 = shoreUp_(own, grade);
+  let bare: f32 = mix(shoreUp_(own, grade), h, shoreSheer_());
   if (there <= 0.0) {
     return bare;
   }

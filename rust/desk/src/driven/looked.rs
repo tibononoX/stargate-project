@@ -5,12 +5,12 @@ use std::task::Poll;
 use base::jobs::Pool;
 use world::moment::At;
 
-use super::be::up;
 use super::by_gate::toward;
 use super::finds::{NOTHING, Finder, Found, Sought, What, from_there, to_there};
 use super::look::{Eye, Side, Where};
 use super::meets::Meets;
 use super::over::Over;
+use super::up;
 use super::sides::{by_gate, of_one_ship, thing};
 use crate::clocked::Pace;
 use crate::flown::Flown;

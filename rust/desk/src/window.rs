@@ -26,6 +26,7 @@ use crate::reports::Reports;
 use crate::screened::Screened;
 use crate::told::Told;
 
+mod commanding;
 #[cfg(feature = "driven")]
 mod driven;
 mod lost;
@@ -160,6 +161,8 @@ struct Running {
     marks: bool,
     /// `--fault=pool`: the job that fails (let go of, it would not run).
     failing: Option<base::jobs::Asked<()>>,
+    /// What is typed in the console.
+    commanding: commanding::Commanding,
     /// `--drive`: its orders.
     #[cfg(feature = "driven")]
     driven: Option<driven::Driving>,
@@ -247,10 +250,7 @@ impl Running {
             screened.heard(h);
         }
         screened.ui.version = crate::built::version();
-        if screened.ui.dev.1 {
-            (screened.watch.run, screened.watch.build) = (Some(telemetry.run()), crate::built::Built::found(&o.root));
-        }
-        Ok(Running {
+        let mut all = Running {
             heard,
             window,
             hands: draw::cuts::Hands::for_this_computer(),
@@ -284,7 +284,10 @@ impl Running {
             aside: base::aside::Aside::new(),
             marks: false,
             failing: None,
-        })
+            commanding: Default::default(),
+        };
+        all.dev_watched(&o.root);
+        Ok(all)
     }
 
     fn beat(&mut self, o: &Opened) -> Result<crate::screened::Wishes, String> {
@@ -406,6 +409,10 @@ impl Running {
         if let Some(d) = &mut self.driven {
             d.shown(&s.card, frame.texture());
         }
+        #[cfg(feature = "driven")]
+        if let Some(t) = &mut self.commanding.typing {
+            t.shown(&s.card, frame.texture());
+        }
         {
             let _shown = self.profiler.span(Lane::Frame, &"shown");
             frame.shown(&s.card.queue);
@@ -467,6 +474,7 @@ impl Running {
         self.screened.aim = self.caught.on;
         crate::screened::Screened::booked(self.flown.as_mut(), a.book);
         self.screened.placed(self.flown.as_mut(), a.places);
+        self.commanding.typed = a.typed.or(self.commanding.typed.take());
         // (The star map's ground: the rig up over him as high as asked, the view dragged or sent back over him.)
         if let Some(f) = &mut self.flown {
             f.walking.map = a.ground.map(|g| g.high);
@@ -494,25 +502,26 @@ impl Running {
     }
 
     fn pressed(&mut self, key: KeyCode) {
-        let s = &mut self.screen;
+        // (The developer's keys: not a player's, unless they turned them on, `dev on` in the console.)
+        let (s, dev) = (&mut self.screen, self.screened.ui.dev.1);
         match key {
             KeyCode::Home => self.fly.eye = self.fly.first,
             KeyCode::F6 => self.flown.iter_mut().for_each(Flown::walk),
             KeyCode::KeyC => self.flown.iter_mut().for_each(Flown::next_camera),
-            KeyCode::PageUp if self.screened.ui.dev.1 => self.flown.iter_mut().for_each(|f| f.later(1.0)),
-            KeyCode::PageDown if self.screened.ui.dev.1 => self.flown.iter_mut().for_each(|f| f.later(-1.0)),
+            KeyCode::PageUp if dev => self.flown.iter_mut().for_each(|f| f.later(1.0)),
+            KeyCode::PageDown if dev => self.flown.iter_mut().for_each(|f| f.later(-1.0)),
             KeyCode::F11 => self.screened.full_other(&self.window),
             // (A page asks for no other card yet: it would only stop.)
-            KeyCode::F9 if !cfg!(target_arch = "wasm32") => s.card.lose(),
-            KeyCode::F12 => self.marks = self.screened.ui.dev.1,
-            KeyCode::F2 if self.screened.ui.dev.1 => {
+            KeyCode::F9 if dev && !cfg!(target_arch = "wasm32") => s.card.lose(),
+            KeyCode::F12 => self.marks = dev,
+            KeyCode::F2 if dev => {
                 if let Some(scene) = &mut self.scene {
                     let much = scene.much().turned();
                     scene.much_as(much);
                     telling::says(&format!("the glow round what is bright: {}; the range of light squeezed: {}", much.glow, much.squeeze));
                 }
             }
-            KeyCode::F4 => {
+            KeyCode::F4 if dev => {
                 if let Some(f) = &mut self.flown {
                     let on = !f.levels_tinted();
                     f.tint_levels(on);
@@ -520,8 +529,8 @@ impl Running {
                 }
             }
             KeyCode::F5 => self.flown.iter_mut().for_each(|f| f.hud.hid = !f.hud.hid),
-            KeyCode::F7 => self.scene.iter_mut().for_each(|scene| telling::says(&format!("edges smoothed {}", scene.smoothing().turned()))),
-            KeyCode::F8 => {
+            KeyCode::F7 if dev => self.scene.iter_mut().for_each(|scene| telling::says(&format!("edges smoothed {}", scene.smoothing().turned()))),
+            KeyCode::F8 if dev => {
                 let mut each: String = s.times.iter().flat_map(|t| &t.all).map(|(n, ms)| format!("{ms:>8.3} ms Card {n}\n")).collect();
                 if let Some(ms) = self.flown.as_ref().and_then(Flown::beside_took) {
                     each += &format!("{ms:>8.3} ms Card, the world beside\n");
@@ -531,7 +540,7 @@ impl Running {
                 }
                 telling::says(&format!("{each}{}", self.profiler.told(self.profiler.now().saturating_sub(20_000_000))));
             }
-            KeyCode::F10 => {
+            KeyCode::F10 if dev => {
                 let waits = s.config.present_mode == wgpu::PresentMode::AutoVsync;
                 s.config.present_mode = if waits { wgpu::PresentMode::AutoNoVsync } else { wgpu::PresentMode::AutoVsync };
                 s.set();
@@ -646,6 +655,7 @@ impl App {
             WindowEvent::MouseWheel { delta, .. } => r.wheeled(delta),
             WindowEvent::RedrawRequested => {
                 let _late = self.o.late.frame();
+                r.commanded(&self.o);
                 let asked = r.goes_on(&self.o);
                 let from = r.profiler.now();
                 match asked {
