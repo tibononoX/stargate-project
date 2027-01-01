@@ -91,7 +91,7 @@ The owner, 2027-01-01, to the main session, as it tells it: "0.2.2 will be the n
 | Step | Who | State |
 |---|---|---|
 | The last mends merged: 307, 308, the loading fixes | `merging`, and who has each | going on |
-| **Ready-made shaders in the release** (the owner, 2027-01-01, to Debug - Optimization: "Yes, that'd be really great!"; then to Tool - Distribution: "Plan it for 0.2.2 ass well"): the code DirectX 12 runs, compiled as the release is opened here, laid in the game's folder before it is packed; the game reads it there where the player has none | `optimization`, after its loading piece | to do; 0.2.2 waits for it |
+| **Ready-made shaders in the release** (the owner, 2027-01-01, to Debug - Optimization: "Yes, that'd be really great!"; then to Tool - Distribution: "Plan it for 0.2.2 ass well"): the code DirectX 12 runs, compiled as the release is opened here, laid in the game's folder before it is packed; the game reads it there where the player has none | `optimization`, after its loading piece | written (`desk --shaders`, `scripts/release.mjs`, `kept.rs`), to be built and tried; 0.2.2 waits for it |
 | The launcher's "Update" and changelog, back in front after a game; Vulkan by itself (292) | `browser` | merged |
 | The commit chosen: built once, looked at shortly | `merging` | to do |
 | **The site pushed first**: it refuses a list with a changelog until then, and its privacy page is to say what a run has now; the full check before | `browser`, on the owner's word | to do |
