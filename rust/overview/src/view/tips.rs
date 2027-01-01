@@ -111,7 +111,12 @@ fn untimed(what: &str) -> &str {
     let last = &what[at + 1..];
     let word = |w: &str| w.starts_with(|c: char| c.is_ascii_digit()) || matches!(w, "some" | "about" | "a" | "an" | "half" | "or" | "to" | "and" | "s" | "h" | "min" | "minute" | "minutes" | "second" | "seconds" | "hour" | "hours");
     let time = said(last).is_some() && last.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).all(word);
-    if time { what[..at].trim_end() } else { what }
+    if !time {
+        return what;
+    }
+    // ("…; last, 5 min": it was told last, as the turns ask for it.)
+    let left = what[..at].trim_end();
+    ["; last", ", last", ". Last", ". last"].iter().find_map(|l| left.strip_suffix(l)).unwrap_or(left)
 }
 
 /// One in line: how long it has waited, when it should start, or what it waits for, and for how long it should run. `after`, its session's own job it needs;
@@ -198,6 +203,8 @@ mod tests {
             ("The editor built, in the Model Viewer; 4 min", "The editor built, in the Model Viewer"),
             ("One dark patch looked at, some 2 to 3 minutes", "One dark patch looked at"),
             ("The coasts measured (30 min)", "The coasts measured"),
+            ("Built, then its airless moon; last, 15 min", "Built, then its airless moon"),
+            ("The ship at last, 15 min", "The ship at last"),
             ("Eight worlds. About half a minute", "Eight worlds. About half a minute"),
             ("The sea, its two minutes of waves", "The sea, its two minutes of waves"),
             ("The caves' mouths, 1 of 4", "The caves' mouths, 1 of 4"),
