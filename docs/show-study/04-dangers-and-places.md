@@ -1,6 +1,6 @@
 # The show, read whole: dangers, villages, ruins
 
-A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Read so far: season 1. The worlds one by one: [03](03-worlds.md).
+A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The worlds one by one: [03](03-worlds.md).
 
 ## Dangers by kind, and what saves one
 
@@ -17,6 +17,13 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Read so far: season 1. The 
 | Machines in the blood | Ageing; all fall asleep at the same second | Walk out of the sender's range, then break it | 1.09 |
 | A law | A face uncovered is enough | Another law, found by one who knows them all | 1.04 |
 | A raid | The chevrons light | Caves, and no one left behind | 1.16 |
+| A second sun | Warm already at dawn | Shade, water, and the gate mended in time | 2.15 |
+| The weather itself, let loose | A warm land white in a day | The thing that kept it, brought back: the sky clears at once | 2.14 |
+| A black hole | Codes too slow, a red picture that stands still, a friend who was away 20 minutes and missed a day | Do not open; if open, break it from far | 2.16 |
+| A sound nobody hears | Headaches, quarrels, all gone once home | Walk away; to heal the others, mend the sound | 2.19 |
+| Insects that lay their young in people | An empty town, droppings | Masks, nets, cold; a remedy from one caught alive | 2.10 |
+| A ball that wakes | Spikes, a growth over walls, fever | It is asked what it wants: a young world with air and sun | 2.07 |
+| A cure that is also a drug | Strong, then violent, then ill without it | Friends, and days of misery | 2.05 |
 
 - **A probe's word is only good for its moment**: calm before the ash (1.17), a whole DHD that was broken (1.11), black pictures because the lamps broke (1.05) or the place is unlit (1.22).
 - The air, the temperature and the radiation are the three figures given before every crossing (1.05).
@@ -49,3 +56,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Read so far: season 1. The 
 - **Energy living in crystal**, which copies a face to ask for help, weakens away from home, and becomes dangerous as it dies (1.07).
 - **A sea being**, four thousand years old, seen first as a line of bubbles coming to the shore (1.13).
 - Wild dogs in a pack (1.04). No birds or animals at all is twice the sign that something is wrong (1.06, 1.17).
+
+- **Insects the size of a hand and more**, in swarms; one sting makes a person into the nest of many others (2.10).
+- **The Reetou**, taller than a man, like insects, out of step with our matter: neither seen nor heard, but they can touch. Those who carry a symbiote feel them near, as a pain (2.20).
+- **Plants that are one being**: white, two metres high when nobody is near, drawn into the ground at a step, all joined by one root. They hum; the people sing to them, and pink flowers open (2.19).
+- **Shape-changers**: a raven and a wolf that watch are the spirits of the place (2.13).
+- **A whole people as dust in a ball**, asleep for 100,000 years (2.07).

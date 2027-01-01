@@ -1,6 +1,6 @@
 # The show, read whole: the worlds, one by one
 
-A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Read so far: season 1. Dangers and places by kind: [04](04-dangers-and-places.md). Our list of them: [LORE_PLANETS](../LORE_PLANETS.md).
+A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Dangers and places by kind: [04](04-dangers-and-places.md). Our list of them: [LORE_PLANETS](../LORE_PLANETS.md).
 Where: what the gate stands in. First: what the team notices on stepping out. The transcripts tell little of a land: what is missing was not told.
 
 | World | Where its gate stands | First sight | Land and sky | What makes it dangerous |
@@ -23,6 +23,24 @@ Where: what the gate stands in. First: what the team notices on stepping out. Th
 | Altair, P3X-989 1.19 | A dark works underground | A hanging ball of light, old machines that hum when touched | A dead surface: radiation, acid rain on the wind | The caretaker's present |
 | P3R-233 1.20 | Dark rooms | Marks of an old battle, no bodies, a great black sign on the wall | The whole surface is radioactive | One may not stay; the mirror |
 | P4A-771 1.18 | Not told | Fire from far off on all sides | Not told | Whoever is shooting: never seen |
+| Nasya 2.02 | Steps by the sea | Gliders, and a village burning | A beach village; no lord for 300 years | Being found |
+| P3X-775 2.03 | Deep rain forest, moss | A hurt man running | "Ancient grounds" nobody may enter; island states beyond | Help the wrong man, and a light takes you |
+| Hadante 2.03 | A dark hall under the ground, roots through the walls | Whistles from the dark | A dead world, never seen | Hunger; no way out |
+| P7J-989 2.04 | A garden | Everything in flower, a great dome | One garden, no one in it | The chairs inside the dome |
+| P3R-636 2.05 | Cliffs, a road between trees | A procession carrying crates to the gate | A palace, a mine, a ship on the ground | A king who fears strangers |
+| Cimmeria 2.06 | Where the stone stood | Lights in a line in the sky, without a sound, then thunder | Farms burning, pyramids rising in the valley | What we broke the last time |
+| P5C-353 2.07 | Beside a small hall, no air | Craters, a black sky | A pedestal with a ball on it, 100,000 years old | What one carries home |
+| BP6-3Q1 2.10 | The square of a modern town | Nobody, and yellow droppings | Clean air, standing buildings | Big stinging insects |
+| Vorash 2.11 | Dunes | Sand and no tracks; men rise out of it | Desert; rooms deep below | Those who hide |
+| PXY-887 2.13 | Pine woods by a mountain, mist | A camp of ours, coffee boiled dry, tracks that stop | A river, a lodge, racks, a tall carved post | Breaking one's word |
+| Madrona, PX7-941 2.14 | A temple by the water | Warm wind, guards with bows | Farms; within three days a blizzard at 130 km/h, rivers frozen | The stone that kept the weather is gone |
+| P3R-272 2.15 | A closed room, lit, no door | A ring of writing on the floor | Nothing else | Curiosity |
+| P9Q-281 2.15 | Sand, a pedestal | A pleasant morning | Two suns; over 90 °C once the second is up; nobody lives there | The second sunrise, and a DHD that has seized |
+| P3W-451 2.16 | Sand, below a hill | A team running, and what is above them | A double star, one of them fallen in on itself; everything alive died lately | A black hole |
+| Ma'chello's hiding place 2.17 | A hall hung with red cloth | Machines under veils, an old man waking | Not seen | What he shows you |
+| A meeting place 2.18 | Steps, in a desert | Nobody where someone should be | Dunes; a glider comes down behind the hill | Whoever is chasing it |
+| PJ2-445 2.19 | A meadow with low trees | White growths, a hum too low to hear | Round huts in groves, hours on foot from the gate | Headaches, tempers; for them, death |
+| The rebels' camp 2.20 | Open ground | Nothing at all | Over the ridge, hundreds: seen only by a special light | Those one cannot see |
 
 ## What they have in common
 
@@ -32,3 +50,5 @@ Where: what the gate stands in. First: what the team notices on stepping out. Th
 - **A world is one place in the show**, a valley or a shore. What is beyond is told by its people: a sea far away, a desert lord, towns where one looks for work (1.04, 1.10).
 - **The sky is a fact of life, not scenery**: days of 36 hours, a sun that kills, a half always dark, a black hole that people have prophecies about.
 - Trees on so many worlds have a reason: the Goa'uld made the worlds fit to live on (1.06).
+- **Season 2 adds the closed place**: three of its new ones give no view of a land at all (2.03, 2.15, 2.17); the world is the room, and the question is how to leave it.
+- **The clock is set by the sky or the land**: a second sunrise, a freezing river, a star that falls in (2.14, 2.15, 2.16).
