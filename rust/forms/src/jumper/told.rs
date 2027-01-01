@@ -176,7 +176,7 @@ impl Room {
         // (Its picture from the sun by its way rounded, the same till that moves.)
         let steady = steady_way(way);
         let key = [made as f64, steady[0], steady[1], steady[2], look.turn, look.pods, look.door, look.weapons, look.gear, look.hood];
-        // (The same as the last time while its picture from the sun is: `sun_view` makes a surface, which asks for memory.)
+        // (The same as the last time while its picture from the sun is.)
         let light = match self.world {
             Some(w) if self.sun.map(|k| k.map(f64::to_bits)) == Some(key.map(f64::to_bits)) => w.light,
             _ => sun_view(steady, ship, look.turn),

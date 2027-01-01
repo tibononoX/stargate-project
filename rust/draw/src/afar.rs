@@ -306,7 +306,9 @@ impl Afar {
     pub fn beat(&mut self, by: &By<'_>, encoder: &mut wgpu::CommandEncoder, frame: &Frame, (told, place, squares): (&Told, &Placed, &Squares)) -> bool {
         tell(by.queue, by.data, told);
         self.fed = self.squares.hold(by.queue, squares.baked_held(), if told.bakes.is_empty() { FED } else { usize::MAX });
-        if told.bakes.is_empty() {
+        // (Nor left at the finer to lay in with none to bake: those that had come in after the last bake never were, and their coarser page was in squares, some of the
+        // finest map's land, some of its own; ticket 304.)
+        if told.bakes.is_empty() && told.laid.is_empty() {
             return true;
         }
         let (Some(Made::Draws(baked)), Some(bound)) = (by.programs.get("baked", None), &self.bound) else { return false };

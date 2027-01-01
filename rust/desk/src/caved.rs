@@ -1,4 +1,4 @@
-//! The caves near the eye (docs/rust-plan/27-caves.md, C3): each square of ground round it asked of the jobs for its cave, one at a time, the nearest first; its walls
+//! The caves near the eye (docs/rust-plan/27-caves.md, C3): each square of ground round it asked of the jobs for its cave, the nearest first, a few at a time where they are waited for; its walls
 //! kept on the card, and the few nearest told to it each beat, where they lie on the chart now and what they are painted as.
 pub(crate) mod met;
 mod snowed;
@@ -26,6 +26,8 @@ const REACH: [f64; 2] = [2000.0, 4000.0];
 const DRAWN: f64 = 1500.0;
 /// A world is ready once the squares whose middles are so near are known, m: no mouth opens before one's eyes.
 const READY: f64 = 1200.0;
+/// So many squares are looked in at once: those a world is waited for (`READY`); one at a time past them.
+const HANDS: usize = 3;
 /// None is looked for from higher over the ground than this, m.
 const LOW: f64 = 3000.0;
 /// So many squares known at the most.
@@ -85,8 +87,9 @@ struct Room {
 pub struct Caved {
     world: Option<Arc<Placed>>,
     /// Who makes them, from the first beat on; none in what stands here while they are lent, as making one asks for memory.
-    hand: Option<Hand<Room>>,
-    asked: Option<Cell>,
+    hands: Option<[Hand<Room>; HANDS]>,
+    /// The square each is at.
+    asked: [Option<Cell>; HANDS],
     /// Squares known, each with its cave if it has one.
     known: Vec<(Cell, Option<Cave>)>,
     round: Vec<Cell>,
@@ -97,7 +100,7 @@ pub struct Caved {
 }
 impl Default for Caved {
     fn default() -> Caved {
-        Caved { world: None, hand: None, asked: None, known: Vec::new(), round: Vec::new(), near: Vec::new(), shown: [None; MOST] }
+        Caved { world: None, hands: None, asked: [None; HANDS], known: Vec::new(), round: Vec::new(), near: Vec::new(), shown: [None; MOST] }
     }
 }
 
@@ -192,6 +195,12 @@ fn seen_from(eye: V, [right, up, back]: [V; 3], here: f64, lit: impl Fn(V) -> Op
     exp(met.iter().map(|l| log(l.max(NONE))).sum::<f64>() / met.len() as f64)
 }
 
+/// How much a square so far off is needed, and how many may be looked in at once for it. Those a world is waited for go before the hundreds of tiles seen from
+/// afar, and before what is only made for later: last in line, one at a time, they kept a loading screen, or a wormhole, up after all else was in, and on a
+/// computer of few threads behind the shaders of other worlds.
+fn needed(off: f64) -> (Need, usize) {
+    if off < READY { (Need::UnderTheFeet, HANDS) } else { (Need::Idle, 1) }
+}
 /// How far a square's middle is, m.
 fn off(p: &Placed, c: &Cell, up: V) -> f64 {
     let radius = p.globe.radius;
@@ -207,25 +216,28 @@ impl Caved {
     /// A beat's: the squares round the eye asked for, those far let go; the nearest caves' walls given to the scene.
     fn beat(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), p: &Arc<Placed>, (up, low): (V, bool)) {
         let radius = p.globe.radius;
-        if self.hand.is_none() {
-            (self.known, self.round, self.near) = (Vec::with_capacity(KNOWN), Vec::with_capacity(KNOWN), Vec::with_capacity(KNOWN));
+        if self.hands.is_none() {
+            (self.known, self.round, self.near) = (Vec::with_capacity(KNOWN + HANDS), Vec::with_capacity(KNOWN), Vec::with_capacity(KNOWN + HANDS));
         }
-        let hand = self.hand.get_or_insert_with(|| Hand::new(Room { of: None, ground: None, rubble: Rubble::default(), made: None }, made));
+        let room = |_| Hand::new(Room { of: None, ground: None, rubble: Rubble::default(), made: None }, made);
+        let hands = self.hands.get_or_insert_with(|| core::array::from_fn(room));
         if self.world.as_ref().is_none_or(|w| !Arc::ptr_eq(w, p)) {
-            hand.stop();
-            (self.world, self.asked) = (Some(p.clone()), None);
+            hands.iter().for_each(Hand::stop);
+            (self.world, self.asked) = (Some(p.clone()), [None; HANDS]);
             self.known.clear();
             self.shown = [None; MOST];
             (0..MOST).for_each(|k| scene.cave_walls(k, None));
         }
-        match hand.take(|r| r.made.take()) {
-            At::Done(cave) => {
-                if let Some(cell) = self.asked.take() {
-                    self.known.push((cell, cave.map(|m| (m.rest)(m.walls.taken(&card.device, walls)))));
+        for (hand, asked) in hands.iter().zip(&mut self.asked) {
+            match hand.take(|r| r.made.take()) {
+                At::Done(cave) => {
+                    if let Some(cell) = asked.take() {
+                        self.known.push((cell, cave.map(|m| (m.rest)(m.walls.taken(&card.device, walls)))));
+                    }
                 }
+                At::Failed => self.known.extend(asked.take().map(|c| (c, None))),
+                _ => {}
             }
-            At::Failed => self.known.extend(self.asked.take().map(|c| (c, None))),
-            _ => {}
         }
         let off = |c: &Cell| off(p, c, up);
         self.known.retain(|(c, _)| off(c) < REACH[1]);
@@ -233,12 +245,16 @@ impl Caved {
         if low {
             cells_round(p, up, REACH[0], &mut self.round);
         }
-        if self.asked.is_none() && self.known.len() < KNOWN {
-            let next = self.round.iter().filter(|c| !self.known.iter().any(|k| k.0 == **c)).min_by(|a, b| off(a).total_cmp(&off(b)));
-            if let Some(c) = next.copied()
-                && hand.ask(pool, Need::Idle, |r| r.of = Some((p.clone(), c, Held::of(&card.device))))
-            {
-                self.asked = Some(c);
+        for (k, hand) in hands.iter().enumerate() {
+            if self.asked[k].is_some() || self.known.len() >= KNOWN {
+                continue;
+            }
+            let there = |c: &Cell| self.known.iter().any(|k| k.0 == *c) || self.asked.contains(&Some(*c));
+            let next = self.round.iter().filter(|c| !there(c)).min_by(|a, b| off(a).total_cmp(&off(b)));
+            let Some(c) = next.copied() else { break };
+            let (need, most) = needed(off(&c));
+            if self.asked.iter().flatten().count() < most && hand.ask(pool, need, |r| r.of = Some((p.clone(), c, Held::of(&card.device)))) {
+                self.asked[k] = Some(c);
             }
         }
         // (Its walls stay at the number they were given while they are among those near.)
@@ -369,6 +385,13 @@ impl Flown {
 mod tests {
     use super::*;
 
+    /// What a world is waited for goes before the tiles seen from afar and before what is made for later, several at once; what is past it, after all else.
+    #[test]
+    fn the_caves_a_world_is_waited_for_go_first() {
+        assert_eq!(needed(0.0), (Need::UnderTheFeet, HANDS));
+        assert_eq!(needed(READY - 1.0), (Need::UnderTheFeet, HANDS));
+        assert_eq!(needed(READY + 1.0), (Need::Idle, 1));
+    }
     /// An eye half way down a cave opens for the dark it looks into, and closes for the mouth behind it.
     #[test]
     fn the_eye_is_metered_by_what_it_looks_at() {
