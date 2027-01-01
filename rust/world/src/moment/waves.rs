@@ -547,10 +547,12 @@ impl Waves {
         (self.ask.more[0], self.ask.more[1], self.ask.seed) = (form.steep[1] as f32, pull as f32, seed);
         for (c, wide) in WIDES.into_iter().enumerate() {
             let apart = TAU / wide;
-            let one_by_one = |n: i32| (-ONE_BY_ONE..=ONE_BY_ONE).filter(move |m| n * n + m * m <= ONE_BY_ONE * ONE_BY_ONE).map(move |m| [n, m]);
+            // (All of its swell among them: under a strong pull it is short, and what was left out of the sum stood many times too high.)
+            let each = ((wide / (0.7 * r.swell.long)).ceil() as i32).clamp(ONE_BY_ONE, 63);
+            let one_by_one = |n: i32| (-each..=each).filter(move |m| n * n + m * m <= each * each).map(move |m| [n, m]);
             let all = if c == 0 {
-                let few: f64 = (-ONE_BY_ONE..=ONE_BY_ONE).flat_map(one_by_one).map(|k| spread_of(&self.ask, &form, c, k.map(|n| f64::from(n) * apart))).sum();
-                few + form.held(c, (f64::from(ONE_BY_ONE) + 0.5) * apart)
+                let few: f64 = (-each..=each).flat_map(one_by_one).map(|k| spread_of(&self.ask, &form, c, k.map(|n| f64::from(n) * apart))).sum();
+                few + form.held(c, (f64::from(each) + 0.5) * apart)
             } else {
                 form.held(c, 0.0)
             };
