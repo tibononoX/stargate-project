@@ -9,7 +9,7 @@ import path from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { cards, fit } from './laptopCard.mjs';
 import { doing, tells } from './laptopThere.mjs';
-import { LONG } from './rustTests.mjs';
+import { spelled } from './rustTests.mjs';
 
 /** Those whose tests need nothing of this computer but their checkout: not `overview`, which asks git, nor `frames`, which has ffmpeg read videos. */
 export const CRATES = ['ascended', 'base', 'cache', 'desk', 'draw', 'forms', 'launcher', 'make', 'packet', 'painted', 'rules', 'sim', 'sound', 'tailor', 'today', 'tools', 'ui', 'world'];
@@ -53,8 +53,8 @@ export function may(words) {
   if (words.some((w) => /[A-Za-z]:[\\/]|^\/[a-z]\/|(^|[=/\\])\.\.([/\\]|$)|^--(manifest-path|target-dir|target|config)\b/.test(w))) return 'it names a folder of this computer';
   return undefined;
 }
-/** The words of a job's calls of the tests' script, "long" by what it is. */
-export const whole = (tests) => tests.words.flatMap((w) => (w === 'long' ? LONG : [w])).filter((w) => w !== '--all');
+/** The words of a job's calls of the tests' script, "long" and "quick" by what they are. */
+export const whole = (tests) => spelled(tests.words).filter((w) => w !== '--all');
 /** What its card of four GB does not hold even alone: the flight to a moon, 2026-12-29. */
 const full = (tests) => whole(tests).some((w) => w === 'desk' || /^desk:(?:.*,)?jumper(?:,|$)/.test(w)) || calls(tests.rest ?? '').some((c) => c[0] === 'test' && c.includes('desk') && (!c.some((w) => /^--(test|lib|bin)$/.test(w)) || c.includes('jumper')));
 /** Whether a job takes so much there that nothing goes beside it (the owner, 2026-12-29: "Even if it means taking both slots like a timing would"): `memory` of desk takes six of its sixteen GB at its height; `opening`

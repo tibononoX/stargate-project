@@ -46,7 +46,7 @@ impl Doer {
             Command::Help => Poll::Ready(Ok(told())),
             Command::World(which) if first && !f.open(*which, None, pool) => wrong("no such world, or no room for it now"),
             Command::World(_) if f.loading().is_some() => Poll::Pending,
-            Command::World(_) => done(),
+            Command::World(which) => if f.which() == *which { done() } else { wrong("that world cannot be made: still on the one it was on") },
             Command::Respawn => {
                 if first {
                     f.respawn();
