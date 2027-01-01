@@ -23,6 +23,7 @@ mod vest;
 mod whole;
 
 use std::error::Error;
+use std::f32::consts::PI;
 use std::path::Path;
 use std::time::Instant;
 
@@ -88,7 +89,7 @@ fn pictured(to: &Path, name: &str, sheets: &[Drawn], baked: &Baked, others: &[Sh
     let paints: Vec<_> = sheets.iter().map(|d| move |j: usize, by: [f32; 3], n: P| seen(d, baked, j, by, n)).collect();
     let mut all: Vec<Shown> = sheets.iter().zip(&paints).map(|(d, p)| Shown { at: &d.sheet.at, out: &d.sheet.out, triangles: &d.sheet.flat.triangles, paint: p }).collect();
     all.extend(others.iter().map(|o| Shown { ..*o }));
-    let views = [("front", 0.0, 0.95, 2.0, 0.0), ("side", 1.45, 0.95, 2.0, 0.0), ("back", 3.14, 0.95, 2.0, 0.0), ("near", 0.6, 1.3, 0.8, 0.0), ("legs", 0.7, 0.45, 0.95, 0.0), ("right", -0.9, 0.95, 1.1, 0.0)];
+    let views = [("front", 0.0, 0.95, 2.0, 0.0), ("side", 1.45, 0.95, 2.0, 0.0), ("back", PI, 0.95, 2.0, 0.0), ("near", 0.6, 1.3, 0.8, 0.0), ("legs", 0.7, 0.45, 0.95, 0.0), ("right", -0.9, 0.95, 1.1, 0.0)];
     for (view, turn, y, high, x) in views {
         let rgb = look::picture(&all, From { turn, rise: 0.08, middle: [x, y * size, 0.0], high: high * size }, (600, 800));
         std::fs::write(to.join(format!("{name}-{view}.png")), look::png(&rgb, 600))?;
@@ -172,7 +173,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let cloth = |_: usize, _: [f32; 3], n: P| Seen { own: [0.45, 0.46, 0.42], out: n, open: 1.0, shine: [0.01, 6.0] };
     for (k, name) in ["trousers", "vest", "jacket", "under"].into_iter().enumerate() {
         let of = uniform::triangles(four[k]);
-        for (view, turn) in [("front", 0.0), ("side", 0.7), ("back", 3.14)] {
+        for (view, turn) in [("front", 0.0), ("side", 0.7), ("back", PI)] {
             let rgb = look::picture(&[Shown { at: &four[k].at, out: &out[k], triangles: &of, paint: &cloth }], From { turn, rise: 0.05, middle: [0.0, if k == 0 { 0.65 } else { 1.27 } * cuts.measured.size, 0.0], high: 0.95 }, (600, 600));
             std::fs::write(to.join(format!("{who}-{name}-{view}.png")), look::png(&rgb, 600))?;
         }

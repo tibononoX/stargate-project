@@ -82,6 +82,10 @@ impl Stones {
             Some(self.dress.row(&k.1.wears)[0] as f32).filter(|l| *l >= 0.0)
         })
     }
+    /// The first layer of the pictures of its caves' own rock; none: it has no such caves, or they are still to be painted.
+    pub(crate) fn cave(&self) -> Option<f32> {
+        self.dress.cave()
+    }
     /// The things' kinds they are.
     pub fn kinds(&self) -> impl Iterator<Item = usize> + Clone + '_ {
         self.kinds.iter().map(|k| k.0)

@@ -18,14 +18,17 @@ pub(crate) fn made(card: &Card, pool: &Pool, seed: u32, with: Option<(Option<f64
     })
 }
 
-/// What a world being opened has its first frame find made: its gate with its DHD, its near ground's room. 0.3 s of that frame, made in it (2026-12-31).
+/// What a world being opened has its first frame find made: its gate with its DHD, its near ground's room; its ships' shade, which goes on past it. 0.3 s of that frame, made in it (2026-12-31).
 pub(crate) struct Beside(Option<Asked<Option<Gated>>>);
 impl Beside {
     /// Asked for while its programs are waited for.
-    pub fn begun((card, pool): (&Card, &Pool), flown: &mut Flown) -> Beside {
+    pub fn begun((card, pool): (&Card, &Pool), flown: &mut Flown, cache: Option<&std::path::Path>) -> Beside {
         let which = flown.which();
         let high = flown.high();
         flown.ringed.ahead(card, pool, high);
+        if which.body == Body::Gate {
+            flown.shipped = crate::stood::ships(cache, pool);
+        }
         Beside((which.body == Body::Gate).then(|| made(card, pool, which.seed, None)))
     }
     /// Given to it once all are there: no frame is drawn before. (One that failed is made as the first frame asks for it.)

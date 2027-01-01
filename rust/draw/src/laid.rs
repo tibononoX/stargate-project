@@ -96,9 +96,10 @@ static BALLS: [Laid; 1] = [laid(4, Instance, &BALL_WHICH)];
 const OPENED: [Attribute; 1] = attributes![5 => Uint32];
 static OPEN: [Laid; 2] = [laid(64, Vertex, &HULL), laid(4, Instance, &OPENED)];
 
-// (A corner of a cave's wall: its place, its way out, how much of the sky it sees and how much land is over it; then which cave: caves.rs.)
+// (A corner of a cave's wall: its place, its way out, that of all that meets there, how much of the sky it sees and how much land is over it; then which cave: caves.rs.)
+const WALL: [Attribute; 4] = attributes![0 => Float32x3, 1 => Snorm8x4, 4 => Snorm8x4, 2 => Float32x2];
 static LIDS: [Laid; 2] = [laid(12, Vertex, &SMALL), laid(4, Instance, &LIT_WHICH)];
-static CAVES: [Laid; 2] = [laid(32, Vertex, &KEYED), laid(4, Instance, &LIT_WHICH)];
+static CAVES: [Laid; 2] = [laid(28, Vertex, &WALL), laid(4, Instance, &LIT_WHICH)];
 
 /// What a program's corners are read from, by its name.
 pub(crate) fn of(base: &str) -> &'static [Laid] {

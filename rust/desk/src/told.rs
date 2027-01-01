@@ -67,7 +67,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
                     there, as they were written before, not drawn again (minutes each)
   --views=out/list.txt  many pictures from one start: each view of a list, a line each, `name latitude,longitude hour metres,left,down` (`gate` for a
                     place: over the gate), written to --shot's name, -<the view's> and .rgba
-                    after these four words, what else is there: on=foot, world=12, worlds=beside, dialled=9000 (ms), fires=30, jumper=inside or jumper=31 (m), trip=2.5 (s); with --tries, slides=1.4 or 1.4:40 (m/s, and degrees a second);
+                    after these four words, what else is there: on=foot, cave=45 (so far in the cave nearest, m, his flashlight on), world=12, worlds=beside, dialled=9000 (ms), fires=30, jumper=inside or jumper=31 (m), trip=2.5 (s); with --tries, slides=1.4 or 1.4:40 (m/s, and degrees a second);
                     with --time=200 what each pass takes in each, in the place of its picture
   --alike           with --views and --now, each begun as if alone, its world opened anew: the same picture each time, within 1 of 255, whatever was seen
                     before it, for twice the time; and the frame after each, no time gone by
@@ -84,7 +84,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --suns-timed      both sun's maps drawn at every beat, as at their worst in play, their card times with F8's
   --lights=12.5,14  the northern lights held there: their time and their flow, s
   --quality=ultra   with --shot, --time or --views: drawn by that Graphics setting, low, medium, high (as it is without this) or ultra
-  --drawn=1920x1080 with those: its world drawn at so many points at the most, the window as large as --size has it (Graphics, Drawn at), whatever its quality has; in an open window, once Low, Medium or a Drawn at is chosen there
+  --drawn=1920x1080 with those: its world drawn at so many points at the most, the window as large as --size has it (Graphics, Resolution), whatever its quality; in an open window, once a Resolution is chosen there
   --clear           without clouds, fog or rain, at any hour
   --levels          the far land coloured by its map's levels and baked pages (as F4)
   --wide=1.0264     the tangent of half the window's width

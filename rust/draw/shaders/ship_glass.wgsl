@@ -100,7 +100,10 @@ struct OnGlass_ {
 const UP_GLASS_: vec3f = vec3f(0.0, 0.60704, -0.79467);
 // (The owner, 2026-12-29: "too simple, and only on the rim very strongly / The whole windshield needs some faint layer of dirt accumulation/moss etc, like the rest of the ship does, just make sure it
 // doesn't fully obstruct the view (some little dirt is fine, like a real windshield would)": a thin veil over all of it, thicker here than there, washed down in tracks by the rain; more along its rim,
-// in some stretches of it; its moss in colonies, most by the rim, a tuft here and there further in.)
+// in some stretches of it; its moss in colonies, along the rim.)
+// How far in from the rim its moss and its thick dirt begin to thin out, and where none of either is left, m (half as far on the Tel'tak's small panes): over the middle nothing but the faint veil, even,
+// and little marks (the owner, 2026-12-29: "some little marks in the middle, but not bothering or big enough to obstruct your view").
+const AHEAD_: vec2f = vec2f(0.08, 0.32);
 // `look`: closeUp_'s (wear.wgsl).
 fn onGlass_(p: vec3f, look: vec3f, px: f32) -> OnGlass_ {
   // (The Tel'tak's panes are small: what grows in from their rim comes half as far.)
@@ -129,20 +132,23 @@ fn onGlass_(p: vec3f, look: vec3f, px: f32) -> OnGlass_ {
   let big: vec4f = wearSpread_(vec4f(b.w, c.w, d.w, e.w));
   let grit: f32 = clamp(0.5 + 0.9 * (e.w - 0.5) + 1.6 * (g.w - 0.5) + 1.6 * (h.w - 0.5), 0.0, 1.0);
   let flat_: vec2f = vec2f(at.x, dot(at, UP_GLASS_));
+  // Where one looks out: 1; its edge ragged, for no line to run along the rim.
+  let mid_: f32 = smoothstep(AHEAD_.x, AHEAD_.y, in_.x + 0.1 * (big.y - 0.5) + 0.07 * (big.z - 0.5) + 0.05);
   // Tracks the rain washed down it, wavering, in some places of it.
   let run: vec2f = vec2f(flat_.x + 0.012 * c.x + 0.004 * d.x, flat_.y);
   var washed: f32 = smoothstep(0.25, 0.7, 0.6 * big.x + 0.4 * big.y);
   if (washed > 0.0) {
     washed *= smoothstep(0.5, 0.68, 0.6 * softNoise_(vec3f(23.0 * run.x, 1.1 * run.y, 3.7 + 7.1 * run.x), 23.0 * px).w + 0.4 * softNoise_(vec3f(57.0 * run.x, 2.3 * run.y, 9.1 + 17.3 * run.x), 57.0 * px).w);
   }
-  // The veil, about 0.6 of all there may be; more at its foot.
-  let lies: f32 = 0.28 + 0.72 * smoothstep(0.1, 0.85, 0.35 * big.x + 0.4 * big.y + 0.25 * big.z);
+  washed *= 1.0 - 0.5 * mid_;
+  // The veil, about 0.6 of all there may be; more at its foot; thicker here than there by the rim, even over the middle.
+  let lies: f32 = mix(0.28 + 0.72 * smoothstep(0.1, 0.85, 0.35 * big.x + 0.4 * big.y + 0.25 * big.z), 0.5, 0.8 * mid_);
   let even: f32 = lies * (0.5 + grit) * (1.0 + 0.6 * smoothstep(0.5, 0.0, in_.y));
   let veil: f32 = even * (1.0 - 0.6 * washed);
   // Along the rim: a hand or two wide, but where it is bare.
   let reach: f32 = mix(0.12, 0.44, big.x * big.y) + 0.12 * big.y * smoothstep(0.35, 0.0, in_.y);
   let ragged: f32 = 0.45 * (g.w - 0.5) + max(in_.x, 0.0) / reach + 0.55 * (big.y - 0.5) + 0.5 * (big.z - 0.5) + 0.35 * (big.w - 0.5) + 0.4 * smoothstep(0.5, 0.2, big.x);
-  let rim: f32 = (1.0 - smoothstep(-0.2, 1.2, ragged)) * (0.45 + 1.1 * grit) * (1.0 - 0.4 * washed);
+  let rim: f32 = (1.0 - smoothstep(-0.2, 1.2, ragged)) * (0.45 + 1.1 * grit) * (1.0 - 0.4 * washed) * (1.0 - mid_);
   let specks: f32 = max(specksOf_(flat_, 0.045, 0.2 * big.x, grit - 0.5, px), 0.7 * specksOf_(flat_.yx + 3.1, 0.08, 0.12 * big.y, grit - 0.5, px));
   // (Flecks of dirt by themselves, a millimetre or three, thicker where the veil is.)
   let askew: vec2f = vec2f(0.8 * flat_.x - 0.6 * flat_.y, 0.6 * flat_.x + 0.8 * flat_.y);
@@ -165,7 +171,7 @@ fn onGlass_(p: vec3f, look: vec3f, px: f32) -> OnGlass_ {
   o.w = min(o.w, mix(0.92, 0.36, smoothstep(0.05, 0.4, in_.x)));
   // Its moss: pale and thin at a colony's edge, dark and thick within, brown here and there.
   var much: f32 = 0.4 * (big.x - 0.5) + 0.5 * (big.y - 0.5) + 0.34 * (big.z - 0.5) + 0.17 * (big.w - 0.5) + 0.12 * (g.w - 0.5)
-    + 0.38 * (1.0 - smoothstep(0.0, 0.34, in_.x)) + 0.08 * smoothstep(0.3, 0.0, in_.y) - mix(0.64, 0.31, moss.w);
+    + 0.38 * (1.0 - smoothstep(0.0, 0.34, in_.x)) + 0.08 * smoothstep(0.3, 0.0, in_.y) - mix(0.64, 0.31, moss.w) - 0.8 * mid_;
   let slopes: vec3f = noiseBack_(noiseBack_(noiseBack_(0.35 * d.xyz + noiseBack_(0.6 * e.xyz))));
   // (Cushions of shoots, from close by: at a colony's edge one by one, the light between them.)
   var close: Clump_ = Clump_(0.45, vec3f(0.0), 0.5);

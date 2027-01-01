@@ -85,7 +85,7 @@ impl Quarry {
             Quarried { stones: (stones, forms), grain, soft: soft::blocks(), sown: (own, sown) }
         });
         let sown = crate::sown::Sown::new(world::numbers::own_forms::blooms_of(seed));
-        Quarry { asked: Some(Laying::Made(asked)), room: None, wears: None, sown, stones: crate::stones::Stones::new(crate::dress::Dress::of(&p.mapped.facts)), unpainted: Vec::new(), closing: Closing::default(), dressing: false, window: None }
+        Quarry { asked: Some(Laying::Made(asked)), room: None, wears: None, sown, stones: crate::stones::Stones::new(crate::dress::Dress::of(&p.mapped.facts).hollow(&p.mapped)), unpainted: Vec::new(), closing: Closing::default(), dressing: false, window: None }
     }
     /// Whether its rocks are still being made.
     pub fn waits(&self) -> bool {
@@ -178,7 +178,7 @@ impl Quarry {
     /// Its stones, once made, onto the card, with their grain (`played`: on the pool's threads).
     pub fn taken(&mut self, card: &Card, scene: &mut Scene, played: Option<&Pool>) {
         let Some(asked) = &mut self.asked else { return };
-        match asked.take((&card.device, &card.queue), played, laid) {
+        match asked.take((&card.device, &card.queue), played.map(|p| (p, Need::Ahead)), laid) {
             State::Waiting => {}
             State::Failed => self.asked = None,
             State::Done(q) => {

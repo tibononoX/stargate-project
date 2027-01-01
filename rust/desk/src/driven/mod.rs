@@ -6,7 +6,7 @@
 //! browser's storage (`in_a_page.rs`).
 mod answer;
 mod apart;
-mod be;
+pub(crate) mod be;
 mod begins;
 pub mod by_gate;
 mod dial;
@@ -266,7 +266,7 @@ impl Driver {
             match orders_of(&text) {
                 Ok(orders) => self.batch = Some(Batch { name, many: orders.len(), left: orders.into(), hand: None, answer: Answer::default(), was: p.states(), stops: false, wrong: None, alone: false, lacks: false }),
                 Err(wrong) => {
-                    self.closes |= text.lines().filter_map(|l| orders::read(l).transpose()).last() == Some(Ok(Order::Close));
+                    self.closes |= text.lines().filter_map(|l| orders::read(l).transpose()).next_back() == Some(Ok(Order::Close));
                     return self.files.answer(&name, &format!("nothing done: not all of it is understood\n{wrong}{}", if self.closes { CLOSED } else { "" }), None);
                 }
             }

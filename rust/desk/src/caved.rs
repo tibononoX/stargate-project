@@ -6,8 +6,8 @@ mod snowed;
 use std::sync::Arc;
 
 use base::jobs::{At, Hand, Need, Pool, Wanted};
-use base::sums::{exp, length, log, pow};
-use draw::caves::{Corner, MOST, Told, Walls};
+use base::sums::{exp, length, log, pow, smooth};
+use draw::caves::{Corner, ENDS, MOST, Told, Walls, small};
 use draw::scene::Scene;
 use forms::rocks::families::Family;
 use world::caves::walled::{Gap, Opening, Rubble, Walled};
@@ -48,8 +48,17 @@ const GLAZE: f32 = 0.5;
 /// Limestone's, inside, and the clay on its floor.
 const LIME: [f32; 3] = [0.66, 0.61, 0.52];
 const CLAY: [f32; 3] = [0.40, 0.30, 0.21];
+/// The same rock bare, where its own pictures lie over it.
+const BARE: [f32; 3] = [0.69, 0.665, 0.62];
+/// Its walls' triangles have no side longer than this, m, where one stands near; seen from so far past the ball they lie in, m, they are as they were cut.
+const SIDE: f32 = 0.17;
+const AFAR: f64 = 40.0;
+/// A face is a chip under the first share of all that meets at its corner, and stands for itself from the second.
+const CHIP: [f64; 2] = [0.05, 0.35];
+const BRIGHTER: f32 = 1.7;
 /// Its stones that dripped are told from its walls by so much land over them, m: more than those are ever told (`cave.wgsl`). So many in one: it drips all over.
 const DRIPPED: f32 = 100.0;
+const ROOTED: f32 = 50.0;
 const DEEPEST: f32 = 50.0;
 const ALL_OVER: f32 = 80.0;
 
@@ -64,13 +73,37 @@ pub(crate) struct Cave {
     ice: f32,
     day: Vec<(f64, f32)>,
     walls: Walls,
+    /// How fast its beds climb along its x and its z, and where each begins; none: its rock has none.
+    beds: Option<([f32; 2], [f32; 4 * ENDS])>,
     middle: V,
     round: f64,
 }
-/// Its walls and its lid as they are made: their corners, their faces.
-type Shell = ((Vec<Corner>, Vec<[u32; 3]>), (Vec<[f32; 3]>, Vec<[u32; 3]>));
-fn walls(device: &wgpu::Device, ((corners, faces), (over, lid)): &Shell) -> Walls {
-    Walls::of(device, (corners, faces), (over, lid))
+/// Its walls and its lid as they are made: their corners, their faces, its walls' cut finer too.
+type Shell = ((Vec<Corner>, Vec<[u32; 3]>, Vec<[u32; 3]>), (Vec<[f32; 3]>, Vec<[u32; 3]>));
+fn walls(device: &wgpu::Device, ((corners, faces, fine), (over, lid)): &Shell) -> Walls {
+    Walls::of(device, (corners, faces, fine), (over, lid))
+}
+/// A way out so far turned to another.
+fn toward(a: [f32; 3], b: [f32; 3], by: f32) -> [f32; 3] {
+    let v: [f32; 3] = core::array::from_fn(|k| a[k] + (b[k] - a[k]) * by);
+    let long = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt();
+    if long > 1e-3 { v.map(|c| c / long) } else { b }
+}
+/// Its walls cut finer, where they wander.
+fn finer(corners: &mut Vec<Corner>, faces: &[[u32; 3]]) -> Vec<[u32; 3]> {
+    let all = std::cell::RefCell::new(corners);
+    let long = |s: &[u32; 2]| {
+        let all = all.borrow();
+        let [a, b] = s.map(|k| all[k as usize]);
+        if a.out[3].max(b.out[3]) > 0 { (0..3).map(|k| (a.at[k] - b.at[k]) * (a.at[k] - b.at[k])).sum::<f32>().sqrt() } else { 0.0 }
+    };
+    forms::caves::finer::finer(faces.to_vec(), (SIDE, 3), long, |s| {
+        let mut all = all.borrow_mut();
+        let [a, b] = s.map(|k| all[k as usize]);
+        let mid = |a: [i8; 4], b: [i8; 4]| core::array::from_fn(|k| ((i32::from(a[k]) + i32::from(b[k])) / 2) as i8);
+        all.push(Corner { at: core::array::from_fn(|k| (a.at[k] + b.at[k]) / 2.0), out: mid(a.out, b.out), soft: mid(a.soft, b.soft), sky: (a.sky + b.sky) / 2.0, over: (a.over + b.over) / 2.0 });
+        all.len() as u32 - 1
+    })
 }
 /// A cave as its job leaves it, but for its walls, on the card already or not (`laying::Put`).
 struct Made {
@@ -90,6 +123,8 @@ pub struct Caved {
     hands: Option<[Hand<Room>; HANDS]>,
     /// The square each is at.
     asked: [Option<Cell>; HANDS],
+    /// Those whose job fell once.
+    fallen: crate::fallen::Fallen<Cell>,
     /// Squares known, each with its cave if it has one.
     known: Vec<(Cell, Option<Cave>)>,
     round: Vec<Cell>,
@@ -100,7 +135,7 @@ pub struct Caved {
 }
 impl Default for Caved {
     fn default() -> Caved {
-        Caved { world: None, hands: None, asked: [None; HANDS], known: Vec::new(), round: Vec::new(), near: Vec::new(), shown: [None; MOST] }
+        Caved { fallen: Default::default(), world: None, hands: None, asked: [None; HANDS], known: Vec::new(), round: Vec::new(), near: Vec::new(), shown: [None; MOST] }
     }
 }
 
@@ -114,23 +149,37 @@ fn made(room: &mut Room, _: &Wanted<'_>) {
     }
     let Some((_, ground, own)) = &mut room.ground else { return };
     let Some(site) = p.cave(cell, ground, own) else { return };
-    let Some(Walled { mesh, sky, over, openings, gaps, lid, blocks, drips, day }) = site.walled(&p, ground, own, &mut room.rubble) else { return };
-    let mut corners: Vec<Corner> = mesh.corners.iter().zip(sky.iter().zip(&over)).map(|(c, (sky, over))| Corner { at: c.at, out: c.out, sky: *sky, over: over.min(DEEPEST) }).collect();
+    let Some(Walled { mesh, sky, over, openings, gaps, lid, blocks, drips, rooted, day }) = site.walled(&p, ground, own, &mut room.rubble) else { return };
+    // (What wanders: its walls, where there is land enough over them; not its floor, nor what dripped, which hangs and stands straight.)
+    let beds = site.beds();
+    let free = |at: [f32; 3], over: f32| if beds.is_some() { site.free(at, over) } else { 0.0 };
+    let [at, out]: [Vec<[f32; 3]>; 2] = [mesh.corners.iter().map(|c| c.at).collect(), mesh.corners.iter().map(|c| c.out).collect()];
+    let soft = forms::caves::finer::worn(&at, (&out, &sky), &mesh.faces);
+    // (A chip goes with the face it is on, in its light and in how it stands: alone, a row of them along a ledge was a row of white teeth.)
+    let small_ = |k: usize| if beds.is_some() { 1.0 - smooth(CHIP[0], CHIP[1], f64::from(soft[k].share)) as f32 } else { 0.0 };
+    // (Nor is a strip of them brighter than what is round it by more than so much.)
+    let lit = |k: usize| if beds.is_some() { (sky[k] + (soft[k].light - sky[k]) * small_(k)).min(BRIGHTER * soft[k].round) } else { sky[k] };
+    let mut corners: Vec<Corner> = (0..at.len()).map(|k| Corner { at: at[k], out: small(toward(out[k], soft[k].out, small_(k)), free(at[k], over[k])), soft: small(soft[k].out, 1.0), sky: lit(k), over: over[k].min(DEEPEST) }).collect();
     // (Its blocks with them: none of a block is left out for standing out of the land.)
     let mut faces = mesh.faces;
     for ((more, theirs), over) in [(&blocks, 1.0), (&drips, DRIPPED)] {
         let first = corners.len() as u32;
-        corners.extend(more.iter().map(|(c, sky)| Corner { at: c.at, out: c.out, sky: *sky, over }));
+        corners.extend(more.iter().map(|(c, sky)| Corner { at: c.at, out: small(c.out, 0.0), soft: small(c.out, 0.0), sky: *sky, over }));
         faces.extend(theirs.iter().map(|f| f.map(|k| k + first)));
     }
+    // (What dripped, near the rock it grew on: told with how much land lies over it, past what none has.)
+    let first = corners.len() - rooted.len();
+    corners[first..].iter_mut().zip(&rooted).for_each(|(c, by)| c.over += ROOTED * by);
     let low: V = core::array::from_fn(|k| corners.iter().map(|c| f64::from(c.at[k])).fold(f64::MAX, f64::min));
     let high: V = core::array::from_fn(|k| corners.iter().map(|c| f64::from(c.at[k])).fold(f64::MIN, f64::max));
     let middle = core::array::from_fn(|k| (low[k] + high[k]) / 2.0);
     let round = length(core::array::from_fn::<f64, 3, _>(|k| high[k] - middle[k]));
     let ice = ground.covers(&p, site.chart.turn[1], 0.0).shares[0];
     let here = ground.here(&p, site.chart.turn[1]);
-    let rest = Box::new(move |walls| Cave { ice, day, walls, here, site, openings, gaps, middle, round });
-    room.made = Some(Made { walls: card.put(((corners, faces), lid), walls), rest });
+    let fine = if beds.is_some() { finer(&mut corners, &faces) } else { Vec::new() };
+    let beds = beds.map(|b| (b.climbs(), b.from(&corners.iter().map(|c| c.at).collect::<Vec<_>>())));
+    let rest = Box::new(move |walls| Cave { ice, day, walls, beds, here, site, openings, gaps, middle, round });
+    room.made = Some(Made { walls: card.put(((corners, faces, fine), lid), walls), rest });
 }
 
 impl Cave {
@@ -225,6 +274,7 @@ impl Caved {
             hands.iter().for_each(Hand::stop);
             (self.world, self.asked) = (Some(p.clone()), [None; HANDS]);
             self.known.clear();
+            self.fallen.clear();
             self.shown = [None; MOST];
             (0..MOST).for_each(|k| scene.cave_walls(k, None));
         }
@@ -235,7 +285,7 @@ impl Caved {
                         self.known.push((cell, cave.map(|m| (m.rest)(m.walls.taken(&card.device, walls)))));
                     }
                 }
-                At::Failed => self.known.extend(asked.take().map(|c| (c, None))),
+                At::Failed => self.known.extend(asked.take().filter(|c| !self.fallen.again(*c)).map(|c| (c, None))),
                 _ => {}
             }
         }
@@ -353,6 +403,7 @@ impl Flown {
         }
         let stones = self.forest.things().stones();
         let worn = [[Family::Volcanic, Family::Pyroclastic], [Family::Carbonate; 2]].map(|of| stones.pictured(of));
+        let (skin, eye_at) = (stones.cave(), self.eye_there());
         let year = snowed::year_now(place, &self.over);
         let told = near.map(|c| {
             let c = c?;
@@ -363,17 +414,22 @@ impl Flown {
             let seen = self.sight.shows(middle, c.round);
             let lime = matches!(c.site.cave, forms::caves::sheets::Cave::Limestone(_));
             let (layers, wet) = (worn[usize::from(lime)], (c.site.cave.drips().len() as f32 / ALL_OVER).min(1.0));
-            let (rock, dust) = if lime { (LIME, CLAY) } else { (LAVA, [1.21 * LAVA[0], 1.14 * LAVA[1], 1.06 * LAVA[2]]) };
-            seen.then(|| Told {
+            // (In its own rock's pictures, once they are painted.)
+            let own = skin.zip(c.beds.as_ref());
+            let (rock, dust) = if own.is_some() { (BARE, CLAY) } else if lime { (LIME, CLAY) } else { (LAVA, [1.21 * LAVA[0], 1.14 * LAVA[1], 1.06 * LAVA[2]]) };
+            let near = length(core::array::from_fn::<f64, 3, _>(|k| middle[k] - eye_at[k])) < c.round + AFAR;
+            seen.then(|| (Told {
                 right: four(right, if lime { 1.0 } else { 0.0 }),
                 up: [0.0, 1.0, 0.0, wet],
                 back: four(back, c.site.cell.j as f32 * 0.618_034 % 1.0),
                 at: four(at, snowed::snow_in(&c.here, year).max(c.ice)),
                 rock: [rock[0], rock[1], rock[2], layers[0].or(layers[1]).unwrap_or(-1.0)],
                 dust: [dust[0], dust[1], dust[2], DUST],
+                beds: own.map_or([0.0, 0.0, -1.0, 0.0], |(skin, (climbs, _))| [climbs[0], climbs[1], skin, wet]),
+                ends: own.map_or([[0.0; 4]; ENDS], |(_, (_, ends))| core::array::from_fn(|k| core::array::from_fn(|n| ends[4 * k + n]))),
                 how: [layers[1].or(layers[0]).unwrap_or(-1.0), GLAZE, c.site.cell.i as f32 * 0.618_034 % 1.0, eye],
                 open: c.openings.map(|o| [four(o.at, 0.0), four(o.axes[0], 0.0), four(o.axes[1], 0.0)]),
-            })
+            }, near && own.is_some()))
         });
         scene.caves_told(&card.queue, &told);
         self.caved = caved;

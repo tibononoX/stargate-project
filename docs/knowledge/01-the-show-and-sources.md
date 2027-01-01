@@ -6,17 +6,19 @@ Part of [KNOWLEDGE](../KNOWLEDGE.md), the way in to all we gathered: find your r
 
 | What | Where |
 |---|---|
+| **The lore, our encyclopedia**: every people, person, device, ship, weapon, word, rule of the gate and episode, one line each with its episodes; where the show contradicts itself, what it never tells. The reference, looked at first | [LORE](../LORE.md), its volumes in [lore/](../lore/) |
 | **Canon planets**: 236 worlds with a gate; counts, sources, glyph names, addresses that clash | [lore-planets/01](../lore-planets/01-in-short.md) |
 | The Milky Way's 183, world by world (address, land, sky, air) | [lore-planets/02](../lore-planets/02-milky-way-183.md) |
 | Pegasus, Ida, Destiny's galaxies; other canon addresses; what was left out; what the game uses | [lore-planets/03](../lore-planets/03-pegasus-47.md) |
 | [LORE_PLANETS](../LORE_PLANETS.md), as data | [lore.ts](../../packages/shared/src/lore.ts), [loreWorlds.ts](../../packages/shared/src/loreWorlds.ts) |
+| **The lore's timeline**, from the gates' makers to 2011: each date with its episode, where sources disagree, how old a ruin is by who built it, what it gives our places | [LORE_TIMELINE](../LORE_TIMELINE.md) |
 | **Who ruled what**: the powers, their worlds, seven eras (as data: [loreFactions.ts](../../packages/shared/src/loreFactions.ts)) | [LORE_FACTIONS](../LORE_FACTIONS.md) |
 | **Naming the planets** in the show's way (P3X-421): what the show does, how many names there are, the owner's code, only what is known before going through (a proposal, not built): worlds with a gate alone | [PLANET_NAMES](../PLANET_NAMES.md) |
 | **Naming the stars, the other planets and the moons**, as a catalogue made on Earth would; the galaxy's 24 sectors (built) | [STAR_NAMES](../STAR_NAMES.md) |
 | **How an address gives a place**, drift, two gates at one address, where the Ancients put the gates: the show's and ours | [GATE_SYSTEM](../GATE_SYSTEM.md) (a draft) |
 | [SCENARIOS](../SCENARIOS.md): **patterns of the side stories**, the strongest ideas, the soonest to make | [scenarios/01](../scenarios/01-the-patterns.md) |
 | Every SG-1 episode with a scenario idea: seasons 1 to 3, 4 to 6, 7 to 10 | [scenarios/02](../scenarios/02-seasons-1-to-3.md), [03](../scenarios/03-seasons-4-to-6.md), [04](../scenarios/04-seasons-7-to-10.md) |
-| [SHOW_STUDY](../SHOW_STUDY.md): **the show read whole, by subject**, each fact with its episode (the index says how far the reading is): the gate at work, in trouble; the worlds one by one; dangers, villages, ruins; ships, weapons, devices; peoples; how a mission goes; kinds of place; ordinary people; addresses found and lost | [show-study/01](../show-study/01-the-gate.md) to [11](../show-study/11-addresses.md) |
+| [SHOW_STUDY](../SHOW_STUDY.md): **the show read whole, by subject**, each fact with its episode (the index says how far the reading is): the gate at work, in trouble; the worlds one by one; dangers, villages, ruins; ships, weapons, devices; peoples; how a mission goes; kinds of place; ordinary people; addresses found and lost; Pegasus's worlds; the city of Atlantis, the Wraith, Pegasus's peoples; Destiny, its worlds and its people | [show-study/01](../show-study/01-the-gate.md) to [14](../show-study/14-destiny-and-its-worlds.md) |
 | **What the show has and our game has not**, by subject, how each stands with us, its plan, its size, ten to take first; what the owner already put off. For the owner to choose from | [MISSING_FEATURES](../MISSING_FEATURES.md) |
 | [STORY_STUDY](../STORY_STUDY.md): **how such a story is written**: its engine, shape, openings, clues, wrong explanations, blame | [story-study/01](../story-study/01-the-engine-clues-and-blame.md) |
 | The team, clocks, endings, what fails; **fifteen rules and a blank for our missions** | [story-study/02](../story-study/02-the-team-endings-and-the-game.md) |

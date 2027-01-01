@@ -47,7 +47,8 @@ impl Frame<'_> {
                 if gesture.is_none() && roll() < 0.62 {
                     let name = IDLE[(roll() * IDLE.len() as f64).floor() as usize];
                     // (No hand at his cap or his neck through his own eyes: it was across the view, 2026-12-29.)
-                    gesture = Some((name, -0.4 - roll() * 1.5)).filter(|_| !(own_eyes && GESTURES[name].at_face()));
+                    // (`then_some`, not `then`: the chance is drawn either way.)
+                    gesture = (!(own_eyes && GESTURES[name].at_face())).then_some((name, -0.4 - roll() * 1.5));
                 }
             }
         } else {

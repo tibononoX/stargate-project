@@ -18,7 +18,7 @@ const STEP: f64 = 0.6;
 /// A block from so wide on stops them; it is met so wide and stands so high, of its width.
 const STOPS: f64 = 0.55;
 const ACROSS: f64 = 0.4;
-const HIGH: f64 = 0.6;
+const HIGH: f64 = 0.36;
 /// A stone that dripped from so wide on stops them, and is met as so much of its width; one that hangs, only if it comes down to a head's height.
 const DRIPS: f64 = 0.12;
 const DRIP: f64 = 0.35;
@@ -132,7 +132,7 @@ impl Hollows {
                         && let Some([floor, _]) = h.sheets(at)
                     {
                         let wide = ACROSS * b.wide;
-                        walls.push(Solid::boxed([at[0] - wide, at[0] + wide], [at[1] - wide, at[1] + wide], floor + HIGH * b.wide));
+                        walls.push(Solid::boxed([at[0] - wide, at[0] + wide], [at[1] - wide, at[1] + wide], floor + HIGH * b.wide * b.flat()));
                     }
                 }
                 for d in h.site.cave.drips().iter().filter(|d| d.wide > DRIPS) {
