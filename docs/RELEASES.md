@@ -25,6 +25,9 @@ release the site has ([FRIENDS_PAGE](FRIENDS_PAGE.md)); at the first, the last t
 
 **Its changelog** (`log`, `versionsOf`; the owner, 2027-01-01: "the right part should show proper changelogs now") goes in the same list: each version that went out, by its tag, the newest first, with what
 those entries say came in with it. Each is sorted by its own words (`kind`): new, smoother, or fixed. A mend made on `live`, which no entry tells of, says what its commit's `Feature:` and `Friends:` lines do.
+**Words of its own for the changelog** go by hand in `changes.json`, beside the key, by a commit's id (`worded`): `false` leaves one out; `{ "kind": "new", "names": [..], "says": ".." }`, or several, say it
+otherwise, or tell of a commit no card does. Nothing there changes the friends' page.
+
 **The site must know the changelog first**: one of before 2027 refuses the list whole, and nothing is changed there.
 
 **The shaders come ready-made** (the owner, 2027-01-01: "Yes, that'd be really great!"): `make` has the built game compile all of them, as a new player's, with the compiler it brings (`--shaders`), into the

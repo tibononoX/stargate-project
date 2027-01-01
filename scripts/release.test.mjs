@@ -7,7 +7,7 @@ import express from 'express';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { errorHandler } from '../server/src/http.ts';
 import { publicKey, releases } from '../server/src/releases.ts';
-import { back, codes, halfOf, kind, log, news, pack, send, setUp, shows, there } from './release.mjs';
+import { back, codes, halfOf, kind, log, news, pack, send, setUp, shows, there, worded } from './release.mjs';
 
 let at;
 let dir;
@@ -172,6 +172,18 @@ test('the changelog has each version, the newest first, what is new before what 
   expect(all[1].news.map((n) => [n.kind, n.name])).toEqual([['new', 'Sand beaches'], ['smoother', 'Lighter woods in flight'], ['fixed', 'Cliffs in snow']]);
   expect(all[0].news).toEqual([{ kind: 'fixed', name: 'Surer first loading', says: 'It no longer stops the game.' }]);
   expect(kind({ names: ['Three free cameras'], says: 'It speeds up and slows down like a ship.' })).toBe('smoother');
+});
+
+test('the changelog takes what is written by hand for it: left out, in other words, in several entries, or of a commit no card tells of', () => {
+  const card = (id, name) => ({ id, names: [name], says: 'So.' });
+  const all = worded([card('aaaaaaaaa1', 'A'), card('bbbbbbbbb', 'B'), card('ccccccccc', 'C')], {
+    aaaaaaaaa: false,
+    bbbbbbbbb: [{ kind: 'new', names: ['B1'], says: 'No longer.' }, { names: ['B2'], says: 'Faster.' }],
+    ddddddddd: { names: ['3D clouds'], says: 'Thick.' },
+  });
+  expect(all.map((c) => c.names[0])).toEqual(['3D clouds', 'B1', 'B2', 'C']);
+  const came = new Set(['aaaaaaaaa', 'bbbbbbbbb', 'ddddddddd']);
+  expect(log(all, [{ version: 'a0.2.0', at: 2, has: came }, { version: 'a0.1.0', at: 1, has: new Set() }])[0].news.map((n) => [n.kind, n.name])).toEqual([['new', '3D clouds'], ['new', 'B1'], ['smoother', 'B2']]);
 });
 
 test('a picture of one colour is a game that drew nothing', () => {

@@ -229,6 +229,14 @@ export async function pack(dir, { branch = 'live', version, commit }, from) {
 
 // ---- Sent
 
+/** The cards with what is written by hand for the changelog alone, by a commit's id (`changes.json`, beside the key): `false`, not told; { kind?, names, says }, or several, in its
+ *  place, or for a commit no card tells of. */
+export function worded(cards, by) {
+  const ids = Object.keys(by);
+  const own = (id) => ids.find((i) => id.startsWith(i));
+  const told = (id) => (by[id] ? [by[id]].flat().map((c) => ({ id, ...c })) : []);
+  return [...ids.filter((i) => !cards.some((c) => c.id.startsWith(i))).flatMap(told), ...cards.flatMap((c) => (own(c.id) ? told(own(c.id)) : [c]))];
+}
 /** What came in between two releases, as the friends' page says it (scripts/progress.mjs): what the owner took off it is not told here either. `came`: the commits between; none: the last few things. */
 export function news(cards, came, has) {
   const id = (c) => c.id.slice(0, 9);
@@ -247,7 +255,7 @@ const KINDS = ['new', 'smoother', 'fixed'];
 export function log(cards, versions) {
   return versions.slice(0, 100).map(({ version, at, has, own = [] }, k) => {
     const came = cards.filter((c) => has.has(c.id.slice(0, 9)));
-    const told = (came.length ? came : own).slice(0, k === versions.length - 1 ? FIRST : 500).map((c) => ({ kind: kind(c), name: c.names.join(', ').slice(0, 200), says: c.says.slice(0, 1000) }));
+    const told = (came.length ? came : own).slice(0, k === versions.length - 1 ? FIRST : 500).map((c) => ({ kind: c.kind ?? kind(c), name: c.names.join(', ').slice(0, 200), says: c.says.slice(0, 1000) }));
     return { version, at, news: told.sort((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind)) };
   });
 }
@@ -378,7 +386,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         // (Sent whole the last time, and git not told before something stopped it.)
         if (real && has.version && !all().some((v) => v.version === has.version)) wentOut(has);
         if (real && made && all().some((v) => v.version === made.version)) throw new Error(`${made.version} is out already: make another`);
-        const cards = json(path.join(beside(), 'progress', 'sent.json'), { cards: [] }).cards;
+        const cards = worded(json(path.join(beside(), 'progress', 'sent.json'), { cards: [] }).cards, json(path.join(dir, 'changes.json'), {}));
         const did = await send(dir, at, made && news(cards, has.commit ? between(has.commit, made.commit) : null, made && between(null, made.commit)), 3000, made && log(cards, versionsOf(made, all())));
         if (real) wentOut(did);
         say(`${did.version} is the current one of ${did.branch} on ${at}, its release ${did.number}: ${did.files} files sent, ${mb(did.bytes)}; kept there: ${did.kept.join(', ')}`);
