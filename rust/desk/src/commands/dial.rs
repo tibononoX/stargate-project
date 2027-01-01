@@ -29,7 +29,8 @@ pub fn named(m: &Dialling, here: u32, what: &str) -> Result<u32, String> {
     let want = what.trim().to_lowercase();
     let all: Vec<(u32, String)> = (1..=m.count()).filter_map(|id| Some((id, m.world(id)?.name.to_lowercase()))).collect();
     let by = |is: &dyn Fn(&(u32, String)) -> bool| all.iter().filter(|w| is(w)).map(|w| w.0).collect::<Vec<_>>();
-    let known = |id: u32| m.world(id).is_some_and(|w| w.address == what.trim() || w.seed.to_string() == want);
+    let known =
+        |id: u32| m.world(id).is_some_and(|w| w.address == what.trim() || w.seed.to_string() == want || super::named::code(w.about).is_some_and(|c| c.eq_ignore_ascii_case(&want)));
     let found = [by(&|w| w.1 == want || known(w.0)), by(&|w| w.1.starts_with(&want)), by(&|w| w.1.contains(&want))].into_iter().find(|v| !v.is_empty());
     match found.as_deref() {
         _ if want.is_empty() => Err("which world?".into()),
@@ -111,6 +112,8 @@ mod tests {
             assert_eq!(named(&m, HERE, what).ok(), id(alaris.seed), "{what}");
         }
         assert!(name(&m, id(alaris.seed).expect("it")).contains(&alaris.seed.to_string()));
+        assert_eq!(named(&m, HERE, "p4x-636").ok(), named(&m, HERE, "Velona").ok(), "by its code");
+        assert!(named(&m, HERE, "Velona").is_ok());
         assert!(named(&m, HERE, "3000").is_err_and(|e| e.contains("the world one is on")));
         assert!(named(&m, HERE, "P").is_err_and(|e| e.contains("several") && e.contains("more")));
         assert!(named(&m, HERE, "nowhere at all").is_err_and(|e| e.contains("no world")) && named(&m, HERE, " ").is_err());

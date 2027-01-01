@@ -5,6 +5,7 @@ use std::path::PathBuf;
 use std::task::Poll;
 use std::time::{Duration, Instant};
 
+use desk::commands::Command;
 use desk::driven::{Button, Driver, Drives, Facing, Input, Order, Over, Shooting, State, behind, by_gate, over, round, windows_own};
 use egui::Event;
 use ui::told::{Screen, asked};
@@ -414,12 +415,12 @@ impl Drives for Playing<'_> {
             };
         }
         // (The Wormhole Viewer's own: what it left before is lit anew.)
-        if let (Order::Hour(h), Some(w)) = (order, views.trip()) {
+        if let (Order::Does(Command::Hour(h)), Some(w)) = (order, views.trip()) {
             w.to_hour = Some(h.clamp(0.0, 23.99));
             return Poll::Ready(w.hour.map(|_| String::new()).ok_or("no day goes by there".into()));
         }
-        let v = if matches!(order, Order::World(_)) { &mut views.world } else { views.shown() };
-        if v.orbit.is_some() && (matches!(order, Order::Go(..) | Order::Level) || matches!(order, Order::Eye(e) if e.place.is_some())) {
+        let v = if matches!(order, Order::Does(Command::World(_))) { &mut views.world } else { views.shown() };
+        if v.orbit.is_some() && (matches!(order, Order::Does(Command::Go(..)) | Order::Level) || matches!(order, Order::Eye(e) if e.place.is_some())) {
             return Poll::Ready(Err("this view's eye is turned round its spot: go, and a look at a place, are the World view's".into()));
         }
         self.seen.over.does(&mut v.flown, &p.o.pool, order, first).unwrap_or_else(|| Poll::Ready(Err("not an order of the editor's".into())))
