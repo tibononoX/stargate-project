@@ -16,7 +16,7 @@ looking"): the gate, the ships wherever each was left, the sights of the world o
 **Door**: `ui::Stands` (told to the map for a frame: `stands::Ship`, `sights::Sight`), `stands::What` (one of them), `stands::Stood` (what the map keeps: the kinds put out, the one picked), `stands::outline`;
 `desk::whereabouts::standing`: `Sights::stands`.
 
-Door sum: `a4544151`
+Door sum: `e5ae8ec0`
 
 ## In and out
 

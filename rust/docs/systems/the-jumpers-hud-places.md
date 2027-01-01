@@ -17,7 +17,7 @@ the sky's bodies ([play](play.md), `Piloting::bodies`); [the displays](the-jumpe
 **Door**: `desk::hud_places`: `Places` (`of`, `lay`, `list`, `told`: how many times the list has changed, `target`: what is picked in [the displays](the-jumpers-hud-displays.md) marked, `name_of`, `name`, `named`), `Here` (`picked`:
 where what is picked is, which nothing else marks), `distance`; `desk::hud_sights`: `Place` (`there`: whether it is told of), `found`, `Truing`; `world::tiles::sights` ([the map's tiles](tiles-of-the-map.md)): `sights`, `Sight`, `Kind`.
 
-Door sum: `96b1a4c0`
+Door sum: `568a502b`
 
 ## In and out
 

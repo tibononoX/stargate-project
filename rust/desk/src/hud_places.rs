@@ -9,7 +9,6 @@ use web_time::Instant;
 
 use base::jobs::{self, Asked, Need, Pool};
 use sim::space::{Body, Which as Key};
-use world::tiles::sights::Kind;
 use world::worlds::{Placed, Which};
 
 use ui::settings::WorldNames;
@@ -18,7 +17,7 @@ use crate::caved::Caved;
 use crate::hud_dock::{Glass, Marked, pointed};
 use crate::hud_names::Names;
 use crate::hud_painter::{Align, CYAN, GOLD, Ink, PALE, Painter, Pen, WHITE, Words};
-use crate::hud_sights::{Place, Truing, found, met};
+use crate::hud_sights::{Kind, Place, Truing, found, met};
 use crate::hud_space::{From, Soon, beyond, time};
 
 /// Within this, m, every place is shown; past it, those as big as so many times their size (km) away.

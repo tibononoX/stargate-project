@@ -17,7 +17,7 @@ The systems, the second page of [a ship's display](the-jumpers-hud-displays.md) 
 
 **Door**: `sim::craft::plan::{Plan, Group, Way, Lamp}`, a ship's own (`Spec::plan`); `Displays::{on_deck, deck_there}`, `deck::{Deck, Now, Ask, Row}` (`Now::gear`: how far out its landing gear is, where it goes in; not shown yet); `Scene::{cutaway_sized, cutaway_told}`, `cutaway::{Block, Drawn, What}`.
 
-Door sum: `b34ccdfd`
+Door sum: `89f5b82d`
 
 ## In and out
 

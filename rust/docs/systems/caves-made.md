@@ -47,7 +47,7 @@ Then its walls in the land, their paint, the light that comes in by its mouth, a
 
 **Door**: `caves::sheets`: `Hollowed` (what any cave tells: `line`, `mouth`, `half`, `half_at`, `high`, `blocks`, `drips`, `hole`, `here`, `at`), `Cave` (`Lava`, `Limestone`), `Line` (`place`, `beside`, `long`), `Sheets` (`floor`, `roof`, `room`), `Block` (`flat`), `Drip`, `Hole`, `STEP`; `caves::tube`: `Tube` (`new`, `high_of`); `caves::halls`: `Halls` (`new`, `high_of`, `may_open`, `opened`); `length_of`; `caves::drips`: `laid`, `rooted`, `by_its_rock`; `Mouth` (`Hillside`, `Fallen`, `ramp`), `caves::mouths::UNDER` (how far its thin roof goes); `world::caves`: `Cell` (`of`, `way`), `cells_round`, `lava_ran`, `limestone`, `hollow`, `ground`, `cave_of`, `Site` (`chart`, `high`, `cave`, `open`, `reach`), `OVER`, `FROM_GATE`; `caves::mesh::Mesh`; `caves::field`: `Field` (`new`, `roof`, `land`), `Land` (`over`, `at`); `caves::nets`: `net`, `Net`; `caves::build`: `Build` (`beds`, `back`, `told`); `caves::finer`; `Site::beds`, `Site::free`, `Site::walled` (`Walled`, with how light it is along its floor, `day`; `Opening`, `lets`: the sun through it; `Gap`: its outline, where no grass grows; `Rubble`); `Placed::cave`, `caves::bare::Bare`; `draw::caves` (`Walls`, `Corner`, `Told`; `Scene::caves_put`, `Gap`, `cave_walls`, `caves_told`, `caves_gapped`)
 
-Door sum: `5adb3e76`
+Door sum: `5d47c8ef`
 
 ## In and out
 

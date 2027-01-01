@@ -10,7 +10,8 @@ use world::caves::Site;
 use world::caves::few::starts;
 use world::map::volcanoes::State;
 use world::numbers::covers::COVERS;
-use world::tiles::sights::{Kind, sights};
+pub use world::tiles::sights::Kind;
+use world::tiles::sights::sights;
 use world::worlds::Placed;
 
 use crate::displays::heights::{Reads, level};
@@ -293,8 +294,9 @@ mod tests {
     fn a_cave_come_near_is_told_of_once() {
         use forms::caves::tube::{Mouth, Tube};
         let of = |a: f64| {
-            let chart = world::moment::Chart { turn: world::moment::Chart::default().frame([a.sin(), a.cos(), 0.0]), at_gate: false };
-            Site { cell: world::caves::Cell { face: 0, i: 0, j: 0 }, chart, high: 5.0, cave: Cave::Lava(Tube::new(7, 9.81, Mouth::Fallen { deep: 8.0, leans: [0.0; 2] })) }
+            let mut s = Site { cell: world::caves::Cell { face: 0, i: 0, j: 0 }, chart: Default::default(), high: 5.0, cave: Cave::Lava(Tube::new(7, 9.81, Mouth::Fallen { deep: 8.0, leans: [0.0; 2] })) };
+            s.chart.turn = s.chart.frame([a.sin(), a.cos(), 0.0]);
+            s
         };
         let peak = Place { way: [0.0, 1.0, 0.0], high: 0.0, what: "", fact: Words::default(), size: 1.0, kind: Kind::Peak, great: 5_000.0, state: None, rock: "", there: true };
         let mut list = vec![peak];
