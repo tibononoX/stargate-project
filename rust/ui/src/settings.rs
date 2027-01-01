@@ -176,6 +176,8 @@ pub struct Graphics {
     pub depth: Level,
     pub trees: Level,
     pub grass: Level,
+    /// The water simulated near one, that runs up the beaches (`world::moment::ran`): none at Low, the sea's ruled waves alone.
+    pub surf: bool,
     pub api: Api,
 }
 impl Default for Graphics {
@@ -192,6 +194,7 @@ impl Default for Graphics {
             depth: Level::High,
             trees: Level::High,
             grass: Level::High,
+            surf: true,
             api: Api::Direct3D12,
         }
     }
@@ -203,6 +206,7 @@ impl Graphics {
         for part in [&mut self.land, &mut self.aloft, &mut self.ground, &mut self.depth, &mut self.trees, &mut self.grass] {
             *part = level;
         }
+        self.surf = level != Level::Low;
     }
 }
 

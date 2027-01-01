@@ -222,7 +222,11 @@ impl Over {
         self.waves.beat(&self.under.place, (&self.under.chart, at.up, water), squares, (self.under.lean, self.under.storm), (when.time, when.since));
         out.waves = (self.waves.ask, self.waves.told);
         let (globe, pull) = (&self.under.place.globe, waves::Body::of(&self.under.place).pull);
-        self.ran.beat(&self.waves, (&self.under.chart, at.up), [water, at.y - globe.land[0]], self.under.deep > 0.0, [globe.radius, pull], when.since);
+        if self.under.reach.surf {
+            self.ran.beat(&self.waves, (&self.under.chart, at.up), [water, at.y - globe.land[0]], self.under.deep > 0.0, [globe.radius, pull], when.since);
+        } else {
+            self.ran = ran::Ran::default();
+        }
         out.ran = self.ran.ask;
         self.land.apart = self.waves.reach(water);
         self.woods.give((here.0, self.under.high), when.since, f);
