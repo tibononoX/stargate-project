@@ -224,7 +224,7 @@ fn name_of(p: &gilrs::Gamepad, taken: &[(GamepadId, String)]) -> String {
 #[cfg(windows)]
 fn kept_name(vendor: u16, product: u16) -> Option<String> {
     let key = format!(r"System\CurrentControlSet\Control\MediaProperties\PrivateProperties\Joystick\OEM\VID_{vendor:04X}&PID_{product:04X}");
-    crate::computer::registered(crate::computer::HKEY_CURRENT_USER, &key, "OEMName")
+    crate::computer::registered(crate::computer::Root::User, &key, "OEMName")
 }
 #[cfg(not(windows))]
 fn kept_name(_: u16, _: u16) -> Option<String> {

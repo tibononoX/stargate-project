@@ -154,7 +154,7 @@ impl Tablet {
     pub fn boxes(&self, sheet: &Sheet<'_>) -> impl Iterator<Item = [f64; 4]> {
         let band = [BAND.x - BAND.half, BAND.y - 38.0, BAND.x + BAND.half, BAND.foot + 11.0];
         let all: [Option<[f64; 4]>; 5] = core::array::from_fn(|k| {
-            let [x0, y0, x1, y1] = SCREENS.get(k).map_or(Some(band), |s| Some(self.at(*s)).filter(|_| self.out(*s) > 0.3))?;
+            let [x0, y0, x1, y1] = SCREENS.get(k).map_or(Some(band), |s| (self.out(*s) > 0.3).then_some(self.at(*s)))?;
             [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].iter().try_fold([f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY], |b, p| {
                 sheet.on(*p).map(|[x, y]| [b[0].min(x), b[1].min(y), b[2].max(x), b[3].max(y)])
             })

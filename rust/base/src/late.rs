@@ -136,8 +136,8 @@ mod tests {
     fn goes(pool: &Pool) -> i32 {
         #[link(name = "kernel32")]
         unsafe extern "system" {
-            fn GetCurrentThread() -> isize;
-            fn GetThreadPriority(thread: isize) -> i32;
+            fn GetCurrentThread() -> std::os::windows::io::RawHandle;
+            fn GetThreadPriority(thread: std::os::windows::io::RawHandle) -> i32;
         }
         // SAFETY: the thread's own handle.
         let mut asked = pool.ask(Need::ThisFrame, |_| unsafe { GetThreadPriority(GetCurrentThread()) });

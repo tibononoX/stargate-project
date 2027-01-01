@@ -65,7 +65,7 @@ fn part_of(beats: u32) -> Part {
 }
 /// Whether the beat before was one of those long ones.
 fn after_long(beats: u32) -> bool {
-    beats >= 2 && (beats - 2) % APART == 0 && beats <= 2 + 3 * APART
+    beats >= 2 && (beats - 2).is_multiple_of(APART) && beats <= 2 + 3 * APART
 }
 const SAYS: Duration = Duration::from_secs(10);
 /// Two parts of a beat, timed.
@@ -276,13 +276,12 @@ impl Flown {
         // Far enough in: the wormhole takes one.
         if let (None, Some([x, z]), true, Some(l)) = (&self.trip.going, at, self.crossing.within, leads.filter(|l| l.ready))
             && takes(self.eye_before().unwrap_or(z), z)
+            && !self.goes_in((card, &mut *scene, pool.fell()), (here, [l.from, l.planet, l.seed]), aside(x), None)?
         {
-            if !self.goes_in((card, &mut *scene, pool.fell()), (here, [l.from, l.planet, l.seed]), aside(x), None)? {
-                // (It does not: out of it again.)
-                self.crossing.within = false;
-                self.put_by_gate([x, STEPS_OUT.stops], core::f64::consts::PI);
-                self.trip.before = None;
-            }
+            // (It does not: out of it again.)
+            self.crossing.within = false;
+            self.put_by_gate([x, STEPS_OUT.stops], core::f64::consts::PI);
+            self.trip.before = None;
         }
         // All of the ship through the water.
         if let (None, Some(ship), true, Some(l)) = (&self.trip.going, ship, through, leads.filter(|l| l.ready)) {
