@@ -112,6 +112,7 @@ Begun on 2026-12-30, after bare rock; paused that evening, **gone on with since 
 4. **What the pixel adds** (`shoresSeen.wgsl`): the wet band, dark and shining, the weed's broken line, shells, the dune's pale grass.
 5. **Salt marsh**, where `shallows.wgsl` lays its tidal flats now and it is not hot: creeks that wind and widen to the mud, banks with an edge, pools with no way out.
    - What the sand found on every coast, mended with it: the 4 m step under the sea goes on steep coasts too (not under cliffs), and the 0.8 m heap at the water comes over some 8 m; thaw's channels no longer go on under the sea (`landAt`'s `kept_`, by how high the land really stands); under thin water the floor is the sea's pale one, not black mud (`groundByWater`), and sea grass begins some 1 to 4 m down (`seaDepth.wgsl`).
+   - **To mend with the marsh** (World - Water, 2027-01-01, whose waves now run up and drain off it: worlds 3000 and 2, 37.784703S 87.721114W): from the still line to some 1 m deep the floor is smooth pale sand, a milky band 5 to 10 m wide beside the pebbles: the beach's own stuff is to go on down to 1 or 2 m; and a soft dark line stands along the still level: the wet band is to have no dark rim of its own. Both are `groundByWater`'s `pale` and `dampK_` (`made/nearWaterPaint.wgsl`).
 6. Then a rock shore's platform and pools; a stream's fan is left to the rivers.
 
 ## What a first drawing must show, most important first
