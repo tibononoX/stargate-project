@@ -152,6 +152,9 @@ fn called(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene)) {
 fn own_screen(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene)) {
     use desk::displays::deck::Row;
     f.hud_act(Act::One(1));
+    // (Out first: as it comes it is at its first page.)
+    f.hud_hurry(1.0);
+    pictured(card, pool, (f, s), "flight-ship");
     f.hud_act(Act::Tab(1));
     for _ in 0..2 {
         f.hud_hurry(1.0);
