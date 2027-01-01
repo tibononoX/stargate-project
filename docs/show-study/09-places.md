@@ -1,9 +1,25 @@
 # The show, read whole: kinds of place
 
-A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for [the RPG direction](../STARGATE_RPG.md): each place by four answers. What a transcript does not say is left open.
+A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. For [the RPG direction](../STARGATE_RPG.md): each place by four answers. What a transcript does not say is left open.
 
 | Place | Who made it | Why there | What happened | What is left | Episode |
 |---|---|---|---|---|---|
+| The hall of addresses | The Goa'uld | By the pyramid of a world they ruled | Left and forgotten; found after a month of walks round the town | Walls of carved signs, a lifetime's reading | 1.01 |
+| The pilgrims' gate | The same, to be worshipped there | On the way to a lord's town | In use: priests, then guards who question whoever arrives | A trail through the woods, a feast hall, a palace with cells | 1.01, 1.12 |
+| The fallen temple | Not told | Round the gate | Destroyed long ago; herders' tents live apart from it | Stones in the grass | 1.04 |
+| The mines under the burning sun | Slaves of the Goa'uld | The ore; then the shade | The masters left and the shield went out; people stayed below, and are too many now | Painted walls that tell of an orange sky, two ruined temples with half a machine each | 1.06 |
+| The huts of the Nox | The Nox | In a wood with a beast that others come to hunt | They live there in plain sight, and seem poor | A city in the air, shown once, as a goodbye | 1.08 |
+| The garden of a hundred days | Pelops, a Goa'uld | To see in a century what people become in a hundred thousand years | He left; they keep his temple as it was, for his return | A statue with a drawer under it and a sender inside, which puts all to sleep and wakes them | 1.09 |
+| Thor's labyrinth | The Asgard | To keep one world safe: it takes the Goa'uld as they arrive | It still works; one old beast has lived in it for centuries | A voice that says the same words, lamps, bones, a last arch that kills the parasite and lets the host go | 1.10 |
+| The castle of four peoples | Four great races together | To meet and to share what they knew | Not told; nobody comes any more, and the sea eats the cliff | Four walls of writing, a book of light, one man alone for fifty years | 1.11 |
+| The open shrine | Priests of Apophis | To raise the larvae | In use | A tank without a guard: who would steal one? | 1.12 |
+| A room under the sea | One of the Oannes | Near a shore with a gate | He has waited there four thousand years for news of his mate | Windows on the weeds, a wall that lights, a chair that digs in one's memory | 1.13 |
+| The observatory of Hanka | A team from Earth, by a village with windmills | To see a black hole during an eclipse | A lord's sickness killed the thousand of the village and the team in days | One child in the bushes | 1.15 |
+| Cartago | Its people | They cannot leave; the raids come by the gate | They sleep in tunnels dug in every direction | Food still on the fire, and nobody | 1.16 |
+| The Tollan's world under ash | The Tollan | Their home | The neighbour world, given endless power, blew itself up, and shifted theirs | Ash, and a few alive by the gate | 1.17 |
+| The cavern in the ice | Nobody: a glacier took the gate | A gate older than the one we use | The ice moved the DHD away from it | A dead guard, cracks too narrow to follow, white to the edge of sight | 1.18 |
+| The works of Altair | Hubald, for his people | The surface became deadly | All died but one, eleven thousand years ago | Halls by number, machines that break faster than he mends them, his copies of visitors | 1.19 |
+| The laboratory of other peoples' things | Explorers by the gate (*worked out*) | To study what they brought back | Wiped out; they warned others by radio | Each find with its label, a mirror, a lord's sign: turn back | 1.20 |
 | A prison with one door | An old gate hall, older than its use | The world is dead: only the gate leads in | A people far away throws in whoever it has judged | Roots through the walls, a vat where food falls once a day, a law of the strongest | 2.03 |
 | A dome of sleepers | A people who ruined their land | To wait inside until it healed | It healed; the one who runs the dream did not tell | A garden in full flower, and nobody in it | 2.04 |
 | A palace and its mine | A lord, for the ore | The vein is there | Killed by his own people; their king hid it and still pays the tribute, so that no other comes | Everything works as before, chains too | 2.05 |
