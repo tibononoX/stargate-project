@@ -62,6 +62,10 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 | The hill of Avalon | An Ancient who came back | To keep his work for whoever deserves it | Legend took it | Halls under a hill, a treasure, a box of keys | 9.01, 9.02 |
 | The library of Camelot | The same one | To hide the way to a weapon | Its curse kept everyone out | Books, a guardian, three names of worlds | 9.20 |
 | The laboratory of P3X-584 | A lord | To make himself a better body | He was beaten | A sleeper, and a gate that turns people away | 9.09 |
+| The trials under the lone mountain | An Ancient | To let only the right ones through | Centuries of seekers, none came back | Each trial still works | 10.10, 10.11 |
+| The room that travels | The same one | To keep a friend safe from everyone | He slept a thousand years | A room, a machine, a pillar at the door | 10.11 |
+| Vagonbrei | Not told | A legend's hiding place above it | A sleep took them all | Beds, benches, a cave behind a wall that turns | 10.02 |
+| The shipyard | A lord | To build his fleet | His slaves took it | They take apart stolen ships | 10.09 |
 
 ## What makes them good
 

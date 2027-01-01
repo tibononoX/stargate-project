@@ -29,6 +29,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Who ruled what, era by era:
 - **A lord asks for shelter**, with nothing left but what he knows (8.01). Another helps in secret against his own master (8.17).
 - **After the fall**: their treasures are on every market, and smugglers fill their place, with fields, ships and spies of their own (9.01, 9.04, 9.16). One lives on Earth as a rich man and asks for peace (9.07).
 - **A lord's guest**: he eats, praises, gives useful help, and serves someone else (9.06).
+- **Many of one**: the last great lord made copies of himself, who bargain, quarrel, and are killed by one of their own at a laid table (10.04, 10.19).
 
 ## The Jaffa
 
@@ -46,6 +47,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Who ruled what, era by era:
 - **Free at last**: nobody is to kneel to anyone. Then the hard part: peoples who fought for ages, a council, a city to build (8.18).
 - **The Sodan**: free for five thousand years in their valley, since they found out that their lord was no god. Blood is paid with blood, and until the day of the fight the prisoner is healed, housed and taught (9.08). They were sent to burn a town, found farmers, and went home (9.11). One of them, made ill, killed them all (9.18).
 - **A vote for everyone**, after a council whose members changed their minds overnight and could not say what they had done that evening (9.14).
+- **Without their temple**: Dakara is destroyed from orbit (10.07), and the peoples split again. At Dar Eshkalon a meeting of chiefs was bombed by a Jaffa; red ribbons on sticks mark the graves (10.17).
 
 ## Those who are stronger than both
 
@@ -74,6 +76,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Who ruled what, era by era:
 | The Furlings | Never seen: a ruin, an arch, an invitation | Once they gathered good people of many worlds in one place | 6.15 |
 | The thinking machines | They have taken a human face; one of them has a heart | One lied to the one who trusted | 6.12 |
 | Those of the fire | Once one people with the Ancients; they live on the faith of those who kneel | Their missionary heals the sick, and the sickness comes to those who said no | 9.03, 9.05, 9.10 |
+| The Asgard, at the end | A dying people | They give all they know to those they trust, then blow up their own world | 10.20 |
 
 ## People taken from Earth
 

@@ -32,6 +32,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 - **To reach a friend hidden among the enemy**, one lets oneself be taken (8.10).
 - **To be trusted by people in hiding** may take three days chained in the square: the loudest believer of the town was their leader (9.19).
 - **With someone nobody can see**: two keys, one for yes and one for no, then an alphabet under a finger (9.18).
+- **On a world as advanced as ours**: send the probe first, and wait to be asked. Coming out of the gate in somebody's museum is the worst beginning there is (10.16).
+- **A place on the team is a patch on a sleeve**, given after long waiting, and that day is remembered (10.08).
 
 ## Times told
 
@@ -71,6 +73,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 | To a world whose gate is gone, by the newest ship | twenty-two hours | 9.16 |
 | From the hidden valley back to its gate, on foot | months | 9.18 |
 | Ten kilometres of thick forest | hours, and it was too long | 9.17 |
+| To a check from home, once stuck | six hours | 10.16 |
+| From one world to the next in the cave that travels | some hours | 10.11 |
+| The Prior's delay to obey | three days | 10.12 |
 
 ## Orders, and who gives them
 
@@ -110,3 +115,6 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 - **One's own call brought them**: a far people learnt that we are here because two of us went to look (9.02, 9.03).
 - **Help that ends in ash**: the two countries of Tegalus, a year later. A bargain was struck on the last evening, and both broke it. Nobody answers there any more (9.15).
 - **A crowd of oneselves**: eighteen teams, each from another life, all asking to go home; one of them had come to steal (9.13).
+- **They tell the truth, and nobody believes it**, but one scholar everyone laughs at. He lets them go; the town hides it all and buries the gate (10.16).
+- **Hiding too well**: an Earth that learnt to vanish stopped going out, and stopped helping (10.13).
+- **Half the truth, sold**: the swindler's news was right, and he kept the rest for himself (10.18).

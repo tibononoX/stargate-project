@@ -26,7 +26,7 @@ A part of [LORE_PLANETS.md](../LORE_PLANETS.md), its index.
 | [Chulak](https://www.gateworld.net/wiki/Chulak) | `IBWOkT` | 7 | 09-02-23-15-37-20 | forest |  | Broadleaf woods over hills of river silt, under two suns (a binary star). |
 | [Cimmeria](https://www.gateworld.net/wiki/Cimmeria) | `KiVQFZ` |  | 11-35-22-17-06-26 | taiga\* | `sources_disagree` | A Norse people under Asgard protection; Thor's Hammer guards the gate. Sources differ: Stargate Wiki 11-35-22-17-06-26; Stargate Wiki (fr) 35-33-28-38-29-Abydos. Kept 11-35-22-17-06-26. |
 | [Counterstrike planet](https://www.gateworld.net/wiki/Counterstrike_planet) |  |  |  | plains\* |  | A late-medieval people converted to Origin; wiped out by the Dakara weapon. |
-| [Dakara](https://www.gateworld.net/wiki/Dakara) | `PbCHgD` |  | 16-28-03-08-33-04 | rocky\* |  | Legendary birthplace of the Jaffa; a temple holds the Ancients' superweapon. |
+| [Dakara](https://www.gateworld.net/wiki/Dakara) | `PbCHgD` |  | 16-28-03-08-33-04 | rocky\* |  | Legendary birthplace of the Jaffa; a temple holds the Ancients' superweapon, until both are destroyed from orbit (10.07). |
 | [Dar Eshkalon](https://www.gateworld.net/wiki/Dar_Eshkalon) |  |  |  | plains\* |  | Site of a Free Jaffa summit bombed by Arkad's agent. |
 | [Delmak](https://www.gateworld.net/wiki/Delmak) |  |  |  | rocky |  | Dark, much of it built over by the Goa'uld; the prison moon Ne'tu circles it. |
 | [Earth](https://www.gateworld.net/wiki/Earth) | `bZEjKc` | 1 | 28-26-05-36-11-29; Pegasus 26-27-16-12-30-31-03; Destiny 10-15-20-26-28-13-18-06 | forest |  | Home of the Tau'ri; the gate is under Cheyenne Mountain. |
@@ -85,7 +85,7 @@ A part of [LORE_PLANETS.md](../LORE_PLANETS.md), its index.
 | [P3C-599](https://www.gateworld.net/wiki/P3C-599) |  |  |  | forest\* |  | † The gate stands in a closed hall, where Ma'chello slept among his inventions. Once listed as P3W-924. |
 | [P3K-447](https://www.gateworld.net/wiki/P3K-447) |  |  |  | rocky\* |  | Primitive cave dwellers. |
 | [P3L-997](https://www.gateworld.net/wiki/P3L-997) |  |  |  | beach |  | A decaying orbit: quakes, rogue waves and wild weather; the gate's city ended up under water. |
-| [P3R-112](https://www.gateworld.net/wiki/P3R-112) | `faeibd` |  | 32-27-31-35-28-30 | plains\* |  | Where Baal's clones were found poisoned. |
+| [P3R-112](https://www.gateworld.net/wiki/P3R-112) | `faeibd` |  | 32-27-31-35-28-30 | forest\* |  | Where Baal's clones were found poisoned. |
 | [P3R-118](https://www.gateworld.net/wiki/P3R-118) |  |  |  | ice |  | Ice and snow everywhere, with killing windstorms; its people live in a bio-dome and underground. |
 | [P3R-233](https://www.gateworld.net/wiki/P3R-233) |  | 21 |  | rocky (hostile) |  | Once advanced, wiped out by the Goa'uld; a radioactive surface; home of the quantum mirror. |
 | [P3R-272](https://www.gateworld.net/wiki/P3R-272) |  |  |  | rocky\* |  | The gate stands in a dark, windowless Ancient room holding a repository of knowledge. |
@@ -117,7 +117,7 @@ A part of [LORE_PLANETS.md](../LORE_PLANETS.md), its index.
 | [P4C-970](https://www.gateworld.net/wiki/P4C-970) |  |  |  | plains\* |  | Locked out of the SGC computer; probably the Aschen homeworld. |
 | [P4F-221](https://www.gateworld.net/wiki/P4F-221) |  |  |  | rocky\* |  | An SGC mining team worked there. |
 | [P4G-881](https://www.gateworld.net/wiki/P4G-881) | `aGOfLd` |  | 27-07-15-32-12-30 | swamp | `duplicate_address` | A primordial world with plenty of sun and oxygen, like Earth 250 million years ago; no intelligent life. Same address as Abydos, P5C-353 (probably the same dialling footage reused). |
-| [P4M-328](https://www.gateworld.net/wiki/P4M-328) |  | 33 |  | plains\* |  | A feuding, technologically sophisticated people; its DHD was lost and rebuilt for a museum. |
+| [P4M-328](https://www.gateworld.net/wiki/P4M-328) |  | 33 |  | plains\* |  | A feuding, technologically sophisticated people; its DHD was lost; the gate stands indoors, in a museum, beside a copy. |
 | [P4M-399](https://www.gateworld.net/wiki/P4M-399) |  |  |  | rocky\* |  | A small planet on the galaxy's outskirts. |
 | [P4M-523](https://www.gateworld.net/wiki/P4M-523) |  |  | 19-21-02-16-?-? | rocky\* | `partial` | Named in a training simulation; probably uninhabited. |
 | [P4S-161](https://www.gateworld.net/wiki/P4S-161) |  |  |  | plains\* |  | A Jaffa resistance meeting place, poisoned by the Trust. |
