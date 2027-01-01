@@ -711,7 +711,8 @@ impl Screens {
             y -= 2.0 * look::UNIT;
         }
         if self.shown.is_none() && playing && !here.hints_apart {
-            going::in_corner(p, pos2(right, y), &here.places);
+            let y = going::in_corner(p, pos2(right, y), &here.places);
+            map::marked::in_corner(p, pos2(right, y), &here.places);
         }
         // (While a menu is switched on or off, it is drawn each frame.)
         if self.drawn.is_some() {
@@ -723,7 +724,8 @@ impl Screens {
 /// Over play: on foot its compass; out in space what the free camera points at; how fast that camera goes, and which it is.
 fn told_of_the_way(p: &egui::Painter, screen: egui::Rect, here: &Here) {
     if let Some(c) = &here.compass {
-        map::ground::compass(p, screen, c);
+        let named = |id| here.places.marks.as_ref()?.get(id).map(|m| &*m.name);
+        map::ground::compass(p, screen, c, &named);
     }
     if let Some(at) = &here.pointed {
         pointed::drawn(p, screen, at);

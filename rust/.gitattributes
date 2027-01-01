@@ -9,4 +9,5 @@
 *.mp3 binary
 *.bin binary
 *.pack binary
+*.dots binary
 *.ttf binary

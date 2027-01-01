@@ -13,7 +13,7 @@ The game and the Ascended Editor used while open by who works on them without a 
 - `desk/src/driven/hand.rs`
 - `desk/src/driven/files.rs`
 - `desk/src/driven/in_a_page.rs` (in its place in a page: its orders by the browser's storage, [the page](the-page.md))
-- `desk/src/driven/over.rs`
+- `desk/src/driven/over.rs`, `desk/src/driven/person.rs` (another build or other clothes of whom one plays)
 - `desk/src/driven/kept.rs`
 - `desk/src/driven/look.rs`, `desk/src/driven/looked.rs`, `desk/src/driven/sides.rs`
 - `desk/src/driven/finds/mod.rs`, `desk/src/driven/finds/said.rs`, `desk/src/driven/finds/cells.rs`, `desk/src/driven/finds/sights.rs`, `desk/src/driven/finds/land.rs`, `desk/src/driven/finds/waters.rs`, `desk/src/driven/finds/grown.rs`, `desk/src/driven/what.rs`
@@ -45,7 +45,7 @@ The game and the Ascended Editor used while open by who works on them without a 
 
 **Door**: `desk::driven` (`Driver`, `Drives`, `Input`, `Facing` (its `sat`, a `Sat`: turned from a seat by a tap or the stick; its `open`: out in space, [the free camera](the-free-camera.md)), `Order` (`Flare`: one made on [the suns](the-suns-in-a-sky.md)), `HELP`, `Over`, `Shooting` (`wanted`: into which file), `of_card` (a picture of another window's, written), `behind`, `windows_own`; `ear::Ear` (`beat`: heard or not, each frame) and `ear::Asked` (what the owner's file says); `Driver::doing` (what it is at, for its window's title); `reads` (`--reads=<file>`: a list read and no more; `may`: whether there is one); `sat_at_once` (one in a ship's pilot's seat: the Spaceship editor's), `round::gate`, `round::seat`, `round::use_key`, `over::waits`: the gate, a seat, what the use key does and what the world waits for in words, which [the developer's panel](screens.md) tells too; `weather on` and `weather off`: [the clouds from high up](clouds-from-high-up.md); `engine on` and `engine off`, once `power`: the jumper's power is its own, [play](play.md)), `ui::told` (`Screen`: what a pass of egui shows, as text), `tools/drive.mjs` (sends orders, waits for the answer; `--do`: opens a copy, has a list done, closes it; `--build`, `--keep`, `--before`: builds it first, puts it aside, does the list in both), `tools/paired.mjs` (the two folders' pictures told pair by pair), `tools/before.mjs` (those of the old game kept); `held`: what the card's memory holds, by its names.
 
-Door sum: `78b61b78`
+Door sum: `006c1314`
 
 ## In and out
 

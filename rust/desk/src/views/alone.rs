@@ -215,18 +215,23 @@ pub(super) fn ridden(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene,
     }
     Err("one never got into the gate: is it open? (dialled=20000)".into())
 }
-/// The eye carried to its right so fast, m/s, for a second, each frame of it drawn and no other time gone by; no frame before the first.
+/// The eye carried to its right so fast, m/s, and turned so fast, degrees a second, for a second, each frame of it drawn and no other time gone by; no frame before the first.
 #[cfg(feature = "watch")]
-pub(crate) fn slid(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, by: f64) -> Result<(), String> {
+pub(crate) fn slid(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, [by, turns]: [f64; 2]) -> Result<(), String> {
+    let own = f.walking.drawn;
     let (from, chart, r) = (f.at, f.over.under.chart, f.over.radius());
     let [x, z] = chart.flat(from.up, r);
     let edges = std::mem::take(scene.smoothing()).edges;
     scene.smoothing().edges = edges;
     for k in 0..=60 {
         let far = by * BEAT * f64::from(k);
-        f.at = world::moment::At::on_chart(&chart, [x + far * from.yaw.cos(), z - far * from.yaw.sin()], from.y, from.yaw, from.pitch, r);
+        let yaw = from.yaw - (turns * BEAT * f64::from(k)).to_radians();
+        f.at = world::moment::At::on_chart(&chart, [x + far * from.yaw.cos(), z - far * from.yaw.sin()], from.y, yaw, from.pitch, r);
+        // (On foot the view is his eyes', where he stood last: carried with them, or nothing of it moved.)
+        f.walking.drawn = own.map(|_| f.at);
         drawn(card, pool, f, scene, 0.0)?;
     }
+    f.walking.drawn = own;
     Ok(())
 }
 impl Flown {

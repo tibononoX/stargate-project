@@ -22,10 +22,14 @@ pub fn hull() -> Vec3 {
 
 /// Each of them near an ear at a place of the chart, m east, up and north of it.
 pub fn things(f: &Flown, ear: [f64; 3], each: &mut dyn FnMut(Thing)) {
+    things_in(f, ear, NEAR, each);
+}
+/// The same, so near, m.
+pub fn things_in(f: &Flown, ear: [f64; 3], within: f64, each: &mut dyn FnMut(Thing)) {
     // (The chart's x is east, its z south.)
     let way = |x: f64, y: f64, z: f64| Vec3::new(x as f32, y as f32, -z as f32);
     let from = |[x, y, z]: [f64; 3]| way(x - ear[0], y - ear[1], z - ear[2]);
-    let near = |at: [f64; 3]| (at[0] - ear[0]).hypot(at[2] - ear[2]) < NEAR;
+    let near = |at: [f64; 3]| (at[0] - ear[0]).hypot(at[2] - ear[2]) < within;
     if let Some(g) = f.gated.as_ref().filter(|_| near([0.0; 3])) {
         // (Its wormhole or its iris fills its hole.)
         let filled = g.dialled.as_ref().is_some_and(|d| {

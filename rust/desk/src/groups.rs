@@ -31,8 +31,12 @@ pub const SHARES: [&[(usize, f64)]; 10] = [
     &[(29, 0.7), (13, 0.2), (15, 0.1)],
     &[(28, 0.45), (27, 0.25), (15, 0.28), (9, 0.02)],
 ];
+/// The desert's, after them: its column cacti are no wood, and are gathered with their own alone (made/dots.wgsl `GROUP_COVER`, their kind's in every
+/// grove). They stood for a taiga's, a wood's or a savanna's trees: big leafy crowns seen over a desert from high up, gone nearer (ticket 301).
+const CACTI: &[(usize, f64)] = &[(12, 1.0)];
+const COVERS: usize = SHARES.len() + 1;
 /// How many pictures there are, and how many pages they fill.
-pub const PICTURES: usize = SHARES.len() * 2 * SIDES.len() * VIEWS * VARIANTS;
+pub const PICTURES: usize = COVERS * 2 * SIDES.len() * VIEWS * VARIANTS;
 pub const PAGES: usize = PICTURES.div_ceil(PAGE * PAGE);
 
 /// How far a picture reaches from its middle each way, m, for a tree of its own size.
@@ -66,7 +70,7 @@ fn pick_of(from: &[(usize, f64)], at: f64) -> usize {
 fn group_trees(cover: usize, led: usize, size: usize, variant: usize, grows: &impl Fn(usize) -> bool) -> Vec<GroupTree> {
     let layer = (((cover * 2 + led) * SIDES.len() + size) * VIEWS) * VARIANTS + variant;
     let mut r = Stream::new(5161, layer as u32);
-    let all = SHARES[cover];
+    let all = SHARES.get(cover).copied().unwrap_or(CACTI);
     let shares: Vec<(usize, f64)> = if all.iter().any(|s| grows(s.0)) { all.iter().copied().filter(|s| grows(s.0)).collect() } else { all.to_vec() };
     let sorts: Vec<(usize, f64)> = shares.iter().copied().filter(|s| CONIFERS.contains(&s.0) == (led == 1)).collect();
     let side = SIDES[size];
@@ -123,8 +127,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn there_are_as_many_pictures_as_today() {
-        assert_eq!((PICTURES, PAGES), (480, 14));
+    fn there_are_as_many_pictures() {
+        assert_eq!((PICTURES, PAGES), (528, 15));
         assert_eq!([0, 1, 2].map(|s| (reach(s) * 100.0).round() / 100.0), [28.32, 36.02, 51.42]);
     }
 
@@ -135,7 +139,21 @@ mod tests {
             assert_eq!(trees.len(), [4, 16, 64][size]);
             assert!(trees.iter().all(|t| [20, 21].contains(&t.kind) && (0.75..1.2).contains(&t.size)));
         }
+        // (A desert's: its cacti, no tree.)
+        assert!(group_trees(SHARES.len(), 0, 0, 0, &|_| true).iter().all(|t| t.kind == 12));
         // (Where its world grows none of its cover's: the cover's own all the same.)
         assert!(!group_trees(0, 1, 0, 0, &|_| false).is_empty());
+    }
+    /// The dots take each tree for a cover there are pictures of; a cactus for its own, whatever wood is near.
+    #[test]
+    fn the_dots_gather_cacti_with_cacti() {
+        let text = include_str!("../../draw/shaders/made/dots.wgsl");
+        let list = text.split("const GROUP_COVER: ").nth(1).and_then(|t| t.split(";").next()).and_then(|t| t.rsplit('(').next()).expect("GROUP_COVER in made/dots.wgsl");
+        let covers: Vec<usize> = list.trim_end_matches(')').split(',').map(|n| n.trim().parse().expect("a cover")).collect();
+        assert_eq!(covers.len() % 31, 0);
+        for (k, cover) in covers.iter().enumerate() {
+            assert_eq!(*cover == SHARES.len(), k % 31 == 12, "the {k}th: {cover}");
+            assert!(*cover < COVERS);
+        }
     }
 }

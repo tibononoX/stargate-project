@@ -125,6 +125,8 @@ pub struct Telemetry {
     opening: Option<Instant>,
     opened: bool,
     rides: u32,
+    /// The window's size and what the world is drawn at, as last told.
+    size: [[u32; 2]; 2],
     /// When it was last told where one is.
     placed: Option<Instant>,
     /// The card's memory left to the game when it was last asked, bytes, on its own thread; none asked yet: all of it.
@@ -170,6 +172,7 @@ impl Telemetry {
             opening: None,
             opened: false,
             rides: 0,
+            size: [size; 2],
             placed: None,
             left,
             ends: None,
@@ -223,6 +226,13 @@ impl Telemetry {
     /// Its name, as its file's, and when it began.
     pub fn run(&self) -> (String, Instant) {
         (self.name.clone(), self.began)
+    }
+    /// How large the window is, and what the world is drawn at: told where either is not what it was.
+    pub fn sized(&mut self, window: [u32; 2], drawn: [u32; 2]) {
+        if self.size != [window, drawn] {
+            self.size = [window, drawn];
+            self.tell(json!({ "size": window, "drawn at": drawn }));
+        }
     }
     /// Something that happened (a lost card met).
     pub fn said(&self, what: &str) {
@@ -471,10 +481,12 @@ mod tests {
             profiler.note(&"shown", Lane::Frame, from, 1_000_000);
             t.frame(Duration::from_millis(took), Some((1, if took > 100 { 90 } else { 2 })));
         }
+        t.sized([320, 180], [320, 180]);
         t.late(120_000_000, &profiler.since(0));
         t.since = Instant::now().checked_sub(EACH).ok_or("too soon after the computer's start")?;
         t.read = read;
         t.told(Some(&[("sky", 0.5), ("the land", 2.0)]), &profiler, || Place { world: "3000".into(), high: 1.7, foot: true, land: json!([["pieces", 2.0, 16.0]]) });
+        t.sized([640, 360], [320, 180]);
         drop(t);
         let all = [RUNS, SENT].map(|which| runs(&folder, which));
         assert_eq!(all.each_ref().map(Vec::len), [KEPT, KEPT]);
@@ -489,10 +501,11 @@ mod tests {
         assert_eq!(l["times"], json!([[16.0, 1], [40.0, 2], [140.0, 1], [2000.0, 1]]), "how many frames took how long");
         assert_eq!(l["seen"], json!([0, 3, 0, 0, 0, 0, 0, 2]), "for how many refreshes each was seen");
         assert_eq!((&l["work"], &l["wait"], &l["cpu"][0]), (&json!(3.0), &json!(1.0), &json!(["drawn", 4.0, 0.0])));
-        assert_eq!(lines[4]["end"], json!(true));
+        assert_eq!((&lines[4]["size"], &lines[4]["drawn at"]), (&json!([640, 360]), &json!([320, 180])), "told as it changes alone");
+        assert_eq!(lines[5]["end"], json!(true));
         let less: Vec<Value> = less.lines().map(serde_json::from_str).collect::<Result<_, _>>()?;
         let l = &less[3];
-        assert_eq!((&less[0], l["frames"].as_u64(), &l["card"], &less[4]["end"]), (&lines[0], Some(5), &json!([["sky", 0.5], ["the land", 2.0]]), &json!(true)));
+        assert_eq!((&less[0], l["frames"].as_u64(), &l["card"], &less[5]["end"]), (&lines[0], Some(5), &json!([["sky", 0.5], ["the land", 2.0]]), &json!(true)));
         Ok(())
     }
 }

@@ -1,6 +1,6 @@
 # The ground, 32: the shore
 
-Part of [the ground](../20-the-ground.md). Researched on 2026-12-26 by Doc - Research and plans; the fourth of the eleven grounds the owner agreed to that day ([part 28](28-more-grounds.md)). It covers what lies between the lowest tide and the last dune: beaches, the first dunes, tidal mud and marsh, rock platforms. Where coasts run and how the sea floor falls is [2.14](../../terrain/2.14-coasts.md)'s; the water itself is not here. Drawn outside the game on 2026-12-27 and agreed; being built since 2026-12-30 ([how](#how-it-goes-in-the-game)).
+Part of [the ground](../20-the-ground.md). Researched on 2026-12-26 by Doc - Research and plans; the fourth of the eleven grounds the owner agreed to that day ([part 28](28-more-grounds.md)). It covers what lies between the lowest tide and the last dune: beaches, the first dunes, tidal mud and marsh, rock platforms. Where coasts run and how the sea floor falls is [2.14](../../terrain/2.14-coasts.md)'s; the water itself is not here. Drawn outside the game on 2026-12-27 and agreed; **its sand is in the game since 2027-01-01** ([how](#how-it-goes-in-the-game)).
 
 **How sure**: a letter in brackets is a source, at the end; **"told"** there means a search told it, the page was not opened. **[c]** is common knowledge, not checked. **[p]** is my own judgement or sum. Nothing here was tried in the game.
 
@@ -100,7 +100,7 @@ Part of [the ground](../20-the-ground.md). Researched on 2026-12-26 by Doc - Res
 
 ## How it goes in the game
 
-Begun on 2026-12-30, after bare rock; paused that evening, **gone on with since 2026-12-31** (the owner). The sand is in the rules since that evening, seen on worlds 20 and 3000, not handed over yet (`shores.wgsl` its shape, `shoresSeen.wgsl` its pixels, `world/tests/sands.rs` its slope on seven real coasts). About half of the coasts are sand, in stretches of some km. Where to see one: world 20, 35.94503N 33.14741W (its dune, its gaps) and 57.30590S 24.96581E. Before it, a beach was whatever stands under 1 m over the sea (`cw16_`, `made/cover.wgsl` `coverWeights`), heaped 0.8 m high within a step of the water (`shored`, `made/relief.wgsl`).
+Begun on 2026-12-30, after bare rock; paused that evening, **gone on with since 2026-12-31** (the owner). The sand was handed over on 2027-01-01, looked at on coasts of worlds 8, 20 and 3000; **its cost is not measured** (`shores.wgsl` its shape, `shoresSeen.wgsl` its pixels, `world/tests/sands.rs` its slope on seven real coasts). About half of the coasts are sand, in stretches of some km; no tidal flat where there is sand (`shallowsOver`), so the marsh of step 5 goes on the other half. Where to see one: world 20, 35.94503N 33.14741W (its dune, its gaps) and 57.30590S 24.96581E. Before it, a beach was whatever stands under 1 m over the sea (`cw16_`, `made/cover.wgsl` `coverWeights`), heaped 0.8 m high within a step of the water (`shored`, `made/relief.wgsl`).
 
 **Whose is what**: the beach's own shapes and the sand the sea has wetted are the ground's; waves, foam, bars of surf, how far the water runs up and the tide are [the water's](../28-water/06-who-and-choices.md) (WA7, WA10). No shoreline moves: every shape starts at the sea's level, where the land meets it today.
 
