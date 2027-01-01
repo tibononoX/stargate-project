@@ -26,6 +26,8 @@ struct Rocky_ {
   over: f32,
   // Whether it is stone that dripped, 1 or 0.
   grown: f32,
+  // How near the rock it grew on that is, 1 at it.
+  rooted: f32,
   // How far its way out turned as its face wandered.
   turned: vec3f,
   stone: vec3f,
@@ -256,12 +258,13 @@ fn skin_(spot: vec3f, n0: vec3f, dx: vec3f, dy: vec3f, way: vec3f, far: f32, lam
   c = skinStained_(c, spot, n0, r, Near_(mid.x, some.x, grain.x), tone, hollow, high);
   c *= 1.0 - 0.75 * crack;
 
-  if (r.grown > 0.5) { c = skinGrown_(spot, r, broad.x, Near_(mid.x, some.x, grain.x), tone); }
+  // (At its root the rock's own colour: cut off from it at one line, it seemed to hang in the air.)
+  if (r.grown > 0.5) { c = mix(skinGrown_(spot, r, broad.x, Near_(mid.x, some.x, grain.x), tone), c, 0.9 * r.rooted); }
   // Wet in patches, and where it drips: darker, and it shines.
   let wet: f32 = wetter;
   c *= 1.0 - 0.38 * wet;
   // Its hollows see less of all that falls on it, and what stands before them stops the lamp.
-  let shade: f32 = mix(0.3, 1.0, smoothstep(0.05, 0.6, high)) * mix(0.7, 1.0, smoothstep(0.2, 0.6, wide.told.y)) * (1.0 - 0.7 * crack);
+  let shade: f32 = mix(0.3, 1.0, smoothstep(0.05, 0.6, high)) * mix(0.7, 1.0, smoothstep(0.2, 0.6, wide.told.y)) * (1.0 - 0.7 * crack) * (1.0 - 0.45 * r.rooted);
   var lit: f32 = mix(0.62, 1.0, smoothstep(0.1, 0.5, high));
   if (deep > 0.001) { lit *= skinPast_(q, n0, lamp, vec2f(deep, high), side, main_, dx, dy); }
   return Skin_(c, n, high, mix(0.82, 0.55, wet) + 0.1 * (grain.x - 0.5), shade, lit * (1.0 - 0.8 * crack));

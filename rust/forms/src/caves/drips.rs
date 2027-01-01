@@ -1,5 +1,5 @@
 //! Stone that dripped, as a mesh: a cone from the roof, a blunt one under it from the floor, or a pillar where they have met.
-use base::sums::{exp, length, mix, sin_cos, sqrt};
+use base::sums::{exp, length, mix, sin_cos, smooth, sqrt};
 use core::f64::consts::TAU;
 
 use super::mesh::{Corner, met_over};
@@ -22,7 +22,7 @@ const WITHIN: f64 = 2.0;
 fn deep(d: &Drip) -> f64 {
     (IN * d.wide).max(IN_LEAST)
 }
-/// One as its cave's walls are in the end, by them: hung from the highest roof over its root, its tip where it was; none where nothing is over it. (Told by how its
+/// One as its cave's walls are in the end, by them: hung from the highest roof over its root, its tip where it was; none where nothing is over it, or a ledge's edge. (Told by how its
 /// rock is said to be, some stopped short of the roof that was made.)
 pub fn rooted(d: &Drip, h: Sheets, walls: (&[Corner], &[[u32; 3]])) -> Option<(Drip, Sheets)> {
     if d.hangs <= 0.0 {
@@ -40,16 +40,28 @@ pub fn rooted(d: &Drip, h: Sheets, walls: (&[Corner], &[[u32; 3]])) -> Option<(D
         let (sin, cos) = sin_cos(TAU * k as f64 / 6.0);
         met_over(walls, [d.at[0] + root * cos, d.at[1] + root * sin], from)
     };
-    let roof = (0..6).filter_map(over).fold(met_over(walls, d.at, from)?, f64::max);
+    let mid = met_over(walls, d.at, from)?;
+    let roof = (0..6).filter_map(over).fold(mid, f64::max);
+    // (By a ledge's edge, more than its root is deep: half of it would hang beside the ledge, or a pillar go through it.)
+    if roof - mid > deep(d) {
+        return None;
+    }
     let hangs = d.hangs + roof - h.roof;
     (hangs > 0.0).then_some((Drip { hangs, ..*d }, Sheets { roof, ..h }))
+}
+/// How near its root or its foot a height of it is, 1 at the rock to 0 a hand or two from it: there it takes the rock's colour.
+pub fn by_its_rock(d: &Drip, h: Sheets, y: f64) -> f64 {
+    let far = 0.15 + 0.8 * d.wide;
+    1.0 - smooth(0.0, far, (h.roof - y).min(y - h.floor))
 }
 /// One's corners and triangles added to those there are, its roof and its floor there: turned as a cave's walls are.
 pub fn laid(d: &Drip, h: Sheets, own: u32, corners: &mut Vec<Corner>, faces: &mut Vec<[u32; 3]>) {
     let met = d.hangs + d.rises > h.room() - 0.02;
     // (How wide it is, 0 at the rock's face to 1 at its end: its root spreads over the roof, its foot over the floor; what rises goes up nearly straight, its top blunt.)
-    let hangs = |t: f64| if met { mix(1.0, WAIST, sqrt(t)) } else { 0.72 * (1.0 - t) * (1.0 - 0.3 * t) + 0.28 * exp(-14.0 * t) * (1.0 - t) + 0.02 };
-    let rises = |t: f64| if met { mix(1.0, WAIST * d.wide / d.foot, sqrt(t)) } else { sqrt(1.0 - t * t * t * t) * (0.68 - 0.16 * t + 0.32 * exp(-8.0 * t)) };
+    // (Those that met: wide at their ends, lean in their middle, no pipe.)
+    let ends = |t: f64| 0.45 * (1.0 - t) + 0.55 * exp(-7.0 * t) * (1.0 - t);
+    let hangs = |t: f64| if met { mix(WAIST, 1.0, ends(t)) } else { 0.72 * (1.0 - t) * (1.0 - 0.3 * t) + 0.28 * exp(-14.0 * t) * (1.0 - t) + 0.02 };
+    let rises = |t: f64| if met { mix(WAIST * d.wide / d.foot, 1.0, ends(t)) } else { sqrt(1.0 - t * t * t * t) * (0.68 - 0.16 * t + 0.32 * exp(-8.0 * t)) };
     if d.hangs > 0.0 {
         let deep = deep(d);
         let out = |t: f64| ((t * (d.hangs + deep) - deep) / d.hangs).clamp(0.0, 1.0);

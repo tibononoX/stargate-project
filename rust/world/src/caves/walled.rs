@@ -60,6 +60,8 @@ pub struct Walled {
     pub blocks: (Vec<(Corner, f32)>, Vec<[u32; 3]>),
     /// What dripped from its roof and rose from its floor, the same way.
     pub drips: (Vec<(Corner, f32)>, Vec<[u32; 3]>),
+    /// How near the rock each corner of those is, 1 at it to 0 a hand or two off.
+    pub rooted: Vec<f32>,
 }
 /// The rocks its blocks are, lava's and limestone's, made once by whoever has caves made.
 #[derive(Default)]
@@ -187,12 +189,12 @@ impl Site {
         self.blocks(&mesh, (&sky, &over), rubble, (land, &gaps), &mut blocks);
         let on = |r: usize| (0..=mesh.columns).map(|k| sky[r * mesh.ring + k]).sum::<f32>() / (mesh.columns + 1) as f32;
         let day = mesh.rings.iter().enumerate().map(|(r, s)| (*s, on(r))).collect();
-        let drips = self.drips(&mesh, &sky, &walls);
+        let (drips, rooted) = self.drips(&mesh, &sky, &walls);
         let mut sky = self.carved(&walls, &light, &mesh.rings);
         let Ended { corners, faces, rim, mut over } = walls;
         let mut mesh = Mesh { corners, faces, ..Mesh::default() };
         lids::spilt(&rim, land, (&mut mesh, &mut sky, &mut over));
-        Some(Walled { drips, blocks, openings, gaps, lid, day, mesh, sky, over })
+        Some(Walled { rooted, drips, blocks, openings, gaps, lid, day, mesh, sky, over })
     }
     /// How its rock is built, as its walls are; none: a lava tube's, whose rock is told otherwise.
     pub fn beds(&self) -> Option<Build> {
@@ -250,17 +252,18 @@ impl Site {
         }).collect()
     }
     /// Its stones that dripped, each as light as the roof it hangs from and the floor it stands on.
-    fn drips(&self, mesh: &Mesh, sky: &[f32], walls: &Ended) -> (Vec<(Corner, f32)>, Vec<[u32; 3]>) {
-        let (mut corners, mut faces, mut light) = (Vec::new(), Vec::new(), Vec::new());
+    fn drips(&self, mesh: &Mesh, sky: &[f32], walls: &Ended) -> ((Vec<(Corner, f32)>, Vec<[u32; 3]>), Vec<f32>) {
+        let (mut corners, mut faces, mut light, mut rooted) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
         for (n, d) in self.cave.drips().iter().enumerate() {
             let Some(h) = self.cave.at(d.at) else { continue };
             let (ring, under) = self.under(mesh, d.at);
             let [floor, roof] = [sky[ring * mesh.ring + under], sky[mesh.roof(ring, under)]];
             let Some((d, h)) = drips::rooted(d, h, (&walls.corners, &walls.faces)) else { continue };
             drips::laid(&d, h, self.cell.i ^ n as u32, &mut corners, &mut faces);
+            rooted.extend(corners[rooted.len()..].iter().map(|c: &Corner| drips::by_its_rock(&d, h, f64::from(c.at[1])) as f32));
             light.resize(corners.len(), (floor + roof) / 2.0);
         }
-        (corners.into_iter().zip(light).collect(), faces)
+        ((corners.into_iter().zip(light).collect(), faces), rooted)
     }
     /// The ring of its mesh by a place, and the column of its floor under it.
     fn under(&self, mesh: &Mesh, at: [f64; 2]) -> (usize, usize) {

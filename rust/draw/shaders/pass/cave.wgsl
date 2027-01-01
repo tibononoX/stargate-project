@@ -71,7 +71,7 @@ fn caveWorn_(in: CaveSeen, n0: vec3f, dx: vec3f, dy: vec3f, lies: vec3f, lamp: v
   let rel: vec3f = in.on - fr.u_eyeAt;
   let n: vec3f = skinFaced_(normalize(mix(n0, normalize(in.soft), worn)), was, normalize(rel) * to);
   let bed: vec3f = caveBed_(in.which, in.spot.y + dot(in.spot.xz, (*c).beds.xy));
-  let r: Rocky_ = Rocky_((*c).beds.z, (*c).how.z, (*c).beds.w, (*c).back.w, bed.x, bed.y, bed.z, grown, turned, reflects((*c).rock.xyz));
+  let r: Rocky_ = Rocky_((*c).beds.z, (*c).how.z, (*c).beds.w, (*c).back.w, bed.x, bed.y, bed.z, grown, clamp((in.told.y - 100.0) / 50.0, 0.0, 1.0), turned, reflects((*c).rock.xyz));
   let s: Skin_ = skin_(in.spot, n, dx, dy, normalize(rel) * to, length(rel), lamp, r);
   return Wall_(pow(clamp(s.colour, vec3f(0.0), vec3f(1.0)), vec3f(1.0 / 2.2)), s.n, s.shade, s.lit, s.rough);
 }

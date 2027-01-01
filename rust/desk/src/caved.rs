@@ -56,6 +56,7 @@ const CHIP: [f64; 2] = [0.05, 0.35];
 const BRIGHTER: f32 = 1.7;
 /// Its stones that dripped are told from its walls by so much land over them, m: more than those are ever told (`cave.wgsl`). So many in one: it drips all over.
 const DRIPPED: f32 = 100.0;
+const ROOTED: f32 = 50.0;
 const DEEPEST: f32 = 50.0;
 const ALL_OVER: f32 = 80.0;
 
@@ -143,7 +144,7 @@ fn made(room: &mut Room, _: &Wanted<'_>) {
     }
     let Some((_, ground, own)) = &mut room.ground else { return };
     let Some(site) = p.cave(cell, ground, own) else { return };
-    let Some(Walled { mesh, sky, over, openings, gaps, lid, blocks, drips, day }) = site.walled(&p, ground, own, &mut room.rubble) else { return };
+    let Some(Walled { mesh, sky, over, openings, gaps, lid, blocks, drips, rooted, day }) = site.walled(&p, ground, own, &mut room.rubble) else { return };
     // (What wanders: its walls, where there is land enough over them; not its floor, nor what dripped, which hangs and stands straight.)
     let beds = site.beds();
     let free = |at: [f32; 3], over: f32| if beds.is_some() { site.free(at, over) } else { 0.0 };
@@ -161,6 +162,9 @@ fn made(room: &mut Room, _: &Wanted<'_>) {
         corners.extend(more.iter().map(|(c, sky)| Corner { at: c.at, out: small(c.out, 0.0), soft: small(c.out, 0.0), sky: *sky, over }));
         faces.extend(theirs.iter().map(|f| f.map(|k| k + first)));
     }
+    // (What dripped, near the rock it grew on: told with how much land lies over it, past what none has.)
+    let first = corners.len() - rooted.len();
+    corners[first..].iter_mut().zip(&rooted).for_each(|(c, by)| c.over += ROOTED * by);
     let low: V = core::array::from_fn(|k| corners.iter().map(|c| f64::from(c.at[k])).fold(f64::MAX, f64::min));
     let high: V = core::array::from_fn(|k| corners.iter().map(|c| f64::from(c.at[k])).fold(f64::MIN, f64::max));
     let middle = core::array::from_fn(|k| (low[k] + high[k]) / 2.0);
