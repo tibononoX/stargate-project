@@ -106,6 +106,14 @@ fn the_timeline_and_the_net_map_lead_to_what_they_show() {
     assert_eq!(t.read(), "Apophis");
     t.click("On the net map");
     assert!(t.says("Read it"));
+    // (From a page found by a search too: the map is not left under the search.)
+    t.click("Search");
+    t.beat(Input { text: "abydos".into(), ..Input::default() });
+    t.idle(8);
+    t.click("Abydos");
+    assert_eq!(t.read(), "Abydos");
+    t.click("On the net map");
+    assert!(t.says("Read it") && t.s.lore.query.is_empty());
 }
 
 /// A world of the address book is shown on the star map from its page; its address is told nowhere in the encyclopedia.
@@ -124,6 +132,25 @@ fn a_world_s_page_leads_to_the_star_map() {
     t.idle(25);
     t.click("The Goa'uld");
     assert!(!t.says("On the star map"));
+}
+
+/// A people, its world and the episode of one name lead to one another.
+#[test]
+fn what_else_a_name_means_is_led_to() {
+    let text = r#"{"volumes":[{"key":"earth","name":"Earth","holds":"Us","sections":[""]}],
+        "entries":[{"id":"a","name":"Home","kind":"world","volume":0,"section":0,"same":["b","gone"],"facts":[["Dunes."]]},
+        {"id":"b","name":"The homely","kind":"people","volume":0,"section":0,"same":["a"],"facts":[["They dig."]]},
+        {"id":"c","name":"Other","kind":"","volume":0,"section":0,"facts":[["Alone."]]}],
+        "episodes":{},"lines":[],"times":[],"ages":[],"races":[],"map":{},"drawings":[]}"#;
+    let lore = ui::lore::Lore::read(text).expect("a small lore");
+    assert_eq!(lore.entries.iter().map(|e| e.same.clone()).collect::<Vec<_>>(), [vec![1], vec![0], vec![]], "what is not there is left out");
+    let mut t = Tried::on("Home");
+    t.s.lore = ui::lore::State::with(lore);
+    t.s.lore.opened();
+    t.idle(3);
+    assert!(t.read() == "Home" && t.says("See also"));
+    t.click("Other");
+    assert!(t.read() == "Other" && !t.says("See also"));
 }
 
 /// With less in it, it shows less: what one knows of, when it fills as one plays.

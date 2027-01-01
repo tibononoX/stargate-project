@@ -258,7 +258,11 @@ fn pages(ui: &mut Ui, (l, sought): (&Lore, &Sought), t: &Told, s: &mut State) ->
         .inner;
     match goes.or(asked) {
         Some(Goes::Entry(i)) => s.reads(l, i),
-        Some(Goes::To(side, read)) => s.goes(Place { side, read }),
+        // (A search is over: it would stay in the place of what is asked for.)
+        Some(Goes::To(side, read)) => {
+            s.query.clear();
+            s.goes(Place { side, read });
+        }
         Some(Goes::Map(seed)) => went = went.or(Some(Went::Map(seed))),
         None => {}
     }

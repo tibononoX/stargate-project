@@ -163,6 +163,31 @@ pub fn names(ui: &mut Ui, l: &Lore, all: impl Iterator<Item = usize>) -> Option<
     });
     to
 }
+/// Others of much the same name, side by side after a word or two: each with its volume's drawing and what it is, which tell them apart.
+pub fn others(ui: &mut Ui, l: &Lore, said: &str, all: &[usize]) -> Option<usize> {
+    let mut to = None;
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing = vec2(0.4 * UNIT, 0.3 * UNIT);
+        ui.label(RichText::new(said).font(look::read(0.95)).color(SECOND));
+        for &i in all {
+            let e = &l.entries[i];
+            let kind = if e.marks.is_empty() { e.kind.clone() } else { e.marks.join(", ") };
+            // (One is never cut in two.)
+            let wide = |t: &str, size: f32| ui.painter().layout_no_wrap(t.into(), look::read(size), CYAN).size().x;
+            if wide(&e.name, 0.95) + wide(&kind, 0.85) + 3.0 * UNIT > ui.available_size_before_wrap().x {
+                ui.end_row();
+            }
+            let (r, _) = ui.allocate_exact_size(vec2(1.1 * UNIT, 1.1 * UNIT), Sense::hover());
+            icon(ui.painter(), l, icon_of(l, i), r.center(), 1.0 * UNIT, Stroke::new(1.2, SECOND));
+            if link(ui, l, i, &e.name, look::read(0.95)) {
+                to = Some(i);
+            }
+            ui.label(RichText::new(kind).font(look::read(0.85)).color(SECOND));
+            ui.add_space(0.8 * UNIT);
+        }
+    });
+    to
+}
 /// A drawing in a frame, pressed: its name is said while it is pointed at.
 pub fn tool(ui: &mut Ui, l: &Lore, key: &str, name: &str, on: bool) -> Response {
     let (r, response) = ui.allocate_exact_size(vec2(1.9 * UNIT, 1.9 * UNIT), Sense::click());

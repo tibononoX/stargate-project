@@ -10,7 +10,9 @@ pictures not looked at. **[G]** [GateWorld's timeline](https://www.gateworld.net
 searched for the words that date it, on the [Stargate Wiki](https://stargate.fandom.com). **[ours]**: our reasoning. Where they disagree, the episode wins.
 
 The site's page draws these four tables as lines that branch, meet and end (`server/src/lore.ts`), so they keep one shape: **When** holds a year, or so many years ago, or words where nobody knows; **Who** is the lines it is on,
-of the eight the page knows, `(from ...)` where one comes out of another, or is made by it, `(end)` where it stops; **What** begins with its title.
+each a people of [the lore's table](LORE.md#whose-each-entry-is), `(from ...)` where one comes out of another, or is made by it, `(end)` where it stops; **What** begins with its title. A people not in the list below is drawn at the right of the others.
+
+**The lines**, from left to right: Ancients, Ori, Asgard, Goa'uld, Jaffa, Earth, Wraith, Replicators.
 
 ## Before the gates' makers left
 

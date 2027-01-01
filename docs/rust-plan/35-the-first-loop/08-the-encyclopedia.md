@@ -18,11 +18,13 @@ So the button and its pages no longer wait for the loop: they are the first part
 - **Light**: the whole lore is some 260 KB of text, 93 packed. Where each entry stands on the net map is worked out when the game is built (`lore/page/lay.js` gives the same each time), not as it opens.
 - **What the owner asked of the site's page holds here too** (2027-01-01): the three films are in SG-1, never a group of their own; SG-1's ten seasons are one volume; what an entry is tied to is never cut to a number, all of it is there; the net map has room between its points and a colour for each people, the Jaffa in orange-brown, the same colours on the timeline; the timeline is drawn, not a list.
 
+- **Nothing of it is in the code** (the owner, 2027-01-01: "Make sure the encyclopedia isn't hard coded but modular, if a new entry gets in it's automatically added"): entries, sections, volumes, worlds, events, peoples and colours all come from the docs, for the site and the game alike ([what comes in by itself](../../LORE.md#what-comes-in-by-itself)); the game's copy is made again with each merge that changes the lore.
+
 ### The steps
 
 | Step | In plain words | Hours |
 |---|---|---|
-| EN1 | The lore in the game: a file written by the site's own reader (`readLore`, `server/src/lore.ts`), with the net map's places and the peoples' colours (`lore/page/races.js`), held to the docs by a test; so there is one reader, not two | 4 to 6 |
+| EN1 | The lore in the game: a file written by the site's own reader (`readLore`, `server/src/lore.ts`), with the net map's places and the peoples' colours ([the lore's table](../../LORE.md#whose-each-entry-is)), held to the docs by a test; so there is one reader, not two | 4 to 6 |
 | EN3 | The button; its pages: the volumes, a list, an entry with its links, search, back; a controller | 8 to 12 |
 | EN4 | The timeline and the net map, drawn by the game | 6 to 10, after EN3 |
 

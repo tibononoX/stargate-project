@@ -23,6 +23,8 @@ pub struct Entry {
     pub name: String,
     pub kind: String,
     pub also: Vec<String>,
+    /// The others that a word of it means too: a people, its world and the episode of that name.
+    pub same: Vec<usize>,
     pub volume: usize,
     pub section: usize,
     /// One thing told to each, the first saying what it is.
@@ -108,6 +110,8 @@ struct WrittenEntry {
     kind: String,
     #[serde(default)]
     also: Vec<String>,
+    #[serde(default)]
+    same: Vec<String>,
     volume: usize,
     section: usize,
     facts: Vec<Vec<WrittenPart>>,
@@ -191,6 +195,7 @@ impl Lore {
                 name: e.name,
                 kind: e.kind,
                 also: e.also,
+                same: e.same.iter().filter_map(|id| place.get(id).copied()).collect(),
                 volume: e.volume.min(w.volumes.len().saturating_sub(1)),
                 section: e.section,
                 ..Entry::default()

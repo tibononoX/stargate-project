@@ -34,6 +34,9 @@ pub fn shown(ui: &mut Ui, l: &Lore, i: usize, world: Option<u32>, slide: f32) ->
                 to = Some(Goes::Map(seed));
             }
         });
+        if !e.same.is_empty() {
+            to = to.or(drawn::others(ui, l, "See also", &e.same).map(Goes::Entry));
+        }
         ui.add_space(0.8 * UNIT);
         let all = ui.available_rect_before_wrap();
         let aside = all.right() - ASIDE * UNIT;

@@ -1,7 +1,6 @@
 // The lore as the game has it: what the site's page is given (server/src/lore.ts), with what a browser works out for itself done beforehand: where each entry stands on the net map and whose it is, and
-// the drawings as lines of points. Written in docs/lore/in-the-game.json by scripts/loreInGame.test.mjs, which holds it to the docs; the game's pages: rust/ui/src/lore/.
-import { ICONS } from './page/icons.js';
-import { RACES } from './page/races.js';
+// the drawings as lines of points. Written in docs/lore/in-the-game.json by scripts/loreInGame.mjs; scripts/loreInGame.test.mjs holds it to the docs; the game's pages: rust/ui/src/lore/.
+import { ICONS, drawingOf } from './page/icons.js';
 import { placed } from './page/tied.js';
 
 const two = (n) => Math.round(n * 100) / 100;
@@ -64,7 +63,7 @@ export function gameLore(lore) {
   const { nodes } = placed(lore, byId, (e) => episodes.has(e.id), 1.75);
   const all = (name, of) => `"${name}":[\n${of.map((o) => JSON.stringify(o)).join(',\n')}\n]`;
   // (What speaks of an entry is read again from the others' own lines: it is not written.)
-  const entries = lore.entries.map(({ by: _, more, also, ...e }) => ({ ...e, ...(also.length ? { also } : {}), ...(more.length ? { more } : {}) }));
+  const entries = lore.entries.map(({ by: _, whose: __, more, also, same, ...e }) => ({ ...e, ...(also.length ? { also } : {}), ...(same.length ? { same } : {}), ...(more.length ? { more } : {}) }));
   const parts = [
     all('volumes', lore.volumes),
     all('entries', entries),
@@ -72,9 +71,10 @@ export function gameLore(lore) {
     all('lines', lore.lines),
     all('times', lore.times.flatMap((t, age) => t.rows.map((r) => ({ age, ...r })))),
     `"ages":${JSON.stringify(lore.times.map((t) => t.name))}`,
-    all('races', RACES),
+    all('races', lore.peoples.map((p) => [p.name, p.colour])),
     `"map":${JSON.stringify(Object.fromEntries(nodes.map((o) => [o.e.id, [Math.round(o.x), Math.round(o.y), o.race]])))}`,
-    all('drawings', Object.entries(ICONS).map(([name, d]) => ({ name, lines: lines(d) }))),
+    // (A volume with no drawing of its own has the common one under its own name: the game looks for nothing else.)
+    all('drawings', Object.entries({ ...Object.fromEntries(lore.volumes.filter((v) => !v.key.startsWith('episodes')).map((v) => [v.key, drawingOf(v.key)])), ...ICONS }).map(([name, d]) => ({ name, lines: lines(d) }))),
   ];
   return `{\n${parts.join(',\n')}\n}\n`;
 }

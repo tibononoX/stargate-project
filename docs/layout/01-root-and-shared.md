@@ -40,10 +40,10 @@ scripts/version.mjs   the game's versions, worked out from git's tags: what is l
 releases.pub          the public half of the key they are signed with, for the site and the launcher
 progress/page/        what the browser gets of the friends' page, /progress on the site (server/src/friends.ts; docs/FRIENDS_PAGE.md)
 download/page/        what the browser gets of the game's download page and its privacy page, /galaxy (server/src/download.ts)
-lore/game.js          the same lore written as the game's own file, docs/lore/in-the-game.json, held to the docs by scripts/loreInGame.test.mjs (rust/docs/systems/the-encyclopedia.md)
+lore/game.js          the same lore written as the game's own file, docs/lore/in-the-game.json: written by scripts/loreInGame.mjs, held to the docs by its test (rust/docs/systems/the-encyclopedia.md)
 lore/page/            what the browser gets of the lore's page, /lore: our encyclopedia, its words read from docs/lore/ (server/src/lore.ts): page.js (the door, the
                       lists, the search, an entry), times.js (the timeline, drawn), ties.js (what an entry is tied to, where it is told), net.js (the net map), lay.js (where
-                      each stands on it) and races.js (whose each is, and the colours),
+                      each stands on it),
                       tied.js (who is tied to whom, for the page and the game), icons.js (the drawings), make.js (links, the card a link shows), gate.svg (our gate, by its own measures, as docs/ui-style/terminal.html)
 scripts/turnTimed.mjs an ordinary turn that asks for frame figures is not run: they come from a timing alone (docs/workflow/1); turnTimed.test.mjs
 scripts/turnClear.mjs a build's own old scraps, cleared as its turn starts (docs/workflow/1); turnClear.test.mjs
@@ -52,7 +52,7 @@ scripts/turnTold.mjs  what a session is told of the times it tells: by how much 
 scripts/turnTests.mjs how long a turn that runs the Rust game's tests should take, by those very tests' last times, told anew as each ends (docs/workflow/1); turnTests.test.mjs
 scripts/turnCap.ps1   holds all that a turn runs to the mode's share of the processor's threads; one beside each turn, started by turn.mjs
 scripts/turnBoard.mjs stopped since 2026-12-23, the owner's overview has taken its place: a page that showed them live (turnBoard.html); its test beside it
-scripts/mergeDocs.mjs a finished piece that is docs alone, merged into rust-conversion by its own session (docs/WORKFLOW.md, 3); its test beside it
+scripts/mergeDocs.mjs a finished piece that is docs alone, merged into rust-conversion by its own session (docs/WORKFLOW.md, 3), the game's copy of the lore made again where the lore changed; its test beside it
 scripts/rustTests.mjs the Rust game's tests, but the programs nothing has changed for since they passed, in any session (docs/workflow/15-tests-not-run-twice.md); its test beside it
 scripts/laptop.mjs   the owner's laptop, a fourth place for the jobs that only run the Rust game's tests, or search with no window (docs/workflow/16-the-laptop.md); laptop.test.mjs
 scripts/laptopCard.mjs what each test program takes of the laptop's graphics card, measured there, and whether two go together

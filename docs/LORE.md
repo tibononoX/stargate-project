@@ -60,7 +60,41 @@ One line, in one shape, for a program reads them too:
 - It tells how and why, not only that: what was said of it, what it cost, what changed by it. Each fact is read in the transcript of the episode it gives, not remembered.
 - The model is [the Goa'uld](lore/02-goauld.md), the first entry there.
 
-**After any change** here, in the timeline or in the worlds' lists, the game's own copy (`lore/in-the-game.json`) is made again and committed with it: `npx vitest run --project scripts scripts/loreInGame.test.mjs -u` (some seconds). Without it the full check fails.
+## What comes in by itself
+
+The owner, 2027-01-01: "Make sure the encyclopedia isn't hard coded but modular, if a new entry gets in it's automatically added". Nothing of the lore is written in the code: what is written here is on the site's page, and in the game, with nothing else to touch.
+
+| One adds | Where | And it is |
+|---|---|---|
+| An entry, or more told of one | A line in its volume | In the lists, the search, the links both ways, the episodes' squares, the net map, in its people's colour |
+| A section | A heading in its volume | In the volume's list; its colour: its name in the table below |
+| A volume | A page in `lore/`, its row in the table above | In the contents, with a book for its drawing until it has one of its own (`lore/page/icons.js`) |
+| A world | A row in the lists of `lore-planets/`, or a new list of the same columns | In Worlds, or told on its own entry's page where it has one |
+| An event, or a line of one more people | A row in [the timeline](LORE_TIMELINE.md) | Drawn in its place |
+| A people | A row in the table below, with a colour unlike the others | On the net map, in a place of its own |
+
+The site reads these pages as it starts, so they are on it at its next push. The game's copy (`lore/in-the-game.json`) is never written by hand: `scripts/mergeDocs.mjs` makes it again with each merge that changes the lore (by hand: `npx tsx scripts/loreInGame.mjs`).
+Not by itself, for the reader, the page and the game each know the shows there are: a new series, or a new film's mark.
+
+## Whose each entry is
+
+Its colour on the net map and the timeline, in the order the peoples stand round the map. The first that answers: an entry named in the last column; its section; its volume; the people its own name tells ("Wraith stunner"). The Jaffa's orange-brown is the owner's choice; each other colour was set by a program as far from every other as thirteen can be (16 at least as they are seen, 9 by those who do not see red or green; 15 and 8 are what is asked), so none is changed by eye.
+
+| People | Colour | Its own entry | All of these volumes and sections | And these entries, which stand elsewhere |
+|---|---|---|---|---|
+| Goa'uld | `#fed600` | Goa'uld | The Goa'uld; Devices: Of the Goa'uld; Ships, weapons, matter: Ships of the Goa'uld; Words and customs: Words of the Goa'uld and the Jaffa | Anubis, half ascended; Kull warriors; Staff weapon; Zat'nik'tel; Shock grenade; Pain stick; Tac; The bracelets; The Reetou's finder |
+| Tok'ra | `#63ff92` | Tok'ra | Jaffa, Tok'ra, Unas: The Tok'ra | The detector of za'tarcs; The poison of the symbiotes |
+| Human worlds | `#975da8` |  | Human worlds | Ginn; Varro; Kiva, Simeon and Dannic; Novus; Tenera and Futura; Memory stamp; Galaran memory device; The Sentinel; The Tollan's wall walker; The Ion cannon; Burrock; The Lucian Alliance aboard; The link of the dome; The mind machine of the Gamekeeper; The unmanned fighters of Euronda; The satellite of Rand; Cor-ai; The Averium; Trial of the Great Scales; Mind fire |
+| Earth | `#09c900` | Earth | Earth; Pegasus: Its people; Destiny: Its people; Devices: Of Earth; Ships, weapons, matter: Ships of Earth | The expedition; Midway; Icarus Base; P90; The training chair; The gun against the Kull; The rail gun |
+| Asgard | `#31caba` | Asgard | Other peoples: The great ones | Thor's Hammer; The Hall of Thor's Might; Asgard beam; Time dilation device; The Asgard core; Beliskner; The O'Neill; Daniel Jackson, Valhalla; Replicator disruptor |
+| Replicators | `#ff2769` | Replicators | Other peoples: Machines; Pegasus: The Asurans | The gate beam of the Asurans |
+| Other beings | `#ecadff` |  | Jaffa, Tok'ra, Unas: The Unas; Other peoples; Destiny: Whom it met; Devices: Of the others | Nox; Lya, Anteaus, Opher and Nafrayu; Furlings; Urgo; Harlan; Togar; Fenri; The weather device; Killing devices of Ma'chello; The body swapper; The mines of the Tobin; Ka; Ska nat; The word cha'ka; Keka; Nan; Aka; Ko; Ka nay; Onac; Kada; Comtrya |
+| Pegasus | `#aef3ff` | Pegasus | Pegasus: Peoples | Teyla Emmagan; Ronon Dex; Acastus Kolya; Ronon's gun; The armband of Kiryk; The Ring Ceremony; Tea before dawn; Ten days alone; The journey to Laros; The Daimos |
+| Wraith | `#a200ff` | Wraith | Pegasus: The Wraith | The culling; Michael Kenmore; Todd; The locket of Teyla; The machine of false foes |
+| Ancients | `#009eff` | Ancients | The gates' makers; Destiny: The ship; Devices: Of the Ancients; Words and customs: Words of the Ancients | The city; Ring of the Ancestors; Puddle jumper; Aurora class; Drone; Merlin's weapon; Lantea |
+| Ori | `#fc48e6` | The Ori | The gates' makers: The Ori | Hallowed are the Ori; Supergate; Hour of Bly |
+| Jaffa | `#bc5b02` | Jaffa | Jaffa, Tok'ra, Unas: The Jaffa; Jaffa, Tok'ra, Unas: Jaffa one should know; Words and customs: Customs of the Jaffa | Krantu; Intar |
+| No one people | `#638a7a` |  |  |  |
 
 ## How sure it is
 
