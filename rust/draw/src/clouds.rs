@@ -42,10 +42,15 @@ impl Clouds {
     }
 }
 
-impl Scene {
-    /// Its world's, made on this card: its map's programs asked for, the shapes (`shapes::whole_of`) given.
-    pub fn clouds_put(&mut self, (device, queue, pool): (&wgpu::Device, &crate::writes::Queue, &Pool), p: &Placed, block: &[u8]) -> Result<(), String> {
-        let map = WeatherMap::new(device, queue, pool, &self.trust, p, SIDE);
+/// A world's, on the card, and no scene's yet: its map, its programs still to be asked for; the shapes.
+pub struct Laid {
+    map: WeatherMap,
+    shapes: wgpu::TextureView,
+}
+impl Laid {
+    /// Made on this card for a scene of this trust, the shapes (`shapes::whole_of`) given: on any thread. (Some 20 ms, of the frame that went over to a world, 2026-12-31.)
+    pub fn of((device, queue): (&wgpu::Device, &crate::writes::Queue), trust: &crate::programs::Trust, p: &Placed, block: &[u8]) -> Laid {
+        let map = WeatherMap::laid(device, queue, trust, p, SIDE);
         let side = shapes::SIDE as u32;
         let d = wgpu::TextureDescriptor {
             label: Some(SHAPES),
@@ -59,7 +64,15 @@ impl Scene {
             texture_binding_view_dimension: None,
         };
         let shapes = device.create_texture_with_data(queue, &d, wgpu::util::TextureDataOrder::MipMajor, block);
-        self.data.pictures.insert(SHAPES.into(), shapes.create_view(&Default::default()));
+        Laid { map, shapes: shapes.create_view(&Default::default()) }
+    }
+}
+
+impl Scene {
+    /// Its world's, made on this card: its map's programs asked for.
+    pub fn clouds_put(&mut self, (device, pool): (&wgpu::Device, &Pool), Laid { mut map, shapes }: Laid) -> Result<(), String> {
+        map.begun(pool);
+        self.data.pictures.insert(SHAPES.into(), shapes);
         for (name, view) in READ[1..6].iter().zip(&map.views) {
             self.data.pictures.insert((*name).into(), view.clone());
         }
@@ -112,7 +125,7 @@ impl Scene {
     /// A beat: its map's share of it, `hours` since the epoch, the eye the way `eye` in its map's frame, the showers round it and how much of them is seen, then this frame's block. Whether its map is whole; its clouds
     /// are drawn once it is.
     pub fn clouds_told(&mut self, queue: &crate::writes::Queue, encoder: &mut wgpu::CommandEncoder, of: (&Weather, &Placed), at: (f64, [f64; 3]), (showers, block): ((&[Shower], f32), &Block)) -> bool {
-        let ready = crate::list::FRAME.iter().find(|p| p.name == "clouds").is_some_and(|p| self.programs.ready(p));
+        let ready = crate::list::FRAME.iter().filter(|p| p.when == crate::list::When::Clouded).all(|p| self.programs.ready(p));
         let Some(map) = &mut self.clouds.map else { return false };
         map.rained(queue, encoder, showers.0, at, showers.1);
         map.beat(queue, encoder, of, at, 1);

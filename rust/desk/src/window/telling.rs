@@ -78,11 +78,12 @@ impl Running {
         self.window.set_title(&self.title);
         #[cfg(target_arch = "wasm32")]
         crate::web::titled(&self.title);
-        let flown = self.flown.as_ref();
+        let mut flown = self.flown.as_mut();
         self.telemetry.told(self.screen.times.as_ref().map(|t| &t.all[..]), &self.profiler, || crate::telemetry::Place {
-            world: flown.map_or_else(|| view.clone(), |f| f.over.place().mapped.facts.seed.to_string()),
+            world: flown.as_ref().map_or_else(|| view.clone(), |f| f.over.place().mapped.facts.seed.to_string()),
             high,
-            foot: flown.is_some_and(Flown::on_the_land),
+            foot: flown.as_ref().is_some_and(|f| f.on_the_land()),
+            land: flown.as_mut().map_or_else(Default::default, |f| f.land_made.told()),
         });
         if self.screened.ui.dev.0 {
             let s = &self.screen;

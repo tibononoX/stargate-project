@@ -38,7 +38,7 @@ const PIXEL: usize = PLACES + PAGES;
 pub const TABLE: usize = PIXEL + 1;
 /// How many times a beat's bakes may work out the land (`Leaf::reads`; some 1 to 2.5 ms on the owner's card, 2026-12-22): a page of the three finest levels', two
 /// fifths of a coarser one's, whose rows are baked over beats, so that no beat takes more.
-const A_BEAT: u32 = SIDE * SIDE * 8;
+pub const A_BEAT: u32 = SIDE * SIDE * 8;
 /// The same in a beat that nobody sees (`Land::hurried`): `BAKES` pages of the finest levels'.
 const A_BEAT_HURRIED: u32 = SIDE * SIDE * 5 * BAKES as u32;
 /// The most pages baked in a beat, whatever their reads: as many as the card has room for (draw's `afar.rs`).
@@ -62,7 +62,7 @@ const LAID: usize = 4;
 const LET_GO: usize = 16;
 /// How long a page takes to come in over what stood for it, s.
 const FADE: f64 = 0.6;
-/// As high as land stands, m: what is past the horizon may still be seen over it.
+/// As high as a planet's land stands, m: what is past the horizon may still be seen over it. A small moon's stands up to 35 km high: as its bounds tell.
 const HIGHEST: f64 = 9000.0;
 
 /// The rows of the table that tell how far each page has come in.
@@ -197,6 +197,8 @@ pub struct Afar {
     pub able: bool,
     /// More baked in a beat, which nobody sees (`Land::hurried`).
     pub hurried: bool,
+    /// How many times one that is seen may work out the land (`A_BEAT`; fewer where the card cannot follow).
+    pub reads: u32,
     /// None shown nor baked, whatever is held (the reference drawing, rust-plan/13 step 0: the land as the map's finest level has it, everywhere).
     pub off: bool,
     /// How many of the squares it asked for have their room and are being made; the most pages wanted at once, before those past `PAGES` were let go.
@@ -221,6 +223,7 @@ impl Default for Afar {
             coming_in: false,
             able: false,
             hurried: false,
+            reads: A_BEAT,
             off: false,
             all: false,
             coming: 0,
@@ -235,7 +238,7 @@ impl Afar {
     }
     /// None of its pages held, all of its table told again: as if new, for the card as it is.
     pub(super) fn afresh(&mut self) {
-        *self = Afar { season: self.season, able: self.able, off: self.off, hurried: self.hurried, ..Afar::default() };
+        *self = Afar { season: self.season, able: self.able, off: self.off, hurried: self.hurried, reads: self.reads, ..Afar::default() };
     }
     /// How many pages it holds.
     pub fn pages(&self) -> usize {
@@ -253,9 +256,9 @@ impl Afar {
     }
 
     /// A beat: the pages an eye at `eye` (the map's frame, m) wants within `sides` (as `Hiding` has them), its pixels `pixel` radians wide, the
-    /// nearest first; those it lacks baked as far as a beat may, once the map's squares they read are held, or those asked for; its table told. None
+    /// nearest first; those it lacks baked as far as a beat may, once the map's squares they read are held, or those asked for; its table told. `highest`: its land, m. None
     /// of it with today's look or land.
-    pub fn beat(&mut self, p: &Placed, squares: &Squares, (sides, pixel): (&[[f64; 4]], f64), eye: V3, now: f64) {
+    pub fn beat(&mut self, p: &Placed, squares: &Squares, (sides, pixel, highest): (&[[f64; 4]], f64, f64), eye: V3, now: f64) {
         let all = std::mem::take(&mut self.all);
         // (Bakes the card never took: baked again.)
         self.season += u32::from(all && !self.bakes.is_empty());
@@ -285,7 +288,7 @@ impl Afar {
         let finest = finest(p.globe.radius / 1000.0);
         let levels = if finest >= 2 { LEVELS as u8 } else { 1 };
         self.wanted.clear();
-        let look = Look { eye, radius, sides, pixel, levels };
+        let look = Look { eye, radius, sides, pixel, levels, highest: highest.max(HIGHEST) };
         for face in 0..6u8 {
             for (i, j) in (0..6u16).flat_map(|j| (0..6u16).map(move |i| (i, j))) {
                 look.at(Leaf { level: 0, face, i, j }, &mut self.wanted);
@@ -306,7 +309,7 @@ impl Afar {
             self.table[PIXEL] = pixel_bits;
             self.rows.push(PIXEL);
         }
-        let mut budget = if self.able { [A_BEAT, A_BEAT_HURRIED][usize::from(self.hurried)] } else { 0 };
+        let mut budget = if self.able { [self.reads, A_BEAT_HURRIED][usize::from(self.hurried)] } else { 0 };
         // (A page begun in a beat before, its next rows first.)
         if let Some(b) = self.begun
             && budget > 0
@@ -472,6 +475,7 @@ struct Look<'a> {
     sides: &'a [[f64; 4]],
     pixel: f64,
     levels: u8,
+    highest: f64,
 }
 impl Look<'_> {
     /// A place and those finer within it, each if it is seen as near as its level's pages are wanted for, with how near it is.
@@ -481,11 +485,11 @@ impl Look<'_> {
         let corner = |a: f64, b: f64| face_way(face, (f64::from(leaf.i) + a) / n, (f64::from(leaf.j) + b) / n).map(|v| v * self.radius);
         let c = corner(0.5, 0.5);
         let off = |a: V3, b: V3| long([a[0] - b[0], a[1] - b[1], a[2] - b[2]]);
-        let r = [(0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (1.0, 1.0)].iter().fold(0.0f64, |r, (a, b)| r.max(off(c, corner(*a, *b)))) + HIGHEST;
+        let r = [(0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (1.0, 1.0)].iter().fold(0.0f64, |r, (a, b)| r.max(off(c, corner(*a, *b)))) + self.highest;
         let (far, d) = (long(self.eye), off(self.eye, c));
         // (Past the horizon, as far as its highest land could still be seen over it; or out of the eye's sides.)
         if far > self.radius {
-            let sees = (far * far - self.radius * self.radius).sqrt() + ((self.radius + HIGHEST).powi(2) - self.radius * self.radius).sqrt();
+            let sees = (far * far - self.radius * self.radius).sqrt() + ((self.radius + self.highest).powi(2) - self.radius * self.radius).sqrt();
             if d - r > sees {
                 return;
             }
@@ -496,7 +500,7 @@ impl Look<'_> {
         // (How wide a point of it is, m: as its face's middle has them, less towards its edges and corners, as the cube's are.)
         let (s, t) = ((2.0 * f64::from(leaf.i) + 1.0) / n - 1.0, (2.0 * f64::from(leaf.j) + 1.0) / n - 1.0);
         let point = self.radius * 2.0 / (n * f64::from(SIDE)) * (1.0 + s * s + t * t).powf(-0.75);
-        let near = (d - r).max(far - self.radius - HIGHEST).max(1.0);
+        let near = (d - r).max(far - self.radius - self.highest).max(1.0);
         // (A pixel as wide as the far land reads its pages by: so far away, its ground seen so slant there, the sphere's; farPages.wgsl `bakedGround`.)
         let to = [self.eye[0] - c[0], self.eye[1] - c[1], self.eye[2] - c[2]];
         let slant = (dot(to, c) / (long(to) * long(c)).max(1.0)).max(0.05);

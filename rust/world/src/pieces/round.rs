@@ -5,7 +5,7 @@ use base::cache::{Cache, Found, Place, Told};
 use base::num::{Pad, V2, V3 as Three, V4};
 use base::sums::round;
 
-use super::bounds::{Bounds, LIFT};
+use super::bounds::Bounds;
 use super::nodes::{Choice, Detail, Drawn, GRID, Held, Hiding, LEAF, Node, Ranges, Shapes, share_for, side_of, spacing_of};
 use super::shade::{FINEST, chosen};
 use crate::given::{Frame, Lattices};
@@ -197,6 +197,8 @@ pub struct Land {
     /// How far walls hang from its quarters' edges, m: over any gap between a fine one and a coarse one that stands in for what is not made yet, or one that still turns into its own shape
     /// (ticket 162). None once all has come.
     pub hung: f64,
+    /// How far off the eye its water is drawn apart from its bed, m (`moment::waves::Waves::reach`).
+    pub apart: f64,
     /// Where each of them reads its finer relief, in the same order.
     pub pages_of: Vec<Pages>,
     /// Goes up as a piece is made that its own shadow is drawn from.
@@ -211,6 +213,8 @@ pub struct Land {
     pub lacks: bool,
     /// Whether a beat may take as long as it needs, nothing of it being seen (a loading screen's): more made in each.
     pub hurried: bool,
+    /// How many pages one that is seen may have made (`PAGING`; fewer where the card cannot follow).
+    pub paged_most: usize,
     /// No room left for the pieces its shadow lacks: they are not asked for.
     crowded: bool,
     /// How many pieces the eye goes through, and its shadow past those or lacks, the last beat.
@@ -267,7 +271,7 @@ impl Land {
         let radius = p.globe.radius + p.globe.land[0];
         let ranges = Ranges::new(radius, detail);
         Land {
-            bounds: Bounds::new(&p.mapped.map),
+            bounds: Bounds::new(p),
             held: Cache::growing("pieces of land", room, ROOM),
             pages: Cache::new("pages", PAGES),
             whole: false,
@@ -296,10 +300,12 @@ impl Land {
             fine: 0,
             clear: f64::NEG_INFINITY,
             hung: 0.0,
+            apart: 0.0,
             pages_of: Vec::with_capacity(4 * ROOM),
             paging: Vec::with_capacity(PAGING_HURRIED),
             lacks: false,
             hurried: false,
+            paged_most: PAGING,
             crowded: false,
             asked_for: [0; 2],
             shade_share: 1.0,
@@ -369,7 +375,7 @@ impl Land {
         let at = eye.up.map(|v| v * (g.radius + eye.high));
         let sides = sides_of(g, eye, see);
         let bounds = &self.bounds;
-        let hiding = Hiding { heights: &|n| bounds.of(n), lowest: bounds.lowest + LIFT[0], sides: &sides };
+        let hiding = Hiding { heights: &|n| bounds.of(n), lowest: bounds.lowest, sides: &sides };
         let (held, shading, through, making, hurried) = (&mut self.held, &mut self.shading, &mut self.through, &self.making, self.hurried);
         self.shade_share = super::shade::asks(self.shade_share, self.asked_for, (self.crowded && !shading.is_empty(), self.missing.is_empty()));
         shading.clear();
@@ -407,7 +413,7 @@ impl Land {
         let (g, sea, now) = (&p.globe, p.globe.land[0], self.now);
         let at = eye.up.map(|v| v * (g.radius + eye.high));
         let sides = sides_of(g, eye, see);
-        let hiding = Hiding { heights: &|n| self.bounds.of(n), lowest: self.bounds.lowest + LIFT[0], sides: &sides };
+        let hiding = Hiding { heights: &|n| self.bounds.of(n), lowest: self.bounds.lowest, sides: &sides };
         let mut coming = false;
         let mut there = |n: Node, _: f64| {
             let Found::Own(piece) = self.held.get(n) else { return false };
@@ -480,7 +486,7 @@ impl Land {
         self.burn(p, eye);
         let sides = eye.sides.map(|s| side_in(g, &eye.axes, s, at));
         let bounds = &self.bounds;
-        let hiding = Hiding { heights: &|n| bounds.of(n), lowest: bounds.lowest + LIFT[0], sides: &sides };
+        let hiding = Hiding { heights: &|n| bounds.of(n), lowest: bounds.lowest, sides: &sides };
         let choice = Choice { eye: g.to_map(at), radius, ground: eye.ground - sea, ranges: &self.ranges.1, finest: LEAF, hiding: Some(&hiding) };
         self.held.beat();
         self.missing.clear();
@@ -507,7 +513,7 @@ impl Land {
         self.place(p, at, now);
         self.page(p, at);
         self.afar.hurried = self.hurried;
-        self.afar.beat(p, squares, (&sides, eye.pixel), g.to_map(at), now);
+        self.afar.beat(p, squares, (&sides, eye.pixel, self.bounds.highest), g.to_map(at), now);
         let full = self.ask(p, squares, now, if self.lacks { 0 } else { budget });
         let waiting = self.missing.len() - self.making.len();
         self.share = self.share_held.unwrap_or(share_for(self.share, self.detail.k, [ROOM as f64, used as f64, waiting as f64], full));
@@ -626,7 +632,7 @@ impl Land {
         }
         self.pages.settle();
         self.paging.clear();
-        while !self.lacks && self.paging.len() < if self.hurried { PAGING_HURRIED } else { PAGING } {
+        while !self.lacks && self.paging.len() < if self.hurried { PAGING_HURRIED } else { self.paged_most } {
             let Some(page) = self.pages.to_make() else { break };
             let (Some(n), Some(layer)) = (page.over(), self.pages.slot(page)) else { break };
             let (Found::Own(piece), Some(slot)) = (self.held.get(n), self.held.slot(n)) else {
@@ -688,7 +694,7 @@ impl Land {
         let four = |v: f64| V4::new(if v.is_finite() { v as f32 } else { 1e30 }, 0.0, 0.0, 0.0);
         (f.u_range, f.u_start) = (self.ranges.1.range.map(four), self.ranges.1.start.map(four));
         // (Beside the first range, which no piece reads: how far its walls hang, `pass/pack_corners.wgsl`.)
-        f.u_range[0].y = self.hung as f32;
+        (f.u_range[0].y, f.u_range[0].z) = (self.hung as f32, self.apart as f32);
         f.u_fireCount = fires::put(&g.fires, &self.burning.near, g.point(eye.up), &mut f.u_fires);
     }
 }
@@ -703,7 +709,7 @@ impl Burning {
 }
 
 /// How many pages may be made in a beat; in one that nobody sees (`Land::hurried`): some 500 are made as one lands, and were waited for longer than all else.
-const PAGING: usize = 4;
+pub const PAGING: usize = 4;
 pub const PAGING_HURRIED: usize = 64;
 
 /// The four sides of a box seen from the eye so (`see`), as `Seen::sides` are told.

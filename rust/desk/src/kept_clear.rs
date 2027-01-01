@@ -91,7 +91,7 @@ impl Keeps {
             self.all.push(Solid::Ring { middle: [0.0, middle, 0.0], way: [0.0, 0.0, 1.0], radii: [BAND.opening * RADIUS, RADIUS], thick: THICK });
             self.all.extend(dhd.map(|y| Solid::Stem { foot: [x, y, z], high: DHD[1], wide: DHD[0] }));
         }
-        self.all.extend(moored.posts(a.at).map(|(foot, high, wide)| Solid::Stem { foot, high, wide }));
+        self.all.extend(moored.posts(a.at).map(|(foot, high, wide, _)| Solid::Stem { foot, high, wide }));
     }
     /// The eye kept clear of them, a beat on (`Clear::step`).
     pub fn kept(&mut self, from: V3, to: V3, v: V3, dt: f64) -> V3 {

@@ -1,17 +1,25 @@
 mod common;
 
+use std::collections::BTreeMap;
+use std::hash::{DefaultHasher, Hash, Hasher};
+use std::path::Path;
+use std::sync::{Arc, Mutex};
+
 use base::jobs::Pool;
-use common::{PLAIN, card, scene};
+use common::{PLAIN, card, scene, scene_soon};
+use desk::told::By;
 use desk::{bench, open};
+use draw::dxil::Dxil;
 use draw::programs::Trust;
 use packet::Packet;
 
-/// The card lost on purpose, another asked for, all made again on it: the same picture, from where the eye had gone.
+/// The card lost on purpose, another asked for, all made again on it: the same picture, from where the eye had gone. By Direct3D, whose code is kept, with all its
+/// programs before; by Vulkan, which makes each anew, with those that stand in before as after.
 #[test]
 fn a_lost_card_is_met() {
     let pool = Pool::for_this_computer();
     for a in [true, false].into_iter().filter_map(card) {
-        let mut s = scene(&a, &pool);
+        let mut s = if a.name.contains("Vulkan") { scene_soon(&a, &pool, Trust::default()) } else { scene(&a, &pool) };
         let mut eye = s.first_eye();
         draw::eye::go(&mut eye, 20.0, 5.0, 30.0);
         s.look(&a.queue, &Packet { eye });
@@ -110,21 +118,67 @@ fn a_frame_s_other_work_is_told_by_stretches() {
     assert_eq!(told(false), []);
 }
 
+/// The code kept, and what was asked of it: each text's number, its code's sum.
+struct Heard(Arc<dyn Dxil>, Mutex<BTreeMap<u64, u64>>);
+impl Heard {
+    fn hears(&self, key: u64, code: &[u8]) {
+        self.1.lock().expect("heard").insert(key, sum(code));
+    }
+}
+impl Dxil for Heard {
+    fn kept(&self, key: u64) -> Option<Vec<u8>> {
+        self.0.kept(key).inspect(|c| self.hears(key, c))
+    }
+    fn made(&self, key: u64, hlsl: &str, stage: &str, entry: &str) -> Result<Option<Vec<u8>>, String> {
+        let code = self.0.made(key, hlsl, stage, entry)?;
+        code.iter().for_each(|c| self.hears(key, c));
+        Ok(code)
+    }
+    fn took(&self, name: &str) -> Option<f64> {
+        self.0.took(name)
+    }
+    fn told_took(&self, name: &str, s: f64) {
+        self.0.told_took(name, s);
+    }
+}
+fn sum(of: &(impl Hash + ?Sized)) -> u64 {
+    let mut h = DefaultHasher::new();
+    of.hash(&mut h);
+    h.finish()
+}
+
 /// Direct3D's code kept in a folder, made for the registers we take wgpu to have: the same picture as by wgpu's own way, but for a step of a colour in under a byte of a thousand.
+/// By wgpu's own way every program is compiled anew, minutes of it: not done again where the same texts, the same code, card, wgpu and picture passed before (`cache/same`,
+/// a file a pass, in any checkout), as it could only draw what it drew then.
 #[test]
 fn kept_code_draws_the_same() {
     let pool = Pool::for_this_computer();
     let Some(card) = card(false) else { return };
-    let mut kept = scene(&card, &pool);
-    if kept.trust.dxil.is_none() {
-        return println!("no compiler here to keep code of");
+    let trust = open::trust(&card, By::default(), Path::new("../cache"));
+    let Some(dxil) = trust.dxil.clone() else { return println!("no compiler here to keep code of") };
+    let heard = Arc::new(Heard(dxil, Mutex::default()));
+    let mut kept = open::opened(&card, &pool, common::view(), PLAIN, Trust { dxil: Some(heard.clone()), ..trust }).expect("a scene");
+    let a = bench::picture(&card, &mut kept).expect("a picture");
+    let lock = std::fs::read_to_string("../Cargo.lock").expect("what it is built with");
+    let with: Vec<&str> = lock.split("[[package]]").filter(|p| p.contains("name = \"wgpu") || p.contains("name = \"naga")).collect();
+    let codes = heard.1.lock().expect("heard").clone();
+    assert!(codes.len() > 100 && !with.is_empty(), "{} codes heard of, {} of wgpu's crates", codes.len(), with.len());
+    let folder = Path::new("../cache/same");
+    std::fs::create_dir_all(folder).expect("a folder");
+    let all = (&codes, &with, &card.name, &card.driver, &a, std::fs::read("tests/card.rs").expect("this test"));
+    let pass = format!("{:016x}", sum(&all));
+    let whole = std::path::absolute(folder).expect("its place");
+    if [whole.clone()].into_iter().chain(desk::files::elsewhere(&whole)).any(|f| f.join(&pass).exists()) {
+        return println!("the same {} codes and the same picture passed before", codes.len());
     }
-    let mut by_text = open::opened(&card, &pool, common::view(), PLAIN, Trust::default()).expect("a scene");
-    let (a, b) = (bench::picture(&card, &mut kept).expect("a picture"), bench::picture(&card, &mut by_text).expect("a picture"));
+    // (Those that stand in for the ground's other kinds draw it here, a picture the same to a bit: `a_lost_card_is_met`. The others were minutes more.)
+    let mut by_text = scene_soon(&card, &pool, Trust::default());
+    let b = bench::picture(&card, &mut by_text).expect("a picture");
     // (The two compilers round a sum here and there the other way: a step of a colour in a few bytes of a thousand, never more.)
     let apart: Vec<u8> = a.iter().zip(&b).filter(|(a, b)| a != b).map(|(a, b)| a.abs_diff(*b)).collect();
     println!("{} bytes of {} are a step apart", apart.len(), a.len());
     assert!(a.len() == b.len() && apart.iter().all(|d| *d == 1) && apart.len() * 1000 < a.len(), "{} bytes apart, the farthest by {:?}", apart.len(), apart.iter().max());
+    std::fs::write(whole.join(pass), "").expect("told");
 }
 
 /// One that has no room for what is asked is lost, short, and says of what: 250 GB here.

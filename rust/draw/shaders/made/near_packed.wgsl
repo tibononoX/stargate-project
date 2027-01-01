@@ -1,7 +1,7 @@
 // Made from made/pass_near and made/pass_colour by tools/today/nearPacked.mjs: the near land coloured from what `pack` laid, a pixel once. Its finer
 // slopes are those `pack` read from its pages; its squares are whole ones (those that cross an edge are drawn by their triangles still), so how fast
 // its ground's place changes from a pixel to the next is told rightly.
-//! uses: bound, craters, fires, ground/ice_flat, ground/ice_tones, ground/lake_flat, ground/leaves_laid, ground/looks, ground/met, ground/stones_laid, ground/tones, ice, kit, ledges, made/airFar, made/airNear, made/blocks, made/bulges, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/groundPaint, made/inputs, made/lamps, made/light, made/look, made/nearWaterPaint, made/pieces, made/relief, made/rivers, made/turf, mossed, planet, relief, rockWalls, shed, stains, world
+//! uses: bound, craters, fires, ground/ice_flat, ground/ice_tones, ground/lake_flat, ground/leaves_laid, ground/looks, ground/met, ground/stones_laid, ground/tones, ice, kit, ledges, made/airFar, made/airNear, made/blocks, made/bulges, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/groundPaint, made/inputs, made/lamps, made/light, made/look, made/nearWaterPaint, made/pieces, made/relief, made/rivers, made/turf, mossed, planet, relief, rockWalls, shed, slabsSeen, stains, world
 
 var<private> v_at: vec3f;
 
@@ -12,6 +12,8 @@ fn main_() {
   var c: vec3f = v_color;
   let off: f32 = length(v_rel);
   let px: f32 = max(g_L * 0.7, 0.0005);
+  // (A pixel there as wide as it is straight across, however slanted what it lies on: rockWalls.wgsl `rockWall_`. Its way changes from a pixel to the next, taken before any branch.)
+  let across_: f32 = 0.7 * off * length(fwidth(v_rel / max(off, 1e-6)));
   // (The planet's point there, a step from the eye's: what its look is read by, look.ts.)
   let q_: vec3f = v_q;
   ownClimate();
@@ -34,7 +36,10 @@ fn main_() {
     t1_ = 0.0;
   }
   sealess_ = t1_;
-  wallHere_ = rockTold_(v_at.xz, px, n);
+  wallHere_ = rockTold_(v_at.xz, px, across_, n);
+  if (wallHere_ <= 0.0) {
+    wallHere_ = slabSeen_(v_q, normalize(v_way), px);
+  }
   // (Its covers after its slopes, by its big forms' (mesh): the same seen from any distance, docs/land-up-close-plan/10 R1.)
   // (A world without water's high ground and plains told by its ground under its craters: cover.ts craterUnder_, as land.ts craterHeight.)
   if (isDry() > 0.5 && world_.craterRule_.x > 0.0) {
@@ -392,8 +397,9 @@ fn main_() {
     // (A wall of rock is cut in blocks: its face between them smooth, hardly any of the small stones its paint is laid in.)
     let gWhole: vec3f = c;
     c = groundToned_(c, stone_, gT.x, gA, gB, mix(gBy, 1.0, gOne), (gWa + gWb) / (gWa + gWb + max(gCanopy, 0.0) + 0.0001), gAt, gPlanes, px) * (1.0 - 0.15 * gHollow * gDeep);
-    c = mix(c, gWhole, 0.45 * wallHere_);
-    gT = vec4f(gT.x, gT.yzw * (1.0 - 0.5 * wallHere_));
+    // (Bare rock underfoot nearly none of them: it looked a bed of gravel.)
+    c = mix(c, gWhole, select(0.45, 0.88, pieceSlab_ > 0.0) * wallHere_);
+    gT = vec4f(gT.x, gT.yzw * (1.0 - select(0.5, 0.85, pieceSlab_ > 0.0) * wallHere_));
     stonesLaid_(&c, &gT, gAt.xz, gdx.xz, gdy.xz, gA, gB, gBy, px);
     leavesLaid_(&c, &gT, gAt.xz, gdx.xz, gdy.xz, gNear * (1.0 - gSnow) * (1.0 - clamp(waterK_ + saltK_, 0.0, 1.0)) * smoothstep(0.70, 0.86, min(mesh.y, n.y)), px);
     // (Shut in where it meets the gate's legs and the DHD's feet, as against a stone: a little darker against them, made/bulges `gateBy_`.)

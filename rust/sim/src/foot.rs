@@ -122,8 +122,31 @@ pub struct Solid {
     pub top0: f64,
     pub top1: f64,
     pub low: Option<f64>,
-    pub poly: Option<Arc<[f64]>>,
+    pub poly: Option<Outline>,
     pub surface: Option<Arc<dyn Fn(f64, f64) -> f64 + Send + Sync>>,
+}
+/// An outline's corners, x and z by twos: up to eight of them held here, so that a frame asks for no memory (a tilted ship's boxes, a trunk's post).
+#[derive(Clone)]
+pub enum Outline {
+    Few([f64; 16], usize),
+    Many(Arc<[f64]>),
+}
+impl Outline {
+    pub fn few<const N: usize>(of: [f64; N]) -> Outline {
+        const { assert!(N <= 16) };
+        let mut all = [0.0; 16];
+        all[..N].copy_from_slice(&of);
+        Outline::Few(all, N)
+    }
+}
+impl core::ops::Deref for Outline {
+    type Target = [f64];
+    fn deref(&self) -> &[f64] {
+        match self {
+            Outline::Few(all, n) => &all[..*n],
+            Outline::Many(all) => all,
+        }
+    }
 }
 impl Solid {
     /// A box as high as said everywhere.

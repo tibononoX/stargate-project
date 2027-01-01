@@ -13,6 +13,9 @@ pub enum Res {
     /// The land's depth, its marks with it (a stencil).
     Depth,
     Colour,
+    /// The water near the eye as it lies seen from above; the depth of its moved top (`waters.rs`).
+    Beds,
+    Topped,
     /// The same as it was before the water's top was laid over it, which reads what is under it there.
     Behind,
     Tiles,
@@ -23,6 +26,8 @@ pub enum Res {
     History,
     /// The sun's light spread toward it, at a quarter of the size.
     Shafts,
+    /// The shade the clouds lay and how high their tops stand towards the sun, at half the size (`pass/cloudCast.wgsl`).
+    Cast,
     View,
     /// Kept from frame to frame, drawn again as the eye climbs.
     FarAir,
@@ -46,10 +51,12 @@ pub fn made_by_a_pass(name: &str) -> Option<Res> {
         "burning" => Res::Burning,
         "u_farAirs" => Res::FarAir,
         "u_dotted" => Res::Dotted,
+        "u_beds" => Res::Beds,
         "u_view" => Res::View,
         "u_smoothed" => Res::Smoothed,
         "u_before" => Res::History,
         "u_shafts" => Res::Shafts,
+        "u_cloudCast" => Res::Cast,
         _ => return None,
     })
 }
@@ -134,10 +141,17 @@ pub const FRAME: &[Pass] = &[
     // (Another world's land first, where its own scene drew it nearer than all this one's: the sky then only where neither drew anything.)
     drawn("sky", &["others", "sky", "over"], &[], &[(Res::Colour, false)], Some((Res::Depth, Deep::On))),
     // (The water's top near the eye, over all that stands or lies under it, which it reads as it is so far: `waters.rs`.)
+    // (How deep it is there first, from above; then its own depth alone, its waves standing before one another, so that each pixel of it is lit once.)
+    Pass { when: When::Watered, ..drawn("beds", &["bed"], &[], &[(Res::Beds, true)], None) },
+    Pass { when: When::Watered, ..drawn("topped", &["water_early"], &[Res::Beds], &[], Some((Res::Topped, Deep::New))) },
     Pass { name: "behind", programs: &[], reads: &[Res::Colour], into: Into::Copied(Res::Colour, Res::Behind), when: When::Watered },
-    Pass { when: When::Watered, ..drawn("water", &["water"], &[Res::Packed, Res::Depth, Res::Behind, Res::FarAir], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read))) },
+    Pass { when: When::Watered, ..drawn("water", &["water"], &[Res::Packed, Res::Depth, Res::Beds, Res::Behind, Res::FarAir], &[(Res::Colour, false)], Some((Res::Topped, Deep::Read))) },
+    // (Then its depth in all else's, for what goes by how far off what one sees is.)
+    Pass { when: When::Watered, ..drawn("laid", &["water_laid"], &[Res::Beds], &[], Some((Res::Depth, Deep::On))) },
     // (A world's clouds from high up, over its land and round its edge, behind what stands nearer: by the depth.)
-    Pass { when: When::Clouded, ..drawn("clouds", &["clouds"], &[Res::Depth, Res::FarAir], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read))) },
+    // (What is as well asked at half the size, first.)
+    Pass { when: When::Clouded, ..drawn("cloudCast", &["cloudCast"], &[Res::Depth], &[(Res::Cast, true)], None) },
+    Pass { when: When::Clouded, ..drawn("clouds", &["clouds"], &[Res::Depth, Res::FarAir, Res::Cast], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read))) },
     // (What is seen through, last, over all that is behind it: the event horizon, its depth first, and the kawoosh laid on the view; the place behind the
     // water in the world's stead once the eye is past it, and the outline left in the water (`through.rs`); then the jumper's
     // glass and its glows, over all that is seen through them or round them, the sky too.)

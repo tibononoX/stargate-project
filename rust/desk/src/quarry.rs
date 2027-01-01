@@ -10,7 +10,7 @@ use forms::rocks::whole::Form;
 use world::worlds::Placed;
 
 use crate::card::Card;
-use crate::laying::{Laying, beside, gives_way};
+use crate::laying::{Closing, Laying, beside, gives_way};
 use crate::sown::Own;
 use crate::stones::Stone;
 
@@ -48,6 +48,8 @@ pub struct Quarry {
     pub stones: crate::stones::Stones,
     /// The kinds whose pictures are still to be painted, once their models are on the card.
     unpainted: Vec<usize>,
+    /// Those written, on their way to the card.
+    closing: Closing<usize>,
     /// Whether pictures its stones wear are being painted.
     dressing: bool,
     /// The window's size (px) as those seen by their pictures were last told it.
@@ -80,7 +82,7 @@ impl Quarry {
             Quarried { stones: (stones, forms), grain, sown: (own, sown) }
         });
         let sown = crate::sown::Sown::new(world::numbers::own_forms::blooms_of(seed));
-        Quarry { asked: Some(Laying::Made(asked)), room: None, wears: None, sown, stones: crate::stones::Stones::new(crate::dress::Dress::of(&p.mapped.facts)), unpainted: Vec::new(), dressing: false, window: None }
+        Quarry { asked: Some(Laying::Made(asked)), room: None, wears: None, sown, stones: crate::stones::Stones::new(crate::dress::Dress::of(&p.mapped.facts)), unpainted: Vec::new(), closing: Closing::default(), dressing: false, window: None }
     }
     /// Whether its rocks are still being made.
     pub fn waits(&self) -> bool {
@@ -88,7 +90,7 @@ impl Quarry {
     }
     /// Whether some kinds' pictures are still to be painted, or some its stones wear.
     pub fn unpainted(&self) -> bool {
-        self.dressing || self.wears.is_some() || !self.unpainted.is_empty()
+        self.dressing || self.wears.is_some() || !self.unpainted.is_empty() || !self.closing.is_empty()
     }
     /// The pictures its stones wear painted, then its kinds' own, seen from afar, `most` of them at a time, once what paints them is there. True: none is left.
     pub fn paint(&mut self, card: &Card, scene: &mut Scene, pool: &Pool, most: usize) -> bool {
@@ -141,7 +143,11 @@ impl Quarry {
             }
             return false;
         }
+        while self.closing.sent(&card.queue).is_some() {}
         for _ in 0..most {
+            if played && self.closing.is_full() {
+                break;
+            }
             let Some(kind) = self.unpainted.last().copied() else { break };
             let (slot, by, of, ball) = if let Some((of, ball)) = self.stones.painted(kind) {
                 // (Seen from afar in what it wears: its plants', which come first, wait for none of it.)
@@ -152,11 +158,11 @@ impl Quarry {
             } else {
                 (self.sown.pictured(kind), Paints::Plant, self.sown.painted(kind), self.sown.ball(kind))
             };
-            if !scene.thing_pictured((&card.device, &card.queue), (kind, slot, by), LAYERS as u32, &of, ball) {
-                break;
-            }
+            let Some(orders) = scene.thing_pictured(&card.device, (kind, slot, by), LAYERS as u32, &of, ball) else { break };
+            self.closing.ask(played.then_some(pool), kind, orders);
             self.unpainted.pop();
         }
+        while !played && self.closing.sent(&card.queue).is_some() {}
         self.asked.is_none() && !self.unpainted()
     }
     /// The window's size told to what is seen by its pictures, once and as it changes.

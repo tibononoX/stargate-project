@@ -1,4 +1,4 @@
-//! uses: bound, ground/clear, ground/drift, lakeIce, made/nearWaterPaint
+//! uses: bound, ground/clear, ground/cracks_near, ground/drift, lakeIce, made/nearWaterPaint
 
 // A frozen lake's cracks as they are seen beyond a few steps and from the air (rust-plan/20, part 15, I8; the owner, 2026-12-25: "The further texture should still show coherent cracks but
 // without parallax"): the same plates as near (ground/plates.wgsl), their seams and the walls under them laid flat, one step in the place of a walk; and long cracks along some of those seams,

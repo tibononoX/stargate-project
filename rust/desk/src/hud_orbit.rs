@@ -51,12 +51,16 @@ pub fn path(p: [f64; 3], v: [f64; 3], mu: f64, spin: [f64; 3], ground: f64) -> O
     if r0 < 1.0 || hl < 1e-6 || mu <= 0.0 {
         return None;
     }
+    // (One that leaves, or all but does: 1 over how long it is, by its energy.)
+    let leaves = dot(v, v) / mu - 2.0 / r0;
+    if leaves > -1e-9 / r0 {
+        return Some(leaving((p, v), 1.0 / leaves.max(1e-9 / r0), (mu, spin, ground)));
+    }
     // (Its shape: how round, which way its lowest is; a round one's from where it is.)
     let ev = sub(scale(cross(v, h), 1.0 / mu), scale(p, 1.0 / r0));
     let e = length(ev).max(1e-9);
     let (x, e) = if e < 1e-7 { (scale(p, 1.0 / r0), 0.0) } else { (scale(ev, 1.0 / e), e) };
-    // (Not quite a parabola: the times are a hyperbola's or an ellipse's.)
-    let e = if (e - 1.0).abs() < 1e-6 { 1.0 + 1e-6 } else { e };
+    let e = e.min(1.0 - 1e-15);
     let y = scale(cross(h, x), 1.0 / hl);
     let l = hl * hl / mu;
     let at = |th: f64| {
@@ -66,14 +70,9 @@ pub fn path(p: [f64; 3], v: [f64; 3], mu: f64, spin: [f64; 3], ground: f64) -> O
     let th0 = dot(p, y).atan2(dot(p, x));
     let time = timer(e, l, mu);
     let t0 = time(th0);
-    // (How far round it goes: to the ground, if it comes down there, else a turn, or as far as a leaving one is followed.)
+    // (How far round it goes: to the ground, if it comes down there, else a turn.)
     let ground_at = (e > 0.0).then(|| ((l / ground - 1.0) / e).clamp(-1.0, 1.0).acos());
-    let mut end = if e < 1.0 { th0 + core::f64::consts::TAU } else { (-1.0 / e).acos() - 1e-3 };
-    if e >= 1.0 {
-        // (A leaving one, as far as it is followed.)
-        let far = ((l / (FARTHEST * ground).max(4.0 * r0) - 1.0) / e).clamp(-1.0, 1.0).acos();
-        end = end.min(far.max(th0));
-    }
+    let mut end = th0 + core::f64::consts::TAU;
     let mut meets = None;
     if let Some(g) = ground_at.filter(|_| l / (1.0 + e) < ground) {
         // (It comes down to the ground where its way is past its highest and the ground's at -g, round from where it is.)
@@ -96,37 +95,62 @@ pub fn path(p: [f64; 3], v: [f64; 3], mu: f64, spin: [f64; 3], ground: f64) -> O
     path.count = POINTS;
     path.meets = meets.map(at_time);
     let lo = l / (1.0 + e);
-    path.apses = [if e < 1.0 { l / (1.0 - e) - ground } else { f64::INFINITY }, lo - ground];
+    path.apses = [l / (1.0 - e) - ground, lo - ground];
     let before = |th: f64| {
         let th = wrap_after(th, th0);
         (th <= end).then(|| at_time(th))
     };
     path.lowest = (lo > ground && e > 1e-6).then(|| before(0.0)).flatten();
-    path.highest = (e < 1.0 && e > 1e-6).then(|| before(core::f64::consts::PI)).flatten();
+    path.highest = (e > 1e-6).then(|| before(core::f64::consts::PI)).flatten();
     // (Its energy kept: v² = mu (2/r - (1 - e²)/l).)
     let low = if path.meets.is_some() { ground } else { lo };
     path.fastest = (mu * (2.0 / low - (1.0 - e * e) / l)).max(0.0).sqrt();
     Some(path)
 }
 
-/// When it is at each way round (seconds since its lowest), on an orbit so round (`e`), so wide (`l`, m), round a pull `mu`.
+/// The path of one that leaves its planet for good (a hyperbola, its half length `long`, m) from `p` going `v` as the stars see it: all told from
+/// where it is and how it goes, never by the angle round, which hardly changes far out and on a way almost straight up. Its places `x` on (its hyperbolic
+/// anomaly, from where it is).
+fn leaving((p, v): ([f64; 3], [f64; 3]), long: f64, (mu, spin, ground): (f64, [f64; 3], f64)) -> Path {
+    let (r0, h) = (length(p), cross(p, v));
+    let wide = dot(h, h) / mu;
+    let e = (1.0 + wide / long).sqrt();
+    let n = (mu / (long * long * long)).sqrt();
+    // (Its height `x` on is `a cosh x + b sinh x - long`; the two together and apart, the small one by the other.)
+    let (a, b) = (r0 + long, dot(p, v) * (long / mu).sqrt());
+    let round = long * long * e * e;
+    let [sum, less] = if b >= 0.0 { [a + b, round / (a + b)] } else { [round / (a - b), a - b] };
+    let at = |x: f64| {
+        let (sh, up) = (x.sinh(), 2.0 * (0.5 * x).sinh().powi(2));
+        let on = (r0 * sh + b * up) / (long * n);
+        let after = on + (sh - x) / n;
+        Point { at: unturned(add(scale(p, 1.0 - long / r0 * up), scale(v, on)), spin, after), after }
+    };
+    let root = |r: f64| (r * r + long * (2.0 * r - wide)).max(0.0).sqrt();
+    let far = (FARTHEST * ground).max(4.0 * r0);
+    let lo = wide / (1.0 + e);
+    let meets = (b < 0.0 && lo < ground && r0 > ground).then(|| (less / (ground + long + root(ground))).ln());
+    let end = meets.unwrap_or_else(|| ((far + long + root(far)) / sum).ln());
+    let mut path = Path { count: POINTS, apses: [f64::INFINITY, lo - ground], meets: meets.map(at), ..Path::default() };
+    for (k, q) in path.points.iter_mut().enumerate() {
+        *q = at(end * k as f64 / (POINTS - 1) as f64);
+    }
+    path.lowest = (b < 0.0 && lo > ground).then(|| at(0.5 * (less / sum).ln()));
+    let low = if meets.is_some() { ground } else { lo };
+    path.fastest = (mu * (2.0 / low + 1.0 / long)).sqrt();
+    path
+}
+
+/// When it is at each way round (seconds since its lowest), on an orbit so round (`e`, under 1), so wide (`l`, m), round a pull `mu`.
 fn timer(e: f64, l: f64, mu: f64) -> impl Fn(f64) -> f64 {
+    let a = l / (1.0 - e * e);
+    let n = (mu / (a * a * a)).sqrt();
     move |th: f64| {
-        if e < 1.0 {
-            let a = l / (1.0 - e * e);
-            let n = (mu / (a * a * a)).sqrt();
-            // (The angle within a turn, whole turns kept apart, so its time goes on smoothly through every half turn.)
-            let turns = (th / core::f64::consts::TAU).round();
-            let within = th - turns * core::f64::consts::TAU;
-            let big = 2.0 * ((1.0 - e).sqrt() * (0.5 * within).sin()).atan2((1.0 + e).sqrt() * (0.5 * within).cos());
-            (big - e * big.sin()) / n + turns * core::f64::consts::TAU / n
-        } else {
-            let a = l / (e * e - 1.0);
-            let n = (mu / (a * a * a)).sqrt();
-            let k = ((e - 1.0) / (e + 1.0)).sqrt() * (0.5 * th).tan();
-            let f = 2.0 * k.clamp(-0.999_999_999, 0.999_999_999).atanh();
-            (e * f.sinh() - f) / n
-        }
+        // (The angle within a turn, whole turns kept apart, so its time goes on smoothly through every half turn.)
+        let turns = (th / core::f64::consts::TAU).round();
+        let within = th - turns * core::f64::consts::TAU;
+        let big = 2.0 * ((1.0 - e).sqrt() * (0.5 * within).sin()).atan2((1.0 + e).sqrt() * (0.5 * within).cos());
+        (big - e * big.sin()) / n + turns * core::f64::consts::TAU / n
     }
 }
 /// An angle on from `from`, within a turn.
@@ -247,5 +271,35 @@ mod tests {
         let p = path([r, 0.0, 0.0], [0.0, 0.0, v], MU, [0.0; 3], R).expect("a path");
         assert!(p.apses[0].is_infinite() && p.highest.is_none() && p.meets.is_none());
         assert!(p.points().windows(2).all(|w| length(w[1].at) >= length(w[0].at) - 1.0 && w[1].after > w[0].after));
+    }
+
+    /// Leaving however fast, from however far, as good as straight up or not: it begins where it is, goes on the way it flies, and is where a flight
+    /// step by step puts it. (Cut a thousandth of a radian before the way it goes off to, it ran back to the planet: ticket 284.)
+    #[test]
+    fn a_path_that_leaves_goes_on_the_way_it_flies() {
+        for (far, up, aside) in [2.0, 5.0, 40.0, 300.0].into_iter().flat_map(|r| [2.0e4, 1.0e5, 1.0e7].into_iter().flat_map(move |u| [1e-3, 5.0, 465.0, 3000.0].map(|a| (r, u, a)))) {
+            let (r, v) = (far * R, [up, 0.0, aside / far]);
+            let p = path([r, 0.0, 0.0], v, MU, [0.0; 3], R).expect("a path");
+            let (said, points) = (format!("{far} radii out, {up} m/s, {aside} aside"), p.points());
+            assert!(length(sub(points[0].at, [r, 0.0, 0.0])) < 1.0 && points[0].after == 0.0, "{said}: {:?}", points[0]);
+            assert!(points.windows(2).all(|w| w[1].after > w[0].after && w[1].at[0] > w[0].at[0]), "{said}: it turns back");
+            assert!((length(points[POINTS - 1].at) / (20.0 * R).max(4.0 * r) - 1.0).abs() < 1e-6, "{said}: {:?}", points[POINTS - 1]);
+        }
+        // (Coming in and past, its lowest 3 radii out, flown step by step to its tenth place from the end.)
+        let (p0, v0) = ([-30.0 * R, 0.0, 4.0 * R], [1.5e4, 0.0, 0.0]);
+        let p = path(p0, v0, MU, [0.0; 3], R).expect("a path");
+        let (low, to) = (p.lowest.expect("its lowest"), p.points()[POINTS - 10]);
+        assert!(p.meets.is_none() && (length(low.at) - R - p.apses[1]).abs() < 1.0 && p.points().iter().all(|q| length(q.at) > length(low.at) - 1.0), "{low:?}");
+        let (mut q, mut u) = (p0, v0);
+        let dt = to.after / 200_000.0;
+        for _ in 0..200_000 {
+            q = add(q, scale(u, 0.5 * dt));
+            u = add(u, scale(q, -MU * dt / length(q).powi(3)));
+            q = add(q, scale(u, 0.5 * dt));
+        }
+        assert!(length(sub(q, to.at)) < 1000.0, "flown: {q:?}; told: {to:?}");
+        // (Straight at it: where it meets the ground.)
+        let m = path([20.0 * R, 0.0, 0.0], [-1.0e5, 0.0, 1.0], MU, [0.0; 3], R).and_then(|p| p.meets).expect("it meets the ground");
+        assert!((length(m.at) - R).abs() < 1.0 && (m.after - 19.0 * R / 1.0e5).abs() < 10.0, "{m:?}");
     }
 }

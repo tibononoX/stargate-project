@@ -400,9 +400,7 @@ impl crate::scene::Scene {
     }
     /// What was drawn into its own picture from the sun (`clear`: that picture emptied first), or into the sun's near map, sent to the card.
     pub fn ship_sent(&mut self, (device, queue): (&wgpu::Device, &crate::writes::Queue), onto: Onto, clear: bool) {
-        let mut encoder = device.create_command_encoder(&Default::default());
-        self.ship_laid(&mut encoder, onto, clear);
-        queue.send(encoder.finish());
+        queue.within(device, |encoder| self.ship_laid(encoder, onto, clear));
     }
     /// The same into a sending begun.
     pub(crate) fn ship_laid(&mut self, encoder: &mut wgpu::CommandEncoder, onto: Onto, clear: bool) {

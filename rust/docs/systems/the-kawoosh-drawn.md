@@ -13,10 +13,11 @@ The unstable vortex bursting out of the opening gate, on the card: drawn apart a
 - `draw/shaders/pass/unit_corners.wgsl`
 - `draw/shaders/pass/lay.wgsl`
 - `desk/src/kawooshed.rs`
+- `desk/tests/by_the_gate/burst.rs`
 
-**Door**: `draw::kawoosh`: `put` (a uniform laid by today's name), `BLOCK`, `GAIN`, `PICTURE`, `DEEP`, `SAMPLES`; `Scene::kawoosh_put`, `kawoosh_has`, `kawoosh_begun`, `kawoosh_places`, `kawoosh_drawn`, `kawoosh_resolved`, `kawoosh_laid`; `desk::kawooshed`: `Kawooshed` (`beat`), `see_of`.
+**Door**: `draw::kawoosh`: `put` (a uniform laid by today's name), `BLOCK`, `GAIN`, `PICTURE`, `DEEP`, `SAMPLES`; `Scene::kawoosh_put`, `kawoosh_has`, `kawoosh_can`, `kawoosh_begun`, `kawoosh_places`, `kawoosh_drawn`, `kawoosh_resolved`, `kawoosh_emptied`, `kawoosh_laid`; `desk::kawooshed`: `Kawooshed` (`beat`), `see_of`.
 
-Door sum: `2631ddd1`
+Door sum: `7c504ff8`
 
 ## In and out
 
@@ -32,6 +33,8 @@ Another look of the vortex: a `VortexParams`.
 
 ## What must hold
 
+- It is got ready in the 1.76 s before it bursts, a step a frame (`Kawooshed::readied`): its meshes, its pictures at their size, then all its programs used once, its picture emptied (a whole kawoosh is drawn, by the frame's own view) and laid over the view, which changes no pixel: `got_ready_it_changes_nothing_seen`. In the frame it burst in else, 0.1 to 0.3 s of it (2026-12-31).
+- Seen from nearer its picture is smaller, by sixteenths (`picture_size`): each other size is five pictures made anew: `its_picture_keeps_its_size_for_some_steps`.
 - Every number it is told has its place in its block; its two passes are drawn, then it is laid: `all_the_kawoosh_is_told_has_its_place_in_its_block`.
 - The view's matrix puts what is straight ahead in the middle of the view: `what_is_straight_ahead_is_in_the_middle_of_the_view`.
 

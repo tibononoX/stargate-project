@@ -160,8 +160,7 @@ impl crate::scene::Scene {
     /// A whole picture drawn into `to` by a program of no corners of its own: over nothing or over what is there, by so many corners.
     fn squared(&self, (device, queue): (&wgpu::Device, &crate::writes::Queue), name: &str, to: &wgpu::TextureView, group: &wgpu::BindGroup, (clear, corners): (bool, u32)) {
         let Some(Made::Draws(program)) = self.programs.get(name, None) else { return };
-        let mut encoder = device.create_command_encoder(&Default::default());
-        {
+        queue.within(device, |encoder| {
             let colour = wgpu::RenderPassColorAttachment { view: to, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: if clear { wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT) } else { wgpu::LoadOp::Load }, store: wgpu::StoreOp::Store } };
             let mut p = encoder.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some(name), color_attachments: &[Some(colour)], ..Default::default() });
             p.set_pipeline(program);
@@ -170,8 +169,7 @@ impl crate::scene::Scene {
             }
             p.set_bind_group(3, group, &[]);
             p.draw(0..corners, 0..1);
-        }
-        queue.send(encoder.finish());
+        });
     }
     /// A step of this frame's picture drawn, as its program is told (today's `HorizonRenderer`'s draws, in its order): the surface over nothing,
     /// the foam over it, both into the picture or `aside`, over nothing where `clear`; the smear from aside into the picture.

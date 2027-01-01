@@ -117,8 +117,10 @@ pub struct Here {
     pub toast: Option<Toast>,
     /// Out in space with the free camera: the body it points at; none, nothing is.
     pub pointed: Option<Pointed>,
-    /// How fast the free camera goes, m/s, and how many times as fast as by itself the wheel has it, while it is to be seen.
+    /// How fast the free camera goes, m/s, and how many times as fast as a ship the wheel has it, while it is to be seen.
     pub speed: Option<(f64, f64)>,
+    /// Which of the free cameras it is, and the body it goes by and how far its ground is, m, while that is to be seen.
+    pub camera: Option<(&'static str, Option<(String, f64)>)>,
     /// On foot: where one looks and the gate's way, for the compass at the top of the view; none, no compass.
     pub compass: Option<map::ground::Compass>,
     /// A world being opened: its loading screen over the view (`loading`); nothing is taken from the player meanwhile, for play or for a menu.
@@ -524,7 +526,7 @@ impl Screens {
     }
     /// Whether anything is to be drawn: a menu, a loading screen, or what is play's own, none of it over the tunnel between two gates.
     fn anything(&self, here: &Here) -> bool {
-        let plays = self.dev.0 || (!here.hints.is_empty() && !here.hints_apart) || here.toast.is_some() || here.book.is_some() || here.aim || here.pointed.is_some() || here.speed.is_some() || here.compass.is_some() || going::speaks(&here.places);
+        let plays = self.dev.0 || (!here.hints.is_empty() && !here.hints_apart) || here.toast.is_some() || here.book.is_some() || here.aim || here.pointed.is_some() || here.speed.is_some() || here.camera.is_some() || here.compass.is_some() || going::speaks(&here.places);
         self.drawn.is_some() || here.loading.is_some() || (plays && !here.tunnel)
     }
 
@@ -718,7 +720,7 @@ impl Screens {
     }
 }
 
-/// Over play: on foot its compass; out in space what the free camera points at; how fast that camera goes.
+/// Over play: on foot its compass; out in space what the free camera points at; how fast that camera goes, and which it is.
 fn told_of_the_way(p: &egui::Painter, screen: egui::Rect, here: &Here) {
     if let Some(c) = &here.compass {
         map::ground::compass(p, screen, c);
@@ -728,6 +730,9 @@ fn told_of_the_way(p: &egui::Painter, screen: egui::Rect, here: &Here) {
     }
     if let Some(speed) = here.speed {
         pointed::speed(p, screen, speed);
+    }
+    if let Some((camera, by)) = &here.camera {
+        pointed::camera(p, screen, (camera, by.as_ref()));
     }
 }
 fn input_cleared(i: &mut Input) {

@@ -21,6 +21,8 @@ const HEIGHTS: u64 = 35 * 35 * 16;
 const FINE: u64 = 67 * 67 * 16;
 const SLOPES: u64 = 65 * 65 * 16;
 const EACH: u64 = HEIGHTS + 2 * FINE + SLOPES;
+/// What a piece's steps are drawn on: nothing is kept of it, they write their list.
+pub(crate) const DRAWN: wgpu::ColorTargetState = wgpu::ColorTargetState { format: wgpu::TextureFormat::R8Unorm, blend: None, write_mask: wgpu::ColorWrites::empty() };
 const STEPS: [(&str, u32); 3] = [("heights", 35), ("fine", 67), ("slopes", 65)];
 /// What a land is made with: its pieces, their pages, its shadow. Asked for before all others, which wait for it.
 pub(crate) const MADE_WITH: [&str; 5] = ["heights", "fine", "slopes", "pages", "shade"];
@@ -28,6 +30,7 @@ pub(crate) const MADE_WITH: [&str; 5] = ["heights", "fine", "slopes", "pages", "
 pub struct Ground {
     squares: OnCard,
     making: wgpu::Buffer,
+    drawn: wgpu::TextureView,
     atlas: wgpu::Buffer,
     slopes: wgpu::Buffer,
     /// What each piece being made is told, and the group that binds it.
@@ -59,6 +62,18 @@ impl Ground {
         let atlas = buffer("u_atlas", room as u64 * HEIGHTS, U::STORAGE | U::COPY_SRC);
         let slopes = buffer("u_slopes", room as u64 * SLOPES, U::STORAGE | U::COPY_SRC);
         let making = buffer("making", MOST_HURRIED as u64 * EACH, U::STORAGE | U::COPY_SRC);
+        let drawn = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("a step of a piece"),
+            size: wgpu::Extent3d { width: STEPS[1].1, height: STEPS[1].1, depth_or_array_layers: 1 },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: DRAWN.format,
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+            view_formats: &[],
+            texture_binding_view_dimension: None,
+        });
+        let drawn = drawn.create_view(&Default::default());
         for (name, b) in [("u_where", &squares.places_there), ("u_atlas", &atlas), ("u_slopes", &slopes), ("making", &making)] {
             data.buffers.insert(name.into(), b.clone());
         }
@@ -76,7 +91,7 @@ impl Ground {
                 Ok((f, l, group))
             })
             .collect::<Result<_, String>>()?;
-        Ok(Ground { squares, making, atlas, slopes, told, frame, lattices, pages, whole, fresh, room, afar: None })
+        Ok(Ground { squares, making, drawn, atlas, slopes, told, frame, lattices, pages, whole, fresh, room, afar: None })
     }
     /// Its lists for the pieces made longer, for `room` of them, what they held copied in: the pieces' heights and their slopes.
     fn grow(&mut self, device: &wgpu::Device, encoder: &mut wgpu::CommandEncoder, data: &mut Data, room: usize) {
@@ -100,18 +115,20 @@ impl Ground {
             queue.put(&self.told[k].0, 0, bytemuck::bytes_of(&*self.frame));
             queue.put(&self.told[k].1, 0, bytemuck::bytes_of(&self.lattices));
         }
-        {
-            let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor { label: Some("make"), timestamp_writes: None });
+        // (A pass a step, all its pieces at once in it: the card waits between two passes that write a list, never between two of one's own.)
+        let ops = wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT), store: wgpu::StoreOp::Discard };
+        for (made, own, side) in [a, b, c] {
+            let Made::Draws(pipeline) = made else { return false };
+            let into = [Some(wgpu::RenderPassColorAttachment { view: &self.drawn, depth_slice: None, resolve_target: None, ops })];
+            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some("make"), color_attachments: &into, ..Default::default() });
+            pass.set_viewport(0.0, 0.0, side as f32, side as f32, 0.0, 1.0);
             pass.set_bind_group(1, &by.shared[1], &[]);
             pass.set_bind_group(2, &by.shared[2], &[]);
-            for (made, own, side) in [a, b, c] {
-                let Made::Runs(pipeline) = made else { return false };
-                pass.set_pipeline(pipeline);
-                pass.set_bind_group(3, &own.0, if own.1 { &[0] } else { &[] });
-                for told in self.told.iter().take(these.len()) {
-                    pass.set_bind_group(0, &told.2, &[]);
-                    pass.dispatch_workgroups(side.div_ceil(8), side.div_ceil(8), 1);
-                }
+            pass.set_pipeline(pipeline);
+            pass.set_bind_group(3, &own.0, if own.1 { &[0] } else { &[] });
+            for told in self.told.iter().take(these.len()) {
+                pass.set_bind_group(0, &told.2, &[]);
+                pass.draw(0..3, 0..1);
             }
         }
         for (k, m) in these.iter().enumerate().take(MOST_HURRIED) {
@@ -239,12 +256,14 @@ impl Scene {
         if !land.making.is_empty() && !g.make(queue, encoder, &by, p, &land.making) {
             return false;
         }
+        queue.laps.pieces(encoder, land.making.len());
         let index = (self.given.index.len() / 2) as u32;
         if !land.paging.is_empty() && !g.pages.make(queue, encoder, (&self.programs, &self.groups, &self.data), index, &land.paging) {
             return false;
         }
+        queue.laps.paged(encoder, land.paging.len());
         quarters(queue, &self.data, land);
-        crate::waters::near(&land.quarters, p.globe.radius, &mut self.watered);
+        crate::waters::near(&land.quarters, p.globe.radius, land.apart.max(world::moment::waves::REACHES[0]) + 20.0, &mut self.watered);
         (self.given.near, self.given.fine, self.given.all) = (land.near as u32, land.fine as u32, land.quarters.len() as u32);
         self.given.hung = land.hung > 0.0;
         (self.land_whole, self.land_clear) = (land.waiting() == 0, land.clear);
@@ -320,6 +339,6 @@ fn cube(device: &wgpu::Device, queue: &crate::writes::Queue, label: &str, side: 
         view_formats: &[],
         texture_binding_view_dimension: None,
     });
-    queue.write_texture(t.as_image_copy(), data, wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(16 * side), rows_per_image: Some(side) }, size);
+    queue.lay(t.as_image_copy(), data, size);
     t.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::Cube), ..Default::default() })
 }

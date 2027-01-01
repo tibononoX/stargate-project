@@ -6,11 +6,19 @@
 //! nothing. They are the queue's, and go with it: a thread keeps nothing of a card's (`writes.rs`).
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
+/// What a frame has made of the land one comes to, each stretch by its name: its pieces, their pages, the land drawn for its own shadows (its quarters), the near ground's
+/// tiles, the land baked for afar (thousands of places worked out).
+pub const PIECES: &str = "the land's pieces";
+pub const PAGED: &str = "the land's pages";
+pub const SHADOWS: &str = "the land's shadows";
+pub const TILES: &str = "the near ground's tiles";
+pub const BAKED: &str = "the land baked for afar";
+
 /// So many marks a frame at the most.
 pub(crate) const MOST: u32 = 24;
 
-/// Each stretch told: its name, and the mark it ends at; it begins at the one before.
-pub(crate) type Told = Vec<(&'static str, u32)>;
+/// Each stretch told: its name, the mark it ends at (it begins at the one before), and how many of what it makes it made.
+pub(crate) type Told = Vec<(&'static str, u32, f64)>;
 
 struct Open {
     set: wgpu::QuerySet,
@@ -43,7 +51,27 @@ impl Laps {
     }
     /// What was ordered since the last mark, told by that name.
     pub fn lap(&self, encoder: &mut wgpu::CommandEncoder, name: &'static str) {
-        self.mark(encoder, Some(name));
+        self.lap_of(encoder, name, 0.0);
+    }
+    /// The same, `many` things made in it: what one of them takes is learned from it (`Times::made`).
+    pub fn lap_of(&self, encoder: &mut wgpu::CommandEncoder, name: &'static str, many: f64) {
+        self.mark(encoder, Some((name, many)));
+    }
+    /// What a frame made of the land one comes to, each kind by its own name, `many` of them.
+    pub fn pieces(&self, encoder: &mut wgpu::CommandEncoder, many: usize) {
+        self.lap_of(encoder, PIECES, many as f64);
+    }
+    pub fn paged(&self, encoder: &mut wgpu::CommandEncoder, many: usize) {
+        self.lap_of(encoder, PAGED, many as f64);
+    }
+    pub fn shadows(&self, encoder: &mut wgpu::CommandEncoder, many: usize) {
+        self.lap_of(encoder, SHADOWS, many as f64);
+    }
+    pub fn tiles(&self, encoder: &mut wgpu::CommandEncoder, many: usize) {
+        self.lap_of(encoder, TILES, many as f64);
+    }
+    pub fn baked(&self, encoder: &mut wgpu::CommandEncoder, many: f64) {
+        self.lap_of(encoder, BAKED, many);
     }
     /// All that `orders` puts there told by that name, as one: nothing in it is told apart.
     pub fn whole<T>(&self, encoder: &mut wgpu::CommandEncoder, name: &'static str, orders: impl FnOnce(&mut wgpu::CommandEncoder) -> T) -> T {
@@ -54,12 +82,12 @@ impl Laps {
         self.lap(encoder, name);
         done
     }
-    fn mark(&self, encoder: &mut wgpu::CommandEncoder, name: Option<&'static str>) {
+    fn mark(&self, encoder: &mut wgpu::CommandEncoder, name: Option<(&'static str, f64)>) {
         let mut held = self.held();
         let Some(o) = held.as_mut().filter(|o| o.on && o.marks < MOST) else { return };
         let writes = wgpu::ComputePassTimestampWrites { query_set: &o.set, beginning_of_pass_write_index: Some(o.marks), end_of_pass_write_index: None };
         drop(encoder.begin_compute_pass(&wgpu::ComputePassDescriptor { label: Some("a stretch timed"), timestamp_writes: Some(writes) }));
-        o.told.extend(name.map(|n| (n, o.marks)));
+        o.told.extend(name.map(|(n, many)| (n, o.marks, many)));
         o.marks += 1;
     }
     /// The frame's stretches, if they are that set's, put in `into`: how many marks they are told by. No more are marked till it is opened again.

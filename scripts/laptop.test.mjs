@@ -4,10 +4,10 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { expect, test, vi } from 'vitest';
-import { SHUT, advice, answers, asks, away, beside, big, cut, doubtful, draws, free, gaveBack, goes, hidden, knows, laptop, loses, lots, may, named, needs, pack, sideOf, wasLost } from './laptop.mjs';
+import { SHUT, advice, answers, asks, away, beside, big, cut, doubtful, draws, free, gaveBack, goes, heard, hidden, knows, laptop, loses, lots, may, named, needs, pack, sideOf, wasLost } from './laptop.mjs';
 import { ours, putBack } from './laptopCargo.mjs';
 import { LIST, fell, pictured } from './laptopDrive.mjs';
-import { DRIVEN, begins, called, cleared, faded, held, nobodys, opens, over, program, says, take, tells, wrote } from './laptopThere.mjs';
+import { DRIVEN, begins, called, cleared, faded, held, joined, nobodys, opens, over, program, says, take, tells, wrote } from './laptopThere.mjs';
 import { here, mayStart } from './turn.mjs';
 import { textOf } from './turnCheck.mjs';
 import { wanted } from './turnTests.mjs';
@@ -110,8 +110,9 @@ test('only a tests\' script that knows of it sends its work there', () => within
 test('a script goes there where all that is heavy in it is tests or a search with no window', () => {
   const of = (...lines) => { const tests = wanted(['bash x.sh', ...lines].join('\n')); return [goes(tests, {}), big(tests)]; };
   const R = 'node F:/s/scripts/rustTests.mjs';
-  // The long tests of a merge: both places.
-  expect(of('# long.sh', "cd F:/w || exit 1", "git log -1 --format='of %h'", `${R} long "$@"`)).toEqual([true, true]);
+  // The long tests of a merge, in parts by night: both places; but the one with the jumper, whose flight does not fit in the card there, and so all of them in one.
+  const part = (what) => of('# long.sh', "cd F:/w || exit 1", "git log -1 --format='of %h'", `${R} ${what} "$@"`);
+  expect([part('desk:rings,ball,whole,memory'), part('desk:jumper,seamless')[0], part('long')[0]]).toEqual([[true, true], false, false]);
   expect(of('export CARGO_TARGET_DIR=F:/b/mine; cd rust', 'R() { timeout -k 5 580 cargo test --profile live -p world --test mere -- --nocapture 2>&1 | grep -v "Compiling\\|Running" | head -90; }', 'echo "== with; the mend"; R', 'git show HEAD:rust/a.wgsl > a.wgsl; R')).toEqual([true, false]);
   expect(of(`${R} world:lib > F:/out.txt 2>&1; tail -40 F:/out.txt | cut -c1-200`, `F:/b/live/tools.exe docs --check | tail -3`, `${R} desk:lib`)).toEqual([true, false]);
   expect(of('lo=1; for ((i = 0; i < ${#A[@]}; i++)); do cargo test -p world --test "${A[$i]}" | tail -${n:-13}; done; [ $((lo + 1)) -gt 1 ]')).toEqual([true, false]);
@@ -388,6 +389,74 @@ test('a job the desktop speaks of no more is nobody\'s after three minutes', () 
   says(base, '2-b=700', 5 * min);
   expect([nobodys(base, '1-a', 5.5 * min), nobodys(base, '1-a', 7 * min), nobodys(base, '2-b', 7 * min)]).toEqual([false, true, false]);
   expect(JSON.parse(readFileSync(path.join(base, 'turns', 'desktop-says.json'), 'utf8'))).toEqual({ '1-a': { at: 3 * min, lasts: 5000 }, '2-b': { at: 5 * min, lasts: 700 } });
+}));
+
+test('over the line held open each says what is new at once, and the desktop\'s list is the truth', () => within((base) => {
+  const turns = path.join(base, 'turns');
+  const said = [];
+  let now = Date.now();
+  const line = joined(base, (l) => said.push(JSON.parse(l).opens), () => now);
+  const has = () => readdirSync(turns).filter((f) => f.endsWith('.ticket'));
+  // A job of before the line, spoken of by nobody; another begun here a moment ago, its own turn speaking of it.
+  begins(base, { id: '1-a', who: 'sea' }, now - 60_000);
+  begins(base, { id: '2-b', who: 'land', with: ['1-a'] }, now - 60_000);
+  says(base, '2-b=5', now - 20_000);
+  writeFileSync(path.join(turns, 'overview-open.json'), '{}');
+  expect([line.looks(), line.looks(), said]).toEqual([true, true, ['yes']]);
+  writeFileSync(path.join(turns, 'laptop-off.json'), '{}');
+  line.looks();
+  expect(said).toEqual(['yes', 'no']);
+  now += 5000;
+  line.looks();
+  expect(said).toEqual(['yes', 'no', 'no']);
+  line.hears('not a line');
+  line.hears('null');
+  expect(has()).toEqual(['1-a.ticket', '2-b.ticket']);
+  line.hears('{"jobs":{"3-c":700},"paused":true}');
+  expect(JSON.parse(readFileSync(path.join(turns, 'desktop-joined.json'), 'utf8'))).toEqual({ at: now, jobs: ['3-c'], paused: true });
+  expect(has()).toEqual(['2-b.ticket']);
+  expect(JSON.parse(readFileSync(path.join(turns, 'done.jsonl'), 'utf8'))).toMatchObject({ id: '1-a', lost: true });
+  now += 29_000;
+  expect(line.looks()).toBe(true);
+  now += 1000;
+  expect(line.looks()).toBe(false);
+  line.ends();
+  expect(existsSync(path.join(turns, 'desktop-joined.json'))).toBe(false);
+}));
+
+test('a turn that waits goes by what the overview hears of the laptop, and asks it only where that says nothing', () => within(async (dir) => {
+  const says1 = (opens, at) => writeFileSync(path.join(dir, 'laptop-says.json'), JSON.stringify({ at, opens }));
+  expect(heard(dir, 0)).toBe(undefined);
+  says1('no', 1000);
+  expect([heard(dir, 5000), heard(dir, 14_000)]).toEqual([false, undefined]);
+  let [asked, now] = [0, 5000];
+  const yes = await asks({ dir }, 10_000, async () => ++asked > 0, () => now);
+  expect([yes(), asked]).toEqual([false, 0]);
+  says1('yes', 6000);
+  now = 90_000;
+  yes();
+  await new Promise((r) => setTimeout(r, 10));
+  expect([yes(), asked]).toEqual([true, 1]);
+  says1('closed', now);
+  expect(yes()).toBe(false);
+}));
+
+test.runIf(process.platform === 'win32')('a job put away there is stopped, and does not come back', () => within(async (base) => {
+  const turns = path.join(base, 'turns');
+  copyFileSync(path.join(import.meta.dirname, 'laptopThere.mjs'), path.join(base, 'there.mjs'));
+  begins(base, { id: 'a', who: 'sea' });
+  put(base, { 'turns/overview-open.json': '{}', 'w/sea/src/rust/tools/drive.mjs': 'setInterval(() => {}, 1000)', 'turnCap.ps1': '' });
+  const run = spawn(process.execPath, [path.join(base, 'there.mjs'), 'run', 'sea', 'a', 'drive'], { stdio: ['pipe', 'ignore', 'inherit'] });
+  const ended = new Promise((r) => run.once('exit', r));
+  const pid = () => JSON.parse(readFileSync(path.join(turns, 'a.ticket'), 'utf8')).pid;
+  while (!pid()) await new Promise((r) => setTimeout(r, 100));
+  const its = pid();
+  over(base, 'a', 1);
+  // (Its overview is open all the while.)
+  const open = setInterval(() => utimesSync(path.join(turns, 'overview-open.json'), new Date(), new Date()), 2000);
+  expect(await ended).toBe(1);
+  clearInterval(open);
+  expect([existsSync(path.join(turns, 'a.ticket')), (() => { try { return process.kill(its, 0); } catch { return false; } })()]).toEqual([false, false]);
 }));
 
 test('why it was lost is read once', () => within((dir) => {

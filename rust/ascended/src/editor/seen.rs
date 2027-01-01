@@ -17,7 +17,8 @@ pub const HINTED: [&[Key]; 9] = [FLYING, ON_FOOT, ROUND, MODEL, PLANET, GROUND, 
 const FLYING: &[Key] = &[
     Key { key: "Right mouse", verb: Verb::Hold, does: "Look round" },
     Key { key: "W A S D", verb: Verb::Press, does: "Fly; Space up, Ctrl down, Shift faster" },
-    Key { key: "Wheel", verb: Verb::Turn, does: "Speed" },
+    Key { key: "Wheel", verb: Verb::Turn, does: "Speed; in orbit, nearer or farther" },
+    Key { key: "C", verb: Verb::Press, does: "Next camera: fly, reference, orbit" },
     Key { key: "F6", verb: Verb::Press, does: "On foot" },
 ];
 /// A viewer's view, its eye turned round a spot.
@@ -99,7 +100,8 @@ impl Tab for Seen {
         keys: &[
             Key { key: "Right mouse", verb: Verb::Hold, does: "Look round" },
             Key { key: "W A S D", verb: Verb::Press, does: "Fly; Space up, Ctrl down, Shift faster" },
-            Key { key: "Wheel", verb: Verb::Turn, does: "Speed" },
+            Key { key: "Wheel", verb: Verb::Turn, does: "Speed; in orbit, nearer or farther" },
+            Key { key: "C", verb: Verb::Press, does: "Flying, the next camera: fly (where one looks), reference (over a planet or moon as over its ground), orbit (round one)" },
             Key { key: "F6", verb: Verb::Press, does: "On foot, or flying again" },
             Key { key: "Click", verb: Verb::Press, does: "On foot: catch the mouse" },
             Key { key: "Esc", verb: Verb::Press, does: "Free the mouse; the address book's search cleared, then shut" },

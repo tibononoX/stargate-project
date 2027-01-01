@@ -16,11 +16,12 @@ const PUT: f64 = 0.7;
 /// So many things at the most may touch it in a beat.
 const NEAR: usize = 16;
 
-/// Something hard, on the chart, m: a post from its foot up (a trunk, a DHD); a rock (a ball stretched up: its middle, how far it reaches round and up);
+/// Something hard, on the chart, m: a post from its foot up (a trunk, a DHD); one that hangs in the air, met from below too (a part of another ship's hull); a rock (a ball stretched up: its middle, how far it reaches round and up);
 /// a ring stood up (its middle, the way through it, its inner and outer radii, how thick it is).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Hard {
     Post { foot: V3, high: f64, wide: f64 },
+    Hung { foot: V3, high: f64, wide: f64 },
     Rock { middle: V3, wide: f64, high: f64 },
     Ring { middle: V3, way: V3, radii: [f64; 2], thick: f64 },
 }
@@ -33,7 +34,7 @@ impl Hard {
     /// Whether it may be touched from within so far of there.
     fn within(&self, at: V3, far: f64) -> bool {
         let (middle, wide) = match *self {
-            Hard::Post { foot, wide, .. } => (foot, wide),
+            Hard::Post { foot, wide, .. } | Hard::Hung { foot, wide, .. } => (foot, wide),
             Hard::Rock { middle, wide, .. } => (middle, wide),
             Hard::Ring { middle, radii, thick, .. } => (middle, radii[1] + thick),
         };
@@ -42,14 +43,15 @@ impl Hard {
     /// How far a ball there is in it, m, and the way out; none: it does not touch it.
     fn holds(&self, at: V3, ball: f64) -> Option<(V3, f64)> {
         match *self {
-            Hard::Post { foot, high, wide } => {
+            Hard::Post { foot, high, wide } | Hard::Hung { foot, high, wide } => {
                 let d = add(at, foot, -1.0);
-                if d[1] < 0.0 {
+                if d[1] < 0.0 && matches!(self, Hard::Post { .. }) {
                     return None;
                 }
                 let off = length([d[0], 0.0, d[2]]);
-                // (The nearest of it: on its axis' level if beside it, on its top if over it.)
-                let near = if off > wide { [d[0] * (1.0 - wide / off), (d[1] - high).max(0.0), d[2] * (1.0 - wide / off)] } else { [0.0, (d[1] - high).max(0.0), 0.0] };
+                // (The nearest of it: on its axis' level if beside it, on its top if over it, on its underside if under it.)
+                let up = (d[1] - high).max(0.0) + d[1].min(0.0);
+                let near = if off > wide { [d[0] * (1.0 - wide / off), up, d[2] * (1.0 - wide / off)] } else { [0.0, up, 0.0] };
                 match told(near) {
                     Some((way, far)) => (far < ball).then_some((way, ball - far)),
                     None => {
@@ -239,6 +241,26 @@ mod tests {
             println!("{x} m aside: from {from:.2} m along to {:.2}, {:.2} aside; {most:.2} m/s told at the most", b.at[2], b.at[0]);
             assert!(x > 0.0 || (b.at[2] - from).abs() < 0.1 && most < 0.5, "it goes on, by its own word: {most} m/s");
         }
+    }
+    /// Risen under what hangs in the air it stops below it, however hard it pushes on; from over it and from aside it is met as a post is; a trunk's foot stops nothing.
+    #[test]
+    fn it_does_not_rise_through_what_hangs_over_it() {
+        let hung = Hard::Hung { foot: [0.0, 12.0, 0.0], high: 3.0, wide: 1.5 };
+        let rises = |hard: Hard| {
+            let mut b = Body { asleep: false, touching: false, ..Body::parked([0.0, 4.0, 0.0], 0.0) };
+            for _ in 0..1200 {
+                let was = b.at;
+                b.v = [0.0, 6.0, 0.0];
+                b.at = add(b.at, b.v, BEAT);
+                b = struck(was, &b, &[hard]).0;
+            }
+            b.at[1]
+        };
+        let (under, through) = (rises(hung), rises(Hard::Post { foot: [0.0, 12.0, 0.0], high: 3.0, wide: 1.5 }));
+        println!("risen from 4 m to {under:.2} under it, to {through:.2} through a post");
+        assert!(under < 12.0 && through > 20.0, "{under} {through}");
+        let (b, hit) = thrown([0.0, 13.0, -20.0], 10.0, 4.0, &[hung]);
+        assert!(b.at[2] < 0.0 && hit > 5.0, "from aside: {:?}, struck at {hit}", b.at);
     }
     /// Struck aside, it slides on along it; over a post's top it stands off it; put in something, it is not held there: it comes out of it, pushed aside once nearly out.
     #[test]

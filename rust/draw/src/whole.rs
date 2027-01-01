@@ -105,6 +105,12 @@ impl Scene {
         let by_layer = rings::means_read(device, queue, b)?;
         Ok(self.rings_kept().map(|k| by_layer[k % rings::RINGS]).collect())
     }
+    /// How many tiles of the near ground's rings a frame may paint at the most from now on (`rings::A_FRAME` as it is made).
+    pub fn tiles_most(&mut self, most: usize) {
+        if let Some(r) = self.whole.as_mut().and_then(|w| w.rings.as_mut()) {
+            r.most = most;
+        }
+    }
     /// How many tiles of the near ground's rings were painted so far: for timings.
     pub fn tiles_painted(&self) -> usize {
         self.whole.as_ref().and_then(|w| w.rings.as_ref()).map_or(0, |r| r.painted)
@@ -203,6 +209,8 @@ impl Scene {
                 return false;
             }
         }
+        let shadows = [(shade.draws, shade.quarters.len()), (airs.draws, airs.quarters.len())];
+        queue.laps.shadows(encoder, shadows.iter().map(|(draws, n)| if *draws { *n } else { 0 }).sum());
         let lights = m.frame.u_auroraOn;
         self.northern = lights.x > 0.0 && lights.y > 0.0;
         if lights.x > 0.0 && !w.aurora.draw(encoder, &self.programs, &self.groups) {
@@ -216,10 +224,12 @@ impl Scene {
         if let Some((none, _)) = self.groups.own.get("paint") {
             w.paint.draw(encoder, &self.programs, &self.groups.shared, none);
         }
+        queue.laps.lap(encoder, "the ground's textures");
         // (Once the ground's textures have their means: the near ground painted from above, a few tiles of its rings.)
         if m.frame.u_groundOn > 0.5
             && let Some(rings) = &mut w.rings
         {
+            let before = rings.painted;
             let (data, triangles) = (&self.data, (self.given.index.len() / 2) as u32);
             let mean = self.groups.own.get("ring_mean").map(|g| &g.0);
             let by = rings::By { queue, programs: &self.programs, shared: &self.groups.shared, mean, data };
@@ -231,6 +241,7 @@ impl Scene {
                 p.set_index_buffer(data.index.slice(..), wgpu::IndexFormat::Uint16);
                 runs.iter().for_each(|r| p.draw_indexed(0..triangles, 0, r.clone()));
             });
+            queue.laps.tiles(encoder, rings.painted - before);
         }
         w.tables.draw(queue, encoder, &self.programs, &self.groups, m)
     }
@@ -323,6 +334,5 @@ fn picture(device: &wgpu::Device, queue: &crate::writes::Queue, name: &str, [wid
     t
 }
 fn write(queue: &crate::writes::Queue, t: &wgpu::Texture, data: &[u8]) {
-    let each = t.format().block_copy_size(None).unwrap_or(4);
-    queue.write_texture(t.as_image_copy(), data, wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(t.width() * each), rows_per_image: None }, t.size());
+    queue.lay(t.as_image_copy(), data, t.size());
 }

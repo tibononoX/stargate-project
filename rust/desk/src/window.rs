@@ -35,7 +35,7 @@ mod telling;
 pub(crate) use lost::NONE_LEFT;
 pub(crate) use screen::{Clock, Screen};
 
-const KEYS: &str = "Hold a mouse button to look round; W A S D, Space and Ctrl to fly, Shift faster, the wheel for the speed; Home: back; \
+const KEYS: &str = "Hold a mouse button to look round; W A S D, Space and Ctrl to fly, Shift faster, the wheel for the speed, C another camera; Home: back; \
 F6: on foot, or flying again; on foot W A S D, Shift to sprint, Left Alt tapped to walk, Space, C; F by the puddle jumper (11 m to the gate's right, not drawn yet): sat in its pilot's seat; there \
 U its engine, W S A D Space C to go, the mouse its stick, Q E to roll, X flight mode (W S then its throttle), Left Alt to look round, Y held to leave it; in its other seats the mouse looks round; \
 PageUp and PageDown: an hour later, or sooner (a whole world's alone); F10: no waiting for the screen; F8: what the last frames took; \
@@ -393,7 +393,13 @@ impl Running {
         }
         self.flown.iter_mut().for_each(|f| f.sent(scene));
         if let Some(t) = &mut s.times {
+            let read = t.read;
             t.sent();
+            if t.read > read
+                && let Some(f) = &mut self.flown
+            {
+                f.allowed.learns(&t.all, &t.made);
+            }
         }
         #[cfg(feature = "driven")]
         if let Some(d) = &mut self.driven {
@@ -491,6 +497,7 @@ impl Running {
         match key {
             KeyCode::Home => self.fly.eye = self.fly.first,
             KeyCode::F6 => self.flown.iter_mut().for_each(Flown::walk),
+            KeyCode::KeyC => self.flown.iter_mut().for_each(Flown::next_camera),
             KeyCode::PageUp if self.screened.ui.dev.1 => self.flown.iter_mut().for_each(|f| f.later(1.0)),
             KeyCode::PageDown if self.screened.ui.dev.1 => self.flown.iter_mut().for_each(|f| f.later(-1.0)),
             KeyCode::F11 => self.screened.full_other(&self.window),
