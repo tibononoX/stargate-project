@@ -72,6 +72,7 @@ fn main_() {
   var sea0: bool = true;
   var da: vec3f = vec3f(0.0);
   var db: vec3f = vec3f(0.0);
+  var falls_: vec2f = vec2f(0.0);
   // (Its heights from its middle's own, level_(), as a piece's are: small numbers.)
   for (var i: i32 = 0; i < select(5, 7, fr.u_what > 0) + fr.u_zero; i++) {
     // (The first, and for what lies there the last two, on its own ground; the other four its big forms'.)
@@ -86,6 +87,7 @@ fn main_() {
       y_ -= max(0.0, lastWater.x);
     }
     let p: vec3f = stepTo(x) * (1.0 + level_() / world_.R_) + y_ * d_;
+    let bed_: f32 = y_ - select(0.0, max(0.0, lastWater.x), seaHere_);
     if (own_) {
       y += share3[at3] * y_;
       deep3 += share3[at3] * lastWater.x;
@@ -96,7 +98,7 @@ fn main_() {
         lastWater.z = select(lastWater.z, 0.0, lastWater.x < -60.0);
         map0 = lastMap;
         shape0 = lastShape;
-        formTold_ = vec2f(formLow_, formHigh_);
+        formGiven_(formLow_, formHigh_);
         salt0 = lastWater.z;
         sea0 = seaHere_;
         // (None on their salt and their gravel: nearWater.ts barredBy; nor in its lakes and its rivers, but a wet cover's, below.)
@@ -109,8 +111,10 @@ fn main_() {
       }
     } else if (i < 3) {
       da += select(-p, p, i == 1);
+      falls_.x += select(-bed_, bed_, i == 1);
     } else {
       db += select(-p, p, i == 3);
+      falls_.y += select(-bed_, bed_, i == 3);
     }
   }
   y += level_();
@@ -140,6 +144,7 @@ fn main_() {
   let upBig_: f32 = dot(n, d);
   wetTan_ = sqrt(max(0.0, 1.0 - upBig_ * upBig_)) / max(upBig_, 1e-3);
   wetFloor_ = shape0.x;
+  wetBed_ = length(falls_ / max(vec2f(length(da), length(db)), vec2f(1e-3)));
   var t2_: f32;
   if (abs(overSea(y - fr.u_land.x, select(1.0, 0.0, sea0))) < 2.4 && wetTan_ < 0.06) {
     t2_ = tideOf(lookAt_(20, LOOK20_, q, 97), wetLow_);

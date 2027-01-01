@@ -9,6 +9,7 @@ use base::jobs::{At, Hand, Need, Pool, Wanted};
 use draw::scene::Scene;
 use draw::trees::Stood;
 use world::moment::{Chart, moved_by};
+use world::patch::stand::Cell;
 use world::patch::trees::{TILE, Tile, What};
 use world::woods::{PATCH, PATCHES, Standing, Woods};
 use world::worlds::Placed;
@@ -23,6 +24,8 @@ use crate::spread::{Spot, Spread};
 /// trees were drawn to at every quality, as many as the square of the reach the Graphics setting gives (`kept`), to Ultra's 8 km.
 const AT_ONCE: usize = 12;
 const KEPT: usize = 2424;
+/// So many of them a beat the card works out what would grow in, as one plays, and while none is seen (`draw::sprouts`).
+const BY_THE_CARD: [usize; 2] = [1, 16];
 
 fn kept(reach: f64) -> usize {
     ((1600.0 * (reach / 6500.0).powi(2)).ceil() as usize).min(KEPT)
@@ -38,6 +41,16 @@ const CHANCES: usize = 32;
 
 /// Which of the pool stand somewhere: a bit each.
 type Kinds = [u64; 4];
+/// Who works out what would grow in a tile's cells: the job that makes it; the card, if its trees are not kept already; the card, told and waited for; the card,
+/// its answer there.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum Grows {
+    #[default]
+    Here,
+    ByTheCard,
+    Told,
+    There,
+}
 /// Where a tile is made, by a hand of the jobs': what it is asked (the world, the chart, which kind each kind is drawn as, the tile), the woods it
 /// makes it with, its own; then the tile's trees on the chart, and the ball they all stand in there. Kept from tile to tile: asking takes no memory.
 #[derive(Default)]
@@ -48,6 +61,9 @@ struct Room {
     /// How tall each stands, as its bend is drawn (`pool.rs` `heights`).
     heights: Arc<[f64]>,
     woods: Option<Woods>,
+    grows: Grows,
+    /// What the card found would grow in its cells and round them (`Grows::There`).
+    cells: Vec<Cell>,
     stood: Vec<Stood>,
     middle: [f64; 3],
     radius: f64,
@@ -135,6 +151,10 @@ pub struct Afield {
     /// The hands that make tiles, and the tile each is at.
     hands: Vec<(Hand<Room>, Option<Tile>)>,
     there: Vec<There>,
+    /// Whether the card may work out what would grow there: not as `STARGATE_TREES_HERE` says, to time the one against the other.
+    by_the_card: bool,
+    /// How many of this world's the card did.
+    by_card: usize,
     /// How high the trees of its tiles stand, for the jumper.
     pub crests: Crests,
     shown: Vec<(u64, u32, bool)>,
@@ -156,7 +176,7 @@ const TRIMMED: u64 = 1 << 63;
 impl Default for Afield {
     fn default() -> Afield {
         let hands = (0..AT_ONCE * 6).map(|_| (Hand::new(Room::default(), tiled), None)).collect();
-        Afield { world: None, spread: Spread::with_room(KEPT + AT_ONCE * 6), hands, there: Vec::with_capacity(KEPT + AT_ONCE * 6), crests: Crests::with_room(KEPT + AT_ONCE * 6), shown: Vec::with_capacity(2 * KEPT), seen: Vec::with_capacity(2 * KEPT), afar: Vec::with_capacity(1 << 15), cleared: None, kept: None, trimmed: Vec::new(), trimmed_to: None }
+        Afield { world: None, by_card: 0, by_the_card: std::env::var_os("STARGATE_TREES_HERE").is_none(), spread: Spread::with_room(KEPT + AT_ONCE * 6), hands, there: Vec::with_capacity(KEPT + AT_ONCE * 6), crests: Crests::with_room(KEPT + AT_ONCE * 6), shown: Vec::with_capacity(2 * KEPT), seen: Vec::with_capacity(2 * KEPT), afar: Vec::with_capacity(1 << 15), cleared: None, kept: None, trimmed: Vec::new(), trimmed_to: None }
     }
 }
 
@@ -240,10 +260,30 @@ pub fn stood(t: &Standing, [x, z]: [f64; 2], lean: [f64; 2], which: usize, bend:
     }
 }
 
+/// A tile gone on with by its job, what would grow there found by the card; none: the job finds it. (One the pool has no room for is asked for anew.)
+fn goes_on(hand: &Hand<Room>, pool: &Pool, cells: Option<&[draw::sprouts::Cell]>) {
+    hand.ask(pool, Need::Ahead, |r| {
+        r.cells.clear();
+        r.cells.extend(cells.into_iter().flatten().map(|c| Cell::from(*c)));
+        r.grows = if cells.is_some() { Grows::There } else { Grows::Here };
+    });
+}
+
 fn tiled(room: &mut Room, _: &Wanted<'_>) {
     let Some((p, chart, own, t)) = &room.of else { return };
-    let woods = room.woods.get_or_insert_with(|| Woods::new(p.mapped.map.size));
-    let trees = woods.tile(p, *t);
+    let woods = room.woods.get_or_insert_default();
+    let trees = match room.grows {
+        Grows::There => woods.tile_of(p, *t, &room.cells),
+        Grows::ByTheCard => match woods.tile_or_told(p, *t) {
+            Some(trees) => trees,
+            None => {
+                room.grows = Grows::Told;
+                return;
+            }
+        },
+        _ => woods.tile(p, *t),
+    };
+    room.grows = Grows::Here;
     let lows = woods.lows(p, *t);
     room.stood.clear();
     // (How many of its trees drawn stand in each patch, and their lowest foot.)
@@ -343,13 +383,7 @@ impl Afield {
         let planet = p.globe.radius;
         if self.world.as_ref().is_none_or(|w| !Arc::ptr_eq(w, p)) {
             self.world = Some(p.clone());
-            // (Another world: what is being made is let go, and the hands' woods with it.)
-            for h in &mut self.hands {
-                h.0.stop();
-                h.1 = None;
-            }
-            self.let_go(scene, 0);
-            self.spread.forgets_all();
+            self.begun_anew(scene);
         }
         self.spread.onto(chart);
         for (hand, at) in &mut self.hands {
@@ -358,28 +392,47 @@ impl Afield {
                 hand.take(|_| ());
                 continue;
             };
+            // (What would grow there asked of the card: it is gone on with once that is there.)
+            if scene.trees.sprouts.asked(key(tile)) {
+                self.by_card += usize::from(scene.trees.sprouts.take(key(tile), |cells| { goes_on(hand, pool, cells); cells.is_some() }) == Some(true));
+                continue;
+            }
+            let mut told = None;
             match hand.take(|r| {
                 // (Made for another world: not this one's. Laid on another chart, it is moved onto this one.)
                 let of = r.of.as_ref().filter(|o| Arc::ptr_eq(&o.0, p) && o.3 == tile)?;
+                if r.grows == Grows::Told {
+                    told = r.woods.as_ref().map(|w| scene.sprout((&card.device, &card.queue), key(tile), w.told()));
+                    return None;
+                }
                 let spot = self.spread.stands(tile, of.1, (r.middle, r.radius, r.top), planet);
                 scene.trees.tile_put(&card.device, key(tile), &r.stood, spot.told());
                 Some((There { spot, kinds: r.kinds, chances: r.chances, hides: r.hides, patches: std::mem::take(&mut r.patches) }, r.crests.take()))
             }) {
                 At::Working => {}
+                // (The land it reads is not on the card: made by the job.)
+                At::Done(None) if told == Some(false) => goes_on(hand, pool, None),
+                At::Done(None) if told == Some(true) => {}
                 At::Done(Some((there, crests))) => {
                     *at = None;
                     self.crests.put(key(tile), crests.unwrap_or_default());
                     self.there.push(there);
                 }
-                At::Done(None) | At::Free | At::Failed => {
+                At::Done(None) | At::Free => {
                     *at = None;
                     self.spread.forgets(tile);
+                }
+                At::Failed => {
+                    *at = None;
+                    self.spread.fell(tile);
                 }
             }
         }
         self.spread.look(p, up, round, What::Trees);
-        self.spread.only(p, chart, (asks.haste == Haste::OneView).then_some(sight));
-        self.ask(pool, asks);
+        self.spread.only(p, chart, sight.alone.then_some(sight));
+        // (A picture of one view: by the processor alone, the same each time.)
+        self.ask(pool, asks, self.by_the_card && asks.haste != Haste::OneView && scene.sprouts_able());
+        scene.sprouts_worked((&card.device, &card.queue), BY_THE_CARD[usize::from(asks.haste != Haste::Played)]);
         self.let_go(scene, kept(reach));
         for h in &mut self.there {
             if self.spread.sees(&mut h.spot, planet, (eye, reach)) {
@@ -429,8 +482,8 @@ impl Afield {
         self.seen.extend(self.there.iter().enumerate().filter(|(_, h)| shows(h)).map(|(k, h)| (h.spot.off(eye), k as u32)));
         self.seen.sort_unstable_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
     }
-    /// The tiles it lacks asked for, the nearest first: none before its trees are all grown.
-    fn ask(&mut self, pool: &Pool, asks: &Asks<'_>) {
+    /// The tiles it lacks asked for, the nearest first: none before its trees are all grown. `by_the_card`: whether the card may work out what would grow there.
+    fn ask(&mut self, pool: &Pool, asks: &Asks<'_>, by_the_card: bool) {
         let Asks { place: p, chart, own, tops, heights, haste, grown, .. } = *asks;
         let most = if !grown {
             0
@@ -452,6 +505,7 @@ impl Afield {
                 r.of = Some((p.clone(), *chart, own.clone(), t));
                 r.tops = tops.clone();
                 r.heights = heights.clone();
+                r.grows = if by_the_card { Grows::ByTheCard } else { Grows::Here };
             }) {
                 *at = Some(t);
                 self.spread.knows(t);
@@ -510,17 +564,35 @@ impl Afield {
             }
         }
     }
+    /// Another world: what is being made is let go, and the hands' woods with it.
+    fn begun_anew(&mut self, scene: &mut Scene) {
+        for h in &mut self.hands {
+            h.0.stop();
+            h.1 = None;
+        }
+        self.let_go(scene, 0);
+        scene.trees.sprouts.let_go();
+        self.by_card = 0;
+        self.spread.forgets_all();
+    }
     /// How many are there: a number that changes as they come.
     pub fn there(&self) -> usize {
         self.there.len()
     }
-    /// How many of the tiles within reach are there, how many are not.
+    /// How many of the tiles waited for are there, how many are not.
     pub fn come(&self) -> (usize, usize) {
-        let round = self.spread.round().len();
+        let round = self.spread.awaited();
         let there = self.there.len().min(round);
         (there, round - there)
     }
-    /// Whether some of the tiles within reach are still to come.
+    /// How many of the tiles within reach are still to come, waited for or not, as the log tells it; nothing where none is.
+    pub fn later(&self) -> String {
+        let n = self.spread.unknown() + self.hands.iter().filter(|h| h.1.is_some()).count();
+        let seen = if self.waits() { ", some of them in the view" } else { "" };
+        let card = if self.by_card > 0 { format!(", {} tiles of its far trees by the card", self.by_card) } else { String::new() };
+        if n > 0 { format!("{card}, {n} tiles of its far trees still to come{seen}") } else { card }
+    }
+    /// Whether some of the tiles waited for are still to come.
     pub fn waits(&self) -> bool {
         self.hands.iter().any(|h| h.1.is_some()) || self.spread.lacks(0).is_some()
     }

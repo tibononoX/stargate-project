@@ -11,6 +11,7 @@ pub mod ground;
 mod laid;
 mod looks;
 pub mod marked;
+mod named;
 mod painted;
 pub mod sights;
 pub mod stands;
@@ -100,13 +101,25 @@ pub fn along([a, b]: [f64; 2], [c, d]: [f64; 2], radius_m: f64) -> f64 {
 }
 /// So many m: "850 m", "4.2 km", "12 km".
 pub fn metres(m: f64) -> String {
-    if m < 1000.0 {
+    // (By what it is rounded to: never "1000 m", nor "10.0 km".)
+    if m < 999.5 {
         format!("{m:.0} m")
-    } else if m < 10_000.0 {
+    } else if m < 9950.0 {
         format!("{:.1} km", m / 1000.0)
     } else {
         format!("{} km", system::grouped(m / 1000.0))
     }
+}
+/// The map's cards and lists where the last frame drew them, laid over it: what is pressed, dragged or wheeled there is not the map's (ticket 251). Asked for right
+/// after the map's own `interact`, so that all that is on them lies over these.
+fn covered(ui: &Ui, cards: &[Rect]) {
+    for (k, r) in cards.iter().enumerate() {
+        ui.interact(*r, egui::Id::NULL.with(("map card", k)), egui::Sense::CLICK | egui::Sense::DRAG);
+    }
+}
+/// Whether the pointer is over one of them.
+fn over_cards(ui: &Ui, cards: &[Rect]) -> bool {
+    ui.ctx().pointer_latest_pos().is_some_and(|p| cards.iter().any(|r| r.contains(p)))
 }
 /// The wheel turned this frame, notches.
 pub fn wheel(ui: &Ui) -> f32 {
@@ -147,10 +160,14 @@ pub struct State {
     pub marked: Marked,
 }
 impl State {
-    /// Opened: it starts on the whole system or the gate's world, the clock on now, the galaxy on the whole of it.
-    pub fn opened(&mut self) {
+    pub(crate) fn far(&self) -> f64 {
+        self.galaxy.far()
+    }
+    /// Opened: it starts on the whole system or the gate's world, the clock on now, the galaxy on the whole of it, or on that system (its gate's seed).
+    pub fn opened(&mut self, on: Option<u32>) {
         (self.sys, self.visiting, self.home, self.last, self.drawn) = (None, None, None, None, None);
         self.galaxy = galaxy::Gal::default();
+        on.into_iter().for_each(|seed| self.galaxy.asks(seed));
         self.marked.pick(None);
     }
     fn made(&mut self, seed: u32, own: bool) -> Arc<SystemBodies> {

@@ -117,6 +117,8 @@ struct Program {
     web: Arc<Web>,
     site: String,
 }
+/// What is asked of the site is ended as the window closes, waited for so long.
+const CLOSES: Duration = Duration::from_secs(3);
 /// Whether the player asked for it all to be removed.
 pub fn run(work: Work, web: Arc<Web>, address: &str) -> Result<bool, String> {
     let events = EventLoop::<Heard>::with_user_event().build().map_err(|e| e.to_string())?;
@@ -133,7 +135,7 @@ pub fn run(work: Work, web: Arc<Web>, address: &str) -> Result<bool, String> {
         answer.keep(&own).ok();
     }
     // (Beside what is brought: neither waits for the other.)
-    std::thread::spawn(move || tells.send_event(Heard::Offered(offered(site.as_ref(), &home, &key))));
+    std::thread::spawn(move || _ = tells.send_event(Heard::Offered(offered(site.as_ref(), &home, &key))));
     let worker = std::thread::spawn(move || work.run(&asked, &|s| _ = says.send_event(Heard::Work(s))));
     let now = Instant::now();
     let shown = Shown { installed, runs: Runs::of(&answer, runs::any(&own), asks), ..Shown::default() };
@@ -159,11 +161,17 @@ pub fn run(work: Work, web: Arc<Web>, address: &str) -> Result<bool, String> {
     events.run_app(&mut program).map_err(|e| e.to_string())?;
     // (What is being written is ended first: what came of a file is kept for the next time.)
     program.way.stop.store(true, Ordering::Relaxed);
-    let Program { ask, failed, remove, state, .. } = program;
+    let Program { ask, failed, remove, state, window, .. } = program;
     drop(ask);
+    // (Nothing answers in it any more.)
+    window.iter().for_each(|(w, _)| w.set_visible(false));
     // (While the game is played nothing is written: its end is not waited for.)
     if state.at != At::Playing {
-        worker.join().ok();
+        // (What moves is put back or ended; a site that says nothing is not waited for: cut anywhere, what is here stays whole.)
+        let end = Instant::now() + CLOSES;
+        while !worker.is_finished() && (state.at == At::Moving || Instant::now() < end) {
+            std::thread::sleep(Duration::from_millis(20));
+        }
     }
     failed.map_or(Ok(remove), Err)
 }
@@ -258,7 +266,7 @@ impl Program {
                 // (Beside it: Windows' own window holds the thread it is opened by.)
                 std::thread::spawn(move || {
                     let title = if which == Which::Game { "Where the game goes" } else { "Where your own files are kept" };
-                    send.send_event(Heard::Picked(which, marks::picked(title, &now, over)))
+                    _ = send.send_event(Heard::Picked(which, marks::picked(title, &now, over)));
                 });
             }
             Asked::Remove => {
@@ -288,7 +296,7 @@ impl Program {
             }
             Asked::Forget => {
                 let (web, home, send) = (self.web.clone(), self.home.clone(), self.send.clone());
-                std::thread::spawn(move || send.send_event(Heard::Forgotten(runs::forget(&home, web.as_ref()))));
+                std::thread::spawn(move || _ = send.send_event(Heard::Forgotten(runs::forget(&home, web.as_ref()))));
             }
             Asked::Sent => {
                 let folder = runs::folder(&self.home, self.shown.branch);
@@ -329,13 +337,14 @@ impl Program {
         match say {
             Say::Over => events.exit(),
             Say::State(s) => {
-                // (Out of sight while one plays; back if the game stopped by a fault.)
+                // (Out of sight while one plays; back in front once the game is over.)
                 if let Some((w, _)) = &self.window
                     && (s.at == At::Playing) != (self.state.at == At::Playing)
                 {
                     w.set_visible(s.at != At::Playing);
                     if s.at != At::Playing {
                         w.focus_window();
+                        self.shown.runs.any = runs::any(&self.home);
                     }
                 }
                 if let Some(places) = s.places.clone().filter(|p| *p != self.shown.places) {
@@ -439,6 +448,26 @@ impl ApplicationHandler<Heard> for Program {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Another version out: Play is the one here still, Update under the menu brings the other, and is nowhere else.
+    #[test]
+    fn an_update_is_asked_for_by_its_own_button() {
+        let pressed = |s: &State, at: [f32; 2]| {
+            let (mut d, mut shown, mut asked) = (Drawn::new(), Shown { settings: true, ..Shown::default() }, vec![]);
+            let at = pos2(at[0], at[1]) * UNIT;
+            let button = |pressed| Event::PointerButton { pos: at, button: PointerButton::Primary, pressed, modifiers: Modifiers::NONE };
+            for (k, events) in [vec![], vec![Event::PointerMoved(at)], vec![button(true)], vec![button(false)]].into_iter().enumerate() {
+                d.lay([1080, 645], RawInput { time: Some(k as f64 * 0.1), events, ..RawInput::default() }, s, [0, 0], &mut shown);
+                asked.append(&mut shown.asked);
+            }
+            asked
+        };
+        let none = State { at: At::Ready, ..State::default() };
+        let out = State { next: Some(("0.3.0".into(), 0, vec![])), ..none.clone() };
+        let (play, update) = ([page::BRANCH[0], page::BRANCH[1] - 4.3], [page::BRANCH[0], page::BRANCH[1] + 3.45]);
+        assert_eq!((pressed(&out, play), pressed(&out, update)), (vec![Asked::Work(Do::Play(None))], vec![Asked::Work(Do::Update)]));
+        assert_eq!((pressed(&none, play), pressed(&none, update)), (vec![Asked::Work(Do::Play(None))], vec![]));
+    }
 
     /// A seed written and chosen is played, figures alone taken; none written, nothing is; the save chosen, it is the save's.
     #[test]

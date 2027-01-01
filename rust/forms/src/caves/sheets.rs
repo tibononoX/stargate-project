@@ -32,10 +32,21 @@ impl Line {
     }
     /// How far along it is nearest to a place, and how far to its right that place lies; before its first point and past its last, along the way it goes there.
     pub fn beside(&self, [x, z]: [f64; 2]) -> [f64; 2] {
-        let far = |k: usize| length([x - self.at[k][0], z - self.at[k][1]]);
+        let far = |k: usize| { let [dx, dz] = [x - self.at[k][0], z - self.at[k][1]]; dx * dx + dz * dz };
         let (last, coarse) = (self.at.len() - 1, 8);
         let near = (0..=last).step_by(coarse).min_by(|a, b| far(*a).total_cmp(&far(*b))).unwrap_or(0);
         let k = (near.saturating_sub(coarse)..=(near + coarse).min(last)).min_by(|a, b| far(*a).total_cmp(&far(*b))).unwrap_or(0);
+        let ([px, pz], [sin, cos]) = (self.at[k], self.way[k]);
+        let (dx, dz) = (x - px, z - pz);
+        [k as f64 * STEP + dx * sin + dz * cos, dx * cos - dz * sin]
+    }
+    /// The same, looked for by one so far along it alone.
+    pub fn beside_near(&self, s: f64, [x, z]: [f64; 2]) -> [f64; 2] {
+        const REACH: usize = 6;
+        let far = |k: usize| { let [dx, dz] = [x - self.at[k][0], z - self.at[k][1]]; dx * dx + dz * dz };
+        let last = self.at.len() - 1;
+        let on = ((s / STEP).max(0.0) as usize).min(last);
+        let k = (on.saturating_sub(REACH)..=(on + REACH).min(last)).min_by(|a, b| far(*a).total_cmp(&far(*b))).unwrap_or(0);
         let ([px, pz], [sin, cos]) = (self.at[k], self.way[k]);
         let (dx, dz) = (x - px, z - pz);
         [k as f64 * STEP + dx * sin + dz * cos, dx * cos - dz * sin]
@@ -46,6 +57,11 @@ impl Line {
         let ([px, pz], [sin, cos], on) = (self.at[k], self.way[k], along - k as f64 * STEP);
         [px + on * sin + right * cos, pz + on * cos - right * sin]
     }
+}
+
+/// How long a way is, by a plain square root: asked a million times a cave, of places near one another (`base::sums::length` holds to the last bit, and took half of it).
+pub fn length_of<const N: usize>(way: [f64; N]) -> f64 {
+    sqrt(way.iter().map(|v| v * v).sum())
 }
 
 /// A floor and the roof over it, m.
@@ -66,6 +82,13 @@ pub struct Block {
     pub at: [f64; 2],
     pub wide: f64,
     pub turned: f64,
+}
+
+impl Block {
+    /// How high it is, of what its shape says: a slab or a block, as it broke.
+    pub fn flat(&self) -> f64 {
+        0.45 + 0.55 * (self.turned * 7.3).fract()
+    }
 }
 
 /// Stone that dripped: from its roof so far down, so wide there; under it, what rose so high from its floor, so wide at its foot (0: nothing did). They may have met.
@@ -100,6 +123,15 @@ pub trait Hollowed {
     fn half(&self) -> f64;
     fn high(&self) -> f64;
     fn half_at(&self, s: f64) -> f64;
+    /// How far along its mouth's face of rock is, m: open to the sky before it.
+    fn face(&self) -> f64;
+    /// How far from its middle line it goes at the most so far along, its mouth's sides with it; the same of all of it.
+    fn wide_at(&self, s: f64) -> f64 {
+        self.half_at(s) + super::mouths::spreads(self, s)
+    }
+    fn widest(&self) -> f64 {
+        super::mouths::widest(self)
+    }
     fn blocks(&self) -> &[Block];
     fn drips(&self) -> &[Drip] {
         &[]
@@ -142,7 +174,7 @@ pub fn over([x, z]: [f64; 2], own: u32) -> f64 {
     let row = |dj: i32| mix(chance(i as i32, j as i32 + dj, own), chance(i as i32 + 1, j as i32 + dj, own), smooth(0.0, 1.0, x - i));
     mix(row(0), row(1), smooth(0.0, 1.0, z - j)) * 2.0 - 1.0
 }
-fn chance(i: i32, j: i32, own: u32) -> f64 {
+pub(super) fn chance(i: i32, j: i32, own: u32) -> f64 {
     let h = (i as u32).wrapping_mul(374_761_393).wrapping_add((j as u32).wrapping_mul(668_265_263)).wrapping_add(own.wrapping_mul(1_440_662_683));
     let h = (h ^ (h >> 13)).wrapping_mul(1_274_126_177);
     f64::from((h ^ (h >> 16)) & 0xffff) / 65535.0

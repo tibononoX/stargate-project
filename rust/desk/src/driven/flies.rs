@@ -52,6 +52,8 @@ const TAP: f64 = 0.1;
 const HEARD: f64 = 4.0;
 /// No nearer in so long, s: it is said.
 const STUCK: f64 = 20.0;
+/// Lower than this over the ground or the water, m, it comes no nearer.
+const AFLOAT: f64 = 0.2;
 const FAR_STUCK: f64 = 60.0;
 /// Its throttle open is at its notch, where its key stops: as fast as is calm.
 const OPEN: f64 = binds::NOTCH - 0.01;
@@ -128,7 +130,7 @@ impl Flies {
     pub fn beat(&mut self, p: &mut impl Drives, held: &mut Held, now: f64) -> Poll<Result<String, String>> {
         let went = self.goes(p, held, now);
         if went.is_ready() {
-            let _ = self.holds(p, held, &[]);
+            self.holds(p, held, &[]);
             if let Ok(f) = p.world() {
                 f.hud.modes.arriving.bringing.off |= self.off;
                 if matches!(self.fly, Fly::To(..)) {
@@ -242,8 +244,9 @@ impl Flies {
             Leg::Brought => return self.brought(p, &s, (now, gone)),
             Leg::Near => self.hovers(p, held, &s, now)?,
             Leg::Down => {
+                // (Over water it hangs at its top, no height over it and never on the ground: that is no nearer, or it was waited for without end.)
                 self.climbs(p, held, if s.touching { 0.0 } else { -1.0 })?;
-                self.nears(s.high, 0.1, (now, STUCK), &format!("{:.1} m over the ground, and it comes no lower (water, or what stands under it)", s.high))?;
+                self.nears(s.high.max(AFLOAT), 0.1, (now, STUCK), &format!("{:.1} m over the ground, and it comes no lower (water, or what stands under it)", s.high))?;
                 self.rested(s.touching, now)
             }
         };
@@ -266,7 +269,7 @@ impl Flies {
                 return Ok(Poll::Ready(()));
             }
             self.rests = Some(now);
-            return self.nears(s.to.map_or(0.0, |t| t.0), 5.0, (now, FAR_STUCK), "it comes no nearer").map(|()| Poll::Pending);
+            return self.nears(s.to.map_or(0.0, |t| t.0.hypot(s.high)), 5.0, (now, FAR_STUCK), "it comes no nearer").map(|()| Poll::Pending);
         }
         if gone.min(now - self.rests.unwrap_or(f64::NEG_INFINITY)) < TAKES {
             return Ok(Poll::Pending);
@@ -367,7 +370,9 @@ impl Now {
         }
         let s = f.ship.as_ref().ok_or("no ship here")?;
         let b = &s.flying.ship;
-        let high = s.high.ok_or("too far from the ground of this world: an order flies it over the land alone")?;
+        // (Brought in by the game to a place far round the world, it goes out into space and comes down again.)
+        let brought = f.hud.modes.arriving.bringing.has_it().then_some(b.at[1]);
+        let high = s.high.or(brought).ok_or("too far from the ground of this world: an order flies it over the land alone")?;
         let place = f.over.place();
         let r = place.globe.radius;
         let nears = at.map_or(0.0, |at| {

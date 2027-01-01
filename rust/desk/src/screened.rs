@@ -16,6 +16,8 @@ use crate::hinted::{Fresh, Hinted};
 
 /// The settings' file, beside the program's own files (out of git).
 pub const FILE: &str = "settings.json";
+/// Full screen: a window with no frame as large as the screen it is on, at that screen's own size; the screen itself is never set to another.
+const WHOLE: winit::window::Fullscreen = winit::window::Fullscreen::Borderless(None);
 /// What the screens ask of the program.
 pub type Wishes = ui::Asked;
 
@@ -50,6 +52,8 @@ pub struct Screened {
     here: ui::Here,
     /// The build's word, shown while the game has none of its own.
     built: Option<ui::Toast>,
+    /// The free camera as it was last named on the screen, and the body it goes by.
+    camera: Option<(&'static str, Option<u32>)>,
     /// What the hints were last made for.
     hinted: Option<Hinted>,
     fresh: Fresh,
@@ -62,14 +66,19 @@ pub struct Screened {
     pub aim: bool,
     /// The game started full screen by a word (`--full`), whatever its settings had: what those said then. So till that setting is changed.
     pub full: Option<bool>,
+    /// `--drawn`: so many points in the place of those "Resolution" says, where it does not say Full: a small window tries what a large one has.
+    pub drawn: Option<u32>,
     /// The settings could not be written the last time.
     pub unkept: bool,
 }
 
 impl Screened {
-    /// The settings read from `file` (none: a run that tries or times something, which plays as the game's own defaults and writes nothing).
+    /// The settings read from `file` (none: a run that tries or times something, which plays as the game's own defaults, in a window, and writes nothing).
     pub fn new(file: Option<PathBuf>, dev: bool) -> Screened {
-        let settings = file.as_ref().and_then(|f| crate::files::text(f)).map_or_else(Settings::default, |w| Settings::read(&w));
+        let mut settings = file.as_ref().and_then(|f| crate::files::text(f)).map_or_else(Settings::default, |w| Settings::read(&w));
+        settings.graphics.full_screen &= file.is_some();
+        // (Turned on by the player in the console, it stays so.)
+        let dev = dev || settings.interface.dev;
         Screened::made(settings, file, dev)
     }
     fn made(settings: Settings, file: Option<PathBuf>, dev: bool) -> Screened {
@@ -82,6 +91,7 @@ impl Screened {
             file,
             began: Instant::now(),
             here: ui::Here::default(),
+            camera: None,
             hinted: None,
             fresh: Fresh::default(),
             built: None,
@@ -90,6 +100,7 @@ impl Screened {
             watch: Default::default(),
             aim: false,
             full: None,
+            drawn: None,
             unkept: false,
         }
     }
@@ -109,7 +120,9 @@ impl Screened {
         match e {
             WindowEvent::CursorMoved { position, .. } => i.pointer = Some([position.x as f32, position.y as f32]),
             WindowEvent::CursorLeft { .. } => i.pointer = None,
-            WindowEvent::MouseInput { state, button, .. } => i.clicks.push((usize::from(*button == MouseButton::Right), *state == ElementState::Pressed)),
+            // (Its other buttons press nothing: a side button over Quit quit the game.)
+            WindowEvent::MouseInput { state, button: MouseButton::Left, .. } => i.clicks.push((0, *state == ElementState::Pressed)),
+            WindowEvent::MouseInput { state, button: MouseButton::Right, .. } => i.clicks.push((1, *state == ElementState::Pressed)),
             WindowEvent::MouseWheel { delta: MouseScrollDelta::LineDelta(_, y), .. } => i.wheel += y,
             WindowEvent::MouseWheel { delta: MouseScrollDelta::PixelDelta(p), .. } => i.wheel += p.y as f32 / 40.0,
             _ => {}
@@ -200,7 +213,7 @@ impl Screened {
             }
             let now = self.fresh.told(Hinted::of(f), self.input.time);
             if self.hinted != Some(now) {
-                (self.here.hints, self.hinted) = (now.said(&self.ui.settings.controls.controls()), Some(now));
+                (self.here.hints, self.hinted) = (now.said(&self.ui.settings.controls.controls(), &self.ui.pick.caps), Some(now));
             }
             self.here.toast = f.ramp_warned().map(|text| ui::Toast { text, busy: true }).or(f.no_ground().map(|text| ui::Toast { text, busy: false })).or(self.built);
             self.pointed_told(f);
@@ -236,8 +249,8 @@ impl Screened {
         // (The compass at the top of the view on foot, no screen open; none in the place behind a gate's water, which has no north.)
         self.here.compass = flown.filter(|f| self.ui.shown.is_none() && !loading && !f.crossing.within).and_then(crate::whereabouts::compass_of);
         // (One's own places are lent to the screens for this frame alone; where one goes, in play too.)
-        self.here.places.going = None;
-        if let Some(f) = flown.filter(|f| full || self.here.book.is_some() || f.placed.marks.to.is_some()) {
+        (self.here.places.going, self.here.places.said) = (None, None);
+        if let Some(f) = flown.filter(|f| full || self.here.book.is_some() || f.placed.marks.to.is_some() || (f.walks && !f.seated)) {
             self.here.places = f.places_lent();
         }
         let (_, asked) = self.ui.frame(&mut self.input, &self.here);
@@ -251,6 +264,14 @@ impl Screened {
     }
     /// The body the free camera points at, by its name (asked for as it changes alone).
     fn pointed_told(&mut self, f: &Flown) {
+        self.here.speed = f.free_speed();
+        let camera = f.camera_shown();
+        if camera != self.camera {
+            (self.here.camera, self.camera) = (camera.map(|(c, by)| (c, by.and_then(|id| f.called(id)).map(|name| (name, 0.0)))), camera);
+        }
+        if let (Some((_, Some(by))), Some(far)) = (&mut self.here.camera, f.camera_far()) {
+            by.1 = far;
+        }
         let Some(p) = f.pointed() else {
             self.here.pointed = None;
             return;
@@ -320,8 +341,25 @@ impl Screened {
         self.applied(flown, scene);
         let asked = self.asked_full();
         if window.fullscreen().is_some() != asked {
-            window.set_fullscreen(asked.then_some(winit::window::Fullscreen::Borderless(None)));
+            window.set_fullscreen(asked.then_some(WHOLE));
         }
+    }
+    /// How its window is when it opens: over the whole screen at once, its loading screen too, where it is to be (a page's stays as its browser has it).
+    pub fn window_opens(&mut self, full: bool) -> Option<winit::window::Fullscreen> {
+        self.full = full.then_some(self.ui.settings.graphics.full_screen);
+        (!cfg!(target_arch = "wasm32") && self.asked_full()).then_some(WHOLE)
+    }
+    /// Full screen, or back in its window, by its key: its setting changed, so kept, and shown so on its page.
+    pub(crate) fn full_other(&mut self, window: &winit::window::Window) {
+        self.full = None;
+        self.ui.settings.graphics.full_screen = window.fullscreen().is_none();
+        self.write();
+        self.apply(None, None, window);
+    }
+    /// The keys named as the player's keyboard has them now; the hints said anew.
+    pub(crate) fn keys_named(&mut self) {
+        self.ui.pick.caps = ui::controls::Caps(crate::controls::caps());
+        self.hinted = None;
     }
     /// Whether the window is to be full screen: as its setting has it, or as it was started, till that is changed.
     fn asked_full(&mut self) -> bool {
@@ -340,9 +378,12 @@ impl Screened {
             (f.motion, f.rays) = (f64::from(s.game.motion), f64::from(s.game.rays));
             f.hud.kept(&s.game);
             let c = s.controls.controls();
-            (f.controls.binds, f.controls.own, f.controls.speed, f.controls.looks) = (c.binds, [c.own[0], c.own[1], c.own[4]], f64::from(c.look), c.looks);
-            f.hud.displays.named(&f.controls.binds);
+            (f.controls.binds, f.controls.own, f.controls.speed, f.controls.looks) = (c.binds, [c.own[0], c.own[1], c.own[4], c.own[5]], f64::from(c.look), c.looks);
+            f.hud.displays.named(&f.controls.binds, &self.ui.pick.caps);
             drawn_by(f, g);
+            if g.drawn.points().is_some() && self.drawn.is_some() {
+                f.points = self.drawn;
+            }
         }
         if let Some(scene) = scene {
             scene.smoothing().edges = match g.edges {
@@ -366,6 +407,10 @@ impl Screened {
         (l > 0).then(|| 1.0 / f64::from(l))
     }
 
+    pub(crate) fn dev_kept(&mut self, on: bool) {
+        self.ui.settings.interface.dev = on;
+        self.write();
+    }
     fn write(&mut self) {
         if let Some(f) = &self.file {
             self.unkept = !crate::files::keep(f, &self.ui.settings.written());
@@ -378,33 +423,164 @@ pub fn plays(t: &crate::told::Told) -> bool {
     t.shot.is_none() && t.time.is_none() && t.tour.is_none() && t.level.is_none() && t.pops.is_none() && t.pops_finer.is_none() && t.reference.is_none() && t.weigh.is_none() && t.sunmap.is_none() && t.lights.is_none()
 }
 
-/// A picture's or a timing's told a quality (`--quality`).
-pub fn drawn_at(f: &mut Flown, level: ui::settings::Level) {
-    let mut g = Graphics::default();
-    g.at(level);
-    drawn_by(f, &g);
+/// A picture's or a timing's told a quality (`--quality`), and how many points at the most (`--drawn`), over the quality's own.
+pub fn drawn_as_told(f: &mut Flown, level: Option<ui::settings::Level>, points: Option<u32>) {
+    if let Some(level) = level {
+        let mut g = Graphics::default();
+        g.at(level);
+        drawn_by(f, &g);
+    }
+    f.points = points.or(f.points);
 }
-/// How fine a world is drawn and how far, by the player's Graphics settings.
+/// What a card gets: the one place where the player's Graphics settings become numbers. The settings stay the player's own: what else is to hold a number down
+/// (a card of little memory, ticket 293) does it here, after they are read, and never writes them.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Gets {
+    /// How fine its land is; how far its near ground, its grass and its trees go.
+    detail: Detail,
+    reach: Reach,
+    /// How many points the world is drawn at, at the most; none, the window's own.
+    points: Option<u32>,
+    /// No more worlds made ahead than the one gone to and the one left.
+    few: bool,
+}
+/// How fine the first world of a run is made, its settings not read yet.
+pub fn at_first(small: bool) -> Detail {
+    Gets::of(&Graphics::default(), small).detail
+}
+/// How fine a world is drawn and how far, by the player's Graphics settings; and by its card, if it is a small one.
 fn drawn_by(f: &mut Flown, g: &Graphics) {
-    f.detailed(g.land.of([
-        Detail { k: 2.5, finest: 120.0, morph: 0.3, high: 2.0 },
-        Detail { k: 3.0, finest: 160.0, morph: 0.3, high: 2.5 },
-        Detail::default(),
-        Detail { k: 6.0, finest: 300.0, morph: 0.3, high: 3.0 },
-    ]));
-    let near = g.ground.of([200.0f32, 230.0, 270.0, 400.0]) - 35.0;
-    f.over.under.reach = Reach {
-        near: [near * 130.0 / 235.0, near],
-        grass: g.grass.of([200.0, 500.0, 750.0, 1000.0]),
-        trees: g.trees.of([3000.0, 5000.0, 6500.0, 8000.0]),
-        models: g.trees.of([60.0, 100.0, 150.0, 150.0]),
-        parallax: g.ground.of([0.0, 6.0, 10.0, 15.0]),
-    };
+    let gets = Gets::of(g, f.small);
+    f.detailed(gets.detail);
+    f.over.under.reach = gets.reach;
+    f.points = gets.points;
+    f.others.ahead.thrift |= gets.few;
+}
+impl Gets {
+    /// `small`: a card of about 4 GB (`Card::is_small`). What it holds less of is what is seen least: with all of it such a card was full by its first world's gate, and 1.8 GB
+    /// over by a moon (an RTX 3050, 2026-12-31, ticket 293). Half the pages: at the most 0.8 % of a picture's points differ by more than 8 of 255.
+    fn of(g: &Graphics, small: bool) -> Gets {
+        let usual = Detail { pages: if small { world::pieces::PAGES / 2 } else { world::pieces::PAGES }, ..Detail::default() };
+        let detail = g.land.of([
+            Detail { k: 2.5, finest: 120.0, morph: 0.3, ..usual },
+            Detail { k: 3.0, finest: 160.0, morph: 0.3, ..usual },
+            usual,
+            Detail { k: 6.0, finest: 300.0, morph: 0.3, ..usual },
+        ]);
+        let detail = Detail { high: g.aloft.of([2.0, 2.5, usual.high, 3.0]), ..detail };
+        let near = g.ground.of([200.0f32, 230.0, 270.0, 400.0]) - 35.0;
+        let reach = Reach {
+            near: [near * 130.0 / 235.0, near],
+            grass: g.grass.of([200.0, 500.0, 750.0, 1000.0]),
+            trees: g.trees.of([3000.0, 5000.0, 6500.0, 8000.0]),
+            models: g.trees.of([60.0, 100.0, 150.0, 150.0]),
+            parallax: g.depth.of([0.0, 6.0, 10.0, 15.0]),
+            surf: g.surf,
+        };
+        Gets { detail, reach, points: g.drawn.points(), few: small }
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The mouse's side buttons and its wheel's press nothing on a screen.
+    #[test]
+    fn its_left_and_right_buttons_alone_click() {
+        let mut s = Screened::new(None, false);
+        for button in [MouseButton::Back, MouseButton::Left, MouseButton::Middle, MouseButton::Right] {
+            s.event(&WindowEvent::MouseInput { device_id: winit::event::DeviceId::dummy(), state: ElementState::Pressed, button });
+        }
+        assert_eq!(s.input.clicks, [(0, true), (1, true)]);
+    }
+
+    /// Not a player's until they ask for it in the console; then theirs at each start, till they turn it off. In our own builds always.
+    #[test]
+    fn dev_mode_is_kept_once_it_is_turned_on() {
+        let dir = std::env::temp_dir().join(format!("stargate-dev-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("a folder");
+        let begins = |ours: bool| Screened::new(Some(dir.join(FILE)), ours);
+        assert!(!begins(false).ui.dev.1 && begins(true).ui.dev.1);
+        begins(false).dev_kept(true);
+        assert_eq!(begins(false).ui.dev, (false, true), "it may be opened, and is not by itself");
+        begins(false).dev_kept(false);
+        assert!(!begins(false).ui.dev.1);
+        std::fs::remove_dir_all(&dir).expect("cleared");
+    }
+
+    /// What each quality gives of the land, its height and its ground, as before they were set apart; each alone changes its own.
+    #[test]
+    fn the_land_from_the_air_and_the_grounds_depth_are_set_apart() {
+        use ui::settings::Level;
+        let of = |g: &Graphics| { let t = Gets::of(g, false); (t.detail.k, t.detail.high, t.reach.near[1], t.reach.parallax) };
+        let each = Level::ALL.map(|l| {
+            let mut g = Graphics::default();
+            g.at(l);
+            of(&g)
+        });
+        assert_eq!(each, [(2.5, 2.0, 165.0, 0.0), (3.0, 2.5, 195.0, 6.0), (4.0, 3.0, 235.0, 10.0), (6.0, 3.0, 365.0, 15.0)]);
+        assert_eq!(of(&Graphics { aloft: Level::Low, ..Graphics::default() }), (4.0, 2.0, 235.0, 10.0));
+        assert_eq!(of(&Graphics { depth: Level::Low, ..Graphics::default() }), (4.0, 3.0, 235.0, 0.0));
+    }
+    /// The surf is simulated at every quality but Low; by itself, it changes nothing else.
+    #[test]
+    fn the_surf_is_left_out_at_low_alone() {
+        use ui::settings::Level;
+        let each = Level::ALL.map(|l| {
+            let mut g = Graphics::default();
+            g.at(l);
+            Gets::of(&g, false).reach.surf
+        });
+        assert_eq!(each, [false, true, true, true]);
+        let usual = Gets::of(&Graphics::default(), false);
+        assert_eq!(Gets::of(&Graphics { surf: false, ..Graphics::default() }, false), Gets { reach: Reach { surf: false, ..usual.reach }, ..usual });
+    }
+    /// Every quality leaves the window all its points; "Resolution", the player's own pick, holds them.
+    #[test]
+    fn each_quality_gets_its_points() {
+        use ui::settings::Level;
+        let points = Level::ALL.map(|l| {
+            let mut g = Graphics::default();
+            g.at(l);
+            Gets::of(&g, false).points
+        });
+        assert_eq!(points, [None; 4]);
+        let held = ui::settings::Drawn::ALL.map(|drawn| Gets::of(&Graphics { drawn, ..Graphics::default() }, false).points);
+        assert_eq!(held, [Some(1920 * 1080), Some(2560 * 1440), None]);
+    }
+    /// A small card holds less, at any quality, and is drawn as fine and as far as another; any other has all of it.
+    #[test]
+    fn a_small_card_holds_less_and_no_other_does() {
+        for l in ui::settings::Level::ALL {
+            let mut g = Graphics::default();
+            g.at(l);
+            let [usual, small] = [false, true].map(|s| Gets::of(&g, s));
+            assert_eq!((usual.detail.pages, usual.few, small.detail.pages, small.few), (1024, false, 512, true));
+            assert_eq!(small, Gets { few: true, detail: Detail { pages: 512, ..usual.detail }, ..usual });
+        }
+        assert_eq!(at_first(false), Detail::default());
+    }
+
+    /// A player's game opens over the whole screen, unless they chose a window; what tries or times something, and what is driven, in a window.
+    #[test]
+    fn it_opens_over_the_whole_screen_for_a_player_alone() {
+        let file = std::env::temp_dir().join(format!("stargate-opens-{}.json", std::process::id()));
+        _ = std::fs::remove_file(&file);
+        assert_eq!(Screened::new(Some(file.clone()), false).window_opens(false), Some(WHOLE), "nothing kept yet");
+        std::fs::write(&file, r#"{"graphics":{"whole_screen":false}}"#).expect("written");
+        let mut chose = Screened::new(Some(file.clone()), false);
+        assert_eq!((chose.window_opens(false), chose.window_opens(true)), (None, Some(WHOLE)), "a window chosen; by a word all the same");
+        // (A file of before has a window that nobody chose: it was the game's own start.)
+        std::fs::write(&file, r#"{"graphics":{"full_screen":false,"limit":120}}"#).expect("written");
+        let mut before = Screened::new(Some(file.clone()), false);
+        assert_eq!((before.window_opens(false), before.ui.settings.graphics.limit), (Some(WHOLE), 120));
+        _ = std::fs::remove_file(&file);
+        assert_eq!(Screened::new(None, false).window_opens(false), None);
+        let mut driven = Screened::new(Some(file), false);
+        driven.apart();
+        assert_eq!(driven.window_opens(false), None);
+    }
 
     /// Started full screen by a word, it is so whatever its settings had, till that setting is changed: by it from then on.
     #[test]

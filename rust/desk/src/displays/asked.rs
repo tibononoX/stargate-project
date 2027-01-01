@@ -16,6 +16,7 @@ impl crate::flown::Flown {
             let (places, system) = (&mut self.hud.modes.places, &self.over.light.sky.system);
             (places.since, places.me) = (self.when.since, system.me);
             places.of(self.over.place(), (!self.whole).then_some(pool), &system.map);
+            places.caves_met(&self.caved, self.at.up);
         }
         self.hud_laid(card, scene)?;
         self.onland_laid(card, scene)?;
@@ -48,10 +49,10 @@ impl crate::flown::Flown {
         // (Its power held off, their key is heard: it brings that back.)
         [self.hud.up || self.powered_off(), self.hud.up && keys, self.hud.up && ring]
     }
-    /// Whether the display that has the keys has tabs: which places are listed.
+    /// Whether the display that has the keys has tabs: its pages.
     pub fn hud_tabs(&self) -> bool {
         let called = &self.hud.displays.called;
-        self.hud.up && called.takes_keys() && !called.ringing() && called.hand == super::Icon::Go && !self.hud.displays.on_deck()
+        self.hud.up && called.takes_keys() && !called.ringing() && called.hand != super::Icon::Under
     }
     /// Whether what is under the jumper is out, whichever has the keys.
     pub fn hud_under(&self) -> bool {

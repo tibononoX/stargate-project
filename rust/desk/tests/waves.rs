@@ -10,7 +10,7 @@ fn sea(wind: f64, on_lake: f64) -> Waves {
 }
 fn sea_at(wind: f64, on_lake: f64, time: f64) -> Waves {
     let swell = Swell { to: [0.6, 0.0, 0.8], long: 210.0, high: 1.5 };
-    let raising = Raising { wind, to: [0.8, 0.0, -0.6], sea: 8e5, lake: 900.0, on_lake, swell };
+    let raising = Raising { wind, to: [0.8, 0.0, -0.6], storm: [0.0; 3], sea: 8e5, lake: 900.0, on_lake, swell };
     let chart = Chart::default();
     let body = Body { radius: 6.2e6, pull: 8.2, push: 1.0, seed: 3000 };
     Waves::told_outright(raising, body, &chart, chart.way([1_234.0, -777.0], body.radius), time)
@@ -28,6 +28,24 @@ fn the_card_s_waves_are_the_processor_s() {
     let most = mine.iter().zip(&got).map(|(a, b)| (a - f64::from(b[0][3])).abs()).fold(0.0, f64::max);
     println!("heights spread over {spread:.3} m, {most:.4} apart at the most, of {} waves", waves.len());
     assert!(spread > 0.3 && most < 0.01 * spread, "{most} m apart, of {spread}");
+    // (Its top moved near the eye stands as high as the waves its light is told by, and goes towards its crests: up the way it leans.)
+    let moved = got.iter().map(|g| (g[1][2] - g[0][3]).abs()).fold(0.0, f32::max);
+    assert!(f64::from(moved) < 0.01 * spread, "its top stands {moved} m off its waves");
+    let (up, aside) = got.iter().fold((0.0, 0.0), |(up, aside), g| (up + g[0][0] * g[1][1] + g[0][1] * g[1][3], aside + g[1][1].powi(2) + g[1][3].powi(2)));
+    assert!(up > 0.0 && aside > 0.0, "towards its crests: {up}, {aside}");
+}
+
+/// A swell stands as high as it is told, however short a strong pull makes it (it stood six times too high at 60 m, 2027-01-01).
+#[test]
+fn a_short_swell_is_no_higher_than_told() {
+    let chart = Chart::default();
+    for (long, pull) in [(60.0, 25.0), (100.0, 15.0), (210.0, 9.81)] {
+        let raising = Raising { wind: 5.0, to: [1.0, 0.0, 0.0], storm: [0.0; 3], sea: 2e5, lake: 900.0, on_lake: 0.0, swell: Swell { to: [1.0, 0.0, 0.0], long, high: 0.8 } };
+        let w = Waves::told_outright(raising, Body { radius: 6e6, pull, push: 1.0, seed: 3 }, &chart, chart.way([0.0; 2], 6e6), 10.0);
+        let high = 4.0 * (w.strongest(usize::MAX).iter().map(|v| 0.5 * v.high * v.high).sum::<f64>()).sqrt();
+        println!("a swell of {long} m: the sea {high:.2} m high, {:.2} told", w.high_there());
+        assert!((high / w.high_there() - 1.0).abs() < 0.12 && high < 1.4, "{long} m: {high} m, {} told", w.high_there());
+    }
 }
 
 #[test]

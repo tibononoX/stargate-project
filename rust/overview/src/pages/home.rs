@@ -11,7 +11,7 @@ use super::{Asked, Page, Shown, computer::trace, jobs, laptop, trends, turns};
 use crate::clock::{left, now};
 use crate::gate;
 use crate::live::Point;
-use crate::parts::{clicked, columns, heading, laid, none, pointed, say, scrolled, steps, tip, under, whens};
+use crate::parts::{clicked, columns, heading, laid, none, over, pointed, say, scrolled, steps, tip, under, whens};
 use crate::read::issues::State;
 use crate::read::record::At;
 use crate::read::swept;
@@ -336,7 +336,7 @@ fn at_computer(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
             if let Some(at) = n.starts {
                 ui.painter().text(r.right_top(), Align2::RIGHT_TOP, left(at - now()), look::read(0.95), look::SECOND);
             }
-            if seen.on_hover_ui(|ui| tip(ui, &n.whole)).clicked() {
+            if seen.on_hover_ui(|ui| over(ui, &n.tip)).clicked() {
                 shown.page = Page::Turns;
             }
         }

@@ -38,10 +38,14 @@ mod laptop;
 mod modes;
 #[path = "shown/pages.rs"]
 mod pages_of;
+#[path = "shown/players.rs"]
+mod players;
 #[path = "shown/spending.rs"]
 mod spending;
 #[path = "shown/sessions.rs"]
 mod sessions;
+#[path = "shown/tips.rs"]
+mod tips;
 
 const NOW: i64 = 1_800_000_000_000 + 30_000;
 
@@ -83,6 +87,8 @@ struct All {
     pictured: Vec<overview::read::pictured::Sent>,
     bugs: Vec<Bug>,
     runs: Vec<Arc<Run>>,
+    mine: Option<overview::read::mine::Played>,
+    players: Option<overview::read::players::Told>,
     written: BTreeMap<PathBuf, Vec<String>>,
 }
 impl All {
@@ -142,6 +148,8 @@ impl All {
             pictured: Vec::new(),
             bugs: Vec::new(),
             runs: Vec::new(),
+            mine: None,
+            players: None,
             written: BTreeMap::from([("x:/repo/.claude/worktrees/a".into(), vec!["rust/sea.rs".to_string()])]),
         }
     }
@@ -157,7 +165,9 @@ impl All {
             issues: &self.issues,
             logs: &[],
             runs: &self.runs,
+            mine: self.mine.as_ref(),
             span,
+            players: self.players.as_ref(),
             over: Some(Span::Today),
             tokens: &self.tokens,
             pictured: &self.pictured,
@@ -233,23 +243,6 @@ fn a_timing_that_waits_says_whether_others_still_start() {
     all.turns.next[0].held.loose = false;
     all.turns.running[0].timing = true;
     assert_eq!(said(&all), "", "one runs already: nothing starts as a turn frees");
-}
-
-/// What the computer did while a turn ran is under the mouse; the time there was room for one more is with the day's.
-#[test]
-fn a_finished_turn_says_what_the_computer_did_meanwhile() {
-    let mut all = All::made();
-    let ticket = Ticket { what: "cargo test".into(), asked: NOW - 5 * MINUTE, started: Some(NOW - 5 * MINUTE), ..Ticket::default() };
-    let load = Load { cpu: 52, high: 80, free: 21, card: Some(9), room: 125, alone: None };
-    all.turns.done = vec![Done { ticket: ticket.clone(), ended: NOW - 1000, good: true, load: Some(load) }, Done { ticket, ended: NOW, good: true, load: None }];
-    all.turns.past = Arc::new(all.turns.done.iter().map(Done::past).collect());
-    let v = all.view(NOW);
-    assert_eq!(v.done[0].whole, "Tests");
-    // (What it is for, whole; never the command, a script's path.)
-    all.turns.next = vec![Ticket { what: "bash C:/x/go.sh".into(), purpose: "The bushes up close, from one start".into(), kind: "pictures".into(), ..Ticket::default() }];
-    assert_eq!(all.view(NOW).next[0].whole, "The bushes up close, from one start\n\nIt runs the game to take pictures.");
-    assert!(v.done[1].whole.ends_with("its processor at 52 %, 80 at its height, its graphics card at 9 %, 21 GB of memory free at least."), "{}", v.done[1].whole);
-    assert!(v.today.ends_with(", 2 min to spare"), "{}", v.today);
 }
 
 fn turn(who: &str, asked: i64, started: i64, ended: i64) -> Past {

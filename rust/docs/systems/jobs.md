@@ -8,10 +8,11 @@ Work done beside the frame, on all of the computer's threads but a few, the most
 ## Owns
 
 - `base/src/jobs.rs`
+- `base/src/late.rs`
 
-**Door**: `Pool` (`ask`, `asker`, `asker_for`, `each`, `help`, `lend`, `rest`; `all_hands`, `hands_but`, `at_work`, `hands`; `worked`, `worked_by`; `lives`: its threads started by another, a `Life` each; `in_a_page`: how many a page's), `left` and `found` (a life handed to a thread that shares the memory and nothing else), `Worked`, `Need`, `Asked`, `State`, `Wanted`; `Hand` (`ask`, `take`, `stop`), `At`.
+**Door**: `Pool` (`ask`, `asker`, `asker_for`, `each`, `help`, `lend`, `rest`; `all_hands`, `hands_but`, `at_work`, `hands`; `worked`, `worked_by`; `lives`: its threads started by another, a `Life` each; `in_a_page`: how many a page's), `left` and `found` (a life handed to a thread that shares the memory and nothing else), `Worked`, `Need`, `Asked`, `State`, `Wanted`; `Hand` (`ask`, `take`, `stop`), `At`; `frames_here`; `Late` (`of`, `frame`) and its `Frame`, over as it is let go of; `NAMED` (what its threads' names begin with).
 
-Door sum: `af7c4d4f`
+Door sum: `89e62144`
 
 ## In and out
 
@@ -25,6 +26,10 @@ A job's own loops go by `asker_for` (its need): `each` of that one shares them o
 
 As many threads always work as there are whole cores, less two. The rest, up to all that run at once on them less two, sleep but while `all_hands` is asked for: behind a loading screen, whose frames cost nothing (`Flown::new_told`, `settle_anew`, `settled`). In a page they work but for one to each shader still being compiled, which takes a thread of the computer too (`hands_but`, `opening.rs`).
 
+A frame late by 40 ms (`Late::frame`, open while the window makes one) has the threads that go after all else go before it, till the frame ends: one kept off
+the processor by another program, a lock of Windows' or ours in its hand, keeps the frame's thread waiting for seconds else.
+The frame's own thread goes a step before the rest (`frames_here`).
+
 How long its jobs took is told by where in the code each was asked (`worked_by`): what a load's table is made of ([a world's load](a-worlds-load.md)).
 
 ## What is modular
@@ -34,6 +39,7 @@ A long job asks `still` between its pieces. A new need: a line of its own, only 
 ## What must hold
 
 - A job answers, or says it failed; a fault in one stops no other: `jobs_answer_or_say_they_failed`.
+- One that falls is told in the log by where it was asked, each time there are twice as many, and counted (`Worked::fell`, `Pool::fell`): `jobs_answer_or_say_they_failed`.
 - The most needed goes first, the unwanted not at all: `the_most_needed_first_and_the_unwanted_not_at_all`.
 - A job may ask for others: `a_job_may_ask_for_others`.
 - A hand works again and again, and goes on after a fault: `a_hand_works_again_and_again`.
@@ -41,6 +47,7 @@ A long job asks `still` between its pieces. A new need: a line of its own, only 
 - However many loops a job has, its shares never fill a line that other jobs are asked in: `a_job_s_loops_leave_room_for_other_jobs`.
 - A loop is shared out, each of its steps done once: `a_loop_is_shared_out`.
 - The other threads work while all hands are asked for, and no longer: `all_hands_work_only_while_they_are_asked_for`.
+- Its threads go first while a frame is late, and after all else again once it is over: `its_threads_go_first_while_a_frame_is_late_and_last_again_after`.
 - Its jobs' times are told by where they were asked: `its_jobs_times_are_told_by_where_they_were_asked`.
 
 ## Why so

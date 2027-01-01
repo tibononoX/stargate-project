@@ -13,7 +13,7 @@ use crate::other_world::Which;
 use crate::patch::held::Reader;
 use crate::patch::stand::Read;
 use crate::patch::trees::{Tile, give, tile_at};
-use crate::tiles::{Lists, TileKey, TileNumbers};
+use crate::tiles::{TileKey, TileNumbers};
 
 /// One who reads a world's ground near a place, alone: its own copy of the squares there, its tile's numbers kept while it stays on it.
 pub struct Ground {
@@ -28,7 +28,6 @@ pub struct Ground {
 /// The squares a reader on a job's thread asks for itself (`Ground::hold_own`): those of the tile it read last.
 #[derive(Default)]
 pub struct Own {
-    lists: Lists,
     read: Vec<(TileKey, Arc<TileNumbers>)>,
 }
 /// The ground at a place: `world/rules/ground.wgsl` says what each is; its height and its water's top are over the gate's ground, m.
@@ -152,11 +151,29 @@ pub struct Covered {
     pub only: i32,
     pub north: f32,
     pub thin: f32,
+    /// How much of it is bare rock underfoot, 0 to 1, and how high its hump stands there, m (`world/rules/slabs.wgsl`): the highest near is the hump's top.
+    pub rock: f32,
+    pub hump: f32,
 }
 impl Ground {
     /// For maps of so many cells along a face's side.
     pub fn new(size: usize) -> Ground {
         Ground { reader: Reader::new(size), keys: Vec::with_capacity(8), frame: Box::new(bytemuck::Zeroable::zeroed()), lattices: bytemuck::Zeroable::zeroed(), at: None, of: None }
+    }
+    /// One of its map's, for whoever works a tile out: lent for as long as that lasts, for one is 8 MB, and each of the 132 makers of what grows and lies
+    /// kept one or two (1.1 GB, 2026-12-31). It still holds the squares it read last; nothing is to be read there till it is asked to `hold`.
+    pub fn lent<T>(p: &Placed, f: impl FnOnce(&mut Ground) -> T) -> T {
+        p.mapped.reads(|ground| {
+            ground.moved();
+            f(ground)
+        })
+    }
+    /// The same for what the frame itself reads (`Mapped::frame_reads`).
+    pub fn lent_to_frame<T>(p: &Placed, f: impl FnOnce(&mut Ground) -> T) -> T {
+        p.mapped.frame_reads(|ground| {
+            ground.moved();
+            f(ground)
+        })
     }
     /// The squares round the way d (the gate's frame) held, from where they are kept; another world's forgotten. False: one is not there yet, and nothing is to be
     /// read there till it is.
@@ -186,7 +203,7 @@ impl Ground {
             p.lattice.reads(tile, &mut self.keys);
             // (Those of the tile before let go first: their room is another's.)
             own.read.clear();
-            own.read.extend(self.keys.iter().map(|k| (*k, p.mapped.square(*k, &mut own.lists))));
+            own.read.extend(self.keys.iter().map(|k| (*k, p.mapped.square(*k))));
         }
         self.hold(p, d, |k| own.read.iter().find(|s| s.0 == k).map(|s| &*s.1))
     }
@@ -283,7 +300,7 @@ impl Ground {
         s.groundCovers(e, wide as f32);
         let c = s.covered_;
         let fours = [c.s0, c.s1, c.s2, c.s3, c.s4, c.s5, c.s6, c.s7];
-        Covered { shares: core::array::from_fn(|k| [fours[k / 4].x, fours[k / 4].y, fours[k / 4].z, fours[k / 4].w][k % 4]), only: c.by.z as i32, north: c.by.x, thin: c.by.y }
+        Covered { shares: core::array::from_fn(|k| [fours[k / 4].x, fours[k / 4].y, fours[k / 4].z, fours[k / 4].w][k % 4]), only: c.by.z as i32, north: c.by.x, thin: c.by.y, rock: s.wallHere_, hump: s.slabHigh_ }
     }
     /// The river nearest it, and which of those near it is: a number of 31, the same all along it; none where the water of a lake or of the sea stands.
     pub fn river(&self, p: &Placed, d: V3) -> Option<(River, u32)> {

@@ -1,11 +1,13 @@
 //! What lies among the trees, on the card: the rocks' grain, two small blocks of noises every rock is painted with.
 use wgpu::util::DeviceExt;
 
+use crate::ship::SOFT;
+
 /// The grain's two blocks, as the shaders name them: a soft noise and how it climbs; spots, flecks and two more noises.
 pub const GRAIN: [&str; 2] = ["u_relief", "u_marks"];
 
 /// A block of four bytes a place, with its smaller ones (`sizes`: the first `side` a side, each next half as wide).
-pub(crate) fn block(device: &wgpu::Device, queue: &wgpu::Queue, label: &str, side: u32, sizes: &[&[u8]]) -> wgpu::TextureView {
+pub(crate) fn block(device: &wgpu::Device, queue: &crate::writes::Queue, label: &str, side: u32, sizes: &[&[u8]]) -> wgpu::TextureView {
     let bytes = sizes.concat();
     let d = wgpu::TextureDescriptor {
         label: Some(label),
@@ -21,18 +23,28 @@ pub(crate) fn block(device: &wgpu::Device, queue: &wgpu::Queue, label: &str, sid
     crate::pictures::laid(device, queue, &d, &bytes).create_view(&Default::default())
 }
 
-/// The rocks' grain on the card, made on any thread that has it: each block with its smaller ones, the first `side` a side.
-pub struct Grain([wgpu::TextureView; 2]);
+/// The grain and the soft noise till they are given: one point of each, the soft noise's level.
+pub(crate) fn no_grain(device: &wgpu::Device, queue: &crate::writes::Queue, pictures: &mut std::collections::HashMap<String, wgpu::TextureView>) {
+    for (name, point) in [(GRAIN[0], [0; 4]), (GRAIN[1], [0; 4]), (SOFT, [128; 4])] {
+        pictures.insert(name.to_string(), block(device, queue, name, 1, &[&point]));
+    }
+}
+
+/// The rocks' grain on the card, made on any thread that has it: each block with its smaller ones, the first `side` a side; and the soft noise, as the same.
+pub struct Grain([wgpu::TextureView; 2], wgpu::TextureView);
 impl Grain {
-    pub fn of(device: &wgpu::Device, queue: &wgpu::Queue, side: u32, blocks: [&[&[u8]]; 2]) -> Grain {
-        Grain([0, 1].map(|k| block(device, queue, GRAIN[k], side, blocks[k])))
+    pub fn of(device: &wgpu::Device, queue: &crate::writes::Queue, side: u32, blocks: [&[&[u8]]; 2], soft: (u32, &[&[u8]])) -> Grain {
+        Grain([0, 1].map(|k| block(device, queue, GRAIN[k], side, blocks[k])), block(device, queue, SOFT, soft.0, soft.1))
     }
 }
 impl crate::scene::Scene {
-    /// The rocks' grain given: from then on it is what the things' shaders read.
+    /// The rocks' grain given: from then on it is what the things' shaders read; the soft noise with it, but where it came with a ship from another world (`carried`).
     pub fn grain(&mut self, device: &wgpu::Device, grain: Grain) -> Result<(), String> {
         for (name, block) in GRAIN.iter().zip(grain.0) {
             self.data.pictures.insert((*name).to_string(), block);
+        }
+        if self.data.pictures.get(SOFT).is_none_or(|v| v.texture().width() == 1) {
+            self.data.pictures.insert(SOFT.to_string(), grain.1);
         }
         self.regroup(device)
     }
@@ -125,7 +137,7 @@ impl Things {
         self.models.get(kind).is_some_and(Option::is_some)
     }
     /// Those lying this frame, sorted by kind: `lots` says where each kind's begin among `all`.
-    pub fn lie(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, all: &[Lain], lots: &[Lot]) {
+    pub fn lie(&mut self, device: &wgpu::Device, queue: &crate::writes::Queue, all: &[Lain], lots: &[Lot]) {
         let bytes: &[u8] = base::bytemuck::cast_slice(all);
         if self.lying.as_ref().is_none_or(|b| b.size() < bytes.len() as u64) {
             self.lying = Some(device.create_buffer(&wgpu::BufferDescriptor {
@@ -136,7 +148,7 @@ impl Things {
             }));
         }
         if let Some(b) = self.lying.as_ref().filter(|_| !bytes.is_empty()) {
-            queue.write_buffer(b, 0, bytes);
+            queue.put(b, 0, bytes);
         }
         self.lots.clear();
         let models = &self.models;
@@ -161,21 +173,22 @@ impl Things {
     /// The ground under each of a world's own kinds near, a part of the window each (`under`).
     pub(crate) fn draw_under(&self, p: &mut wgpu::RenderPass<'_>) {
         let Some(lying) = &self.lying else { return };
-        let each = size_of::<Lain>() as u64;
+        p.set_vertex_buffer(0, lying.slice(..));
         for l in self.lots.iter().filter(|l| self.models.get(l.kind).is_some_and(|m| m.as_ref().is_some_and(|m| m.by == Drawn::Sown))) {
-            p.set_vertex_buffer(0, lying.slice(u64::from(l.first) * each..u64::from(l.first + l.count) * each));
-            p.draw(0..4, 0..l.count);
+            p.draw(0..4, l.first..l.first + l.count);
         }
     }
-    /// Some of them, told in a list of their own (`lying`, by `lots`): those drawn by those programs.
+    /// Some of them, told in a list of their own (`lying`, by `lots`): those drawn by those programs. (The list told once, as the trees' places: `Trees::draw_with`.)
     pub(crate) fn draw_with(&self, p: &mut wgpu::RenderPass<'_>, by: Drawn, lying: &wgpu::Buffer, lots: &[Lot]) {
-        let each = size_of::<Lain>() as u64;
+        if lots.is_empty() {
+            return;
+        }
+        p.set_vertex_buffer(1, lying.slice(..));
         for l in lots.iter().filter(|l| l.count > 0) {
             let Some(Some(m)) = self.models.get(l.kind).filter(|m| m.as_ref().is_some_and(|m| m.by == by)) else { continue };
             p.set_vertex_buffer(0, m.corners.slice(..));
-            p.set_vertex_buffer(1, lying.slice(u64::from(l.first) * each..u64::from(l.first + l.count) * each));
             p.set_index_buffer(m.index.0.slice(..), m.index.1);
-            p.draw_indexed(0..m.count, 0, 0..l.count);
+            p.draw_indexed(0..m.count, 0, l.first..l.first + l.count);
         }
     }
 }

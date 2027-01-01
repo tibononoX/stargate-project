@@ -2,7 +2,8 @@
 use base::sums::exp;
 pub use rules::heavens::ShineTold;
 use rules::heavens::{Round, Shine, albedo_of, sun_on_moon};
-use rules::light::sky_light::SkyLight;
+use rules::light::air::AirLayers;
+use rules::light::sky_light::{SKY_LIGHT, SkyLight};
 use rules::light::{V3, each};
 use rules::vec3::{dot3, length3, scale3, sub3, unit3};
 
@@ -26,12 +27,19 @@ const NEAR: f64 = 30.0;
 const DUSK: f64 = -0.35;
 const STEPS: usize = 81;
 
-impl Sky {
-    /// How bright a place of the world is by its sun's height there, beside a sun over its head: its last light's colours, by its own air.
-    fn by_height(&self, table: &SkyLight) -> impl Fn(f64) -> V3 + use<> {
+/// How bright a place of a world is by its sun's height there, beside a sun over its head, its last light's colours by its own air: `STEPS` ways down through all of that air, worked out
+/// again only once the air, or the light it gives a place, is no longer what it was made of (every frame, it was some 3 % of the window's thread to whoever flies).
+pub struct ByHeight {
+    of: (AirLayers, bool),
+    /// The sky's light on the ground, as it was: what `SkyLight::on` reads so low.
+    lit: Vec<V3>,
+    all: [V3; STEPS],
+}
+impl ByHeight {
+    fn new(sky: &Sky, table: &SkyLight) -> ByHeight {
         let level = |sine: f64| {
-            let (sun, sky) = (self.turns.on_land(self.air_now(), 0.0, sine, self.dry), table.on(0.0, sine));
-            each(|c| sun[c] * sine.max(0.0) + sky[c])
+            let (sun, light) = (sky.turns.on_land(sky.air_now(), 0.0, sine, sky.dry), table.on(0.0, sine));
+            each(|c| sun[c] * sine.max(0.0) + light[c])
         };
         let noon = level(1.0);
         let step = (1.0 - DUSK) / (STEPS - 1) as f64;
@@ -39,19 +47,31 @@ impl Sky {
             let its = level(DUSK + step * k as f64);
             each(|c| its[c] / noon[c].max(1e-9))
         });
-        move |sine| {
-            let at = (sine - DUSK) / step;
-            if at < 0.0 {
-                return [0.0; 3];
-            }
-            let k = (at as usize).min(STEPS - 2);
-            let a = (at - k as f64).min(1.0);
-            each(|c| all[k][c] * (1.0 - a) + all[k + 1][c] * a)
-        }
+        ByHeight { of: (*sky.air_now(), sky.dry), lit: low(table).to_vec(), all }
     }
+    /// Whether it is this sky's still.
+    fn is(&self, sky: &Sky, table: &SkyLight) -> bool {
+        self.of == (*sky.air_now(), sky.dry) && self.lit == low(table)
+    }
+    fn at(&self, sine: f64) -> V3 {
+        let at = (sine - DUSK) / ((1.0 - DUSK) / (STEPS - 1) as f64);
+        if at < 0.0 {
+            return [0.0; 3];
+        }
+        let k = (at as usize).min(STEPS - 2);
+        let a = (at - k as f64).min(1.0);
+        each(|c| self.all[k][c] * (1.0 - a) + self.all[k + 1][c] * a)
+    }
+}
+/// Its two lowest rows.
+fn low(table: &SkyLight) -> &[V3] {
+    &table.values[..(2 * SKY_LIGHT[0]).min(table.values.len())]
+}
+
+impl Sky {
     /// What comes up to what flies where the eye is, for an eye so `open`, its way as the land lies there: from the land under it (`land`, that reflects `around`) near
     /// the ground, from all of its world's lit side in view high up, and from what other body it is near out in space.
-    pub fn shine(&self, h: &Hour, eye: &Eye, table: &SkyLight, land: &LandLight, around: V3, open: f64) -> ShineTold {
+    pub fn shine(&self, h: &Hour, eye: &Eye, (table, kept): (&SkyLight, &mut Option<ByHeight>), land: &LandLight, around: V3, open: f64) -> ShineTold {
         let (_, frame) = eye.sky_from(self.radius);
         let up = eye.up;
         let near = Shine::of_ground(frame[1], land.off_the_ground(around));
@@ -59,7 +79,11 @@ impl Sky {
         let mut all = near.times(1.0 - high);
         if high > 1e-3 {
             let k = open / std::f64::consts::PI;
-            let there = self.by_height(table);
+            if !kept.as_ref().is_some_and(|b| b.is(self, table)) {
+                *kept = None;
+            }
+            let by = &*kept.get_or_insert_with(|| ByHeight::new(self, table));
+            let there = |sine: f64| by.at(sine);
             let suns = |n: V3| {
                 let main = there(dot3(n, h.heavens.sun));
                 h.suns.iter().fold(main, |sum, s| {

@@ -6,7 +6,7 @@ use crate::controls::Controls;
 use crate::look::{self, CYAN, LINE, TEXT, UNIT};
 
 use crate::pick::Pick;
-use crate::settings::{Api, Edges, Game, Graphics, Interface, LIMITS, Level, Person, Range, SOUNDS, Settings, Sound, Through, Units, WIDES};
+use crate::settings::{Api, Drawn, Edges, Game, Graphics, Interface, LIMITS, Level, Person, Range, SOUNDS, Settings, Sound, Through, Units, WIDES};
 use crate::stored::Stored;
 use crate::Page;
 
@@ -76,10 +76,10 @@ pub(crate) fn bar_sized(ui: &mut Ui, v: &mut f32, [lo, hi, step]: [f32; 3], (siz
 /// A page's settings back to the game's own.
 pub fn reset(page: Page, s: &mut Settings) {
     match page {
-        // (The jumper's own are set in the jumper, under the gear of its list: not this page's.)
+        // (The jumper's own are set in the jumper, on its display's settings: not this page's.)
         Page::Game => {
-            let Game { brings, avoids, avoids_teltak, hud_outside, on_land, night_vision, night_dims, hud_light, world_names, orbit_lines, hud_sides, .. } = s.game;
-            s.game = Game { brings, avoids, avoids_teltak, hud_outside, on_land, night_vision, night_dims, hud_light, world_names, orbit_lines, hud_sides, ..Game::default() };
+            let Game { brings, avoids, avoids_teltak, hud_outside, on_land, night_vision, night_dims, hud_light, world_names, orbit_lines, hud_sides, unlisted, .. } = s.game;
+            s.game = Game { brings, avoids, avoids_teltak, hud_outside, on_land, night_vision, night_dims, hud_light, world_names, orbit_lines, hud_sides, unlisted, ..Game::default() };
         }
         Page::Graphics => s.graphics = Graphics::default(),
         Page::Sound => s.sound = Sound::default(),
@@ -146,13 +146,23 @@ fn game(ui: &mut Ui, g: &mut Game) -> bool {
     changed
 }
 
+/// One of the graphics' parts: its name, what it does, its level.
+type Part<'a> = (&'a str, &'a str, &'a mut Level);
+/// A group of them under its heading; true if one was changed.
+fn parts<const N: usize>(ui: &mut Ui, group: &str, parts: [Part; N]) -> bool {
+    look::heading(ui, group);
+    let levels = Level::ALL.map(|l| (l, l.name()));
+    parts.into_iter().fold(false, |any, (name, help, level)| row(ui, name, help, |ui| choices(ui, level, &levels)) | any)
+}
 fn graphics(ui: &mut Ui, g: &mut Graphics) -> bool {
-    let mut changed = false;
-    look::heading(ui, "Quality");
-    changed |=
-        row(ui, "Quality", "Every part below set at once, quality against speed: Low for a weak graphics card, Ultra for a strong one. Custom: the parts set one by one.", |ui| {
+    let (mut changed, mut part) = (false, false);
+    changed |= row(
+        ui,
+        "Graphics preset",
+        "Quality against speed, all of Terrain, Nature and Water set at once: Low for a weak graphics card, Ultra for a strong one. Custom: they were set one by one.",
+        |ui| {
             let mut q = g.quality;
-            let c = choices(ui, &mut q, &[Level::Low, Level::Medium, Level::High, Level::Ultra].map(|l| (Some(l), l.name())));
+            let c = choices(ui, &mut q, &Level::ALL.map(|l| (Some(l), l.name())));
             if q.is_none() {
                 look::button(ui, "Custom", true, true);
             }
@@ -160,24 +170,39 @@ fn graphics(ui: &mut Ui, g: &mut Graphics) -> bool {
                 g.at(l);
             }
             c
-        });
-    let levels = Level::ALL.map(|l| (l, l.name()));
-    let parts: [(&str, &str, &mut Level); 4] = [
-        ("Land", "How fine the land is drawn round one and how far off it stays fine: its hills' and its mountains' shape, its coasts.", &mut g.land),
-        ("Ground up close", "How far round one the ground has its fine look, its grass, earth and stones painted on it, and how deep its stones and ripples seem.", &mut g.ground),
-        ("Trees", "How far the trees are drawn one by one: 3 km at Low, 5 at Medium, 6.5 at High, 8 at Ultra; past it, their woods are painted. And how far they are models before flat pictures, one 20 m across: 60 m at Low, bushes sooner too, 100 at Medium, 150 at High and Ultra.", &mut g.trees),
-        ("Grass and small things", "How far the grass is drawn: 200 m at Low, 500 at Medium, 750 at High, 1 km at Ultra.", &mut g.grass),
+        },
+    );
+    let terrain: [Part; 4] = [
+        ("Terrain detail", "How finely hills, mountains and coasts are shaped around you, and how far off they stay so.", &mut g.land),
+        ("Terrain from the air", "How much finer the land is shaped as you climb, from 500 m up: up to 2 times at Low, 2.5 at Medium, 3 at High and Ultra.", &mut g.aloft),
+        ("Ground textures", "How far around you the ground shows its grass, earth and stones up close.", &mut g.ground),
+        ("Ground depth", "How far around you stones, cracks and ripples stand out of the ground: 6 m at Medium, 10 at High, 15 at Ultra. At Low the ground is flat, and you do not see down into clear ice.", &mut g.depth),
     ];
-    let mut part = false;
-    for (name, help, level) in parts {
-        part |= row(ui, name, help, |ui| choices(ui, level, &levels));
-    }
+    part |= parts(ui, "Terrain", terrain);
+    let nature: [Part; 2] = [
+        ("Tree distance", "How far trees are drawn one by one: 3 km at Low, 5 at Medium, 6.5 at High, 8 at Ultra; past it, woods are painted on the land. And how far they are full models, for one 20 m tall: 60 m at Low, bushes sooner too, 100 at Medium, 150 at High and Ultra.", &mut g.trees),
+        ("Grass distance", "How far the grass is drawn: 200 m at Low, 500 at Medium, 750 at High, 1 km at Ultra.", &mut g.grass),
+    ];
+    part |= parts(ui, "Nature", nature);
+    look::heading(ui, "Water");
+    part |= row(
+        ui,
+        "Surf on beaches",
+        "Near you, waves run up the sand and drain off it, and the shore throws them back. Off, lighter for a weak graphics card: the sea keeps its waves, but none runs up the beach. Off at Low, on at Medium, High and Ultra.",
+        |ui| choices(ui, &mut g.surf, &[(true, "On"), (false, "Off")]),
+    );
     if part {
         (g.quality, changed) = (None, true);
     }
-    look::heading(ui, "The screen");
-    changed |= row(ui, "Window", "In a window, or the whole screen (F11 switches too).", |ui| choices(ui, &mut g.full_screen, &[(false, "Window"), (true, "Full screen")]));
-    changed |= row(ui, "Frame limit", "The most frames a second drawn, and so everything that moves; None, as many as the graphics card can.", |ui| {
+    look::heading(ui, "Display");
+    changed |= row(ui, "Display mode", "The whole screen, at its own size, or a window (F11 switches too).", |ui| choices(ui, &mut g.full_screen, &[(true, "Full screen"), (false, "Window")]));
+    changed |= row(
+        ui,
+        "Resolution",
+        "How many points the world is drawn at, whatever the preset. Full: all your screen or your window has. At 1080p or 1440p on a larger screen the picture is a little softer, and the game much faster; the menus and the ship's displays stay as sharp.",
+        |ui| choices(ui, &mut g.drawn, &Drawn::ALL.map(|d| (d, d.name()))),
+    );
+    changed |= row(ui, "Frame rate limit", "The most frames a second drawn, and so everything that moves; None, as many as the graphics card can.", |ui| {
         choices(
             ui,
             &mut g.limit,

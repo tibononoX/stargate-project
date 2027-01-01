@@ -1,7 +1,7 @@
 // Made from made/pass_near and made/pass_colour by tools/today/nearPacked.mjs: the near land coloured from what `pack` laid, a pixel once. Its finer
 // slopes are those `pack` read from its pages; its squares are whole ones (those that cross an edge are drawn by their triangles still), so how fast
 // its ground's place changes from a pixel to the next is told rightly.
-//! uses: bound, craters, fires, ground/ice_flat, ground/ice_tones, ground/lake_flat, ground/leaves_laid, ground/looks, ground/met, ground/stones_laid, ground/tones, ice, kit, ledges, made/airFar, made/airNear, made/blocks, made/bulges, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/groundPaint, made/inputs, made/lamps, made/light, made/look, made/nearWaterPaint, made/pieces, made/relief, made/rivers, made/turf, mossed, planet, relief, rockWalls, shed, stains, world
+//! uses: bound, craters, fires, ground/ice_flat, ground/ice_tones, ground/lake_flat, ground/leaves_laid, ground/looks, ground/met, ground/stones_laid, ground/tones, ice, kit, ledges, made/airFar, made/airNear, made/blocks, made/bulges, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/groundPaint, made/inputs, made/lamps, made/light, made/look, made/nearWaterPaint, made/pieces, made/relief, made/rivers, made/turf, mossed, planet, relief, rockWalls, shed, slabsSeen, stains, world
 
 var<private> v_at: vec3f;
 
@@ -12,6 +12,8 @@ fn main_() {
   var c: vec3f = v_color;
   let off: f32 = length(v_rel);
   let px: f32 = max(g_L * 0.7, 0.0005);
+  // (A pixel there as wide as it is straight across, however slanted what it lies on: rockWalls.wgsl `rockWall_`. Its way changes from a pixel to the next, taken before any branch.)
+  let across_: f32 = 0.7 * off * length(fwidth(v_rel / max(off, 1e-6)));
   // (The planet's point there, a step from the eye's: what its look is read by, look.ts.)
   let q_: vec3f = v_q;
   ownClimate();
@@ -34,7 +36,10 @@ fn main_() {
     t1_ = 0.0;
   }
   sealess_ = t1_;
-  wallHere_ = rockTold_(v_at.xz, px, n);
+  wallHere_ = rockTold_(v_at.xz, px, across_, n);
+  if (wallHere_ <= 0.0) {
+    wallHere_ = slabSeen_(v_q, normalize(v_way), px);
+  }
   // (Its covers after its slopes, by its big forms' (mesh): the same seen from any distance, docs/land-up-close-plan/10 R1.)
   // (A world without water's high ground and plains told by its ground under its craters: cover.ts craterUnder_, as land.ts craterHeight.)
   if (isDry() > 0.5 && world_.craterRule_.x > 0.0) {
@@ -100,7 +105,7 @@ fn main_() {
   // day's edge, a bright disc on the land: seen flying down to one, 2026-12-15.)
   let big_: f32 = dot(mesh, from_);
   let bands_: f32 = bandsOver(big_, from_.y, px);
-  lit = max(0.0, 0.5 * smoothstep(-0.1, 0.9, bands_) + 0.3 * tone(bands_ - 0.18, 0.050) + 0.3 * tone(bands_ - 0.5, 0.050) + 1.10 * (facing - bands_)) * min(1.5, 0.75 / max(level, 0.45));
+  lit = max(0.0, 0.5 * smoothstep(-0.1, 0.9, bands_) + 0.3 * tone(bands_ - 0.18, 0.050) + 0.3 * tone(bands_ - 0.5, 0.050) + 1.10 * (facing - max(bands_, 0.0))) * min(1.5, 0.75 / max(level, 0.45));
   // (An airless world from high up lit as its dust is, as the ball the other pages draw of it (globeGlsl.ts dustLit, docs/real-sky-plan/11 phase 5).)
   if (fr.u_dust.z > 0.0) {
     lit = mix(lit, dustLit(big_, dot(mesh, look_), acos(clamp(dot(from_, look_), -1.0, 1.0))), fr.u_dust.z);
@@ -192,9 +197,11 @@ fn main_() {
     gMud = max(gMud, gMarsh * (1.0 - gSteep) * (gEarth + gHum));
     let gSeep: f32 = seepAt(pieceWater_.x, 0.5 * dDeep_) * (1.0 - gSnow) * (1.0 - saltK_);
     gMud = max(gMud, 0.7 * gSeep * gSeep * (1.0 - gSteep) * (gEarth + gHum));
+    // (Its sea's floor, which the waves lay bare: sand and stones, a mangrove's too.)
+    gMud *= 1.0 - bedBare_;
     // (Its small stones: hardly one in the grass and the litter, which hide them; none in mud, in water, on salt: ground/stones_laid.wgsl.)
     laidYear_ = vec2f(own_.x - fr.u_land.z * v_at.y, own_.y);
-    stonesTold_(q_, v_at.xz, normalize(v_way), min(mesh.y, n.y), (1.0 - 0.85 * gGround * (gGrass + gLitter)) * (1.0 - clamp(gMud + waterK_ + saltK_, 0.0, 1.0)), gSnow, bared_ * (1.0 - saltK_), overSea(v_at.y + finerRise_ - fr.u_land.x, sealess_), px);
+    stonesTold_(q_, v_at.xz, normalize(v_way), min(mesh.y, n.y), (1.0 - 0.85 * gGround * (gGrass + gLitter)) * (1.0 - clamp(gMud + waterK_ * (1.0 - bedBare_) + saltK_, 0.0, 1.0)), gSnow, bared_ * (1.0 - saltK_), overSea(v_at.y + finerRise_ - fr.u_land.x, sealess_), px);
     let gMoss: f32 = mossed(v_at.xz, own_.y, gBareE * gHum, gGround * gLitter, stony_ * gOpen, px) * (1.0 - gSnow);
     // (Each kind of its ground in two or three looks, by the place: ground/looks.wgsl.)
     if (gGround + gRock + gSnow > 0.01) {
@@ -236,7 +243,7 @@ fn main_() {
     gWa = gPair.by.x;
     gWb = gPair.by.y;
     gKb = kindOfLook_(gB);
-    let gPlanes: vec3f = groundPlanes(paintFacing_(mesh, n));
+    let gPlanes: vec3f = select(groundPlanes(paintFacing_(mesh, n)), vec3f(1.0, 0.0, 0.0), ledge_);
     // (Its relief in depth near, docs/land-up-close-plan/16 phases 2 and 3: its two materials' heights (groundPaint.ts DEPTHS, their smallest size) under its
     // surface, and over it what stands up from the ground near (the berm round the gate's legs and the DHD, bulges.ts; the lips round the rocks, mounds.ts),
     // followed along the view from as high as those reach till the view meets them, where its textures are read: stones, grit and ripples standing out
@@ -252,7 +259,7 @@ fn main_() {
     var gShadow: f32 = 0.0;
     let gDeep: f32 = select(0.0, 1.0 - smoothstep(0.6 * fr.u_parallax, fr.u_parallax, off), fr.u_parallax > 0.0);
     let gDown: f32 = -dot(way, n);
-    if (gDeep > 0.0 && gPlanes.x > 0.5 && gDown > 0.05) {
+    if (gDeep > 0.0 && gPlanes.x > 0.5 && !ledge_ && gDown > 0.05) {
       var gbS: f32 = gWb * smoothstep(0.20, 0.40, gWb);
       let gaS: f32 = gWa / max(gWa + gbS, 1e-6);
       gbS = 1.0 - gaS;
@@ -392,8 +399,9 @@ fn main_() {
     // (A wall of rock is cut in blocks: its face between them smooth, hardly any of the small stones its paint is laid in.)
     let gWhole: vec3f = c;
     c = groundToned_(c, stone_, gT.x, gA, gB, mix(gBy, 1.0, gOne), (gWa + gWb) / (gWa + gWb + max(gCanopy, 0.0) + 0.0001), gAt, gPlanes, px) * (1.0 - 0.15 * gHollow * gDeep);
-    c = mix(c, gWhole, 0.45 * wallHere_);
-    gT = vec4f(gT.x, gT.yzw * (1.0 - 0.5 * wallHere_));
+    // (Bare rock underfoot nearly none of them: it looked a bed of gravel.)
+    c = mix(c, gWhole, select(0.45, 0.88, pieceSlab_ > 0.0) * wallHere_);
+    gT = vec4f(gT.x, gT.yzw * (1.0 - select(0.5, 0.85, pieceSlab_ > 0.0) * wallHere_));
     stonesLaid_(&c, &gT, gAt.xz, gdx.xz, gdy.xz, gA, gB, gBy, px);
     leavesLaid_(&c, &gT, gAt.xz, gdx.xz, gdy.xz, gNear * (1.0 - gSnow) * (1.0 - clamp(waterK_ + saltK_, 0.0, 1.0)) * smoothstep(0.70, 0.86, min(mesh.y, n.y)), px);
     // (Shut in where it meets the gate's legs and the DHD's feet, as against a stone: a little darker against them, made/bulges `gateBy_`.)
@@ -410,7 +418,7 @@ fn main_() {
     // (Lost into the colour it has from farther off, not at a line: fromHigh.wgsl `paintedFar_`.)
     c = mix(c, gFarOwn, paintedFar_(px));
     // (Their bumps: the light as on its finer slopes, R2.)
-    let gFacing: f32 = dot(normalize(gN - gT.yzw), fr.u_sunTo);
+    let gFacing: f32 = dot(normalize(gN - gT.yzw), from_);
     lit = max(0.0, lit + 1.10 * (gFacing - facing) * min(1.5, 0.75 / max(level, 0.45)));
     lit *= 1.0 - 0.85 * gShadow;
     if (fr.u_globe.w >= 1.5) {
@@ -444,11 +452,8 @@ fn main_() {
   }
   var open_: f32 = t13_;
   // (No clouds in Play in 3D for now, nor their shadows: the owner's request, 2026-12-11.)
-  if (waterKept() && !drowned() && sealess_ <= 0.0 && v_at.y < fr.u_land.x + 0.5) {
-    open_ *= seaOpen(v_rel, normalize(normalize(v_way) * fr.u_eyeFrame));
-  } else {
-    open_ *= landOpen(v_rel, n);
-  }
+  let sea_: bool = waterKept() && !drowned() && sealess_ <= 0.0 && v_at.y < fr.u_land.x + 0.5;
+  open_ *= landOrSea_(sea_, v_rel, n, normalize(v_way));
   // (Its woods' floor in their shade, where no map of the sun's has it.)
   let openOver_: f32 = open_;
   if (floor_ > 0.0) {
@@ -488,7 +493,7 @@ fn main_() {
   let home: f32 = 1.0 - smoothstep(210000.0, 400000.0, world_.R_ * angleOf(length(cross(normalize(v_way), middle_)), dot(normalize(v_way), middle_)));
   // (From high up, where a pixel is some hundreds of metres, the planet's own colours, lit as the near land is: no disc of the gate's country seen from space.)
   // (Under its sea's level: its sea, but in a hollow that does not reach.)
-  let planet: f32 = farShare(home, (1.0 - step(fr.u_land.x + 0.5, v_at.y)) * (1.0 - sealess_) * f32(!drowned()), px, normalize(v_way));
+  let planet: f32 = farShare(home, seaShare_(v_at.y, pieceWater_.x, length(v_rel)) * (1.0 - sealess_) * f32(!drowned()), px, normalize(v_way));
   if (planet > 0.0) {
     if (!mapRead) {
       d_ = normalize(v_way);
@@ -569,6 +574,9 @@ fn main_() {
 
 var<private> o: vec4f;
 
+// Whether it is a ledge of a wall of rock: its paint laid as seen from above.
+var<private> ledge_: bool = false;
+
 fn fromG() {
   let p: vec2i = vec2i(gl_FragCoord.xy);
   let a: vec4u = fetch_u_g(vec3i(p, 0), 0);
@@ -590,6 +598,7 @@ fn fromG() {
   finerOn_ = true;
   v_out = octTo(c.w);
   g_n = octTo(select(d.x, fetch_u_onceN(p, 0).x, fetch_u_onceN(p, 0).x != 0u));
+  ledge_ = (d.x & 1u) != 0u && fetch_u_onceN(p, 0).x == 0u;
   let zs: vec2f = unpack2x16float(d.z);
   let ns: vec2f = unpack2x16float(d.y);
   v_north = vec3f(northFrom_(ns.x), zs.x);
@@ -637,7 +646,7 @@ fn farLand(q: vec3f, off: f32, up: f32) -> vec3f {
   let stood_: f32 = standsC_;
   let woods: f32 = crownsShown(stood_ * crownsC_, up, off);
   woods_g = woods;
-  floor_ = floorShare(stood_ * crownsC_, soil_);
+  floor_ = floorShare(stood_ * crownsC_, soil_) * tideOpen_();
   let bare_: vec3f = soilC_ * mix(vec3f(1.0), bareTint(soilC_, stone_, bared_, saltK_, own_.y), select(1.0, paintedFar_(px), fr.u_groundOn > 0.5));
   let open: vec3f = peated_(among(among(meadow_, bare_, soil_), floorNow_(leafC_, firsC_, north_), floor_));
   // (Its trees' own colour, all their crowns together, as they are seen from there: canopy.ts; they stand on it as far as they are drawn.)

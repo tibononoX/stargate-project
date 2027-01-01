@@ -85,7 +85,7 @@ pub struct Forest {
     nearest: Vec<f64>,
     wanted: Vec<usize>,
     /// Those farther still, by the tile: seen as dots.
-    afield: crate::afield::Afield,
+    pub(crate) afield: crate::afield::Afield,
     /// Those in the sun's near map, when it is drawn again, by runs; the tiles in its far one.
     shaded: (Vec<(usize, Stood)>, Vec<Stood>, Vec<Run>, Vec<u64>),
     /// How many corners the trees in its near map had, as it was drawn last.
@@ -94,6 +94,7 @@ pub struct Forest {
     made: u64,
     /// The hand that makes the near tiles' trees, and the tile it is at: a beat makes none itself.
     tiler: (Hand<Tiling>, Option<world::patch::trees::Tile>),
+    fallen: crate::fallen::Fallen<world::patch::trees::Tile>,
     /// What lies among them: its rocks, its stones.
     things: crate::lying::Lying,
     /// Its trees that lie, laid from end to end; how each near tile's trees grew bent.
@@ -114,7 +115,7 @@ struct Tiling {
 }
 fn tiled(room: &mut Tiling, _: &Wanted<'_>) {
     let Some((p, t, chart)) = &room.of else { return };
-    room.trees = room.woods.get_or_insert_with(|| Woods::new(p.mapped.map.size)).tile(p, *t);
+    room.trees = room.woods.get_or_insert_default().tile(p, *t);
     room.stands = crate::bent::of_tile(p, chart, *t, &room.trees);
 }
 
@@ -126,12 +127,27 @@ const CROWDED: u64 = 12_000_000;
 const WIDE: f64 = 60.0;
 /// How far off the earth a fallen tree tore up is listed, m: smaller than a thing's model is drawn past that.
 const TORN_NEAR: f64 = 150.0;
+/// From so high over all the land round, m, no tree near is made nor gone through: none is seen as a model from there, nor by the jumper's relief. (Till 2026-12-31 the tile under
+/// the eye was made from any height, before the land itself: a job a beat, in space too.)
+const UP: f64 = 2000.0;
 impl Forest {
+    /// Its near trees within `reach` m: all of them now (`whole`), or a tile more of the jobs; none where one is not `low` enough to see any (`UP`).
+    fn near(&mut self, (whole, low): (bool, bool), pool: &Pool, (p, chart): (&Arc<Placed>, &Chart), up: [f64; 3], reach: f64) {
+        if !whole {
+            return self.tile(pool, (p, chart), up, (reach, low));
+        }
+        if low {
+            self.woods.hold(p, up, reach, 9);
+        }
+        // (The one a played beat before asked of the jobs is held now, or is not wanted: waited for no more, or it was for ever.)
+        self.tiler.1 = None;
+    }
     /// The nearest tile of near trees not there yet asked of the jobs, one at a time, before what is ahead (far tiles, the land): what is near is
     /// seen at once (a tile was seen coming in whole, the owner, 2026-12-21); the one made taken.
-    fn tile(&mut self, pool: &Pool, (p, chart): (&Arc<Placed>, &Chart), up: [f64; 3], reach: f64) {
+    /// `low`: not from so high that none is seen (`UP`).
+    fn tile(&mut self, pool: &Pool, (p, chart): (&Arc<Placed>, &Chart), up: [f64; 3], (reach, low): (f64, bool)) {
         let (hand, at) = &mut self.tiler;
-        if at.is_some() {
+        if let Some(asked) = *at {
             let taken = hand.take(|r| {
                 let (t, c) = r.of.as_ref().filter(|o| Arc::ptr_eq(&o.0, p)).map(|o| (o.1, o.2))?;
                 Some((t, c, std::mem::take(&mut r.trees), std::mem::take(&mut r.stands)))
@@ -142,11 +158,13 @@ impl Forest {
                     self.woods.put(t, trees);
                     self.bent.put(t, c, middle, stands);
                 }
+                Hold::Failed if !self.fallen.again(asked) => self.woods.put(asked, Vec::new()),
                 Hold::Done(None) | Hold::Free | Hold::Failed => {}
             }
             *at = None;
         }
-        if let Some(t) = self.woods.wants(p, up, reach)
+        if low
+            && let Some(t) = self.woods.wants(p, up, reach)
             && hand.ask(pool, Need::UnderTheFeet, |r| {
                 // (Another world's woods are not this one's.)
                 if r.of.as_ref().is_some_and(|o| !Arc::ptr_eq(&o.0, p)) {
@@ -174,7 +192,7 @@ impl Forest {
     pub fn new(p: &Placed, pool: &Pool) -> Forest {
         /// Room from the start for as many of its trees as a world has: a list that grows as one flies asks for memory in the midst of a frame.
         const KINDS: usize = 512;
-        Forest { shown: Vec::new(), crept: None, trees_alone: false, cleared: None, kept: None, level: None, shown_told: 0, grown: Grown::new(p, pool), woods: Woods::new(p.mapped.map.size), stood: Vec::with_capacity(NEAR), runs: Vec::with_capacity(KINDS), lists: Vec::with_capacity(NEAR), nearest: Vec::with_capacity(KINDS), wanted: Vec::with_capacity(KINDS), afield: Default::default(), shaded: Default::default(), crowd: 0, made: 0, tiler: (Hand::new(Tiling::default(), tiled), None), things: crate::lying::Lying::new(p, pool), lain: Default::default(), bent: Default::default(), tops: (usize::MAX, Arc::from([]), Arc::from([])), parts: Vec::with_capacity(64), from: Instant::now() }
+        Forest { fallen: Default::default(), shown: Vec::new(), crept: None, trees_alone: false, cleared: None, kept: None, level: None, shown_told: 0, grown: Grown::new(p, pool), woods: Woods::default(), stood: Vec::with_capacity(NEAR), runs: Vec::with_capacity(KINDS), lists: Vec::with_capacity(NEAR), nearest: Vec::with_capacity(KINDS), wanted: Vec::with_capacity(KINDS), afield: Default::default(), shaded: Default::default(), crowd: 0, made: 0, tiler: (Hand::new(Tiling::default(), tiled), None), things: crate::lying::Lying::new(p, pool), lain: Default::default(), bent: Default::default(), tops: (usize::MAX, Arc::from([]), Arc::from([])), parts: Vec::with_capacity(64), from: Instant::now() }
     }
     /// The room for its trees' pictures handed on from the world left, and on to the next.
     pub fn room_from(&mut self, scene: &Scene, was: &mut Forest, left: &Scene) {
@@ -228,9 +246,18 @@ impl Forest {
     pub fn grass_shown(&mut self, on: bool) {
         self.things.grass_shown(on);
     }
-    /// Its grass made again from these forms; none, from those last given, if any (on another card).
-    pub fn regrow(&mut self, p: &Placed, pool: &Pool, forms: Option<crate::made::Forms>) {
+    /// Its grass made again from these forms.
+    pub fn regrow(&mut self, p: &Placed, pool: &Pool, forms: crate::made::Forms) {
         self.things.regrow(p, pool, forms);
+    }
+    /// On another card, the last one lost: all of it begun anew, for each piece is put on the card once; what a viewer set of it, as it was.
+    pub(crate) fn again(&mut self, p: &Placed, pool: &Pool) {
+        let was = std::mem::replace(self, Forest::new(p, pool));
+        self.shown_told = was.shown_told;
+        self.show(&was.shown, was.cleared);
+        self.keep_within((was.kept, was.things.kept));
+        (self.level, self.trees_alone) = (was.level, was.trees_alone);
+        self.things.as_were(was.things, p, pool);
     }
     /// All its near trees drawn at one level (0 in full, 1 their middle one, 2 their far one); or, with none, each by its size on the screen: from the next
     /// beat.
@@ -256,16 +283,16 @@ impl Forest {
                 for (k, t) in trees.iter().enumerate() {
                     let Some((which, m)) = self.grown.model(t.tree) else { continue };
                     let ([x, z], lean) = crate::bent::at(stands, (k, t), p, chart);
-                    let lean = if m.lies { self.lain.lean(t, lean) } else { lean };
-                    let bend = crate::bent::bend(stands, k, m.top * t.size * t.shape()[1], m.lies);
                     if (x - d.at[0]).abs().max((z - d.at[2]).abs()) > d.reach + ROUND || clears(self.cleared, chart, [x, z]) || outside(kept, [x, z]) {
                         continue;
                     }
+                    let lean = if m.lies { self.lain.lean(t, lean) } else { lean };
+                    let bend = crate::bent::bend(stands, k, m.top * t.size * t.shape()[1], m.lies);
                     let place = [x as f32, t.foot as f32, z as f32, t.size as f32];
                     let how2 = [if m.lies { 1.0 } else { 0.0 }, if t.south { 1.0 } else { 0.0 }, lean[0] as f32, lean[1] as f32];
                     lists.push((which, Stood { place, how: [t.told() as f32, t.light as f32, 0.0, 1.0], how2, which: which as u32, bend }));
                     if let Some((young, at, big)) = crate::lain::nursed(&self.grown, t, [x, z], lean) {
-                        lists.push((young, nursling(t, (young, at, big), 0.0, 1.0)));
+                        lists.push((young, crate::bent::nursling(t, (young, at, big), 0.0, 1.0)));
                     }
                 }
             }
@@ -477,13 +504,8 @@ impl Forest {
         let reach = trees.min((PICTURED[0] + PICTURED[1]) * BIGGEST * SEEN_BIG[2] / zoom);
         self.lap(&"the woods: grown taken, their looks");
         let held = self.woods.held();
-        if haste == Haste::Whole {
-            self.woods.hold(p, at.up, most + 2.0, 9);
-            // (The one a played beat before asked of the jobs is held now, or is not wanted: waited for no more, or it was for ever.)
-            self.tiler.1 = None;
-        } else {
-            self.tile(pool, (p, chart), at.up, most + 2.0);
-        }
+        let low = above < UP.max(most + WIDE);
+        self.near((haste == Haste::Whole, low), pool, (p, chart), at.up, most + 2.0);
         self.made += (self.woods.held() != held) as u64;
         self.laid(p, chart);
         let [ex, ez] = chart.flat(at.up, p.globe.radius);
@@ -491,7 +513,7 @@ impl Forest {
         let mut lists = std::mem::take(&mut self.lists);
         lists.clear();
         self.things.torn.clear();
-        for (tile, trees) in self.woods.tiles() {
+        for (tile, trees) in self.woods.tiles().filter(|_| low) {
             let stands = self.bent.of(tile, chart, p.globe.radius);
             for (k, t) in trees.iter().enumerate() {
                 let ([x, z], slope) = crate::bent::at(stands, (k, t), p, chart);
@@ -525,7 +547,7 @@ impl Forest {
                 // (Its young one, if it bears one, as far as a tree of a common size is a model: past that, under a pixel or two of its picture.)
                 if let Some((young, at, big)) = crate::lain::nursed(&self.grown, t, [x, z], lean) {
                     let far = forced(to, self.level, (0..3).map(|k| (at[k] - eye[k]) * (at[k] - eye[k])).sum::<f64>().sqrt() * zoom);
-                    levelled(&mut lists, young, (to, far), |from, to| nursling(t, (young, at, big), from, to));
+                    levelled(&mut lists, young, (to, far), |from, to| crate::bent::nursling(t, (young, at, big), from, to));
                 }
             }
         }
@@ -543,7 +565,7 @@ impl Forest {
             return;
         }
         // (What lies among them, near enough for its model.)
-        let (window, lay) = (scene.size().map(|v| v as f32), self.things.held());
+        let (window, lay) = (scene.drawn_size().map(|v| v as f32), self.things.held());
         self.things.sooner(models <= SOONER);
         self.things.beat((card, scene, pool), (p, squares), (at, (chart, grass), eye), (focal, high, window), sight, (haste, phase, later, painted));
         self.made += (self.things.held() != lay) as u64;
@@ -559,20 +581,20 @@ impl Forest {
         let asks = crate::afield::Asks { place: p, up: at.up, chart, eye, reach: trees, round: crate::spread::over_the_ground(trees, above), pictured: reach, own: &own, tops, heights, haste, grown: !self.grown.grows(), zoom };
         self.afield.beat((card, scene), pool, &asks, sight, &mut self.nearest);
         self.lap(&"the woods: afield");
-        self.wants((card, scene), (all, world::moment::gate_foot::north_at(p, at.up) < 0.5));
+        self.wants((card, scene, pool), (all, world::moment::gate_foot::north_at(p, at.up) < 0.5));
         self.grown.afar(&card.queue, scene, (zoom, trees, models), (phase, later));
         self.lap(&"the woods: pictures wanted, afar");
         self.shade((card, scene), p, chart, suns);
         self.lap(&"the woods: shade");
     }
-    /// Their larger pictures for those standing nearest, as the half of the planet one is on (its south or not) has them: one more a beat; drawn by them from
-    /// the beat after.
-    fn wants(&mut self, (card, scene): (&Card, &mut Scene), of: (bool, bool)) {
+    /// Their larger pictures for those standing nearest, as the half of the planet one is on (its south or not) has them: one more a beat; drawn by them once
+    /// their orders go.
+    fn wants(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), of: (bool, bool)) {
         self.wanted.clear();
         self.wanted.extend((0..self.nearest.len()).filter(|w| self.nearest[*w].is_finite()));
         let nearest = &self.nearest;
         self.wanted.sort_unstable_by(|a, b| nearest[*a].total_cmp(&nearest[*b]));
-        self.grown.want((&card.device, &card.queue), scene, &self.wanted, of);
+        self.grown.want((&card.device, &card.queue, pool), scene, &self.wanted, of);
     }
     /// The near trees listed, sorted, told as the card draws them: each, and the runs of one model.
     fn run(&mut self, lists: &[(usize, u8, Stood)]) {
@@ -694,12 +716,6 @@ fn creeps(crept: &Option<Shown>, kept: Option<([f64; 2], f64)>) -> impl Iterator
 /// Whether a world's tree there is left out, past the patch they are kept to (its middle on the chart now, its reach, m).
 pub(crate) fn outside(kept: Option<([f64; 2], f64)>, [x, z]: [f64; 2]) -> bool {
     kept.is_some_and(|(c, r)| (x - c[0]).hypot(z - c[1]) > r)
-}
-/// The young tree a dead one `t` bears (`lain::nursed`: which, where, how big), its share of the dither (from, to): upright, its slope none.
-fn nursling(t: &world::woods::Standing, (young, at, big): (usize, [f64; 3], f64), from: f64, to: f64) -> Stood {
-    let how2 = [0.0, if t.south { 1.0 } else { 0.0 }, 0.0, 0.0];
-    let (place, how) = ([at[0] as f32, at[1] as f32, at[2] as f32, big as f32], [t.turn as f32, t.light as f32, from as f32, to as f32]);
-    Stood { place, how, how2, which: young as u32, bend: draw::trees::BEND }
 }
 /// Whether a world's tree there is left out, in a clearing: only on the gate's chart, whose the clearing's place is.
 fn clears(cleared: Option<([f64; 2], f64)>, chart: &Chart, [x, z]: [f64; 2]) -> bool {

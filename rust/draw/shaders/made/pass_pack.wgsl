@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: apart, bound, flow, iceWalls, rockWalls, made/blocks, made/crowns, made/inputs, made/pieces, made/rivers, soils, world
+//! uses: apart, bound, flow, iceWalls, made/blocks, made/crowns, made/inputs, made/pieces, made/rivers, rockWalls, slabsSeen, soils, world
 
 var<private> v_at: vec3f;
 
@@ -23,11 +23,15 @@ fn main_() {
       let craters: vec2f = pieceCraters_;
       let form: vec2f = pieceForm_;
       let rock: f32 = pieceRock_;
+      let slab: f32 = pieceSlab_;
+      let shore: f32 = pieceShore_;
       let water: vec4f = pieceWater_;
       s = mix(s, slopesAt(v_slots.y, vec2f(v_slots.zw) * 32.0 + v_abk.xy), v_abk.z);
       pieceCraters_ = mix(craters, pieceCraters_, v_abk.z);
       pieceForm_ = formBetween_(form, pieceForm_, rock, pieceRock_, v_abk.z);
       pieceRock_ = mix(rock, pieceRock_, v_abk.z);
+      pieceSlab_ = mix(slab, pieceSlab_, v_abk.z);
+      pieceShore_ = mix(shore, pieceShore_, v_abk.z);
       pieceWater_ = waterBetween_(water, pieceWater_, v_abk.z);
     }
     formSettled_();
@@ -39,14 +43,17 @@ fn main_() {
     let e2: vec3f = cross(d, e1);
     // (Its bed's own slopes, the eye under water or its water drawn apart from it: that water's level surface less how its depth changes. A piece's second way goes against e2.)
     let bared: f32 = select(sunk_, 1.0, drowned());
-    if (bared > 0.0 && pieceWater_.x > 0.0) {
+    // (Its big slope so by its sea's edge wherever it is seen from, a step out of the water too: half level by the water beside it, the last metres of every warm shore were a mangrove's
+    // black mud, ticket 307.)
+    let edge_: f32 = select(0.0, 1.0 - smoothstep(0.8, 1.5, abs(pieceWater_.x)), waterKept() && abs(v_at.y - fr.u_land.x) < 2.0);
+    if ((bared > 0.0 && pieceWater_.x > 0.0) || edge_ > 0.0) {
       let t: vec2f = 2.0 * v_abk.xy;
       let lo: vec2f = max(t - 1.0, vec2f(0.0));
       let hi: vec2f = min(t + 1.0, vec2f(64.0));
       let apart: vec2f = (hi - lo) * 0.5 * world_.spacing_ / exp2(v_depth + v_abk.z);
       let falls: vec2f = vec2f(deepOn(v_slots.x, vec2f(hi.x, t.y)) - deepOn(v_slots.x, vec2f(lo.x, t.y)), deepOn(v_slots.x, vec2f(t.x, lo.y)) - deepOn(v_slots.x, vec2f(t.x, hi.y))) / apart;
-      let bed: vec3f = normalize(vec3f(s.xy / sqrt(max(1e-4, 1.0 - dot(s.xy, s.xy))) + bared * falls, 1.0));
-      s = vec4f(bed.xy, bed.xy);
+      let flat_: vec2f = s.xy / sqrt(max(1e-4, 1.0 - dot(s.xy, s.xy)));
+      s = vec4f(normalize(vec3f(flat_ + bared * falls, 1.0)).xy, normalize(vec3f(flat_ + max(bared, edge_) * falls, 1.0)).xy);
     }
     s = vec4f(iceFaced_(s.xy, ab_, high_, world_.spacing_ / exp2(v_depth)), s.zw);
     let back_: mat3x3f = transpose(fr.u_origin);
@@ -64,10 +71,17 @@ fn main_() {
   } else if ((n.y < 0.62 || pieceForm_.x - pieceForm_.y > 0.12) && !drowned()) {
     rockMet_(&n, rel_, step_, &wide_);
   }
+  if (pieceSlab_ > 0.0 && !drowned()) {
+    pieceBroken_ = slabSteep_(n.y);
+    n = slabFaces_(n, v_q, normalize(v_way), fr.u_eyeFrame, wide_);
+  }
   g0 = vec4u(bitcast<vec3u>(v_q), bitcast<u32>(max(wide_, 1e-30)));
   var t1_: u32;
   if (waterKept()) {
-    t1_ = waterPacked(pieceWater_.x, pieceWater_.y, pieceWater_.z, pieceWater_.w) | cutKept_;
+    // (How far across an ice is, to one step or the next by the pixel, as near as it is to each: all to the nearest, clear ice's edge was some eight thin lines beside each other,
+    // a centimetre or two apart: ticket 280.)
+    let parts_: f32 = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2f(0.06711056, 0.00583715)))) - 0.5;
+    t1_ = waterPacked(pieceWater_.x, pieceWater_.y, pieceWater_.z + select(0.0, parts_ / 8191.5, pieceWater_.x < -60.02), pieceWater_.w) | cutKept_;
   } else {
     t1_ = 0u;
   }
@@ -81,11 +95,13 @@ fn main_() {
   }
   g1 = vec4u(bitcast<u32>(v_at.y), t1_, climate_);
   g2 = vec4u(pack2x16float(v_k.xy), pack2x16float(vec2f(v_k.z, v_lie.z)), pack2x16float(v_lie.xy), octOf(mesh));
-  g3 = vec4u(octOf(n), pack2x16float(v_north.xy), pack2x16float(vec2f(v_north.z, v_shape.z)), pack2x16float(vec2f(v_shape.x - v_shape.y, v_depth)));
+  g3 = vec4u(ledgeIn_(octOf(n), ledge_), pack2x16float(v_north.xy), pack2x16float(vec2f(v_north.z, v_shape.z)), pack2x16float(vec2f(v_shape.x - v_shape.y, v_depth)));
 }
 
 // How a pixel of broken ice is kept: 1 more than how much of the sun comes to it, of fourteen (none: 0), where its ice keeps no gravel; and how deep it is, m, in its finer rise's place.
 var<private> cutKept_: u32 = 0u;
+// Whether a pixel is a ledge of a wall of rock: kept as the last bit of its way out's (`ledgeIn_`).
+var<private> ledge_: bool = false;
 var<private> cutDown_: f32 = 0.0;
 
 // From the eye to it, m, in the eye's axes (as `fromG` has it).
@@ -116,6 +132,8 @@ fn rockMet_(n: ptr<function, vec3f>, rel: vec3f, step_: f32, wide: ptr<function,
   } else {
     met = rockWallMet_(v_at, way, *n, steep, seen);
     // (A ledge of a wall is rock: grass ran along it in threads.)
+    // (Its paint is laid as seen from above all the same: laid as on the wall's own plane it was pulled long across it.)
+    ledge_ = onLedge_;
     met.n = normalize(mix(met.n, *n, steep * smoothstep(0.36, 0.52, met.n.y)));
   }
   *n = met.n;

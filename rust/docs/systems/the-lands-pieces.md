@@ -12,10 +12,11 @@ Which pieces of land an eye sees, each as fine as it is near; which are to be ma
 - `world/src/pieces/bounds.rs`
 - `world/src/pieces/round.rs`
 - `world/tests/pieces.rs`
+- `world/tests/dry_ground.rs`
 
-**Door**: `Land` (`new`, `beside`: one drawn only beside another world's, room for `BESIDE_ROOM` pieces at first, no pages held; `room`, `whole_room`; `beat`, `hung`: how far walls hang from its edges, `lacks`: whether the card cannot make them yet, none asked for till then; `give`, `waiting`, `clear`: how far round the ground under the eye none of its coarsest pieces lies, m, `paged`, `hold_pages`: whether its scene holds its pages, none while it is drawn only beside another's; `pages_soon`: whether an eye may want one soon, within 1.25 times the reach of the coarsest depth that has them; `pages_missed`: the beats it would have wanted one it did not hold; `apart`: how far apart the points of its nearest pieces are, of the planet's radius; `quarters`, `told`: its mesh in words, `pages_of`, `near`, `fine`, `making`, `paging`, `wanted`, `broad`; `share`: to what share of its detail it is drawn for want of room; `share_from`: grown again from one; a picture's alone: `hold_share`: held at one whatever room it wants, `afresh`: made from nothing for the eye there is now, `all_there`: whether it had room for all its eye and its shadow want; `hurried`: a beat nobody sees, behind a loading screen: `PAGING_HURRIED` pages in it, what is made there at once in its own shape); `Seen`; `Detail`; `Node`; `Making`, `Paging`, `Quarter`, `Pages`; `ROOM`, `BESIDE_ROOM`, `PAGES`; `round::give`; `nodes::{GRID, LEAF, across}`; `bounds::Bounds`.
+**Door**: `Land` (`new`, `beside`: one drawn only beside another world's, room for `BESIDE_ROOM` pieces at first, no pages held; `room`, `whole_room`; `pages_room`: how many pages it holds at the most; `beat`, `paged_most`: how many pages a beat that is seen may ask, `PAGING` or fewer; `hung`: how far walls hang from its edges, `apart`: how far off its water is drawn apart from its bed, told it by the waves, `lacks`: whether the card cannot make them yet, none asked for till then; `give`, `waiting`, `clear`: how far round the ground under the eye none of its coarsest pieces lies, m, `paged`, `hold_pages`: whether its scene holds its pages, none while it is drawn only beside another's; `pages_soon`: whether an eye may want one soon, within 1.25 times the reach of the coarsest depth that has them; `pages_missed`: the beats it would have wanted one it did not hold; `apart`: how far apart the points of its nearest pieces are, of the planet's radius; `quarters`, `told`: its mesh in words, `pages_of`, `near`, `fine`, `making`, `paging`, `wanted`, `broad`; `share`: to what share of its detail it is drawn for want of room; `share_from`: grown again from one; a picture's alone: `hold_share`: held at one whatever room it wants, `afresh`: made from nothing for the eye there is now, `all_there`: whether it had room for all its eye and its shadow want; `hurried`: a beat nobody sees, behind a loading screen: `PAGING_HURRIED` pages in it, what is made there at once in its own shape); `Seen`; `Detail`; `Node`; `Making`, `Paging`, `Quarter`, `Pages`; `ROOM`, `BESIDE_ROOM`, `PAGES`; `round::give`; `nodes::{GRID, LEAF, across}`; `bounds::Bounds`.
 
-Door sum: `5ae06842`
+Door sum: `86e52c69`
 
 ## In and out
 
@@ -38,12 +39,13 @@ In: a `Placed`, its `Squares`, a `Seen` (where the eye is, its axes, the sides o
 
 ## What is modular
 
-How fine: `Detail`. How many are held: `ROOM`, `PAGES` (and a page's number has 12 bits in `bound.wgsl`).
+How fine: `Detail`. How many are held: `ROOM`, `PAGES` (or fewer, `Detail::pages`: a small card's, [the window](window-and-devices.md); and a page's number has 12 bits in `bound.wgsl`).
 
 ## What must hold
 
 - The highest land told round a place is no lower than any of it: `the_highest_land_round_a_place_is_no_less_than_any_of_it`.
 - One land gone over from place to place far apart comes whole at each, whatever those before left it holding: `a_land_comes_whole_at_each_place_far_apart`.
+- Fewer pages than it wants: a coarser one read over the same ground, none left without: `a_land_of_fewer_pages_reads_coarser_ones`.
 - A beat asks for no memory: `a_beat_of_a_whole_world_asks_for_no_memory`.
 
 ## Why so

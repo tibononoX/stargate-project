@@ -1,4 +1,4 @@
-//! uses: bound, falls, made/blocks, made/globe, piece, smoothing_told, swift
+//! uses: bound, falls, made/blocks, made/globe, piece, smoothing_told, suns_told, swift
 
 // Edges smoothed over frames: how it is done (pass/smooth.wgsl), by what it is told (smoothing_told.wgsl).
 // The picture before, smoothed: kept from frame to frame.
@@ -11,6 +11,11 @@ const KEPT_ = 0.9;
 const ROUND_ = array<vec2i, 4>(vec2i(0, -1), vec2i(0, 1), vec2i(-1, 0), vec2i(1, 0));
 
 fn deep(p: vec2i, last: vec2i) -> f32 { return textureLoad(u_onceDepth, clamp(p, vec2i(0), last), 0); }
+// The same by the place in the view, 0 to 1 each way: the frame may be drawn at fewer points than that has.
+fn deepAt_(uv: vec2f) -> f32 {
+  let size = vec2i(textureDimensions(u_onceDepth));
+  return deep(vec2i(uv * vec2f(size)), size - 1);
+}
 fn bright(c: vec3f) -> f32 { return dot(c, vec3f(0.299, 0.587, 0.114)); }
 
 // Light as edges are smoothed in it, 0 to 1: averaged so, an edge comes out as it did averaged in the screen's numbers (half of 2 and half of 0.05 of the eye's
@@ -114,32 +119,96 @@ fn here(p: vec2i, last: vec2i) -> vec3f {
   let c = textureLoad(u_onceColor, clamp(p, vec2i(0), last), 0).rgb;
   return evened(c);
 }
-// A pixel with its edges smoothed. Over several frames: this frame, seen a hair aside from the last, is laid over the picture before, read where each thing was
+// How much of a pixel nothing solid covers, its edges smoothed as the picture's are: a sun's halo in space lies behind all that is solid, a ship's frame first (the owner,
+// 2026-12-30: "Star outline shows above cockpit"; `sunInEye_`, shafts.wgsl). Asked only while one is told; `was`: where it was a frame ago, as `whereWas` has it.
+fn openThere_(p: vec2i, last: vec2i, was: vec3f) -> f32 {
+  if (max(suns_.sun[0].halo[0].x, max(suns_.sun[1].halo[0].x, suns_.sun[2].halo[0].x)) <= 0.0) { return 1.0; }
+  let own = select(1.0, 0.0, deep(p, last) > 0.0);
+  if (smoothing.mode < 0.5) { return own; }
+  var solid = 0.0;
+  for (var k = 0; k < 9; k++) { solid += select(0.0, 1.0, deep(p + vec2i(k % 3, k / 3) - 1, last) > 0.0); }
+  if (solid < 0.5 || solid > 8.5) { return own; }
+  if (was.z < 0.5) { return 1.0 - solid / 9.0; }
+  return mix(own, textureSampleLevel(u_before, held, was.xy, 0.0).a, KEPT_);
+}
+// The same where the frame is drawn at fewer points than the window has (draw/src/pictures.rs, `Size`): each frame, seen a hair aside from the last, has a point at another
+// place among those of the window it stands for, and counts there as much as it is near. So the frames together have them all.
+const NEAR_ = 2.3;
+// The least a frame counts where its points are the farthest: what changes there is told in time.
+const COUNTS_ = 0.012;
+fn brought_(at: vec4f) -> vec4f {
+  let size = vec2i(textureDimensions(u_onceColor));
+  let last = size - 1;
+  let by = vec2f(textureDimensions(u_before)) / vec2f(size);
+  let q = at.xy / by;
+  // (The stars stay where they are from frame to frame, no hair aside: `whereWas`.)
+  let there = clamp(vec2i(q), vec2i(0), last);
+  let star = deep(there, last) <= 0.0 && ridesOf_(textureLoad(u_onceColor, there, 0).a);
+  let on = q + select(smoothing.aside, vec2f(0.0), star);
+  let p = clamp(vec2i(floor(on)), vec2i(0), last);
+  var was = vec3f(0.0);
+  if (smoothing.mode > 1.5 && !star) { was = whereWas(p, q, size); }
+  // (How near, by the window's points where the past has the rest; with none, by the frame's own: soft, not in squares.)
+  let known = was.z > 0.5;
+  let fine = select(vec2f(1.0), by, known);
+  var sum = vec3f(0.0);
+  var all_ = 0.0;
+  var most = 0.0;
+  var lo = vec3f(1e9);
+  var hi = vec3f(-1e9);
+  var one = vec3f(0.0);
+  var two = vec3f(0.0);
+  for (var k = 0; k < 9; k++) {
+    let o = p + vec2i(k % 3, k / 3) - 1;
+    let c = here(o, last);
+    let d = (vec2f(o) + 0.5 - on) * fine;
+    let w = exp(-NEAR_ * dot(d, d));
+    sum += w * c;
+    all_ += w;
+    most = max(most, w);
+    lo = min(lo, c);
+    hi = max(hi, c);
+    one += c;
+    two += c * c;
+  }
+  let c = sum / all_;
+  let open = openThere_(p, last, was);
+  if (!known) { return vec4f(c, open); }
+  // (What goes fast over the window is new at its edges in each frame: the past is held nearer to what this one shows there, and it counts more.)
+  let gone = smoothstep(0.2, 3.0, length((was.xy - q / vec2f(size)) * vec2f(textureDimensions(u_before))));
+  let mean = one / 9.0;
+  let wide_ = mix(9.0, 1.25, gone) * sqrt(max(two / 9.0 - mean * mean, vec3f(0.0)));
+  let past = clamp(before_(was.xy), max(lo, mean - wide_), min(hi, mean + wide_));
+  return vec4f(mix(past, c, max((1.0 - KEPT_) * most, mix(COUNTS_, 0.05, gone))), open);
+}
+// A pixel with its edges smoothed, and how much of it is open sky (`openThere_`). Over several frames: this frame, seen a hair aside from the last, is laid over the picture before, read where each thing was
 // then (from the eye alone: the land and the sky do not move); what the past shows that no neighbour here does is not taken, which keeps trails away. In this
 // frame alone: a pixel on an edge takes some of what lies across it.
-fn smoothed(at: vec4f) -> vec3f {
+fn smoothed(at: vec4f) -> vec4f {
+  if (any(textureDimensions(u_before) != textureDimensions(u_onceColor))) { return brought_(at); }
   let p = vec2i(at.xy);
   let size = vec2i(textureDimensions(u_onceColor));
   let last = size - 1;
   let c = here(p, last);
-  if (smoothing.mode < 0.5) { return c; }
+  if (smoothing.mode < 0.5) { return vec4f(c, openThere_(p, last, vec3f(0.0))); }
   let n = here(p + vec2i(0, -1), last);
   let s = here(p + vec2i(0, 1), last);
   let w = here(p + vec2i(-1, 0), last);
   let e = here(p + vec2i(1, 0), last);
   if (smoothing.mode < 1.5) {
-    if (deep(p, last) <= 0.0 && ridesOf_(textureLoad(u_onceColor, p, 0).a)) { return c; }
+    let open = openThere_(p, last, vec3f(0.0));
+    if (deep(p, last) <= 0.0 && ridesOf_(textureLoad(u_onceColor, p, 0).a)) { return vec4f(c, open); }
     // (Where its neighbours differ enough to be an edge: across it, the two on either side; the more, the stronger it is.)
     let l = vec4f(bright(n), bright(s), bright(w), bright(e));
     let m = bright(c);
     let most = max(m, max(max(l.x, l.y), max(l.z, l.w)));
     let least = min(m, min(min(l.x, l.y), min(l.z, l.w)));
     let range = most - least;
-    if (range < max(0.03, 0.125 * most)) { return c; }
+    if (range < max(0.03, 0.125 * most)) { return vec4f(c, open); }
     let upright = abs(l.z + l.w - 2.0 * m) > abs(l.x + l.y - 2.0 * m);
     let sides = select(0.5 * (n + s), 0.5 * (w + e), upright);
     let k = 0.5 * smoothstep(0.0, 1.0, range / max(most, 1e-3));
-    return mix(c, sides, k);
+    return vec4f(mix(c, sides, k), open);
   }
   // What the past may show here: nothing its eight neighbours and itself do not hold.
   let nw = here(p + vec2i(-1, -1), last);
@@ -155,5 +224,5 @@ fn smoothed(at: vec4f) -> vec3f {
     past = clamp(before_(was.xy), lo, hi);
     keeps = KEPT_;
   }
-  return mix(c, past, keeps);
+  return vec4f(mix(c, past, keeps), openThere_(p, last, was));
 }

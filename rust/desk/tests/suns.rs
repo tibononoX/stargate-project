@@ -21,7 +21,7 @@ fn of(name: &str) -> &'static str {
 }
 const MANY: usize = 40;
 /// The card, one for all of these.
-static CARD: LazyLock<Option<(wgpu::Device, wgpu::Queue)>> = LazyLock::new(|| common::card(false).map(|c| (c.device.clone(), c.queue.clone())));
+static CARD: LazyLock<Option<(wgpu::Device, draw::writes::Queue)>> = LazyLock::new(|| common::card(false).map(|c| (c.device.clone(), c.queue.clone())));
 type Made = Arc<OnceLock<wgpu::ComputePipeline>>;
 /// Each program by its text, some 1.3 s to make: a number it is asked with goes in `given_`, never in its text.
 static MADE: LazyLock<Mutex<HashMap<String, Made>>> = LazyLock::new(Mutex::default);

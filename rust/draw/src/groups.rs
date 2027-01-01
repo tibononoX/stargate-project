@@ -9,6 +9,8 @@ use crate::pictures::Pictures;
 fn stages(b: &Bind) -> wgpu::ShaderStages {
     use wgpu::ShaderStages as At;
     match b.name {
+        // (A piece of land is drawn into its list: `ground.rs`.)
+        "making" => At::FRAGMENT,
         _ if b.what == What::List(true) => At::COMPUTE,
         crate::sway::LIST | crate::pressed::SOLES => At::VERTEX,
         crate::pressed::BLOCK => At::VERTEX | At::COMPUTE,
@@ -86,7 +88,7 @@ impl<'a> Source<'a> {
             "marks" => Some(&self.pictures?.marks),
             "u_onceDepth" => Some(&self.pictures?.deep),
             _ => match made_by_a_pass(name) {
-                Some(r) if !matches!(r, Res::FarAir | Res::Dotted) => self.pictures?.view(r),
+                Some(r) if !matches!(r, Res::FarAir | Res::Dotted | Res::Beds) => self.pictures?.view(r),
                 _ => self.data.pictures.get(name),
             },
         }

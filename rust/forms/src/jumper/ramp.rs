@@ -113,6 +113,11 @@ pub fn rear_surface(s: &Shape) -> Surface<'static> {
     Surface::new(move |x, v, h| [x + out[0] * h, up[1] * v + out[1] * h, foot + up[2] * v + out[2] * h], move |_, _| out, Vec::new())
 }
 
+/// A place on the rear's middle line, so far up it: `rear_surface`'s, without making the surface, which asks for memory.
+pub fn up_rear(v: f64) -> V3 {
+    let (e, up) = (ends(&SHAPE), unit([0.0, SHAPE.tall, -SHAPE.rear_run]));
+    [0.0, up[1] * v, e.rear_at(0.0) + up[2] * v]
+}
 /// A place of the hull's frame as the ramp is drawn shut: across, out of the rear, up it from the floor.
 pub fn on_rear([x, y, z]: V3) -> V3 {
     let e = ends(&SHAPE);

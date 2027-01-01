@@ -5,15 +5,15 @@ use base::cache::{Cache, Found, Place, Told};
 use base::num::{Pad, V2, V3 as Three, V4};
 use base::sums::round;
 
-use super::bounds::{Bounds, LIFT};
-use super::nodes::{Choice, Detail, Drawn, GRID, Held, Hiding, LEAF, Node, Ranges, Shapes, share_for, side_of, spacing_of};
+use super::bounds::Bounds;
+use super::nodes::{Choice, Detail, Drawn, GRID, Held, Hiding, LEAF, Node, Ranges, Shapes, level_of, share_for, side_of, spacing_of};
 use super::shade::{FINEST, chosen};
 use crate::given::{Frame, Lattices};
 use crate::map::ways::{V3, aside, dot, long};
 use crate::patch::held::under_at;
 use crate::patch::read::exact_of;
 use crate::patch::{Globe, Middle, fires};
-use crate::tiles::{LEVELS, TileKey};
+use crate::tiles::TileKey;
 use crate::worlds::{Placed, Squares};
 
 /// How many pieces are held, at most as many as the card's lists have room for.
@@ -34,7 +34,7 @@ const BIG_FORMS: f64 = 70.0;
 const EXACT_FROM: usize = 13;
 /// How many pieces that wait are looked at in a beat.
 const LOOKED: usize = 24;
-/// Pages held, as many as the card has layers for; one more finely cut than this, m between its slopes, has nothing left to be kept (a pixel's relief fades in
+/// Pages held at the most (`Detail::pages`), as many as the card has layers for; one more finely cut than this, m between its slopes, has nothing left to be kept (a pixel's relief fades in
 /// from 70 m: pages.wgsl).
 pub const PAGES: usize = 1024;
 const PAGED: f64 = 79.0;
@@ -197,6 +197,8 @@ pub struct Land {
     /// How far walls hang from its quarters' edges, m: over any gap between a fine one and a coarse one that stands in for what is not made yet, or one that still turns into its own shape
     /// (ticket 162). None once all has come.
     pub hung: f64,
+    /// How far off the eye its water is drawn apart from its bed, m (`moment::waves::Waves::reach`).
+    pub apart: f64,
     /// Where each of them reads its finer relief, in the same order.
     pub pages_of: Vec<Pages>,
     /// Goes up as a piece is made that its own shadow is drawn from.
@@ -211,6 +213,8 @@ pub struct Land {
     pub lacks: bool,
     /// Whether a beat may take as long as it needs, nothing of it being seen (a loading screen's): more made in each.
     pub hurried: bool,
+    /// How many pages one that is seen may have made (`PAGING`; fewer where the card cannot follow).
+    pub paged_most: usize,
     /// No room left for the pieces its shadow lacks: they are not asked for.
     crowded: bool,
     /// How many pieces the eye goes through, and its shadow past those or lacks, the last beat.
@@ -267,9 +271,9 @@ impl Land {
         let radius = p.globe.radius + p.globe.land[0];
         let ranges = Ranges::new(radius, detail);
         Land {
-            bounds: Bounds::new(&p.mapped.map),
+            bounds: Bounds::new(p),
             held: Cache::growing("pieces of land", room, ROOM),
-            pages: Cache::new("pages", PAGES),
+            pages: Cache::new("pages", detail.pages),
             whole: false,
             paged: (0..LEAF).take_while(|d| spacing_of(*d, p.globe.radius) / 2.0 > PAGED).count(),
             pages_held: true,
@@ -296,10 +300,12 @@ impl Land {
             fine: 0,
             clear: f64::NEG_INFINITY,
             hung: 0.0,
+            apart: 0.0,
             pages_of: Vec::with_capacity(4 * ROOM),
             paging: Vec::with_capacity(PAGING_HURRIED),
             lacks: false,
             hurried: false,
+            paged_most: PAGING,
             crowded: false,
             asked_for: [0; 2],
             shade_share: 1.0,
@@ -333,7 +339,7 @@ impl Land {
     /// As if no eye had been over it yet: none of its pieces, its pages, its far bakes. What an eye before this one left is drawn wherever it is finer than what this one
     /// asks for (its shadow from high up), and stays laid into its far bakes (a picture's: `Over::afresh`).
     pub fn afresh(&mut self) {
-        (self.held, self.pages) = (Cache::growing("pieces of land", self.held.room(), ROOM), Cache::new("pages", PAGES));
+        (self.held, self.pages) = (Cache::growing("pieces of land", self.held.room(), ROOM), Cache::new("pages", self.detail.pages));
         self.afar.afresh();
         self.boxed.clear();
         self.through.clear();
@@ -369,7 +375,7 @@ impl Land {
         let at = eye.up.map(|v| v * (g.radius + eye.high));
         let sides = sides_of(g, eye, see);
         let bounds = &self.bounds;
-        let hiding = Hiding { heights: &|n| bounds.of(n), lowest: bounds.lowest + LIFT[0], sides: &sides };
+        let hiding = Hiding { heights: &|n| bounds.of(n), lowest: bounds.lowest, sides: &sides };
         let (held, shading, through, making, hurried) = (&mut self.held, &mut self.shading, &mut self.through, &self.making, self.hurried);
         self.shade_share = super::shade::asks(self.shade_share, self.asked_for, (self.crowded && !shading.is_empty(), self.missing.is_empty()));
         shading.clear();
@@ -407,7 +413,7 @@ impl Land {
         let (g, sea, now) = (&p.globe, p.globe.land[0], self.now);
         let at = eye.up.map(|v| v * (g.radius + eye.high));
         let sides = sides_of(g, eye, see);
-        let hiding = Hiding { heights: &|n| self.bounds.of(n), lowest: self.bounds.lowest + LIFT[0], sides: &sides };
+        let hiding = Hiding { heights: &|n| self.bounds.of(n), lowest: self.bounds.lowest, sides: &sides };
         let mut coming = false;
         let mut there = |n: Node, _: f64| {
             let Found::Own(piece) = self.held.get(n) else { return false };
@@ -439,9 +445,13 @@ impl Land {
     pub fn hold_pages(&mut self, held: bool) {
         let had = self.pages.told();
         if !held && had.ready + had.waiting > 0 {
-            self.pages = Cache::new("pages", PAGES);
+            self.pages = Cache::new("pages", self.detail.pages);
         }
         self.pages_held = held;
+    }
+    /// How many pages it holds at the most, its scene made with as many.
+    pub fn pages_room(&self) -> usize {
+        self.detail.pages
     }
     /// How many pieces it has room for now: `ROOM`, or fewer drawn beside (`beside`), the card's lists for them as long.
     pub fn room(&self) -> usize {
@@ -480,7 +490,7 @@ impl Land {
         self.burn(p, eye);
         let sides = eye.sides.map(|s| side_in(g, &eye.axes, s, at));
         let bounds = &self.bounds;
-        let hiding = Hiding { heights: &|n| bounds.of(n), lowest: bounds.lowest + LIFT[0], sides: &sides };
+        let hiding = Hiding { heights: &|n| bounds.of(n), lowest: bounds.lowest, sides: &sides };
         let choice = Choice { eye: g.to_map(at), radius, ground: eye.ground - sea, ranges: &self.ranges.1, finest: LEAF, hiding: Some(&hiding) };
         self.held.beat();
         self.missing.clear();
@@ -507,7 +517,7 @@ impl Land {
         self.place(p, at, now);
         self.page(p, at);
         self.afar.hurried = self.hurried;
-        self.afar.beat(p, squares, (&sides, eye.pixel), g.to_map(at), now);
+        self.afar.beat(p, squares, (&sides, eye.pixel, &self.bounds), g.to_map(at), now);
         let full = self.ask(p, squares, now, if self.lacks { 0 } else { budget });
         let waiting = self.missing.len() - self.making.len();
         self.share = self.share_held.unwrap_or(share_for(self.share, self.detail.k, [ROOM as f64, used as f64, waiting as f64], full));
@@ -547,6 +557,7 @@ impl Land {
     fn place(&mut self, p: &Placed, eye: V3, now: f64) {
         let r = p.globe.radius;
         let deep = (0..LEAF).take_while(|d| spacing_of(d + 1, r) > BIG_FORMS).count();
+        #[allow(clippy::unnecessary_operation, reason = "four emptied as one thing")]
         (self.sorted.clear(), self.quarters.clear(), self.placed.clear(), self.order.clear());
         let (high, mut clear) = (long(eye), if self.drawn.is_empty() { f64::NEG_INFINITY } else { f64::INFINITY });
         for d in &self.drawn {
@@ -607,6 +618,8 @@ impl Land {
         }
         let finer = self.detail.k * self.share * self.finer / Detail::default().k;
         self.whole = finer >= if self.whole { WHOLE_TO } else { WHOLE_FROM };
+        // (Of fewer pages than an eye may want, a small card's, those the finest turn into come before any of the finest: with none of the two a piece has no relief.)
+        let coarser = if self.detail.pages < PAGES { 200.0 } else { 10.0 };
         // (A piece's quarters come one after another, and most read the same page: asked for once.)
         let mut last = [None; 2];
         for (_, near, part) in &self.sorted[..wanted] {
@@ -616,7 +629,7 @@ impl Land {
             for k in (0..2).filter(|k| depth <= self.paged + k) {
                 let Some(at) = these[k].filter(|at| last[k] != Some(*at)) else { continue };
                 last[k] = Some(at);
-                let worth = worth + 10.0 * k as f32;
+                let worth = worth + coarser * k as f32;
                 self.pages.want(at, worth);
                 // (The eye has just come past `WHOLE_FROM`: those of the other sort drawn till these are made.)
                 if let Some(other) = others[k].filter(|o| !self.pages.has_made(at) && self.pages.has_made(*o)) {
@@ -626,7 +639,7 @@ impl Land {
         }
         self.pages.settle();
         self.paging.clear();
-        while !self.lacks && self.paging.len() < if self.hurried { PAGING_HURRIED } else { PAGING } {
+        while !self.lacks && self.paging.len() < if self.hurried { PAGING_HURRIED } else { self.paged_most } {
             let Some(page) = self.pages.to_make() else { break };
             let (Some(n), Some(layer)) = (page.over(), self.pages.slot(page)) else { break };
             let (Found::Own(piece), Some(slot)) = (self.held.get(n), self.held.slot(n)) else {
@@ -688,7 +701,7 @@ impl Land {
         let four = |v: f64| V4::new(if v.is_finite() { v as f32 } else { 1e30 }, 0.0, 0.0, 0.0);
         (f.u_range, f.u_start) = (self.ranges.1.range.map(four), self.ranges.1.start.map(four));
         // (Beside the first range, which no piece reads: how far its walls hang, `pass/pack_corners.wgsl`.)
-        f.u_range[0].y = self.hung as f32;
+        (f.u_range[0].y, f.u_range[0].z) = (self.hung as f32, self.apart as f32);
         f.u_fireCount = fires::put(&g.fires, &self.burning.near, g.point(eye.up), &mut f.u_fires);
     }
 }
@@ -703,7 +716,7 @@ impl Burning {
 }
 
 /// How many pages may be made in a beat; in one that nobody sees (`Land::hurried`): some 500 are made as one lands, and were waited for longer than all else.
-const PAGING: usize = 4;
+pub const PAGING: usize = 4;
 pub const PAGING_HURRIED: usize = 64;
 
 /// The four sides of a box seen from the eye so (`see`), as `Seen::sides` are told.
@@ -767,10 +780,6 @@ pub fn give(p: &Placed, n: Node, f: &mut Frame, l: &mut Lattices) {
 /// How far a wall hangs that hides the gap by a piece's parent, in its place or in its shape: twice as far as its points are apart, no more than land is high.
 fn hung_by(depth: usize, radius: f64) -> f64 {
     (2.0 * spacing_of(depth.saturating_sub(1), radius)).min(HUNG_MOST)
-}
-/// The map's level a piece is read from: never finer than it, never finer than the map has.
-fn level_of(depth: usize) -> i32 {
-    (depth / 2).min(LEVELS as usize) as i32
 }
 /// The squares a piece is made from: of its own level's and its parent's, round its edge, its border too, and through its middle.
 pub fn reads_of(p: &Placed, n: Node, out: &mut Vec<TileKey>) {

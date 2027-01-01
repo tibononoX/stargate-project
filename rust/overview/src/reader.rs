@@ -12,11 +12,13 @@ use crate::read::docs::{self, Budget, Bug, Later};
 use crate::read::friends;
 use crate::read::git::Trunk;
 use crate::read::issues::Issue;
+use crate::read::joined;
 use crate::read::logs::Log;
 use crate::read::machine::{self, Machine};
 use crate::read::pictured::{self, Sent};
 use crate::read::place::Place;
-use crate::read::pushed;
+use crate::read::mine;
+use crate::read::players;
 use crate::read::sessions::Session;
 use crate::read::told::Told;
 use crate::read::tokens::Tokens;
@@ -39,6 +41,8 @@ const KEEP: i64 = 30 * MINUTE;
 const PATIENCE: i64 = 20_000;
 /// How soon it looks again while not all has come, ms.
 const SOON: i64 = 250;
+/// How often it asks whether something came that is to be shown at once, ms: a file's date, the laptop's line.
+const NEWS: i64 = 400;
 /// How often the words are made again with nothing new read: a time in them may have moved.
 const WORDS: i64 = 10_000;
 
@@ -49,6 +53,8 @@ pub struct Want {
     pub folders: usize,
     /// The game's runs, those of a time.
     pub runs: Option<Span>,
+    /// With them, the friends' own, asked of the site.
+    pub players: bool,
     /// The turns looked back on, over a time.
     pub turns: Option<Span>,
     /// The tokens, over a time.
@@ -118,13 +124,15 @@ pub struct Reader {
     logs: (logs::Reading, Vec<Log>),
     /// The game's runs, and when their folders were last looked through.
     runs: (runs::Reading, Vec<std::sync::Arc<runs::Run>>, i64),
+    /// The friends' own, and when the site was last asked for them.
+    players: (players::Reading, i64),
+    /// The last game of the release played here.
+    mine: Option<mine::Played>,
     bugs: Vec<Bug>,
     later: Vec<Later>,
     budgets: Vec<Budget>,
     machine: Machine,
     web: friends::Telling,
-    /// When GitHub was last asked whether the build pushed last is there.
-    asked: i64,
 }
 
 /// Takes what was read in the place of what it was; whether it differs.
@@ -184,7 +192,7 @@ impl Reader {
             self.clock = machine::clock();
             let read = Machine { cleared: swept::since(&place.turns, self.clock.midnight(now)), ..machine::read(&self.machine, ['C', 'F']) };
             new |= taken(&mut self.machine, read);
-            new |= taken(&mut self.logs.1, self.logs.0.read(&place.repo));
+            new |= taken(&mut self.logs.1, self.logs.0.read(&place.repo)) | taken(&mut self.mine, place.game.as_deref().and_then(mine::last));
         }
         new |= taken(&mut self.issues.1, self.issues.0.read(&place.issues));
         if self.runs.2 == 0 && self.want.runs.is_none() {
@@ -197,6 +205,7 @@ impl Reader {
         if again || self.want.runs.is_some() {
             new |= taken(&mut self.runs.1, self.runs.0.read(&place.repo, &place.runs, again, now).to_vec());
         }
+        new |= self.friends(place, now);
         if self.want.folders > 0 {
             let (trees, most) = (branches::looked(&self.git.1, &self.sessions.1, now), self.want.folders);
             self.written.0.ask(move |w| w.read(&trees, now, most));
@@ -261,7 +270,9 @@ impl Reader {
             issues: &self.issues.1,
             logs: &self.logs.1,
             runs: &self.runs.1,
+            mine: self.mine.as_ref(),
             span: self.want.runs,
+            players: self.want.players.then(|| self.players.0.told()),
             over: self.want.turns,
             tokens: &self.tokens.1,
             pictured: &self.pictured.1,
@@ -274,15 +285,22 @@ impl Reader {
             names: Names::default(),
         }
     }
-    /// What the friends' page is to show, sent once it is due; whether the build pushed last is live, asked: by the window alone.
+    /// The friends' runs, while they are shown: the site is asked for them, by the window alone; whether any more are here.
+    fn friends(&mut self, place: &Place, now: i64) -> bool {
+        if !self.want.players {
+            return false;
+        }
+        if self.beside && !place.own && now - self.players.1 >= players::ASK {
+            self.players.1 = now;
+            opens::players(&place.repo);
+        }
+        self.players.0.read(&place.players)
+    }
+    /// What the friends' page is to show, sent once it is due: by the window alone.
     fn web_told(&mut self, place: &Place, mut seen: View, now: i64) -> View {
         seen.tree.web = friends::web(&place.web);
         if self.beside && self.web.due(&place.web, &seen.tree, now) {
             opens::progress(&place.repo);
-        }
-        if self.beside && self.git.1.pushed.as_ref().is_some_and(|p| pushed::due(p, self.asked, now)) {
-            self.asked = now;
-            opens::image(&place.repo);
         }
         seen
     }
@@ -302,12 +320,17 @@ impl Reader {
 pub struct Small {
     turns: turns::Reading,
     machine: Machine,
+    looked: i64,
 }
 impl Small {
     pub fn look(&mut self, place: &Place, now: i64) -> View {
-        self.machine = machine::read(&self.machine, ['C', 'D']);
+        // (By its own beat: what the processor does is told from one look to the next.)
+        if now - self.looked >= BEAT / 2 {
+            (self.machine, self.looked) = (machine::read(&self.machine, ['C', 'D']), now);
+        }
+        let line = joined::there(&place.turns, now);
         let mut turns = self.turns.read(&place.turns, now);
-        crate::read::laptop::as_there(&place.turns, &mut turns.running);
+        crate::read::laptop::as_there(&place.turns, &mut turns.running, line.as_ref());
         let seen = Reader { turns: (turns::Reading::default(), turns), machine: self.machine.clone(), clock: machine::clock(), ..Reader::default() };
         let read = seen.read();
         // (Whose they are, as the desktop names them.)
@@ -317,7 +340,8 @@ impl Small {
         let mut v = View { small: true, ..view(&read, seen.clock, now) };
         if let Some(f) = &mut v.far {
             // (Its jobs are its own turns here.)
-            (f.big, f.silent) = (seen.turns.1.running.iter().any(|t| t.far == Some(crate::read::laptop::Takes::Whole)), crate::read::laptop::silent(&place.turns, now));
+            (f.big, f.silent) = (seen.turns.1.running.iter().any(|t| t.far == Some(crate::read::laptop::Takes::Whole)), crate::read::laptop::silent(&place.turns, line.as_ref(), now));
+            f.paused = line.is_some_and(|l| l.holds && l.paused);
         }
         v
     }
@@ -333,16 +357,20 @@ pub fn run(place: &Place, patient: bool, ask: &Receiver<Want>, mut send: impl Fn
     // (What is told is watched with the window put away too: a notice waits for nobody to look.)
     let words = place.told.join("told.jsonl");
     let mut told = mark(&words);
+    let mut line = joined::Line::default();
     loop {
         let at = now();
         if place.small {
             crate::read::laptop::open(&place.turns, &mut open, at);
         }
-        let new = mark(&words);
-        if std::mem::replace(&mut told, new) != new {
+        // (On the laptop, where little is written, by the folder of its jobs: each is told the moment it begins or ends.)
+        let new = mark(if place.small { &place.turns } else { &words });
+        let laptop = !place.small && line.keep(&place.turns, at, || reader.turns.0.laptop.line(&place.turns));
+        reader.turns.0.laptop.joined = line.said();
+        if std::mem::replace(&mut told, new) != new || laptop {
             looked = 0;
         }
-        if last.is_none() || at - looked >= if machine::seen() { BEAT / 2 } else { UNSEEN } {
+        if last.is_none() || at - looked >= if machine::seen() { BEAT - NEWS / 2 } else { UNSEEN } {
             looked = at;
             let seen = if place.small { Some(small.look(place, at)) } else { reader.look(place, at) };
             if let Some(v) = seen.filter(|v| last.as_ref() != Some(v)) {
@@ -354,7 +382,7 @@ pub fn run(place: &Place, patient: bool, ask: &Receiver<Want>, mut send: impl Fn
         if soon {
             looked = 0;
         }
-        match ask.recv_timeout(Duration::from_millis(if soon { SOON } else { BEAT } as u64)) {
+        match ask.recv_timeout(Duration::from_millis(if soon { SOON } else { NEWS } as u64)) {
             Ok(want) => {
                 reader.ask(want);
                 looked = 0;

@@ -7,7 +7,7 @@ use world::worlds::{Here, Placed};
 
 use super::secs;
 use crate::displays::heights::Reads;
-use crate::displays::point::{Ray, met_along};
+use crate::displays::point::{Ray, STEPS, met_along};
 use crate::flown::Flown;
 use crate::hud_land::cover_name;
 
@@ -40,14 +40,20 @@ fn read(r: &mut Room, wanted: &Wanted<'_>) {
     let Some((place, (eye, way))) = r.ask.take() else { return };
     let length = eye.iter().map(|v| v * v).sum::<f64>().sqrt();
     r.met.under = r.reads.here(&place, eye.map(|v| v / length));
-    r.met.looks = met_along(&mut r.reads, &place, (eye, way), wanted).map(|(far, d, here)| {
+    r.met.looks = met_along(&mut r.reads, &place, (eye, way), (wanted, STEPS)).map(|(far, d, here)| {
         let on = world::other_world::lat_lon_on_planet(place.mapped.facts.seed, place.globe.to_map(d)).map(f64::to_degrees);
         (far, here, on)
     });
 }
 
 pub fn metres(v: f64) -> String {
-    if v.abs() < 10_000.0 { format!("{v:.1} m") } else { format!("{:.2} km", v / 1000.0) }
+    let km = v / 1000.0;
+    match v.abs() {
+        far if far < 10_000.0 => format!("{v:.1} m"),
+        far if far < 1e6 => format!("{km:.2} km"),
+        far if far < 1e9 => format!("{} {:03} km", km as i64 / 1000, km.abs() as i64 % 1000),
+        _ => format!("{:.2} million km", km / 1e6),
+    }
 }
 /// The ground there in few words: its cover, how steep, whether under water.
 fn ground_said(g: &Here) -> String {

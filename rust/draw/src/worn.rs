@@ -25,9 +25,9 @@ impl crate::scene::Scene {
         self.data.buffers.entry(BLOCK.into()).or_insert_with(|| device.create_buffer(&d));
     }
     /// What lies on them now.
-    pub fn worn_told(&self, queue: &wgpu::Queue, now: &Worn) {
+    pub fn worn_told(&self, queue: &crate::writes::Queue, now: &Worn) {
         if let Some(buffer) = self.data.buffers.get(BLOCK) {
-            queue.write_buffer(buffer, 0, bytemuck::bytes_of(now));
+            queue.put(buffer, 0, bytemuck::bytes_of(now));
         }
     }
 }

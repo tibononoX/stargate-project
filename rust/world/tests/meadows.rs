@@ -55,8 +55,8 @@ fn a_meadow_s_valleys_are_round_and_green() {
         over.sort_by(|a, b| a.0.total_cmp(&b.0));
         let third = over.len() / 3;
         let green = |v: &[(f64, f32, f32)]| v.iter().map(|o| f64::from(o.2)).sum::<f64>() / v.iter().map(|o| f64::from(o.1 + o.2)).sum::<f64>();
-        let (low, top) = (green(&over[..third]), green(&over[2 * third..]));
-        println!("{lat} {lon}: bent by {most:.2} m at the most; green in {low:.2} of its low grass, {top:.2} of its high");
+        let (low, top, all) = (green(&over[..third]), green(&over[2 * third..]), green(&over));
+        println!("{lat} {lon}: bent by {most:.2} m at the most; green in {low:.2} of its low grass, {top:.2} of its high, {all:.3} of it all");
         assert!(most < 0.4, "a crest like a knife's at {lat} {lon}: bent by {most:.2} m within {APART}");
         assert!(low > top + 0.1, "{lat} {lon}: its valleys no greener than its tops, {low:.2} and {top:.2}");
     }

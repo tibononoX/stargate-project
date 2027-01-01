@@ -92,7 +92,10 @@ fn meadows_(q: vec3f, d: vec3f, p: vec2f, px: f32) -> vec3f {
   let uneven: f32 = 0.34 * (sheetSoft_(p, 97, 7279).x - 0.5) * (1.0 - lost(px, 8.0));
   // (Pale in broad patches on the tops, not all over them; none of its shape is told by an edge.)
   let dry: f32 = (1.0 - smoothstep(0.05, 0.45, in_)) * smoothstep(0.24, 0.72, sheetField_(p, 9, 7280) + 0.25 * (some.x - 0.5));
-  let low: f32 = max(smoothstep(0.62, 0.98, in_), 0.9 * dish);
+  // (Greener all the way down a side, and the more valleys have met there, the more water it has. Come in over the last 15 m to the floor and the same all over it, the green was a dark net
+  // with a clean edge on every hill from above, a camouflage print from 18 km: ticket 313.)
+  let gathers: f32 = clamp((sum.x / max(sum.y, 1e-5) - 5.0) / 12.0, 0.0, 1.0);
+  let low: f32 = max(in_ * (0.5 + 0.5 * in_) * mix(0.55, 1.0, gathers), 0.9 * dish);
   // (Told as half low at the most: a dry country's lowest places are a badland's floor of washed clay, made/cover.wgsl. And a little of both all over it: so its steep sides are
   // known for a meadow's (made/ground.wgsl `loose_`), whose turf holds where another slope's soil is gone: where a few slopes add up past 34 degrees, one place in a thousand, a grey panel of bare rock lay a hundred metres long, 2026-12-30.)
   return vec3f(uneven - deep - 1.1 * dish, MEADOW_BOTH_ + 0.45 * low, MEADOW_BOTH_ + 0.85 * dry * (1.0 - low) * (1.0 - dish));

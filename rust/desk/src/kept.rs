@@ -1,13 +1,23 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::process::Command;
-use std::sync::{Mutex, PoisonError};
+use std::process::{Command, Stdio};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, SystemTime};
+
+use base::jobs::Pool;
+use draw::dxil::Dxil;
+use draw::programs::Trust;
+
+use crate::card::Card;
 
 /// The most a folder keeps, bytes: some thirty of all the programs, as they were at one time or another. A file read is new again, told once a day.
 const MOST: u64 = 400_000_000;
 const DAY: Duration = Duration::from_secs(86_400);
 const TOOK: &str = "took.txt";
+/// The folder a release brings them in (`scripts/release.mjs`).
+const BROUGHT: &str = "shaders";
+/// How often the compiler is asked for one text, where it could not be run.
+const TRIES: u32 = 4;
 
 /// A program to start with no window of its own: a game with no console (one driven, the player's) had Windows open a black one for each text compiled,
 /// several at once over the screen (the owner, 2026-12-23: "Hide the windows", ticket 103).
@@ -28,6 +38,8 @@ pub struct Kept {
     /// The same folder of the repository's other checkouts: what one of them compiled is not compiled again (the owner, 2026-12-23, of a first load
     /// "SUPER long": each checkout began with none of it, each merge brought texts another had already). Only read.
     others: Vec<PathBuf>,
+    /// What a release brings ready-made, beside the program (`--shaders`): only read, and no file of it touched, as the launcher holds each to its sum.
+    brought: Option<PathBuf>,
     compiler: PathBuf,
     /// How long each program took the last time it was compiled, s (`took.txt`, beside the folder; another checkout's where there is none here yet).
     took: Mutex<BTreeMap<String, f64>>,
@@ -43,7 +55,8 @@ impl Kept {
         // (Beside all else: an end that cuts it short leaves what it had not come to.)
         std::thread::spawn(move || tidied(&own, MOST));
         let took = [&folder].into_iter().chain(&others).find_map(|f| times(&f.with_file_name(TOOK)));
-        compiler.exists().then_some(Kept { folder, others, compiler, took: Mutex::new(took.unwrap_or_default()) })
+        let brought = crate::away::beside(BROUGHT);
+        compiler.exists().then_some(Kept { folder, others, brought, compiler, took: Mutex::new(took.unwrap_or_default()) })
     }
     fn file(&self, key: u64, kind: &str) -> PathBuf {
         self.folder.join(format!("{key:016x}.{kind}"))
@@ -94,11 +107,14 @@ pub(crate) fn read_now(path: &Path) {
     }
 }
 
-impl draw::dxil::Dxil for Kept {
+impl Dxil for Kept {
     fn kept(&self, key: u64) -> Option<Vec<u8>> {
         let own = self.file(key, "dxil");
         if let Ok(code) = std::fs::read(&own) {
             read_now(&own);
+            return Some(code);
+        }
+        if let Some(code) = self.brought.as_ref().and_then(|b| std::fs::read(b.join(own.file_name()?)).ok()) {
             return Some(code);
         }
         // (Another checkout's: this one's too from now on.)
@@ -127,31 +143,97 @@ impl draw::dxil::Dxil for Kept {
         }
     }
 
-    fn made(&self, key: u64, hlsl: &str, stage: &str, entry: &str) -> Result<Vec<u8>, String> {
-        let (from, part) = (self.own(key, "hlsl"), self.own(key, "part"));
-        std::fs::write(&from, hlsl).map_err(|e| e.to_string())?;
-        // (HLSL 2018: what naga writes. As wgpu asks for it.)
-        let asked = || unseen(&self.compiler).args(["-nologo", "-HV", "2018", "-no-warnings", "-Ges", "-E", entry, "-T", stage, "-Fo"]).arg(&part).arg(&from).output().map_err(|e| e.to_string());
-        let mut told = asked();
-        // (Ended with no word of why, it was cut short from outside, seen once: what is wrong in a text it says. Asked once more.)
-        if told.as_ref().is_ok_and(|t| !t.status.success() && t.stderr.is_empty()) {
-            told = asked();
+    fn made(&self, key: u64, hlsl: &str, stage: &str, entry: &str) -> Result<Option<Vec<u8>>, String> {
+        let (from, part, words) = (self.own(key, "hlsl"), self.own(key, "part"), self.own(key, "words"));
+        // (What it says goes in a file, not through a pipe: in Wine the reading of one most likely ended, once, with "OS error 731", a wait's answer taken for a fault, and one
+        // such among hundreds of texts stopped the game: the owner's friend in Proton, 2026-12-31, ticket 292.)
+        let asked = || -> std::io::Result<(std::process::ExitStatus, String)> {
+            let mut c = unseen(&self.compiler);
+            c.args(["-nologo", "-HV", "2018", "-no-warnings", "-Ges", "-E", entry, "-T", stage, "-Fo"]).arg(&part).arg(&from);
+            let ended = c.stdin(Stdio::null()).stdout(Stdio::null()).stderr(std::fs::File::create(&words)?).status()?;
+            Ok((ended, String::from_utf8_lossy(&std::fs::read(&words)?).into_owned()))
+        };
+        let mut code = std::fs::write(&from, hlsl).map_err(|e| e.to_string()).map(|()| None);
+        let tries = if code.is_ok() { TRIES } else { 0 };
+        for again in 0..tries {
+            std::thread::sleep(Duration::from_millis(50) * again);
+            code = match asked() {
+                Ok((ended, _)) if ended.success() => std::fs::read(&part).map(Some).map_err(|e| e.to_string()),
+                // (Ended with no word of why, it was cut short from outside, seen once: what is wrong in a text it says.)
+                Ok((ended, said)) if said.trim().is_empty() => Err(format!("it ended with {ended}")),
+                Ok((ended, said)) => {
+                    let _ = std::fs::rename(&from, self.file(key, "hlsl"));
+                    for f in [&part, &words] {
+                        let _ = std::fs::remove_file(f);
+                    }
+                    return Err(format!("{said} (the compiler ended with {ended})"));
+                }
+                Err(e) => Err(e.to_string()),
+            };
+            if code.is_ok() {
+                break;
+            }
         }
         let _ = std::fs::rename(&from, self.file(key, "hlsl"));
-        let told = told?;
-        if !told.status.success() {
-            return Err(format!("{} (the compiler ended with {})", String::from_utf8_lossy(&told.stderr), told.status));
+        let _ = std::fs::remove_file(&words);
+        match code {
+            Ok(code) => {
+                self.named(key, &part);
+                Ok(code)
+            }
+            Err(e) => {
+                eprintln!("the compiler can't be run here, wgpu's is used: {e}");
+                let _ = std::fs::remove_file(&part);
+                Ok(None)
+            }
         }
-        let code = std::fs::read(&part).map_err(|e| e.to_string())?;
-        self.named(key, &part);
-        Ok(code)
     }
+}
+
+/// The same, each code laid in a folder besides, for a release to bring.
+struct Laid {
+    of: Arc<dyn Dxil>,
+    to: PathBuf,
+}
+impl Laid {
+    fn lay(&self, key: u64, code: &[u8]) -> Result<(), String> {
+        let to = self.to.join(format!("{key:016x}.dxil"));
+        std::fs::write(&to, code).map_err(|e| format!("{}: {e}", to.display()))
+    }
+}
+impl Dxil for Laid {
+    fn kept(&self, key: u64) -> Option<Vec<u8>> {
+        // (One that can't be laid is made again, and what is wrong said there.)
+        self.of.kept(key).filter(|code| self.lay(key, code).is_ok())
+    }
+    fn made(&self, key: u64, hlsl: &str, stage: &str, entry: &str) -> Result<Option<Vec<u8>>, String> {
+        let code = self.of.made(key, hlsl, stage, entry)?.ok_or("its compiler can't be run here")?;
+        self.lay(key, &code)?;
+        Ok(Some(code))
+    }
+    fn took(&self, name: &str) -> Option<f64> {
+        self.of.took(name)
+    }
+    fn told_took(&self, name: &str, s: f64) {
+        self.of.told_took(name, s);
+    }
+}
+/// `--shaders`: the code of every shader a player may meet, on any world, laid in the folder `to`.
+pub fn laid(card: &Card, pool: &Pool, trust: &Trust, to: &Path) -> Result<(), String> {
+    let from = web_time::Instant::now();
+    let of = trust.dxil.clone().ok_or("only DirectX 12's code is kept")?;
+    std::fs::create_dir_all(to).map_err(|e| format!("{}: {e}", to.display()))?;
+    let trust = Trust { dxil: Some(Arc::new(Laid { of, to: to.into() })), ..trust.clone() };
+    pool.all_hands(true);
+    let n = draw::all_made::all_made((&card.device, &trust), (&crate::kinds::KINDS, wgpu::TextureFormat::Bgra8Unorm), pool)?;
+    let sizes: Vec<u64> = std::fs::read_dir(to).map_err(|e| e.to_string())?.flatten().filter_map(|f| Some(f.metadata().ok()?.len())).collect();
+    println!("{n} shaders in {} files, {:.1} MB, in {:.0} s", sizes.len(), sizes.iter().sum::<u64>() as f64 / 1e6, from.elapsed().as_secs_f64());
+    Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use draw::dxil::Dxil;
 
     fn folder(name: &str) -> PathBuf {
         let f = std::env::temp_dir().join(format!("stargate-kept-{}-{name}", std::process::id()));
@@ -164,7 +246,7 @@ mod tests {
     fn what_another_checkout_compiled_is_taken_from_it() {
         let (mine, theirs) = (folder("mine"), folder("theirs"));
         std::fs::write(theirs.join("00000000000000ab.dxil"), b"code").expect("written");
-        let k = Kept { folder: mine.clone(), others: vec![theirs.clone()], compiler: PathBuf::new(), took: Mutex::default() };
+        let k = Kept { folder: mine.clone(), others: vec![theirs.clone()], brought: None, compiler: PathBuf::new(), took: Mutex::default() };
         assert_eq!((k.kept(0xab), k.kept(0xac)), (Some(b"code".to_vec()), None));
         std::fs::remove_dir_all(&theirs).expect("gone");
         assert_eq!(k.kept(0xab), Some(b"code".to_vec()), "its own from then on");
@@ -172,10 +254,47 @@ mod tests {
         std::fs::remove_dir_all(&mine).expect("gone");
     }
 
+    /// What a release brings is read where it lies: neither copied into the player's own nor changed, its date least of all; each code laid is one it finds.
+    #[test]
+    fn what_a_release_brings_is_read_and_left_as_it_is() {
+        let (mine, brought) = (folder("player"), folder("brought"));
+        let with = |brought| Kept { folder: mine.clone(), others: Vec::new(), brought, compiler: PathBuf::new(), took: Mutex::default() };
+        std::fs::write(mine.join("00000000000000ab.dxil"), b"code").expect("written");
+        assert_eq!(Laid { of: Arc::new(with(None)), to: brought.clone() }.kept(0xab), Some(b"code".to_vec()));
+        std::fs::remove_file(mine.join("00000000000000ab.dxil")).expect("gone");
+        let (file, old) = (brought.join("00000000000000ab.dxil"), SystemTime::now() - DAY * 9);
+        std::fs::File::options().write(true).open(&file).and_then(|f| f.set_modified(old)).expect("told");
+        let dated = || std::fs::metadata(&file).and_then(|m| m.modified()).expect("its date");
+        let (was, k) = (dated(), with(Some(brought.clone())));
+        assert_eq!((k.kept(0xab), k.kept(0xac)), (Some(b"code".to_vec()), None));
+        assert_eq!((dated(), std::fs::read_dir(&mine).expect("there").count()), (was, 0));
+        for f in [&mine, &brought] {
+            std::fs::remove_dir_all(f).expect("gone");
+        }
+    }
+
+    /// Its code; its words where the text is wrong; none where it can't be run, for wgpu to do it. Nothing half made is left.
+    #[test]
+    fn a_text_wrong_is_told_and_a_compiler_that_cannot_run_is_done_without() {
+        let f = folder("made");
+        let with = |compiler: PathBuf| Kept { folder: f.clone(), others: Vec::new(), brought: None, compiler, took: Mutex::default() };
+        let good = "float4 p() : SV_Target { return 1; }";
+        assert_eq!(with(f.join("none.exe")).made(1, good, "ps_6_0", "p"), Ok(None));
+        if let Some(dxc) = crate::files::dxc() {
+            let k = with(PathBuf::from(dxc).with_file_name("dxc.exe"));
+            assert!(k.made(2, "float4 p() : SV_Target { return nothing; }", "ps_6_0", "p").is_err_and(|e| e.contains("nothing")));
+            let code = k.made(3, good, "ps_6_0", "p").expect("right").expect("run");
+            assert!(code.starts_with(b"DXBC") && k.kept(3) == Some(code));
+        }
+        let left = std::fs::read_dir(&f).expect("there").flatten().map(|e| e.file_name().into_string().expect("ours"));
+        assert!(left.into_iter().all(|n| n.len() == 16 + 5 && (n.ends_with(".hlsl") || n.ends_with(".dxil"))), "something half made is left");
+        std::fs::remove_dir_all(&f).expect("gone");
+    }
+
     #[test]
     fn how_long_each_took_is_known_the_next_time() {
         let all = folder("took");
-        let k = Kept { folder: all.join("dxil"), others: Vec::new(), compiler: PathBuf::new(), took: Mutex::default() };
+        let k = Kept { folder: all.join("dxil"), others: Vec::new(), brought: None, compiler: PathBuf::new(), took: Mutex::default() };
         std::fs::create_dir_all(&k.folder).expect("a folder");
         assert_eq!(k.took("sky"), None);
         for (name, s) in [("colour.living.7", 22.4), ("sky", 2.8), ("colour.living.7", 0.3), ("sky", 3.1)] {

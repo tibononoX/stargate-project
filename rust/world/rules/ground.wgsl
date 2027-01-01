@@ -49,11 +49,14 @@ fn groundBy(e: vec2f, wide: f32) {
   var ways: array<vec3f, 2>;
   ways[0] = vec3f(0.0);
   ways[1] = vec3f(0.0);
+  var falls_: vec2f = vec2f(0.0);
   for (var i: i32 = 0; i < 4; i++) {
     let side: f32 = select(-1.0, 1.0, (i & 1) == 1);
     let by: vec2f = e + select(vec2f(0.0, side), vec2f(side, 0.0), i < 2);
     let y_: f32 = heightAt(by, 70.0);
     let x: vec3f = stepIn(by);
+    let bed_: f32 = y_ - select(0.0, max(0.0, lastWater.x), seaHere_);
+    falls_ += bed_ * select(vec2f(0.0, side), vec2f(side, 0.0), i < 2);
     ways[i / 2] += side * (stepTo(x) * (1.0 + level_() / world_.R_) + y_ * normalize(fr.u_middle + x));
   }
   let bed: f32 = bedAt(e);
@@ -84,6 +87,7 @@ fn groundBy(e: vec2f, wide: f32) {
   wetLow_ = select(-water.x, 1000.0, tides || water.x <= -60.0 || water.z > 0.05);
   wetRun_ = step(0.011811023622047244, water.y);
   wetTan_ = steep;
+  wetBed_ = length(falls_ / max(vec2f(length(ways[0]), length(ways[1])), vec2f(1e-3)));
   wetFloor_ = shape.x;
   wetTide_ = 0.0;
   if (abs(above) < 2.4 && steep < 0.06) {
@@ -100,7 +104,7 @@ fn groundBy(e: vec2f, wide: f32) {
     let by: f32 = wide / 5.6;
     soft = 0.6 * (abs(choiceAt(stepTo(stepIn(e + vec2f(by, 0.0))), 0.0) - field) + abs(choiceAt(stepTo(stepIn(e + vec2f(0.0, by))), 0.0) - field)) + 0.002;
   }
-  formTold_ = form;
+  formGiven_(form.x, form.y);
   coverWeights(moved.x, warm, warm - k.x, wets, growingWarmth(warm, k.x), dryOf(moved.y, k.z), k.y, 0.0, field, soft, above);
   fireAt(q, wide);
   groundAbove_ = above;

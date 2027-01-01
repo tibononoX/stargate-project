@@ -131,7 +131,7 @@ impl<'a> Glass<'a> {
     }
     /// Where a thing one goes to is pointed at: where it is seen; else the place of an arrow and the way it points, always out from the view's middle, so that
     /// where it stands says the same as where it points. A display out, or the sill's figures, it stops short
-    /// of. None while one looks at the cabin.
+    /// of; where one takes all that way, over it. None while one looks at the cabin.
     pub fn point(&self, e: [f64; 3]) -> Option<Marked> {
         let (l, u) = (self.lens, self.unit);
         if let Some(w) = l.on_window(e).filter(|w| self.clear_at(*w)) {
@@ -155,7 +155,15 @@ impl<'a> Glass<'a> {
             }
             k -= 2.0 * STEP * u;
         }
-        Some(Marked::Away(at(k.max(POINTS_LEAST * u)), dir))
+        let least = at(k.max(POINTS_LEAST * u));
+        let mut w = least;
+        while self.kept([w[0], w[1], w[0], w[1]], POINT_ROUND * u) {
+            w[1] -= STEP * u;
+            if !stands(w) {
+                return Some(Marked::Away(least, dir));
+            }
+        }
+        Some(Marked::Away(w, dir))
     }
     /// A place on the window no name is to come near (a destination's).
     pub fn take(&self, at: [f64; 2]) {
@@ -299,6 +307,11 @@ mod tests {
                 }
             }
         }
+        // (Displays over all that is under the view's middle: over them, as down as it was.)
+        let glass = Glass::new(&lens, &rim, &outline, 1.0);
+        glass.keep([400.0, 440.0, 1180.0, 861.0]);
+        let Some(Marked::Away(at, d)) = glass.point([0.0, -1.0, 0.2]) else { panic!("seen") };
+        assert!(d[1] > 0.99 && at[1] < 440.0 - 25.0 && at[1] > 380.0 && (at[0] - 792.0).abs() < 1.0, "{at:?}, {d:?}");
         let glass = Glass::new(&lens, &rim, &outline, 1.0);
         glass.level.set(Some([0.0, 1.0, 0.0]));
         // (Flown over, 10 km under one and a little to a side: down, before it and past it.)

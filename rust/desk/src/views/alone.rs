@@ -38,7 +38,7 @@ const LONG: Duration = Duration::from_secs(60);
 pub(super) fn drawn(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, s: f64) -> Result<bool, String> {
     let mut encoder = card.device.create_command_encoder(&Default::default());
     let there = f.beat(card, pool, scene, &mut encoder, s)? && scene.draw(&card.queue, &mut encoder, None, None);
-    card.queue.submit([encoder.finish()]);
+    card.queue.send(encoder.finish());
     f.sent(scene);
     card.device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
     if there {
@@ -97,12 +97,14 @@ pub(super) fn boarded(f: &mut Flown, far: f64) {
         f.step(&Asked { walks: true, head: [0.0, at.pitch], ..Asked::default() });
     }
 }
-/// On foot where the eye was put, looking the way it looked.
-pub(super) fn stood(f: &mut Flown) {
+/// On foot where the eye was put, looking the way it looked; or so far in the cave nearest to it, m, turned so.
+pub(super) fn stood(f: &mut Flown, (cave, turned): (Option<f64>, [f64; 2])) -> Result<(), String> {
+    cave.map_or(Ok(()), |far| f.in_a_cave(far, turned))?;
     let still = Asked { walks: true, yaw: f.at.yaw, pitch: f.at.pitch, ..Asked::default() };
     for _ in 0..STOOD {
         f.step(&still);
     }
+    Ok(())
 }
 /// The worlds near told where they are now, by a beat of the jumper's, the eye where it is.
 pub(super) fn near_told(f: &mut Flown) {
@@ -215,18 +217,23 @@ pub(super) fn ridden(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene,
     }
     Err("one never got into the gate: is it open? (dialled=20000)".into())
 }
-/// The eye carried to its right so fast, m/s, for a second, each frame of it drawn and no other time gone by; no frame before the first.
+/// The eye carried to its right so fast, m/s, and turned so fast, degrees a second, for a second, each frame of it drawn and no other time gone by; no frame before the first.
 #[cfg(feature = "watch")]
-pub(crate) fn slid(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, by: f64) -> Result<(), String> {
+pub(crate) fn slid(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, [by, turns]: [f64; 2]) -> Result<(), String> {
+    let own = f.walking.drawn;
     let (from, chart, r) = (f.at, f.over.under.chart, f.over.radius());
     let [x, z] = chart.flat(from.up, r);
     let edges = std::mem::take(scene.smoothing()).edges;
     scene.smoothing().edges = edges;
     for k in 0..=60 {
         let far = by * BEAT * f64::from(k);
-        f.at = world::moment::At::on_chart(&chart, [x + far * from.yaw.cos(), z - far * from.yaw.sin()], from.y, from.yaw, from.pitch, r);
+        let yaw = from.yaw - (turns * BEAT * f64::from(k)).to_radians();
+        f.at = world::moment::At::on_chart(&chart, [x + far * from.yaw.cos(), z - far * from.yaw.sin()], from.y, yaw, from.pitch, r);
+        // (On foot the view is his eyes', where he stood last: carried with them, or nothing of it moved.)
+        f.walking.drawn = own.map(|_| f.at);
         drawn(card, pool, f, scene, 0.0)?;
     }
+    f.walking.drawn = own;
     Ok(())
 }
 impl Flown {

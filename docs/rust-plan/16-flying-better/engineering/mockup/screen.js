@@ -131,5 +131,6 @@
     const r = hand(), o = me(); hints(S.page === 'options' ? [['Enter', S.optSel ? 'Change it' : 'Open it'], ['H', 'Put away']] : [...(r.kind === 'group' || r.k === 'lights' ? [['← →', 'Dimmer, brighter']] : []), ['Enter', r.kind === 'nest' ? (o.open[r.k] ? 'Close the list' : 'Open the list') : r.kind === 'door' ? (o.doors[r.k].to ? 'Shut it' : 'Open it') : r.kind === 'group' ? 'Out, or lit' : 'Change it'], ['Esc', 'Back']]);
   };
   const sized = () => { const w = Math.round(canvas.clientWidth * Math.min(2, devicePixelRatio || 1)); if (w && canvas.width !== w) { canvas.width = w; canvas.height = Math.round(w * H / W); } scale = canvas.width / W; };
-  window.SCREEN = { click, S, step, draw, sized, move, level, enter, back, pick, me, load, canvas, W, H, clamp, own };
+  // (Its parts, for the reworked ship display's mockup: ../../ship-display/panel.js.)
+  window.SCREEN = { parts: { map, icon, setTo, nest, rows, all, hand, line, fill, word, alpha, soft, mix, hints, style, g, scale: () => scale }, click, S, step, draw, sized, move, level, enter, back, pick, me, load, canvas, W, H, clamp, own };
 })();

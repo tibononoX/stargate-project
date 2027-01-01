@@ -2,6 +2,7 @@
 //! the owner's own tickets (`issues`).
 pub mod acts;
 pub mod docs;
+pub mod far;
 pub mod features;
 pub mod friends;
 pub mod git;
@@ -9,6 +10,7 @@ pub mod guess;
 pub mod heat;
 pub mod issues;
 pub mod kept;
+pub mod joined;
 pub mod laptop;
 pub mod logs;
 pub mod owners;
@@ -16,7 +18,9 @@ pub mod machine;
 pub mod paces;
 pub mod pictured;
 pub mod place;
-pub mod pushed;
+pub mod mine;
+pub mod released;
+pub mod players;
 pub mod plans;
 pub mod prices;
 pub mod record;

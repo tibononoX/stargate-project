@@ -14,7 +14,6 @@ use crate::flown::Flown;
 use crate::told::which;
 
 mod alone;
-#[cfg(feature = "driven")]
 pub(crate) use alone::put_flown;
 #[cfg(feature = "watch")]
 pub(crate) use alone::slid;
@@ -40,6 +39,8 @@ pub struct With {
     pub world: Option<Which>,
     /// `on=foot`: one stands there, as the game is mostly played: its air, its near shadows and what it draws of the sky are others than in flight.
     pub foot: bool,
+    /// `cave=45`: so far in the cave nearest to the place, m, his flashlight on, turned from the way in.
+    pub cave: Option<f64>,
     /// `worlds=beside`: those near enough waited for, each drawn by its own land (`beside.rs`), the jumper parked by the gate.
     pub beside: bool,
     /// `dialled=9000`: the first address of its gate's book dialled so long ago, ms, a key each 1.5 s.
@@ -52,8 +53,8 @@ pub struct With {
     pub trip: Option<f64>,
     /// `near=3000`: out in space, so many of its sun's radii from that sun's middle, at that hour, looking up at it with -88.8 down.
     pub near: Option<f64>,
-    /// `slides=1.4`: the eye carried to its right so fast, m/s, for a second before its picture, no other time gone by: what is kept from frame to frame, seen on the move.
-    pub slides: Option<f64>,
+    /// `slides=1.4`: the eye carried to its right so fast, m/s (`slides=1.4:40`: and turned right so fast, degrees a second), for a second before its picture, no other time gone by: what is kept from frame to frame, seen on the move.
+    pub slides: Option<[f64; 2]>,
 }
 
 /// The views a list holds, one a line: `name latitude,longitude hour metres,left,down`, or `name gate hour metres,left,down` (`gate:2.5,14`: so far to its side
@@ -79,7 +80,7 @@ fn view(line: &str) -> Result<View, String> {
     Ok(View { name: (*name).into(), with: with_of(with)?, ..placed(on, hour, from).ok_or(wrong)? })
 }
 /// What may be told of a view after its first four words.
-const WORDS: &str = "on=foot, world=12, worlds=beside, dialled=9000 (ms), fires=30, jumper=inside or jumper=31 (m), trip=2.5 (s, a minute at the most), slides=1.4 (m/s), near=12 (radii from its sun)";
+const WORDS: &str = "on=foot, cave=45 (m in), world=12, worlds=beside, dialled=9000 (ms), fires=30, jumper=inside or jumper=31 (m), trip=2.5 (s, a minute at the most), slides=1.4 or 1.4:40 (m/s, and degrees a second), near=12 (radii from its sun)";
 fn with_of(words: &[&str]) -> Result<With, String> {
     let mut w = With::default();
     let number = |v: &str| v.parse::<f64>().ok().filter(|n| n.is_finite() && *n >= 0.0);
@@ -89,6 +90,10 @@ fn with_of(words: &[&str]) -> Result<With, String> {
             ("on", "foot") => {
                 w.foot = true;
                 true
+            }
+            ("cave", v) => {
+                w.cave = number(v);
+                w.cave.is_some()
             }
             ("worlds", "beside") => {
                 w.beside = true;
@@ -115,7 +120,8 @@ fn with_of(words: &[&str]) -> Result<With, String> {
                 w.near.is_some()
             }
             ("slides", v) => {
-                w.slides = number(v);
+                let (by, turns) = v.split_once(':').unwrap_or((v, "0"));
+                w.slides = number(by).zip(number(turns)).map(|(b, t)| [b, t]);
                 w.slides.is_some()
             }
             ("trip", v) => {
@@ -194,8 +200,8 @@ pub fn seen(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, views: &
         if v.with.fires > 0 {
             f.camp(v.with.fires);
         }
-        if v.with.foot {
-            stood(f);
+        if v.with.foot || v.with.cave.is_some() {
+            stood(f, (v.with.cave, v.turned))?;
             f.settled(card, pool, scene)?;
         }
         if let Some(far) = v.with.jumper {
@@ -261,9 +267,10 @@ mod tests {
         assert_eq!(of(1), Some((false, [0.0; 2], With { world: Some(Which::gate(12)), jumper: Some(31.0), ..With::default() })));
         assert_eq!((of(2).and_then(|v| v.2.jumper), of(3).and_then(|v| v.2.trip)), (Some(0.0), Some(2.5)));
         assert!(listed("sun 0,0 12 0,0,-88.8 near=6").is_ok_and(|v| v[0].with.near == Some(6.0)) && listed("sun 0,0 12 0,0,-88.8 near=1").is_err());
+        assert!(listed("hall 1,2 12 1.7,40,0 cave=45").is_ok_and(|v| v[0].with == With { cave: Some(45.0), ..With::default() }));
         let near = listed("wood 1,2 12 1.7,0,0 on=foot\nmoon 1,2 12 9e7,0,-5 worlds=beside");
         assert!(near.is_ok_and(|v| v[0].with == With { foot: true, ..With::default() } && v[1].with == With { beside: true, ..With::default() }));
-        for wrong in ["on=hands", "jumper=-3", "dialed=3", "dialled=-5", "trip", "trip=inf", "worlds=2", "world=there"] {
+        for wrong in ["on=hands", "jumper=-3", "dialed=3", "dialled=-5", "trip", "trip=inf", "worlds=2", "world=there", "cave=in"] {
             assert!(listed(&format!("a gate 14 1.7,0,0 {wrong}")).is_err_and(|e| e.contains(&format!("{wrong}: not one of on=foot"))), "{wrong}");
         }
         assert!(listed("a gate:2 14 1.7,0,0").is_err() && listed("a gate 14 1.7,0,0 jumper=inside trip=2").is_err());

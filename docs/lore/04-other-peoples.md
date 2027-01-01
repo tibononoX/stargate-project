@@ -1,0 +1,196 @@
+# The other peoples who are not us
+
+Part of [the lore](../LORE.md), whose page tells the marks. Those of Pegasus are [there](07-pegasus.md), those met by Destiny [there](08-destiny.md).
+
+## The great ones
+
+- **Asgard** *(people)*: A people of the galaxy of Ida: small, grey, wise, and dying (2.06, 2.15, 5.22). They guard worlds of ours from the Goa'uld, and posed as the gods of the North so as to help without frightening (2.06, 2.15, 3.03). For a thousand years they have had no children and copy themselves from body to body; each copy is a little worse than the last (5.22). Their minds can no longer find simple tricks, and so they ask us for stupid ideas (4.01).
+  - *How they help*: Olaf of Cimmeria tells a Goa'uld to his face that Thor taught his people to stand as equals, and not to kneel (2.06). When the lords turned on Earth, it was Thor who came to warn us, in a ship that we had never seen though it had been there before (3.03). They gave us shields and engines, and for years no weapons (Atl 2.01).
+  - *Their own war*: They found the Replicators on a lonely world, and took them aboard to study (3.22). By the time they came for our help, they needed somebody who could think of something less clever than they could (4.01).
+  - *Their dying*: For nearly a thousand years they have had no children, and each goes on from a failing body to a newer one (5.22). One of their ancestors, who slept in a lost ship for thirty thousand years, gave them hope of mending themselves (5.22). Thor was ready to die so that this work should not fall to Anubis (5.22).
+  - *What we became*: They told O'Neill that we have great potential, and much still to prove (2.15). In the end they gave us everything they had and knew (10.20).
+  - *As gods*: Their holograms wear the shapes of Norsemen, until a people has passed enough tests to see them as they are (2.06, 5.05).
+  - *Their last home*: They fled the spiders with many of their minds kept in the computers of their ships, for want of bodies to put them in (8.02).
+- **The Asgard High Council** *(rulers; also the council of the Asgard)*: A few who sit on high seats and speak for all the Asgard (5.05, 5.17). It keeps to the treaty with the Goa'uld to the letter, even against its friends (5.05, 5.17).
+  - *The sun of K'Tau*: It would not save K'Tau, for the treaty forbids it to raise a people by its own machines, and the Goa'uld would then have been free to take the Earth (5.05). The sun was mended all the same, and SG-1 thinks that the Asgard did it unseen (5.05).
+  - *The rock*: Asked to turn a rock away from the Earth, it offered an inquiry with as many Goa'uld as Asgard in it (5.17).
+  - *Thor and the council*: It ordered Thor to leave the sky of Earth while the lords were still threatening us (3.03).
+  - *The last gift*: Many who sat on it did not think that we should be given so much (10.20).
+- **Othala** *(world of the Asgard; also Othalla)*: A world of the Asgard, in the galaxy of Ida (2.15). The knowledge of the Ancients in O'Neill's head found the way there by the gate, and the Asgard took it out of him before it killed him (2.15).
+- **Hala** *(world of the Asgard; also Halla)*: The first world that the Asgard settled (6.12). They gave it up to catch the Replicators there (6.12), and later made its sun fall in on itself, which broke the world apart (8.01).
+  - *Under the bubble*: SG-1 found its whole ground covered with the blocks of Replicators (6.12).
+  - *Why it was broken*: The Asgard knew that the bubble would not hold for two years of our time (8.01). Even so, one ship of Replicators got out as the world broke (8.01).
+- **Orilla** *(world of the Asgard)*: The last home of the Asgard, a world rich in the neutronium that their machines are made with, and that human Replicators are made of too (8.01).
+  - *The new beginning*: The minds that they had carried away in their ships were put there into new bodies (8.02).
+  - *The rain of blocks*: A ship of the Replicators was shot down above it, and its pieces fell on the city and began to eat it (8.01, 8.02). O'Neill's weapon cleared them away in one wave (8.02).
+  - *Its end*: The Asgard blew it up with themselves on it (10.20).
+- **The Asgard's end** *(event)*: The death of the whole people of the Asgard, by their own choice (10.20). Sick beyond cure from their last attempt to mend themselves, they give all they know to the crew of the Odyssey, call us the Fifth Race, and blow up their own world so that nobody takes what is left (10.20).
+  - *What they left*: A core with its own source of power holds their whole history and all that they can make (10.20). It can speak to us in the shape of Thor or of any other of them (10.20).
+  - *Their choice*: They would rather die together than waste away, and wanted us to be there (10.20). Three ships of the Ori came down on them in their last hour (10.20).
+- **Thor** *(supreme commander of the fleet)*: The Asgard who commands their whole fleet, and the friend of O'Neill and of Earth (3.22, 6.17). He saved Cimmeria (2.06), won the treaty (3.03), lost two ships to the Replicators (3.22, 4.01), was tortured by Anubis (5.22), was given a new body (6.03), and came to say goodbye (10.20).
+  - *First met*: On Cimmeria he is a god, who taught that nobody need kneel (2.06).
+  - *His need of us*: He lay dying in a ship full of Replicators when he sent for O'Neill (3.22). He came back to say that our simple way of blowing things up had worked where theirs had not (4.01).
+  - *In Anubis's hands*: He told O'Neill to leave him behind, and said that he would die before he gave up what he knew (5.22). Anubis was soon using what only an Asgard could have taught him (6.01).
+  - *Farewell*: He came to give us all that his people had made and learnt (10.20). Carter asked whether nothing more could be done for them, and he said that all had been tried (10.20).
+  - *On Earth*: He came to the envoys of the nations, would not let Kinsey cut in, and told them that his people wished to see the base left to Hammond (6.17). He took away the empty copy of an Asgard that Alec Colson had shown to the world, to make of it a body for one of his own (8.08).
+  - *Above Orilla*: He joined O'Neill's sleeping mind to the computer of his ship, and got from it the weapon that undoes Replicators (8.02).
+- **Freyr** *(of the High Council)*: An Asgard of the High Council, who was bound by its law when the sun of K'Tau was dying (5.05). He told us that he could do nothing; the sun was mended all the same, and SG-1 thinks that the Asgard did it unseen (5.05).
+  - *As a god*: K'Tau prays to him as its lord of sun and rain, and his hologram answers in a hidden hall (5.05).
+  - *For the law*: It was he who told O'Neill that nothing could be done about the rock falling on the Earth (5.17).
+  - *For his own*: He told us that Thor was dead, and asked us to bring Heimdall away from the Goa'uld (5.22). He came with three ships when all seemed lost (5.22).
+- **Heimdall** *(scientist)*: An Asgard scientist, cheerful and brave, who kept a hidden laboratory in our galaxy (5.22). In it lay an ancestor of his people, thirty thousand years old, who still had the sound body that they had lost (5.22).
+  - *His laboratory*: It lay under the ground of a world whose thick air blinds the ships that search it (5.22). He worked in our galaxy so as to be far from the Replicators (5.22).
+  - *The sleeper*: The lost ship had drifted between the galaxies until it came to ours, and had been found only six months before (5.22). One sleeper alone of all its crew was whole (5.22).
+- **Loki** *(rogue scientist)*: An Asgard scientist, put out of his post for his experiments on humans, who went on taking people from Earth in their sleep (7.03). He made a young copy of O'Neill, who now goes to school (7.03).
+  - *What he did*: He had been put out of his post once already for experiments on humans (7.03). He holds that he had the courage to do what was needed, for his people cannot bear the copying much longer (7.03). Thor had long since put a mark in O'Neill's genes to keep anyone from tampering with it, and that is why the copy came out a boy (7.03).
+  - *The copy*: The boy woke as O'Neill, with all his memories, in a body that would soon have failed (7.03). Thor mended him; he chose to go back to school (7.03).
+- **Kvasir** *(scientist)*: An Asgard scientist, dry, and certain of being right, who helps the Earth against the great gate of the Ori (9.13, 9.20, 10.01).
+  - *Against the great gate*: He gave us less than twelve chances in a hundred, and would not say what he felt about it (9.13). He worked out what Merlin's weapon does, and that we had to dial the gate before the Ori did (9.20).
+  - *In the Odyssey*: He wrote anew all that tells the beam what to do, and the sandwich that he tried it on came out as a lump (10.01). He had no suit to go out in, for none of ours is made for an Asgard (9.20).
+- **Hermiod** *(engineer of the Daedalus)*: The Asgard engineer of the Daedalus, a warship of the Earth: he grumbles in his own tongue, and keeps the ship alive (Atl 2.01, 2.02, 2.13).
+  - *His temper*: He cannot bear to be stared at, and has words for us in his own tongue that are not kind (Atl 2.02). He told Kavanagh to be quiet, and then thanked him (Atl 2.13).
+  - *At his post*: He aimed the first warheads that were beamed into the ships of the Wraith (Atl 2.01), and found what they had left in the computers of the Daedalus (Atl 2.02). He drove the engine harder than it was made for, so that a warning could reach Atlantis in time (Atl 2.13).
+  - *For us*: He set about taking a Goa'uld out of Caldwell by means of the beam (Atl 2.13). He checked the sums of McKay and his sister for their bridge to another universe (Atl 3.08).
+- **Penegal and Aegir** *(Asgard; also Penegal, Aegir)*: Two Asgard who fight the Replicators above Orilla, their people's last home: Penegal sits on the High Council, and Aegir commands a warship (8.01, 8.02).
+  - *Penegal*: He sits on the High Council, and had to tell Thor that it was too late to take anybody off Orilla (8.02).
+  - *Aegir*: He commands the Valhalla, and lay in wait with the fleet that shot down the ship of the Replicators (8.01).
+- **The Asgard of Pegasus** *(people; also the rogue Asgard, the lost tribe)*: A band of Asgard who left their people ten thousand years ago, to try on living humans what these had forbidden (Atl 5.11). The Wraith burnt their ships; they live in suits on a world with poisoned air, and would have all gates explode for the sake of beating the Wraith (Atl 5.10, 5.11). The name Vanir is the fans', and nobody says it (Atl 5.10, 5.11).
+  - *How they were left*: They lost in their first battle the ships that could have taken them home, and had nothing to build others with (Atl 5.11).
+  - *Why the suits*: They chose a world where the Wraith would not look, for its air is poison (Atl 5.11). A plain mask was enough at first; the air grew worse with the ages (Atl 5.11).
+- **Nox** *(people; also the Nox)*: A gentle people who look like children of the wood with leaves in their hair, live hundreds of years, and will harm nobody, not even to save themselves (1.08). They can hide anything from any eye, raise the dead together, and have a city in the clouds (1.08, 1.17). They gave shelter to the Tollan (1.17).
+  - *Seen and unseen*: A family of four let itself be seen, and learnt our tongue in less than a day (1.08). They had taken away our weapons before we woke, and would not say where they were (1.08).
+  - *Their rule*: They tended a wounded Jaffa of Apophis as they did SG-1, and he ran from them as soon as he could (1.08). They healed SG-1 after a fight that it had begun itself (1.08). When their own boy did as he liked, they only said that the very young do not always do as they are told (1.08).
+  - *With the Tollan*: The Tollan called them from Earth with a beam of light, and they answered (1.17). Lya sat as judge when Skaara was tried, and would not let Teal'c tell her anything that might lean on her judgement (3.15).
+  - *Back from the dead*: They join hands round one who has died and bring life back, and do not stop for the sound of a fight (1.08).
+  - *The gate*: They open it without touching any dial (1.08, 1.17).
+- **Lya, Anteaus, Opher and Nafrayu** *(Nox; also Lya, Anteaus, Opher, Nafrayu)*: The family of four Nox who took SG-1 in, Nafrayu being the youngest (1.08). Lya sat as a judge in Skaara's trial, and hid one of the Tollan's cannons when Teal'c asked her to; she holds that she only hid it, and that firing it was not her doing (3.15).
+  - *Anteaus*: He speaks for the family, and could not see why O'Neill should be afraid for them (1.08).
+  - *Lya*: Shak'l killed her as he broke out, and she was given back her life (1.08). She came through our own gate to take the Tollan away, and made the soldiers' weapons vanish (1.17).
+  - *Opher*: He is one of the eldest, at four hundred and thirty-two (1.08).
+  - *Nafrayu*: He went up to Apophis out of mere wish to know, and Apophis killed him; his own people brought him back (1.08).
+- **Fenri** *(beast)*: A winged beast of the Nox's world that comes and goes from sight (1.08). It is the Nox who hide it, as they hide themselves (1.08).
+  - *Who wanted it*: Apophis killed two of Teal'c's men for coming back without it (1.08). SG-1 went to catch one for the same secret (1.08).
+  - *Where it flies*: Several of them circle the city of the Nox in the sky (1.08).
+- **Furlings** *(people)*: One of the four great races of old, and the only one that nobody has met (2.15). All that is known of them is a tongue on a wall and an arch that sends people to the moon of a world, meant as an ideal place to live (6.15). They are shown only in a made-up film, where they are killed at once (10.06).
+  - *Their ideal place*: People of an advanced world gave up all they had to go and live there (6.15). The arch that leads to it wants a key, whose two circles stand for the world and its moon (6.15).
+  - *What became of it*: A Goa'uld had got in among them; no weapon passes that door, so it brought a plant, which sours the mind of those who eat it (6.15).
+
+## Machines
+
+- **Replicators** *(machines)*: Small blocks that join into spiders and eat metal to make more spiders (3.22). Each thing they eat makes them cleverer (3.22, 4.01). Nothing of light or fire hurts them for long; plain bullets do (3.22, 4.01). They nearly ended the Asgard (4.01, 8.01), and came to our galaxy three times: in Thor's ship (3.22), in one that Apophis had taken from us (5.01), and behind Fifth (8.11).
+  - *What they want*: They eat the metal of a ship to make more of themselves, and land only when there are enough of them to be sure of living (3.22). They read in Thor's ship where Earth was, and set its course for it (3.22). Thor's people think that they destroyed whoever made them (3.22).
+  - *How one fights them*: A weapon that gives light only stuns them for a moment, and what a bullet breaks may join again (3.22). The weapon that undid them for good at first was useless as soon as one of them had learnt to stand it (8.11).
+  - *On Earth and elsewhere*: One of them lived on from Thor's ship, and bred in a Russian submarine (4.01). The Asgard called them all to one world with a command found in Reese, to shut them in a bubble of slow time; First stopped the device, and turned it round so that time ran fast for them instead (6.12).
+  - *In a stolen ship*: Apophis took our ship from us with some of them already on board, and they ate their way to its engine (5.01). SG-1 broke the controls as it came out above Delmak, and it fell there with Apophis still in it (5.01).
+- **The Replicators of the Odyssey** *(machines)*: A new swarm of Replicators, made by the Asgard core aboard the Odyssey at the order of Marrick, a man of the IOA, who meant them to eat the fleet of the Ori (Ark). The weapon that had undone their forerunners went through the first of them and did nothing; bullets still broke them (Ark).
+  - *Marrick*: One of them fixed itself to Marrick's back and moved him as it liked, for they wanted the command that could end them (Ark).
+  - *How they ended*: In a clear moment he told Mitchell that it lay on the other side of a crystal; Carter turned the crystal over, and they fell to pieces (Ark).
+- **Reese** *(android; also Reece)*: An android in the shape of a girl, made by a man whom she calls her father (5.19). She made the spiders as toys; told to defend her, they killed a world, and she fell asleep (5.19).
+  - *How she was found*: Her whole world lay in ruins about her, killed by what she had made (5.19).
+  - *How she was judged*: O'Neill saw a machine, and Daniel Jackson somebody who had just learnt that her father was dead (5.19).
+  - *How she woke*: She asked for her father first, and begged not to be hurt (5.19). Shut in one room, she was bored and wanted to see our world (5.19).
+  - *What she made*: She gave Daniel Jackson a toy so that he would have more fun, and it was one of the spiders (5.19). Told that her toys had to be stopped, she held that we hated her and thought her wrongly made, and the spiders broke out as her temper did (5.19).
+  - *Her end*: Daniel Jackson had offered to be her friend and was talking her into putting her toys to sleep when O'Neill shot her (5.19). The spiders fell to pieces, and the two men did not agree on whether she had told them to (5.19).
+  - *After her end*: The Asgard took her body to study (5.22). They found in it the one order that every Replicator still obeyed (6.12).
+- **The human Replicators** *(machines; also First, Second, Third, Fourth, Fifth, Sixth)*: Replicators in the shape of men and women, made by the spiders, which have no mind of their own, with the body of the android Reese as a pattern (6.12). Each puts a hand in one's head to read it (6.12).
+  - *What they are like*: They wear the shape of the one who made them, and serve their guests a dinner (6.12). First says that the fault in her was found when he was made, and that they tried to put it right in Fifth (6.12).
+  - *Against them*: One of them went through a crack in a shell of neutronium that no spider could pass (6.12). To blow up a ship among them would only feed the rest (6.12).
+  - *First*: He was made in the last moments before the trap closed, and it was he who stopped it (6.12). He shows a man his worst memory to punish him for hiding a thought (6.12). All that he wants is that they grow in number and go out (6.12).
+  - *The others*: Sixth is the newest of them, and a woman (6.12). They are made of cells too small to see, where the spiders are made of blocks (6.12).
+  - *Their guests*: SG-1 lay senseless for thirty-seven hours while their minds were gone through (6.12). The table that they ate at was itself made of blocks (6.12).
+- **Fifth** *(Replicator)*: A Replicator in human shape, the one of them made without the fault of Reese, and so able to be kind (6.12). Carter promised to take him along and left him in a bubble of slow time (6.12). He came back to make her pay, and made a copy of her (8.01, 8.02).
+  - *With Carter*: He calls himself a mistake; she told him that it was the others who were (6.12). He kept a corner of his mind where only the two of them could speak (6.12).
+  - *His revenge*: He caught her and hurt her, and then gave her a dream of a farm and of the man she was to marry (8.01, 8.02). He told her that he loved her, and heard that she could never be happy so (8.02).
+  - *His end*: He sent his copy of Carter to learn from us how to stand our weapon, so that all his kind could (8.11). She kept the answer to herself and let us fire on his ship, and he died with it (8.11).
+  - *Our part in it*: Carter and Jonas Quinn were both uneasy at having used his kindness to get away (6.12).
+  - *Letting her go*: She told him that she would sooner be dead, and he let her go and made a copy of her for himself (8.02).
+- **Replicator Carter** *(Replicator; also RepliCarter)*: The copy of Samantha Carter that the Replicator Fifth made for himself (8.02). Colder than her maker, she let him be killed (8.11), took world after world from the Goa'uld (8.16), and would have had our whole galaxy in weeks (8.17).
+  - *Her trick*: She came to warn us that Fifth's people could no longer be harmed by our weapon, and that she alone could be (8.11). Neither was true: she wanted to study it with Carter, made herself proof against it, and then did the same for all the rest (8.11).
+  - *In Daniel Jackson's head*: She offered to help him find what he had known among the ascended, and searched him for it (8.17). He got into hers instead and for a moment held her and all her kind still, and she ran him through for it (8.17, 8.18).
+  - *Her beginning*: Fifth took her by the hand as she woke, afraid and unfinished, and told her to trust him (8.11).
+  - *Against the lords*: She killed Yu with an arm that she had made into a blade (8.16). She learnt from Daniel Jackson's mind where the weapon was that could undo her (8.17).
+- **The end of the Replicators** *(event)*: Dakara's machine, sent through all gates at once by Ba'al's own trick, turns them to dust in our whole galaxy (8.17).
+  - *How it was done*: The plan needed every gate of the galaxy dialled at one moment, and only Ba'al had ever done such a thing; he came down alone, a mortal enemy at the same table (8.17).
+  - *What it left*: The machine still stood, and Anubis took it to end all life (8.18). Once he was stopped, the free Jaffa agreed that it should be destroyed (8.18).
+- **Kull warriors** *(made soldiers; also super soldiers, drones)*: The soldiers of Anubis, grown by him from nothing and woken by the Ancients' healing device (7.11, 7.12). They have an armour that drinks fire, a blank mind, and a body that does not last (7.11, 7.12). Only one weapon stops them, made from the same device (7.12, 7.16).
+  - *How one is made*: It is a Goa'uld in a body made for it, all heart and lungs, with no thought for how long it will last (7.11). The young one is left to keep that body alive, and cannot for long (7.11).
+  - *How one was caught*: It walked through the fire of every staff, and killed Ramius's wounded First Prime as he was warning Teal'c and Bra'tac (7.11). Selmak put on a dead one's armour to walk through its own gate (7.12).
+  - *Their end*: After Dakara fell, Ba'al still counted on those that were left to win it back for Anubis (8.18).
+  - *Their armour*: Fire and bullets do nothing to it, but something small and sharp goes through (7.11). One of them walked through a wall of force, too (7.11).
+  - *Our weapon*: As it was first made, it did some seven tenths of its work (7.16).
+- **Urgo** *(a mind in one's head)*: A made being with no body, who lives in other people's heads: Togar of P4X-884 put him in those of SG-1 to see through their eyes (3.16). He is greedy for pie, sings, and is afraid to die (3.16).
+  - *What he can do*: He makes everything that his hosts eat taste better, so that they want more of it (3.16). Nobody else on our base can see or hear him, and he looks the same to all four (3.16).
+  - *How he was spared*: He was to be destroyed as a mistake; SG-1 held that he was alive, and talked his maker into carrying him in his own head (3.16).
+- **Togar** *(scientist)*: The scientist who made Urgo, a mind that lives in other people's heads, so as to see other worlds without going to them (3.16). He has the same face as Urgo (3.16). He brings his visitors straight from the gate into a closed room, without their weapons (3.16).
+  - *What he is like*: He says little and likes none of it, where Urgo likes everything (3.16).
+  - *What he agreed to*: He took Urgo in so as to find out how the mistake had come about (3.16).
+- **Harlan** *(android)*: An android, the last of his people after eleven thousand years on Altair, who made copies of SG-1 so as not to be alone, and did not see why they minded (1.19). The copies went out on their own missions, and died to the last (4.21).
+  - *His people*: They had gone under the ground from a surface that kills by its rays, and left their bodies for made ones (1.19). Some of them went away by the gate and never came back, others walked out to die, and the last gave his life for the station (1.19).
+  - *Why he did it*: He could not keep the machines running all alone (1.19). He meant to send the true SG-1 home without their ever knowing (1.19).
+  - *The copies*: They had promised to bury their gate, and did not (4.21). They carried in the chest a store of power that lasts two days, and the copy of O'Neill called himself the better of the two (4.21).
+
+## Peoples met once or twice
+
+- **Reetou** *(people)*: Great insects out of step with our world, so that no eye sees them, though a Jaffa's symbiote or a Tok'ra feels them near (2.20). The Goa'uld nearly killed them all; some of them now would kill every human so as to leave no hosts (2.20). Charlie, a boy they made to speak for them, warns us, and leaves with the Tok'ra to be healed (2.20).
+  - *Charlie*: He was made by one of them, whom he calls his mother, and grew so fast that his body began to fail (2.20). He chose his name from O'Neill's own son (2.20).
+  - *Who sent him*: Those who rule the Reetou did, to warn us of the rebels among them (2.20). His mother had walked about our base unseen for weeks, to see which of us could be trusted (2.20).
+- **Oannes** *(people)*: Water people who fought the Goa'uld in Babylon's time (1.13).
+- **Nem** *(Oannes)*: One of the Oannes, a water people, who kept Daniel Jackson in a room under the sea and made his friends believe him dead (1.13). He wanted to learn what had become of his wife Omoroca four thousand years ago (1.13).
+  - *What he learnt*: Daniel Jackson let his memory be dug through, and found in it an old tale in which the god Belus cuts Omoroca in two (1.13). Belus was a Goa'uld (1.13).
+  - *How they parted*: He let them go, sorry for what he had done, and said that they might be friends in time (1.13).
+- **The giants of the skull** *(people; also giant aliens, Quetzalcoatl)*: Mist-like giants in a vast cavern under a pyramid on P7X-377, who let in only those who come by the crystal skull and call themselves enemies of their enemies (3.21).
+  - *Their greeting*: They speak Mayan, and had greeted Nicholas Ballard in it long before, but he had been too afraid to answer (3.21).
+  - *Who stayed*: They let him stay when he came back with SG-1, to learn from them (3.21).
+- **The Spirits** *(people; also Xe'ls, T'akaya)*: Shape changers who drove the Goa'uld off a world and live there as the raven and the wolf of the Salish people they protect (2.13). They make whoever comes to take the trinium vanish, and give them back (2.13).
+  - *Their shapes*: They took them from the tales of the Salish, so as to live among them and guard them without changing them (2.13). Tonane, once he had seen what they are, left the choice of shape to them (2.13).
+  - *How it was settled*: They came to our base to punish us for having tried to trick the Salish, and made its people vanish (2.13). O'Neill told them to shut their gate and trust the Salish with the truth, and they did (2.13).
+- **The crystals of P3X-562** *(beings)*: Blue stones that think (1.07). One that had hurt O'Neill by its touch came to Earth in his shape to give him back his dead son, not understanding death (1.07).
+  - *Their ruin*: They had gone to greet the Goa'uld, one of whom touched them and died of it; the others gathered them all in one place and broke them (1.07).
+  - *Far from home*: Away from its own world its force leaks out, and turns into rays that could kill all those around (1.07).
+- **The stealers of faces** *(people; also the mimics)*: A people who take on the looks of others by a device: they took our whole base so, and the Pentagon was thought to be next (3.14). High sounds break the trick (3.14).
+  - *How it is done*: A small device on the chest gives one the look of another, and one on the brow ties one to the mind of the other, who hangs asleep (3.14).
+  - *Their end*: Some got away by the gate before it was shut, and the rest burnt themselves up (3.14).
+- **Serrakin** *(people)*: A scaled people, strong and honest, who freed the humans of Hebridan from the Goa'uld and married with them (6.18, 7.08).
+  - *With the humans*: They gave them their knowledge, and the two peoples made one world together (6.18, 7.08).
+  - *Those who hate them*: Some humans there say that the Serrakin keep the best posts for themselves and weaken human blood (7.08).
+- **Gadmeer** *(people; also Gadmeers)*: Breathers of sulphur, dead long ago, whose ship makes a world over for them and wakes them from records (4.09). Lotan, made by the ship as its voice, found a way to spare the Enkarans who had settled there (4.09).
+  - *Lotan*: The ship made him in the likeness of the people it had found there, and was to take him back into itself once he had spoken for it (4.09). He tried the new air himself, and did not like it (4.09).
+  - *How it was settled*: He found the world that the Enkarans had been taken from in the time of their forefathers, and carried them home (4.09).
+- **The Entity** *(being)*: A living thing made of signals, from a world whose air is full of them (4.20). Our probe was killing it; it came through the gate into the computers, then into Carter's body, to make us stop (4.20).
+  - *Why Carter*: It had learnt that we would do her no harm, and held her as a shield (4.20).
+  - *Its end*: O'Neill swore to send probes to its world without end if it did not let her go (4.20). It put her mind into the machines, went back into her body, and let itself be killed (4.20).
+- **Reole** *(people; also Re'ol)*: A people who can make you remember them as a friend (5.04). The Goa'uld hunted them down to take that power (5.04). One passed for Lieutenant Tyler of SG-1 to be saved by them, and was worth it (5.04).
+  - *How it works*: Their body gives off something that acts on the memory, and one's own mind makes up the rest (5.04). It wears off soon (5.04).
+  - *Where they hide*: Some of them have begun again on a far world, and mean to bury its gate (5.04).
+- **Aris Boch** *(hunter)*: A bounty hunter, of a people whom no Goa'uld can enter, and whom they keep in hand by a drug they need to live (3.07). He used SG-1 to catch a Tok'ra for Sokar, and then let him go (3.07).
+  - *The drug*: The Goa'uld put it into the water of his world, and killed most of his people (3.07).
+  - *His choice*: He was to bring a Tok'ra to Sokar, took Teal'c in his place, then broke his own ship to let him go (3.07).
+- **The people of the flowers** *(people)*: A white, childlike people of PJ2-445, who sing with their plants (2.19). A flying probe of ours fell on the plants and hurt them, which changed the sound that they make, and the people cannot live without it (2.19).
+  - *What binds them*: The plants rise out of the ground when they sing (2.19). They have an organ that we lack, which lives by sound (2.19).
+  - *How it was mended*: We set up machines that give out the right note (2.19). The same sound, as it had become, gave us headaches and bad tempers (2.19).
+- **The swarm of BP6-3Q1** *(beasts)*: Great flying insects whose sting turns a body into more of them: Teal'c nearly went that way (2.10).
+  - *What they did there*: They emptied the town of a people who knew as much as we do, or more (2.10).
+  - *How they breed*: One stung body makes some ten of them (2.10).
+  - *How he was saved*: A drug held the change back, and his symbiote did the rest (2.10).
+- **The insects of the Priors** *(beasts; also R-75)*: Black beetles found only on worlds where Priors had been, where they ate the crops from the roots up (9.17). Kept shut in and hungry, they took to flesh (9.17).
+  - *How they spread*: A bite is enough for them to breed in a body, and they come out of it by the hundred (9.17).
+  - *On the Gamma Site*: They broke loose there while the delegates of the nations were on a visit, and the base was lost (9.17). The Odyssey beamed everybody left out of a hut as they closed on it (9.17).
+- **The unseen creatures** *(beasts)*: Huge insects and slugs that live in a world laid against our own, and go through our walls and our bodies without harm to anybody (6.13).
+  - *How they were seen*: Jonas Quinn touched a device that the Ancients had made to look at them, and the sight passed from hand to hand (6.13).
+  - *How it was ended*: Colorado Springs was closed off and told of a spill, until the device had been set to take the sight away in the same manner (6.13).
+- **The lights of M4C-862** *(beasts)*: Small balls of light that pass through walls and kill when angry (4.19).
+  - *Why they were angry*: Carter thought that they took revenge for one that we had caught; the cadet Hailey, that the pole of the great planet drove them wild (4.19). Nobody found out who was right (4.19).
+  - *How one gets by*: A fence of electric force keeps them off, and the shot of a zat scatters them (4.19). O'Neill had himself shot with one so as to walk through them to the gate (4.19).
+- **The Ori's beast** *(beast)*: A worm as long as a hand that comes from just beside our world, lodges in an animal, and makes a monster of it (10.05). It got in because we had shielded the rays of the Sodan's cloaks, which had kept it off (10.05).
+- **The thinking sickness of P5C-353** *(beings)*: Living things too small to see, which slept in an orb on a world without air and which think once there are enough of them (2.07). They pinned O'Neill to the wall of the gate room, and spoke through him to ask only to live (2.07).
+  - *Their sleep*: They had made the orb when their own world was dying, and slept in it for a hundred thousand years (2.07).
+  - *How they were heard*: All that we shot at them only fed them; Carter thought of letting them grow until there were enough of them to speak (2.07).
+  - *Where they went*: We sent them to P4G-881, a young world with all the air and sun that they need (2.07).
+- **Ma'chello** *(one old man)*: An old man of another world, who made device after device against the Goa'uld; two billion of his people died rather than give him up (2.17). He stole Daniel Jackson's body to live on with a face that the Goa'uld did not know (2.17); his traps then nearly drove Daniel mad (3.04).
+  - *On our streets*: He spent his freedom eating with a homeless man named Fred, who took him for a hero (2.17).
+  - *His traps*: They are worms hidden in the thing that turns the pages of a tablet (3.04). They had killed nine lords at one table before they came to us (3.04).
+  - *What he had lost*: The Goa'uld made a host of his wife behind his back, and she betrayed him (2.17).
+- **Odai Ventrell** *(hunter)*: A bounty hunter who holds a class reunion hostage in Kansas to draw SG-1 (10.15). Caught, he is told that his own paymaster would be a bigger prize, and turns his gun on Netan (10.15).
+- **Oranians** *(people)*: A people with slit eyes, and long growths hanging from the back of the head (8.12). Jup and Tenat are the two that we know best, and Tenat had others of his kind for a crew (8.12, 10.09).
+  - *What they deal in*: Tenat came with a chest of refined naquadah to buy from Vala a ship that she had stolen from us (8.12).
+  - *One in Kansas*: One of them took the look of a guest at the class reunion so as to get at SG-1, and Odai Ventrell shut him in a cupboard (10.15).

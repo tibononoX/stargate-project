@@ -29,10 +29,11 @@ All of [part 9](09-the-walls-field.md).
 
 ## C13. A mouth that belongs
 
-[Part 10](10-the-rest-built.md), "Mouths".
+**Asked for by the owner on 2027-01-01 ("the caves entrances needs to be much improve"): next after C12.** Its steps, M1 to M7, from photographs: [part 15](15-mouths-photographs.md). Its first thoughts: [part 10](10-the-rest-built.md), "Mouths".
 
 - `forms/src/caves/mouths.rs` (new: the funnel, the hollow and its face, the broken end, as shapes of the field); `tube.rs`, `halls.rs` (their floors there: `fell_in`, `Mouth::ramp`, `Hole`); `world/src/caves.rs` (`cave_of`: 22 degrees for a hillside mouth; `open`, `reach`); `world/src/caves/walled.rs` (the skin of bare rock in place of `spilt`), `bare.rs` (the wider outline).
 - **Checked by**: tests: one still walks in and out of every cave of a thousand seeds; nothing stands in the wider outline; the land and the funnel meet with no step over 5 cm. In an open copy: each kind of mouth from 300 m, from 30 m, from its lip, from under it.
+- **To mend with it**: sky over the far end of a fallen roof, seen from in it, in the game since C4. The land over the opening is drawn whole, then taken away; where it is a hump, the land it hid is gone too ([caves made](../../../rust/docs/systems/caves-made.md), "The hole in the land"). The way: each mouth's outline as a small picture seen from over it, made with its lid (`lids.rs`), and the few pieces of land that hold a mouth drawn by a program that leaves out what is in it; C15's shaft wants the same picture.
 - **Risk**: a funnel on a slope has one side higher than the other; it ends where it meets the land, wherever that is. Looked at on three slopes before it is called done.
 
 ## C14. Formations and paint
@@ -55,7 +56,7 @@ All of [part 9](09-the-walls-field.md).
 [Part 10](10-the-rest-built.md), "Networks".
 
 - `forms/src/caves/sheets.rs` (`Hollowed`: `lines` for `line`), `network.rs` (new: the lines, where they join, how each ends), `walk.rs` (new: floors and roofs baked from the mesh); `tube.rs` (a braid), `halls.rs` (side passages, an upper level); `desk/src/caved/met.rs` (`Hollow::sheets` by the feet's height); `desk/src/caved.rs` (pieces made ahead, those out of sight not drawn); `world/src/caves.rs` (`fits` for all of it).
-- **Checked by**: tests over a thousand seeds: the way out from every square one can stand on; no passage through another but where they join; the echo and the camera still stopped by rock (`one_walks_in_it_and_never_through_it`). In an open copy: a fork taken both ways, the upper level reached and left.
+- **Checked by**: tests over a thousand seeds: the way out from every square one can stand on, or, in a cave with no exit, the way to its gate and its dialling device; no passage through another but where they join; the echo and the camera still stopped by rock (`one_walks_in_it_and_never_through_it`). In an open copy: a fork taken both ways, the upper level reached and left.
 - The largest step after C12, and the one most likely to be cut in two: side passages first, levels after.
 
 ## C17. Water

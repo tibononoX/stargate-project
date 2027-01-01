@@ -89,6 +89,33 @@ fn a_moving_eye_leaves_no_trail() {
     });
 }
 
+/// Drawn at a quarter of its points, the frames together show the view as it is with all of them: nearer to it by far than one such frame made larger. The world as
+/// it was told for the whole view, so that nothing but the points differs.
+#[test]
+fn a_quarter_of_the_points_is_brought_up_to_the_window() {
+    on_3000(From { place: [0.0, 0.0, 2.0, 30.0, 4.0], hour: Some(10.0), now: Some(0.0), clear: true, ..From::default() }, [640, 360], |card, pool, f, scene| {
+        f.settled(card, pool, scene).expect("settled");
+        let mut seen = |name: &str, most: Option<u32>, edges: Edges| {
+            scene.drawn_as(&card.device, &card.queue, most).expect("drawn so");
+            scene.smoothing().edges = edges;
+            let p = desk::bench::picture(card, scene).expect("a picture");
+            if let Ok(to) = std::env::var("STARGATE_LOOK") {
+                std::fs::write(format!("{to}-{name}.rgba"), &p).expect("written");
+            }
+            (p, scene.size(), scene.drawn_size())
+        };
+        let (all, window, drawn) = seen("all", None, Edges::Frames);
+        assert_eq!([window, drawn], [[640, 360]; 2]);
+        let (brought, window, drawn) = seen("brought", Some(320 * 180), Edges::Frames);
+        assert_eq!([window, drawn], [[640, 360], [320, 180]]);
+        let (larger, ..) = seen("larger", Some(320 * 180), Edges::Off);
+        let _ = seen("again", None, Edges::Frames);
+        let (ours, one) = (apart(&brought, &all, 24), apart(&larger, &all, 24));
+        println!("of 255 from the whole view, and % of its pixels over 24: the frames together {:.3} {:.3}, one alone {:.3} {:.3}", ours.0, 100.0 * ours.1, one.0, 100.0 * one.1);
+        assert!(ours.0 < 0.7 * one.0 && ours.1 < 0.6 * one.1, "{ours:?} {one:?}");
+    });
+}
+
 /// Walking, the near ground is read from the rings it is kept in, painted a tile at a time as one goes: after a hundred metres of it the picture is the one
 /// drawn with every ring painted afresh at that place, but for what the land's own detail was where each tile came in (measured: 0.065 of 255, six pixels
 /// in a thousand over 3). A tile left where it should have been painted again, or read from the wrong place, would show.
@@ -116,6 +143,50 @@ fn the_ground_kept_on_the_way_is_the_ground_painted_afresh() {
         let (mean, share) = apart(&walked, &afresh, 3);
         println!("{mean:.4} of 255 from the ground painted afresh, {:.3} % of its pixels over 3", 100.0 * share);
         assert!(mean < 0.2 && share < 0.02, "{mean} of 255, {share} over 3");
+    });
+}
+
+/// The frame as the window writes it, in parts of a few passes (`draw::cuts`), closed by its own thread or by others too, is the frame written in one, to the last pixel.
+#[test]
+fn a_frame_in_parts_is_the_frame_in_one() {
+    on_3000(From { hour: Some(10.0), now: Some(0.0), ..From::default() }, [640, 360], |card, pool, f, scene| {
+        scene.smoothing().edges = Edges::Off;
+        f.settled(card, pool, scene).expect("settled");
+        let one = desk::bench::picture(card, scene).expect("a picture");
+        for hands in [0, 2].map(draw::cuts::Hands::new) {
+            let mut encoder = card.device.create_command_encoder(&Default::default());
+            scene.cuts = Some(draw::cuts::Cuts::by(&card.device, &hands));
+            assert!(scene.draw(&card.queue, &mut encoder, None, None));
+            let parts = scene.cuts.take().expect("still its").ended(encoder);
+            assert!(parts.len() > 2, "{} parts", parts.len());
+            card.queue.send_all(parts);
+            let cut = desk::bench::seen(card, scene).expect("seen");
+            assert_eq!(apart(&one, &cut, 0), (0.0, 0.0));
+        }
+    });
+}
+
+/// Each frame smoothed alone, none is kept for the next: back over several frames, the first is what it is where they begin, nothing older in it.
+#[test]
+fn edges_over_frames_begin_anew_after_frames_alone() {
+    on_3000(From { hour: Some(10.0), now: Some(0.0), ..From::default() }, [320, 180], |card, pool, f, scene| {
+        f.settled(card, pool, scene).expect("settled");
+        let drawn = |scene: &mut draw::scene::Scene, edges| {
+            scene.smoothing().edges = edges;
+            let mut encoder = card.device.create_command_encoder(&Default::default());
+            assert!(scene.draw(&card.queue, &mut encoder, None, None));
+            card.queue.send(encoder.finish());
+        };
+        drawn(scene, Edges::Frames);
+        scene.smoothing().begins();
+        drawn(scene, Edges::Frames);
+        let first = desk::bench::seen(card, scene).expect("seen");
+        for edges in [Edges::Simple, Edges::Off] {
+            drawn(scene, edges);
+            scene.smoothing().begins();
+            drawn(scene, Edges::Frames);
+            assert_eq!(apart(&first, &desk::bench::seen(card, scene).expect("seen"), 0), (0.0, 0.0), "after {edges:?}");
+        }
     });
 }
 

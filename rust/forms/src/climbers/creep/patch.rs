@@ -32,7 +32,7 @@ const JOINTS: usize = 7;
 #[derive(Clone, Debug, PartialEq)]
 pub struct Patch {
     seed: u32,
-    its: Climber,
+    pub its: Climber,
     pub season: Season,
     long: [f64; 2],
     pub scale: f64,
@@ -152,7 +152,7 @@ mod tests {
             let all = p.plants();
             for q in &all {
                 let (full, mid) = (q.full.len() / STRIDE / 3, q.mid.len() / STRIDE / 3);
-                assert!(full <= 200 && mid <= 40 && mid >= 16, "{full} and {mid}");
+                assert!(full <= 200 && (16..=40).contains(&mid), "{full} and {mid}");
                 assert!(q.full.chunks_exact(STRIDE).all(|c| c[1] < 0.5));
             }
             assert!(all[0].full != all[2].full && all[0].full == p.plants()[0].full);

@@ -71,7 +71,7 @@ pub fn timed(card: &Card, scene: &mut Scene, n: usize) -> Result<Timed, String> 
         // (The sea's waves are made each frame, as in play.)
         scene.waves_again();
         scene.draw(&card.queue, &mut encoder, None, Some(&mut times));
-        let sent = card.queue.submit([encoder.finish()]);
+        let sent = card.queue.send(encoder.finish());
         // (Seen by who asked to, once, long before the first frame that counts.)
         if k == 1 {
             crate::shown::stands(card, scene);
@@ -101,13 +101,14 @@ pub fn seen(card: &Card, scene: &Scene) -> Result<Vec<u8>, String> {
     draw::pictures::read(&card.device, &card.queue, scene.picture())
 }
 
-/// How many frames a still picture is drawn over, its edges smoothed over several.
+/// How many frames a still picture is drawn over, its edges smoothed over several; three times as many where it is drawn at fewer points than it has.
 pub const SETTLES: usize = 48;
 
 /// The view drawn and read back: four bytes a pixel, its lowest row first, as the game's own are written out.
 pub fn picture(card: &Card, scene: &mut Scene) -> Result<Vec<u8>, String> {
     // (As many frames as its edges are smoothed over, and some: each is seen a hair aside from the last.)
-    for _ in 1..if scene.smoothing().edges == Edges::Frames { SETTLES } else { 1 } {
+    let fewer = scene.drawn_size() != scene.size();
+    for _ in 1..if scene.smoothing().edges == Edges::Frames { SETTLES * if fewer { 3 } else { 1 } } else { 1 } {
         drawn(card, scene)?;
     }
     next(card, scene)
@@ -122,7 +123,7 @@ fn drawn(card: &Card, scene: &mut Scene) -> Result<(), String> {
     if !scene.draw(&card.queue, &mut encoder, None, None) {
         return Err("a program is missing".into());
     }
-    card.queue.submit([encoder.finish()]);
+    card.queue.send(encoder.finish());
     crate::shown::frame(card, scene);
     Ok(())
 }

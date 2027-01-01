@@ -38,13 +38,15 @@ const SEA_TOLD_: array<vec3f, 34> = array<vec3f, 34>(
   vec3f(5744.0, -969.0, 1264.0), vec3f(2481.0, 5270.0, 1264.0));
 
 // The wind over it, m/s, as the Earth's air would push: the one wind (winds.wgsl), in its season; on a world not told it, by the Earth's belts; a lake's is what its
-// shores let through, by how wide it is.
+// shores let through, by how wide it is. A storm's is over it as far as it may blow the same as at the eye (rust-plan/28, WA6).
+const STORM_FAR_: vec2f = vec2f(100000.0, 300000.0);
 fn seaWind_(d: vec3f, lake: f32) -> f32 {
   let at: vec3f = fr.u_toMap * d;
   let lat: f32 = abs(at.y);
   var wind: f32 = 6.0 + 4.0 * smoothstep(0.5, 0.75, lat) - 2.0 * (1.0 - smoothstep(0.05, 0.2, lat));
   if (world_.windBelts_.z != 0.0) {
-    wind = windOver(at, 0.0, fr.u_light.x).w;
+    let always: vec4f = windOver(at, 0.0, fr.u_light.x);
+    wind = length(always.w * always.xyz + (1.0 - smoothstep(STORM_FAR_.x, STORM_FAR_.y, length(v_rel))) * seaTold_.storm.xyz);
   }
   if (seaTold_.world.x == 0.0) {
     return wind * mix(1.0, 0.45, lake);
@@ -53,6 +55,8 @@ fn seaWind_(d: vec3f, lake: f32) -> f32 {
 }
 
 // How the water lies there: how it leans, and the spread of what leans in it too fine to see; how much of it is white, and how thick; the spread its wind makes in all.
+// How far its waves moved the place `v_rel` is told of, m along its chart: nought but on its moved top (pass/water.wgsl).
+var<private> seaShift_: vec2f = vec2f(0.0);
 struct SeaMet_ { waves: vec3f, foam: vec2f, spread: f32 }
 fn seaMet_(d: vec3f, look: vec3f, px: f32, lake: f32) -> SeaMet_ {
   let wind: f32 = seaWind_(d, lake);
@@ -63,7 +67,7 @@ fn seaMet_(d: vec3f, look: vec3f, px: f32, lake: f32) -> SeaMet_ {
   var waves: vec3f = vec3f(0.0);
   var foam: vec2f = vec2f(0.0);
   if (runs < 1.0) {
-    let sea: SeaWaves_ = wavesAt(v_rel.xz, look, px, spread, lake, seaWhite_(wind) / max(seaTold_.white.w, 1e-6));
+    let sea: SeaWaves_ = wavesAt(v_rel.xz - seaShift_, look, px, spread, lake, seaWhite_(wind) / max(seaTold_.white.w, 1e-6));
     waves = vec3f(sea.lean, sea.left);
     foam = vec2f((1.0 - runs) * sea.white, sea.thick);
   }
@@ -95,7 +99,9 @@ fn seaBack_(c: vec3f, much: f32, met: SeaMet_, look: vec3f, sun: vec3f, px: f32,
   // (The sky that way, as the eye has it: from high up its own is another place's, and the sky over the water there, on the whole, is what lights it.)
   let sky: vec3f = mix(fr.u_skyHdr.y * look_u_skyView(skyAt(normalize(to)), 0.0).xyz, ambient, smoothstep(0.0003, 0.002, fr.u_globe.y));
   var o: vec3f = mix(c, sky, back);
-  if (sun.y > 0.0) {
+  // (Down to the last of its disc over the sea's edge, whose light `direct` still has; so low, most waves lie in the shade of others: it goes by degrees, never cut along a line, ticket 228.)
+  let last: f32 = smoothstep(-0.005, 0.03, sun.y);
+  if (last > 0.0) {
     // (The slope that throws the star's light at the eye, off those that lean the pixel: as much of it as there is.)
     let half_: vec3f = normalize(look + sun);
     // (Wave by wave its light was all there or none of it, and dark lines like cracks ran over the star's path: some of how they lean is told as roughness, more the more of them a pixel shows.)
@@ -105,7 +111,7 @@ fn seaBack_(c: vec3f, much: f32, met: SeaMet_, look: vec3f, sun: vec3f, px: f32,
     let up2: f32 = max(half_.y * half_.y, 1e-3);
     let lobe: f32 = exp(-dot(apart, apart) / wide) / (wide * up2 * up2);
     let shown: f32 = 0.02 + 0.98 * pow(1.0 - clamp(dot(look, half_), 0.0, 1.0), 5.0);
-    o += direct * shown * lobe / (4.0 * max(look.y, 0.1));
+    o += last * direct * shown * lobe / (4.0 * max(look.y, 0.1));
   }
   // (Its broken crests over all of that, lit as snow is; what they left behind is thin, the water seen through it.)
   if (foam.x > 0.0) {

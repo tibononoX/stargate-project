@@ -52,6 +52,25 @@ pub fn sum(p: &Placed) -> u64 {
     to.write(bytemuck::bytes_of(&p.numbers));
     to.finish()
 }
+/// What is known of a thing kept without making it: there, and believed; there, to be made again and compared first (`kept`); not there.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Had {
+    Whole,
+    Doubted,
+    Nothing,
+}
+/// The same as it was kept, into `out`, where it may be believed.
+pub fn had<T: Pod>(by: Option<&Kept>, (kind, name): (usize, &str), out: &mut Vec<T>) -> Had {
+    let Some(k) = by else { return Had::Nothing };
+    let sure = k.sure[kind].load(Relaxed);
+    let Some(old) = k.by.read(name).filter(|b| sure != WRONG && b.len() % size_of::<T>() == 0) else { return Had::Nothing };
+    if sure != SURE {
+        return Had::Doubted;
+    }
+    out.clear();
+    out.extend(old.chunks_exact(size_of::<T>()).map(bytemuck::pod_read_unaligned::<T>));
+    Had::Whole
+}
 /// What `make` makes, into `out`: as it was kept, else made (false: it cannot be yet) and kept from then on. `slow`: too long to be made again only to
 /// be compared: another of its kind is.
 pub fn kept<T: Pod + PartialEq>(by: Option<&Kept>, (kind, slow, name): (usize, bool, &str), out: &mut Vec<T>, make: impl FnOnce(&mut Vec<T>) -> bool) -> bool {
@@ -120,5 +139,15 @@ mod tests {
         assert_eq!(ask(&other, true, 8), [true; 4], "nor what takes long, from then on");
         assert_eq!(ask(&again(), false, 8), [true, false, false, false], "kept in the old ones' place");
         assert!(!kept(None, (0, false, "none"), &mut vec![0u8], |_| false), "not to be made yet");
+        // (Asked what is there and no more: believed only once one of its kind was made again, the same.)
+        let (k, mut out) = (again(), vec![9u32]);
+        assert_eq!((had(Some(&k), (0, "1"), &mut out), out.clone()), (Had::Doubted, vec![9]), "not looked at yet");
+        ask(&k, false, 8);
+        assert_eq!((had(Some(&k), (0, "1"), &mut out), out.clone()), (Had::Whole, vec![1, 8]));
+        assert_eq!(had(Some(&k), (0, "7"), &mut out), Had::Nothing);
+        let other = again();
+        ask(&other, false, 9);
+        assert_eq!(had(Some(&other), (0, "1"), &mut out), Had::Nothing, "one differed: none is believed");
+        assert_eq!(had::<u32>(None, (0, "1"), &mut out), Had::Nothing);
     }
 }

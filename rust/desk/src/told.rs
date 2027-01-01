@@ -19,6 +19,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --quiet           no sound played
   --load            the game opened as it is played, closed once all of it is in round the eye: how long each part of its load took
   --warm            no window: the shaders compiled and the world's slow parts made and kept, so that the next start is short; after a build (with --resume: where one was)
+  --shaders=out/shaders   no window, no world: every shader of every kind of world compiled for DirectX 12, its code laid in that folder (what a release brings)
   --lose            the card lost on purpose, and all made again: after the picture of --shot, or some seconds into the window
   --live=3000       the land made by us from that seed (3000,planet-3000-3-moon-3: another of its bodies), in the place of the view's own
   --world=3000      a world of that seed, whole, flown over freely: no view (its other bodies as with --live)
@@ -67,7 +68,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
                     there, as they were written before, not drawn again (minutes each)
   --views=out/list.txt  many pictures from one start: each view of a list, a line each, `name latitude,longitude hour metres,left,down` (`gate` for a
                     place: over the gate), written to --shot's name, -<the view's> and .rgba
-                    after these four words, what else is there: on=foot, world=12, worlds=beside, dialled=9000 (ms), fires=30, jumper=inside or jumper=31 (m), trip=2.5 (s); with --tries, slides=1.4 (m/s);
+                    after these four words, what else is there: on=foot, cave=45 (so far in the cave nearest, m, his flashlight on), world=12, worlds=beside, dialled=9000 (ms), fires=30, jumper=inside or jumper=31 (m), trip=2.5 (s); with --tries, slides=1.4 or 1.4:40 (m/s, and degrees a second);
                     with --time=200 what each pass takes in each, in the place of its picture
   --alike           with --views and --now, each begun as if alone, its world opened anew: the same picture each time, within 1 of 255, whatever was seen
                     before it, for twice the time; and the frame after each, no time gone by
@@ -84,10 +85,15 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --suns-timed      both sun's maps drawn at every beat, as at their worst in play, their card times with F8's
   --lights=12.5,14  the northern lights held there: their time and their flow, s
   --quality=ultra   with --shot, --time or --views: drawn by that Graphics setting, low, medium, high (as it is without this) or ultra
+  --drawn=1920x1080 with those: its world drawn at so many points at the most, the window as large as --size has it (Graphics, Resolution), whatever its quality; in an open window, once a Resolution is chosen there
   --clear           without clouds, fog or rain, at any hour
   --levels          the far land coloured by its map's levels and baked pages (as F4)
   --wide=1.0264     the tangent of half the window's width
   --salt=7          the shaders' texts changed, so that nothing kept is used
+  --room=25         the card as if it had but so many hundredths of its memory: what a small one does when it runs short
+  --card-has=4      the card as if it had so many GB of its own: what the game gives a small one, on any
+  --without=directx as if DirectX 12 found no card here; --without=cards: nor Vulkan (what the player then gets)
+  --blocks=64       the card's memory taken so many MB at a time, not as the game has it: to compare
   --size=1280x720   the picture's size
   --eye=30,10,0,200,500   turned right and down, degrees, then carried right, up and ahead, m";
 
@@ -104,6 +110,8 @@ pub struct Told {
     /// Closed once it is loaded (`--load`); loaded for the next start alone, without a window (`--warm`).
     pub load: bool,
     pub warm: bool,
+    /// The folder every shader's code is laid in, for a release to bring (`kept::laid`).
+    pub shaders: Option<String>,
     pub shot: Option<String>,
     pub time: Option<usize>,
     /// The folder of the shaders' versions to go through (`tries.rs`).
@@ -112,6 +120,8 @@ pub struct Told {
     /// How edges are smoothed; none: over several frames.
     pub edges: Option<Edges>,
     pub quality: Option<Level>,
+    /// `--drawn`: how many points its world is drawn at, at the most.
+    pub drawn: Option<u32>,
     /// `--squeeze`: how much the range of light is squeezed with it (none: as the game has it, 1; F2).
     pub squeeze: Option<f64>,
     /// `--glow`: how much of the glow round what is brighter than the screen can show is laid with it (none: the eye's own, 1; F2).
@@ -196,6 +206,14 @@ pub struct By {
     pub unchecked: bool,
     pub rock_anew: bool,
     pub salt: Option<u32>,
+    /// So many hundredths of the card's memory and no more.
+    pub room: Option<u8>,
+    /// As if it had so many GB of its own, whatever it has.
+    pub has: Option<f64>,
+    /// How much of it is taken at a time, MB.
+    pub blocks: Option<u64>,
+    /// As if so many of the ways to a card, DirectX 12 then Vulkan, found none.
+    pub without: u8,
 }
 
 /// A world, as it is named: its seed, then its body if it is not its gate's.
@@ -231,8 +249,23 @@ fn sized(value: &str) -> Option<[u32; 2]> {
     Some([w.parse().ok()?, h.parse().ok()?])
 }
 impl By {
-    /// One of its words that say but yes, taken; or not one of them.
-    fn takes(&mut self, word: &str) -> bool {
+    /// One of its words taken, with what it is told; or not one of them, or told what cannot be.
+    fn takes(&mut self, word: &str, value: &str) -> bool {
+        match word {
+            "--salt" => self.salt = value.parse().ok(),
+            "--room" => self.room = value.parse().ok().filter(|p| (1..=100).contains(p)),
+            "--card-has" => self.has = value.parse().ok().filter(|gb| *gb > 0.0),
+            "--without" => match ["", "directx", "cards"].iter().position(|w| *w == value) {
+                Some(n) => self.without = n as u8,
+                None => return false,
+            },
+            "--blocks" => self.blocks = value.parse().ok(),
+            _ => return self.takes_a_yes(word),
+        }
+        !matches!((word, self.salt, self.room, self.has, self.blocks), ("--salt", None, ..) | ("--room", _, None, ..) | ("--card-has", _, _, None, _) | ("--blocks", .., None))
+    }
+    /// One of those that say but yes.
+    fn takes_a_yes(&mut self, word: &str) -> bool {
         *match word {
             "--vulkan" => &mut self.vulkan,
             "--fxc" => &mut self.fxc,
@@ -272,16 +305,16 @@ impl Told {
             let wrong = || format!("{a}?\n{HELP}");
             match name {
                 "--help" => t.help = true,
-                name if t.by.takes(name) => {}
+                name if t.by.takes(name, value) => {}
                 "--full" => t.full = true,
                 "--free" => t.free = true,
                 "--lose" => t.lose = true,
                 "--quiet" => t.quiet = true,
                 "--load" => t.load = true,
                 "--warm" => t.warm = true,
+                "--shaders" => t.shaders = Some(value.to_string()).filter(|v| !v.is_empty()).map_or_else(|| Err(wrong()), |v| Ok(Some(v)))?,
                 "--shot" => t.shot = Some(value.into()),
                 "--weigh" => t.weigh = Some(value.into()),
-                "--salt" => t.by.salt = Some(value.parse().map_err(|_| wrong())?),
                 "--live" => t.live = Some(which(value).ok_or_else(wrong)?),
                 "--world" => (t.world, t.world_named) = (Some(which(value).ok_or_else(wrong)?), Some(value.into())),
                 "--walk" | "--fly" => *(if name == "--walk" { &mut t.walk } else { &mut t.fly }) = true,
@@ -325,9 +358,8 @@ impl Told {
                 "--pops-finer" => t.pops_finer = Some(value.parse().map_err(|_| wrong())?),
                 "--scales" => t.scales = Some(value.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| wrong())?),
                 "--reference" => t.reference = Some(value.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| wrong())?),
-                "--views" => t.views = Some(value.into()),
-                "--alike" => t.alike = true,
-                "--again" => t.again = true,
+                "--views" | "--tries" => *(if name == "--views" { &mut t.views } else { &mut t.tries }) = Some(value.into()),
+                "--alike" | "--again" => *(if name == "--alike" { &mut t.alike } else { &mut t.again }) = true,
                 "--before-air" => t.before_air = true,
                 "--no-weather" => t.from.weather = false,
                 "--pops-see" => t.pops_see = value.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| wrong())?,
@@ -336,14 +368,12 @@ impl Told {
                     t.pops = Some((s.parse().map_err(|_| wrong())?, high.map(str::parse).transpose().map_err(|_| wrong())?));
                 }
                 "--sunmap" => t.sunmap = Some(value.parse().map_err(|_| wrong())?),
-                "--suns-timed" => t.suns_timed = true,
                 "--keep" => t.keep = Some(value.into()),
                 "--play" => t.play = Some(value.into()),
                 "--lights" => t.lights = Some(numbers(value).ok_or_else(wrong)?),
                 "--clear" => t.from.clear = true,
-                "--levels" => t.levels = true,
-                "--bare" => t.bare = true,
-                "--torch" => t.torch = true,
+                "--levels" | "--bare" => *(if name == "--levels" { &mut t.levels } else { &mut t.bare }) = true,
+                "--torch" | "--suns-timed" => *(if name == "--torch" { &mut t.torch } else { &mut t.suns_timed }) = true,
                 "--pads" | "--unseen" => *(if name == "--pads" { &mut t.pads } else { &mut t.unseen }) = true,
                 "--old-look" => (t.old_look, t.from.today_s_land) = (true, true),
                 "--dialled" => t.from.dialled = Some(value.parse().map_err(|_| wrong())?),
@@ -353,8 +383,8 @@ impl Told {
                 "--wide" => t.from.wide = Some(value.parse().map_err(|_| wrong())?),
                 "--from" => (t.from.place, t.fly) = (numbers(value).ok_or_else(wrong)?, true),
                 "--at" => (t.from.on, t.fly) = (Some(numbers(value).ok_or_else(wrong)?), true),
-                "--tries" => t.tries = Some(value.into()),
                 "--time" => t.time = Some(value.parse().map_err(|_| wrong())?),
+                "--drawn" => t.drawn = Some(sized(value).map(|s| s[0].saturating_mul(s[1])).ok_or_else(wrong)?),
                 "--size" => t.size = Some(sized(value).ok_or_else(wrong)?),
                 "--eye" => t.eye = Some(value.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| wrong())?),
                 view if !view.starts_with("--") => t.view = view.into(),
@@ -366,7 +396,7 @@ impl Told {
     }
 
     pub fn window(&self) -> bool {
-        !self.warm && self.shot.is_none() && self.time.is_none() && self.tour.is_none() && self.level.is_none() && self.pops.is_none() && self.pops_finer.is_none() && self.scales.is_none() && self.reference.is_none() && self.views.is_none() && self.weigh.is_none()
+        !self.warm && self.shaders.is_none() && self.shot.is_none() && self.time.is_none() && self.tour.is_none() && self.level.is_none() && self.pops.is_none() && self.pops_finer.is_none() && self.scales.is_none() && self.reference.is_none() && self.views.is_none() && self.weigh.is_none()
     }
 }
 
@@ -388,6 +418,7 @@ mod tests {
     fn what_is_not_known_is_refused() {
         let of = |a: &str| Told::of(a.split(' ').map(String::from));
         assert!(of("--world=3000 --load").is_ok_and(|t| t.window()) && of("--world=3000 --warm").is_ok_and(|t| !t.window()));
+        assert!(of("--shaders=out").is_ok_and(|t| !t.window() && t.shaders.as_deref() == Some("out")) && of("--shaders").is_err());
         assert!(of("moon --vulkan --size=1280x720").is_ok_and(|t| t.view == "moon" && t.by.vulkan && t.size == Some([1280, 720]) && t.window()));
         assert!(of("--vulcan").is_err() && of("--size=12").is_err() && of("--time=").is_err());
         assert!(of("--world=3000 --suns-timed").is_ok_and(|t| t.suns_timed && t.window()));

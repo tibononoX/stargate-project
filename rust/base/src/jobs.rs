@@ -18,12 +18,14 @@ pub enum Need {
     Ahead,
     Idle,
 }
+/// How its threads' names begin.
+pub const NAMED: &str = "pool ";
 const ROOM: usize = 4096;
 /// More places than jobs are asked at: their times take no memory in a frame.
 const PLACES: usize = 128;
 
 enum Job {
-    Own(Box<dyn FnOnce() + Send>),
+    Own(Box<dyn FnOnce() -> bool + Send>),
     /// A share of a loop that waits for it on its own thread.
     Share(*const Loop<'static>),
     /// The same of a job's own loop, which does not wait for those that never came to it.
@@ -32,7 +34,8 @@ enum Job {
     Hand(Arc<dyn Task>),
 }
 trait Task: Send + Sync {
-    fn run(&self);
+    /// Whether it went well.
+    fn run(&self) -> bool;
 }
 // SAFETY: a loop outlives its shares: `each` gives none back until all are done.
 unsafe impl Send for Job {}
@@ -94,6 +97,8 @@ pub struct Worked {
     pub place: Place,
     pub jobs: usize,
     pub took: Duration,
+    /// How many of them fell.
+    pub fell: usize,
 }
 
 struct Shared {
@@ -118,25 +123,41 @@ impl Shared {
     /// A job done by one of its threads, its time told.
     fn timed(&self, (job, place): (Job, Place)) {
         let from = web_time::Instant::now();
-        Shared::run(job);
+        let fell = usize::from(!Shared::run(job));
         let took = from.elapsed();
         self.worked.fetch_add(took.as_nanos() as u64, Relaxed);
         let Ok(mut by) = held(&self.by) else { return };
-        match by.iter_mut().find(|w| w.place == place) {
-            Some(w) => (w.jobs, w.took) = (w.jobs + 1, w.took + took),
-            None => by.push(Worked { place, jobs: 1, took }),
+        let all = match by.iter_mut().find(|w| w.place == place) {
+            Some(w) => {
+                (w.jobs, w.took, w.fell) = (w.jobs + 1, w.took + took, w.fell + fell);
+                w.fell
+            }
+            None => {
+                by.push(Worked { place, jobs: 1, took, fell });
+                fell
+            }
+        };
+        drop(by);
+        // (Each time there are twice as many: one asked for again and again would fill the log.)
+        if fell > 0 && all.is_power_of_two() {
+            println!("a job fell, asked for at {place}: {all} there so far");
         }
     }
-    fn run(job: Job) {
+    /// Whether it went well, as far as it is its own to say.
+    fn run(job: Job) -> bool {
         match job {
             Job::Own(f) => f(),
             Job::Hand(h) => h.run(),
-            Job::Beside(d) => d.enter(),
+            Job::Beside(d) => {
+                d.enter();
+                true
+            }
             Job::Share(l) => {
                 // SAFETY: as told at `Job`.
                 let l = unsafe { &*l };
                 l.run();
                 l.shares.fetch_sub(1, Release);
+                true
             }
         }
     }
@@ -257,13 +278,14 @@ impl<R: Send + 'static> Hand<R> {
     }
 }
 impl<R: Send> Task for HandOf<R> {
-    fn run(&self) {
+    fn run(&self) -> bool {
         let done = catch_unwind(AssertUnwindSafe(|| {
             if let (true, Ok(mut room)) = (self.wanted.load(Relaxed), held(&self.room)) {
                 (self.work)(&mut room, &Wanted(&self.wanted));
             }
         }));
         self.state.store(if done.is_ok() { DONE } else { FAILED }, Release);
+        done.is_ok()
     }
 }
 
@@ -304,7 +326,7 @@ impl Pool {
     pub fn with_more(always: usize, more: usize) -> Pool {
         let (mut pool, lives) = Pool::lives(always, more);
         for (k, life) in lives.into_iter().enumerate() {
-            match std::thread::Builder::new().name(format!("pool {k}")).spawn(life) {
+            match std::thread::Builder::new().name(format!("{NAMED}{k}")).spawn(life) {
                 Ok(t) => {
                     let _ = pool.wake[k].set(t.thread().clone());
                     pool.threads.push(t);
@@ -376,6 +398,12 @@ impl Pool {
     pub fn threads(&self) -> usize {
         self.always.min(self.hands())
     }
+    /// Those of its own threads that go after all else on the computer (`late.rs`).
+    #[cfg(windows)]
+    pub(crate) fn after_others(&self) -> Vec<std::os::windows::io::OwnedHandle> {
+        use std::os::windows::io::AsHandle;
+        self.threads.iter().take(self.always).filter_map(|t| t.as_handle().try_clone_to_owned().ok()).collect()
+    }
     /// All its threads at work, or those alone that always are: while a world is waited for behind a loading screen, whose frames cost nothing, the
     /// computer's other half is of use too.
     pub fn all_hands(&self, on: bool) {
@@ -406,6 +434,10 @@ impl Pool {
         by.sort_by_key(|w| core::cmp::Reverse(w.took));
         by
     }
+    /// How many jobs fell on its threads, all told.
+    pub fn fell(&self) -> usize {
+        held(&self.shared.by).map_or(0, |by| by.iter().map(|w| w.fell).sum())
+    }
 
     #[track_caller]
     pub fn ask<T: Send + 'static>(&self, need: Need, f: impl FnOnce(&Wanted<'_>) -> T + Send + 'static) -> Asked<T> {
@@ -413,7 +445,7 @@ impl Pool {
         let mine = of.clone();
         let job = Job::Own(Box::new(move || {
             if !mine.wanted.load(Relaxed) {
-                return;
+                return true;
             }
             let done = catch_unwind(AssertUnwindSafe(|| f(&Wanted(&mine.wanted))));
             let state = match (done, held(&mine.value)) {
@@ -424,6 +456,7 @@ impl Pool {
                 _ => FAILED,
             };
             mine.state.store(state, Release);
+            state == DONE
         }));
         if self.shared.queues[need as usize].push((job, Location::caller())).is_err() {
             of.state.store(FAILED, Release);
@@ -459,7 +492,7 @@ impl Pool {
         l.run();
         while l.shares.load(Acquire) > 0 {
             match self.shared.pop(0, 1) {
-                Some((job, _)) => Shared::run(job),
+                Some((job, _)) => _ = Shared::run(job),
                 None => core::hint::spin_loop(),
             }
         }
@@ -495,7 +528,7 @@ impl Pool {
 
     /// So many jobs done by the one who asks: where there are no threads (a page without them).
     pub fn help(&self, jobs: usize) -> usize {
-        (0..jobs).map_while(|_| self.shared.pop(0, 4)).map(|(job, _)| Shared::run(job)).count()
+        (0..jobs).take_while(|_| self.shared.pop(0, 4).map(|(job, _)| Shared::run(job)).is_some()).count()
     }
     /// The same, for so many ms, or till none is left; nothing where it has threads.
     pub fn lend(&self, ms: u64) {
@@ -548,15 +581,23 @@ fn works(s: &Shared, more: Option<usize>) {
 }
 
 #[cfg(windows)]
-fn below_others() {
+pub(crate) const BELOW_NORMAL: i32 = -1;
+#[cfg(windows)]
+pub(crate) const ABOVE_NORMAL: i32 = 1;
+/// How a thread goes beside the others on the computer: this one, or the one told.
+#[cfg(windows)]
+pub(crate) fn goes(thread: Option<std::os::windows::io::RawHandle>, priority: i32) {
     #[link(name = "kernel32")]
     unsafe extern "system" {
-        fn GetCurrentThread() -> isize;
-        fn SetThreadPriority(thread: isize, priority: i32) -> i32;
+        fn GetCurrentThread() -> std::os::windows::io::RawHandle;
+        fn SetThreadPriority(thread: std::os::windows::io::RawHandle, priority: i32) -> i32;
     }
-    const BELOW_NORMAL: i32 = -1;
-    // SAFETY: this thread's own handle, and a priority Windows has.
-    unsafe { SetThreadPriority(GetCurrentThread(), BELOW_NORMAL) };
+    // SAFETY: this thread's own handle, or one its caller keeps open; a priority Windows has.
+    unsafe { SetThreadPriority(thread.unwrap_or_else(|| GetCurrentThread()), priority) };
+}
+#[cfg(windows)]
+fn below_others() {
+    goes(None, BELOW_NORMAL);
 }
 #[cfg(not(windows))]
 fn below_others() {}
@@ -581,6 +622,9 @@ mod tests {
         let mut all: Vec<_> = (0..500u64).map(|k| pool.ask(Need::Ahead, move |_| k * k)).collect();
         assert_eq!(all.iter_mut().filter_map(wait).sum::<u64>(), 41_541_750);
         assert!(wait(&mut pool.ask(Need::Idle, |_| -> u32 { panic!("on purpose") })).is_none());
+        while pool.fell() < 1 {
+            std::thread::yield_now();
+        }
         assert_eq!(wait(&mut pool.ask(Need::Idle, |_| 1)), Some(1), "the pool goes on");
     }
 

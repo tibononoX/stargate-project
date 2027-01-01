@@ -335,9 +335,9 @@ fn a_job_that_builds_is_marked_heavy() {
     all.turns.next = vec![builds.clone(), plan(&["test"]), Ticket { brief: true, ..builds.clone() }, Ticket { timing: true, ..builds }];
     all.turns.done = vec![Done { ticket: at_tests, ended: NOW, good: true, load: None }];
     let v = all.view(NOW);
-    assert_eq!(v.slots.iter().map(|s| (s.heavy, s.about.contains("heavy"))).collect::<Vec<_>>(), [(true, true), (false, false)]);
+    assert_eq!(v.slots.iter().map(|s| (s.heavy, s.tip.words(NOW).contains("Heavy: builds Rust"))).collect::<Vec<_>>(), [(true, true), (false, false)]);
     assert_eq!(v.next.iter().map(|n| n.heavy).collect::<Vec<_>>(), [true, false, false, false]);
-    assert!(v.done[0].heavy && v.done[0].whole.contains("It was heavy"));
+    assert!(v.done[0].heavy && v.done[0].tip.words(NOW).contains("Heavy: built Rust"));
 }
 
 /// The processor whole or thread by thread (the owner, 2026-12-27: "show each threads individually? With a little switch in that window"): the icon clicked

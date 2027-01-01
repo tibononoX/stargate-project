@@ -1,3 +1,4 @@
+pub mod allowed;
 pub mod afar;
 pub mod aloud;
 pub mod away;
@@ -40,6 +41,7 @@ pub mod crests;
 pub mod ahead;
 mod airs;
 pub mod beside;
+mod fallen;
 pub mod far_land;
 pub mod footfalls;
 pub mod forest;
@@ -63,6 +65,7 @@ pub mod dhd_hand;
 pub mod dialled;
 pub mod dialling;
 pub mod displays;
+pub mod commands;
 #[cfg(feature = "driven")]
 pub mod driven;
 #[cfg(feature = "driven")]
@@ -103,6 +106,8 @@ pub mod kawooshed;
 pub mod meadowed;
 pub mod memory;
 pub mod computer;
+mod lent;
+mod ringed;
 pub mod loading;
 pub mod made;
 pub mod maps_ahead;

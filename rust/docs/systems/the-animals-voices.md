@@ -22,7 +22,7 @@ Who lives there, one by one, **in the game since 2026-12-24**: the night's calle
 - `sound/tests/songs.rs`
 - `sound/tests/beasts.rs`
 - `sound/tests/perches.rs`: birds in their trees, their answers, the hush
-- `desk/tests/perches.rs`: that those trees are the game's
+- `desk/tests/by_the_gate/perches.rs`: that those trees are the game's
 - `sound/examples/days_heard.rs`: them, a file each
 - `sound/examples/songs_heard.rs`: the day's birds', a file a kind
 - `sound/examples/beasts_heard.rs`: the far beasts', a file a kind
@@ -69,7 +69,7 @@ The game's hearing has every one of them; without the family `night-callers` (`o
 
 ## What must hold
 
-- A bird sings from a tree that stands there, again and again from the same: `a_bird_sings_from_a_tree_that_stands_there_and_stays_in_it`; what the game gives it is the nearest of the trees drawn: `a_bird_is_given_a_tree_that_stands_there` (`desk/tests/perches.rs`).
+- A bird sings from a tree that stands there, again and again from the same: `a_bird_sings_from_a_tree_that_stands_there_and_stays_in_it`; what the game gives it is the nearest of the trees drawn: `a_bird_is_given_a_tree_that_stands_there` (`desk/tests/by_the_gate/perches.rs`).
 - It is answered by another, not by itself, and all in all sings as often as its pace has it: `a_bird_is_answered_by_another_of_its_kind`, `they_sing_no_more_nor_less_for_answering`; it flies off as one comes, its song cut, and not as one creeps: `a_bird_flies_off_as_one_walks_up_and_not_as_one_creeps`, `a_bird_s_song_is_cut_as_one_comes_upon_it`; where only a part of the land is its own, none is lost: `a_wood_s_edge_does_not_empty_as_one_lingers_there`.
 - The kawoosh silences the wood, which is back within minutes: `the_kawoosh_silences_the_wood_and_it_comes_back_within_minutes`, `the_night_s_insects_stop_too_are_back_the_first_and_mind_a_lesser_bang_less`.
 - By day cicadas sing from trees that stand there, grasshoppers in the grass, none by night: `cicadas_sing_from_trees_that_stand_there_and_grasshoppers_in_the_grass_by_day`; a crowd afar is as loud as the plain chorus, never stops, keeps no beat: `a_crowd_is_as_loud_as_the_plain_chorus_never_stops_and_keeps_no_beat`, `a_pond_afar_is_as_loud_as_the_plain_chorus_and_swells_on_no_beat`.

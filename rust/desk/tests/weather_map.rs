@@ -12,7 +12,7 @@ use base::jobs::{Need, Pool};
 use desk::card::Card;
 use desk::open;
 use desk::told::By;
-use draw::weather_map::{WINDOWS, WeatherMap, asked};
+use draw::weather_map::{STAYS, WINDOWS, WeatherMap, asked};
 use world::map::ways::V3;
 use world::weather::Grounds;
 use world::weather::cells::under;
@@ -125,6 +125,33 @@ fn it_holds_what_the_processor_has() {
             png::written(&format!("{file}-{seed}.png"), wide, tall, &rgb).expect("written");
         }
     }
+}
+
+/// An eye that flies off has a window made now and then, not at every beat, the map whole all the while; once it stands, they are round it.
+#[test]
+fn an_eye_that_flies_off_has_few_windows_made() {
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    let p = placed(3000, &pool);
+    let made = p.weather();
+    let mut m = map(&card, &pool, &p);
+    whole(&card, &mut m, (&made, &p), (HOUR, way(0.2, 0.0)));
+    let mut beat = |lon: f64| {
+        let mut encoder = card.device.create_command_encoder(&Default::default());
+        let n = m.beat(&card.queue, &mut encoder, (&made, &p), (HOUR, way(0.2, lon)), 1);
+        card.queue.submit([encoder.finish()]);
+        assert!(m.whole());
+        (n, m.late())
+    };
+    let flown: Vec<usize> = (1..=10 * STAYS).map(|k| beat(0.1 * f64::from(k)).0).collect();
+    // (Each time a window for both its hours: one of them a beat.)
+    assert!(flown.iter().all(|n| *n <= 2) && flown.iter().sum::<usize>() <= 4 * 11, "{flown:?}");
+    let end = 0.1 * f64::from(10 * STAYS);
+    let after: Vec<(usize, bool)> = (0..2 * STAYS).map(|_| beat(end)).collect();
+    assert!(after.last() == Some(&(0, false)) && after.iter().map(|a| a.0).sum::<usize>() <= 4, "{after:?}");
+    let eye = way(0.2, end);
+    let near = [[eye[0] as f32, eye[1] as f32, eye[2] as f32, 0.05]];
+    let told = asked(&card.device, &card.queue, &m, &near).expect("asked");
+    assert!(apart(&told, &own(&p, &made, HOUR, &near)) < 0.004, "{told:?}");
 }
 
 /// Round the eye each shower stands on the card where the processor has it at that very moment, between the map's hours too; with none told, the map's towers.

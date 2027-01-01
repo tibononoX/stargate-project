@@ -15,6 +15,7 @@ pub mod openers;
 mod order;
 mod past;
 pub mod plan;
+pub mod players;
 mod plans;
 mod spending;
 pub mod sessions;
@@ -23,6 +24,7 @@ mod together;
 mod tokens;
 mod switches;
 mod ticket;
+pub mod tips;
 mod trends;
 mod turns;
 
@@ -238,9 +240,15 @@ impl Shown {
         Want {
             folders: if on(Page::Game) { folders } else { 0 },
             runs: if on(Page::Home) || on(Page::Game) { Some(Span::Today) } else { on(Page::Telemetry).then_some(self.span) },
+            players: on(Page::Telemetry) && players::on(self.run.as_deref()),
             turns: on(Page::Turns).then(|| OVER[self.over.min(OVER.len() - 1)].0),
             tokens: on(Page::Tokens).then(|| OVER[self.used.min(OVER.len() - 1)].0),
         }
+    }
+    /// Whether the reader is to look at something else than `told`, which then says what.
+    pub fn wants_else(&self, told: &mut Want) -> bool {
+        let want = self.want(1);
+        std::mem::replace(told, want) != want
     }
     /// Files handed to the window: the ticket being written has them, else the one opened, else a new one is begun with them.
     pub fn add(&mut self, files: impl IntoIterator<Item = PathBuf>) {
@@ -289,8 +297,8 @@ All is read from the plans' own pages, seconds after a session commits them, on 
         Page::Game => {
             "The game you play, the branch rust-conversion.\n\n\
 What came in: the days from left to right; the wheel goes back. A card is a finished piece merged into it; a click opens it whole, one on its picture the picture.\n\n\
-Lime: new since you last played, from the lime line on. The big number counts it and takes you there; a part's name beside it, to that part alone.\n\n\
-Live: in the last build pushed, on the test site, up to the green line. To come: not in it yet; the amber number, by the page's name too, counts it and takes you to the line.\n\n\
+Lime: new since you last played, here or in a release, from the lime line on. The big number counts it and takes you there; a part's name beside it, to that part alone.\n\n\
+Live: in the release your friends have, up to the green line; those before end at the thin ones. To come: in none yet; the amber number, by the page's name too, counts it and takes you to the line.\n\n\
 Pictures: those its session showed you or handed over; many pieces have none.\n\n\
 All work: the tools, the docs and small mends too. What is in it: what you can do or see today.\n\n\
 On its way, at the foot: work not in the game yet; a click opens it."
@@ -304,10 +312,10 @@ Words you leave unsent stay with their ticket. Its pictures, videos and logs are
         }
         Page::Telemetry => {
             "56fps/23fps/4fps: the average; the slowest hundredth of the frames; the slowest thousandth, the stutters. Green from 60, lime from 45, amber from 30, red under. A dash: not known.\n\n\
-Play alone counts: a world's load and its first 10 s are left out, each time one is gone to; so is a session's copy that waits for an order.\n\n\
-Amber: played by you. The others are the sessions': a copy driven, a timing, pictures, tests. In the chart a bar is a run, from its 1% low up to its average; a click opens it.\n\n\
+Play alone counts: a world's load and its first 10 s are left out; so is a session's copy that waits for an order.\n\n\
+Amber: played by you; the others are the sessions'. In the chart a bar is a run, from its 1% low up to its average; a click opens it.\n\n\
 Now against before: each place's later runs against its earlier ones, like for like, yours apart. Under 3 % is steady; runs under 20 s are left out. Heavy jobs beside a run slow it too.\n\n\
-This week: since your plan last started again. All is read from the game's logs on this computer, and stays here."
+Players: the runs of friends who said yes, 30 days at most, asked of the site while you look; in no other figure here.\n\nThis week: since your plan last started again. All stays on this computer."
         }
         Page::Tokens => {
             "Your plan's week: asked of the Claude app about once an hour, reckoned between by what the sessions cost. Bright: used. Dim: where the pace of now leads. White mark: an even pace. Green: your goal. Amber: it runs out too soon.\n\n\
@@ -446,7 +454,7 @@ fn keys(ui: &Ui, shown: &mut Shown) {
 pub fn mark(page: Page, v: &View) -> Option<(String, String)> {
     match page {
         Page::Issues => Some(v.counts.new).filter(|n| *n > 0).map(|n| (if n > 9 { "9+".into() } else { n.to_string() }, issues::news(v))),
-        Page::Game => v.tree.live.as_ref().filter(|l| l.to_come > 0).map(|l| (format!("+{}", l.to_come), format!("{} to come live: not in the build of {} yet", l.to_come, l.when))),
+        Page::Game => v.tree.live.as_ref().filter(|l| l.to_come > 0).map(|l| (format!("+{}", l.to_come), format!("{} to come live: not in {} yet", l.to_come, l.when))),
         Page::Tokens => v.week.as_ref().filter(|w| w.warns()).map(|w| ("!".into(), format!("Your plan: {}", w.says))),
         _ => None,
     }

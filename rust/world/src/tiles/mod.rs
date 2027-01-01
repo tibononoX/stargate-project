@@ -9,8 +9,9 @@ mod lakes;
 pub mod laid;
 pub mod levels;
 pub mod lists;
-mod near;
+pub(crate) mod near;
 pub mod sights;
+pub mod streams;
 mod twigs;
 
 use core::f64::consts::PI;
@@ -46,16 +47,14 @@ pub const fn level_size(level: u32) -> u32 {
 pub fn cell_km(level: u32, radius_km: f64) -> f64 {
     (1.5 * radius_km) / f64::from(level_size(level))
 }
-/// So wide, km, is what a tile of what lies reads round it (`patch::trees::Lattice::reads`), and a little.
-const READ_KM: f64 = 3.3;
-/// The finest level a world has: all of them for a planet or a big moon. A small moon's map holds its shape (`map::rock`), which its finer levels would
-/// only tell again: it has only those whose squares are wider than what a tile of what lies reads, so that it reads four of them at most; none, if not the first.
+/// So wide, km, a level's squares are at the least on the mean, for a place to read no more of them than there is room for (`patch::held::SLOTS`): it reads 3.3 km round it
+/// (`patch::trees::Lattice::reads`), and by a face's corner they are half as wide.
+const SQUARE_KM: f64 = 4.8;
+/// The finest level a world has: all of them from 1,170 km in radius on; a smaller one only those whose squares are wide enough. None, if not the first. (All of them from
+/// 300 km on till 2026-12-31: a moon of 370 km had its ground told at one place in four, and none to land on at the others, ticket 288.)
 pub fn finest(radius_km: f64) -> u32 {
-    if radius_km * 1000.0 >= crate::map::rock::ROCK_UNDER {
-        return LEVELS;
-    }
     let square_km = |l: u32| PI / 2.0 * radius_km / f64::from(level_size(l)) * f64::from(TILE);
-    (1..=LEVELS).rev().find(|l| square_km(*l) >= READ_KM).unwrap_or(0)
+    (1..=LEVELS).rev().find(|l| square_km(*l) >= SQUARE_KM).unwrap_or(0)
 }
 /// A piece of a finer level: its level (1 to `LEVELS`), its face, which along it and down it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -93,6 +92,8 @@ pub struct Planes {
     /// Whether tarns lie in its mountains.
     pub(crate) tarns: bool,
     standing: Vec<Standing>,
+    /// Its cells' rivers and streams, kept for the squares round those they were worked out for.
+    pub streams: streams::Streams,
     /// Its coarser tiles' heights, kept for the levels under them.
     pub levels: levels::Levels,
     /// Its finest tiles round whoever stands on it, for its trees and its things.
@@ -130,6 +131,7 @@ impl Planes {
             ponds: plan.shapes.lake_share.iter().any(|v| *v > 0.0),
             tarns: plan.shapes.tarns.iter().any(|v| *v > 0.0),
             standing,
+            streams: streams::Streams::new(),
             levels: levels::Levels::new(),
             near: near::Near::new(),
         }

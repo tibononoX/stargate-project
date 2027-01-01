@@ -13,17 +13,20 @@ use world::worlds::{Placed, Which};
 
 use ui::settings::WorldNames;
 
+use crate::caved::Caved;
 use crate::hud_dock::{Glass, Marked, pointed};
 use crate::hud_names::Names;
 use crate::hud_painter::{Align, CYAN, GOLD, Ink, PALE, Painter, Pen, WHITE, Words};
-use crate::hud_sights::{Place, Truing, found};
+use crate::hud_sights::{Kind, Place, Truing, found, met};
 use crate::hud_space::{From, Soon, beyond, time};
 
 /// Within this, m, every place is shown; past it, those as big as so many times their size (km) away.
-const NEAR: f64 = 400_000.0;
+pub(crate) const NEAR: f64 = 400_000.0;
 /// A name longer than so many letters has no room in a row of the list.
 const LONG: usize = 20;
 const SEEN_BY_SIZE: f64 = 40.0;
+/// A cave, small as it is, from nearer alone.
+const CAVE_SEEN: f64 = 20_000.0;
 /// Within so far of the view's middle (radians), a place opens: its name and its fact; so many at most.
 const OPENS: f64 = 0.21;
 const OPEN: usize = 3;
@@ -43,6 +46,8 @@ pub struct Places {
     /// How many times its list has changed; its places read on their true ground.
     pub told: u32,
     truing: Truing,
+    /// How many caves had been found as they were last told.
+    caves: u32,
     bodies: Vec<String>,
     seen: Vec<(f64, usize, [f64; 2])>,
     /// The boxes of the places opened this frame, px: their marks and their words.
@@ -69,7 +74,22 @@ pub struct Places {
     aimed: Option<Marking>,
     /// How far what is picked is and how soon it is there, as it was marked this frame.
     pub far: Words,
+    /// What the ship's nose is on, not picked: its key would pick it; how far its mark has grown for that, 0 to 1.
+    pointed: (Option<Pointed>, f64),
 }
+/// What a nose may be on: the gate, one of the sky's bodies, a place of the list, one's own mark (where, its name).
+#[derive(Clone, Copy, PartialEq)]
+pub enum Pointed {
+    Gate,
+    Body(u32),
+    Place(usize),
+    Mark([f64; 3], Words),
+}
+/// How long a mark takes to grow as the nose comes on it, s; by how much, and how strong the corners round it (the owner, 2027-01-01: "its icon should get a little bit bigger to hint
+/// that you can select it, or some kind of intermediary visual display between unselected and selected").
+const GROWS: f64 = 0.15;
+const GROWN: f64 = 0.5;
+const CORNERS: f32 = 0.95;
 /// So long the marks of one world take to give way to another's, s: at once, they told the frame in which its own took the jumper (the owner, 2026-12-25:
 /// "user shouldn't be able to tell when it happens").
 const GIVES_WAY: f64 = 0.8;
@@ -99,6 +119,17 @@ pub struct Here<'a> {
 }
 
 impl Places {
+    /// What the ship's nose is on now.
+    pub fn points(&mut self, to: Option<Pointed>) {
+        if self.pointed.0 != to {
+            self.pointed = (to, 0.0);
+        }
+    }
+    /// How far its mark has grown, of one: 0, the nose is not on it.
+    fn grown(&self, of: impl Fn(&Pointed) -> bool) -> f64 {
+        let t = self.pointed.1;
+        if self.pointed.0.as_ref().is_some_and(of) { t * t * (3.0 - 2.0 * t) } else { 0.0 }
+    }
     /// Its world's places found anew, where its world has changed: once a world.
     pub fn of(&mut self, place: &Arc<Placed>, pool: Option<&Pool>, bodies: &rules::bodies::SystemBodies) {
         let which = place.mapped.facts.which;
@@ -123,7 +154,8 @@ impl Places {
             }
             return;
         }
-        self.of = Some(which);
+        // (The caves found round one already are to be told here too.)
+        (self.of, self.caves) = (Some(which), u32::MAX);
         // (Those marked as it was left go by and by, if any were a moment ago.)
         self.was.clear();
         self.left = self.laid.filter(|l| l.elapsed().as_secs_f64() < crate::hud::SHOWN).map(|_| -self.since);
@@ -143,6 +175,16 @@ impl Places {
         self.seen = Vec::with_capacity(MOST);
     }
 
+    /// The caves found round one as one goes, told of with the rest (`caved.rs`), its own list there.
+    pub(crate) fn caves_met(&mut self, caved: &Caved, up: [f64; 3]) {
+        let Some(which) = self.of.filter(|_| self.finding.is_none()) else { return };
+        if core::mem::replace(&mut self.caves, caved.found) == caved.found {
+            return;
+        }
+        for s in caved.on(which) {
+            self.told += u32::from(met(&mut self.list, s, up));
+        }
+    }
     /// What is picked, before all else is marked, which gives way to it: bracketed where it is seen; else an arrow of its own that says where to turn.
     pub fn target(&mut self, p: &mut Painter, h: &Here<'_>, (at, radius, name): ([f64; 3], f64, &str)) {
         let g = h.glass;
@@ -172,20 +214,24 @@ impl Places {
         if less == 0.0 {
             (self.left, _) = (None, self.was.clear());
         }
+        self.pointed.1 = (self.pointed.1 + self.since / GROWS).min(1.0);
         p.less = less.max((1.0 - self.there / GIVES_WAY).clamp(0.0, 1.0) as f32);
         self.places(p, h);
         self.marked.clear();
         self.marked.extend(self.aimed.take());
+        let on = [self.grown(|o| *o == Pointed::Gate), self.grown(|o| matches!(o, Pointed::Body(_)))];
+        let body = if let Some(Pointed::Body(i)) = self.pointed.0 { Some(i) } else { None };
         let (marked, was, worlds) = (&mut self.marked, &self.was, self.worlds);
         let eye = scale(h.from.at.up, h.from.radius + h.from.at.y);
         let mut mark = |p: &mut Painter, of: Option<u32>, at: [f64; 3], (name, radius): (&str, f64)| {
             // (What is behind the planet is not in view, nor what a star, or any other, hides.)
-            if h.picked == Some(at) || h.from.seen(at).is_none() || hidden(h.bodies, eye, at) {
+            if h.picked == Some(at) || at != [0.0; 3] && h.from.seen(at).is_none() || hidden(h.bodies, eye, at) {
                 return;
             }
             let m = Marking { of, ..destined(h, at, radius) };
             p.less = if was.iter().any(|w| w.of == of) { 0.0 } else { less };
-            over_it(p, h, &m, name, worlds);
+            let grown = if of.is_none() { on[0] } else if of == body { on[1] } else { 0.0 };
+            over_it(p, h, &m, name, (worlds, grown));
             marked.push(m);
         };
         if let Some(gate) = h.gate {
@@ -193,17 +239,22 @@ impl Places {
         }
         // (Its own moons and what it goes round first: where words would lie on others', the later ones' are left out.)
         for own in [true, false] {
-            for b in h.bodies.iter().filter(|b| h.space && worlds != WorldNames::Off && b.key != Key::Home && own == matches!(b.key, Key::Moon(_) | Key::Giant | Key::GiantMoon(_))) {
+            for b in h.bodies.iter().filter(|b| (h.space && worlds != WorldNames::Off && b.key != Key::Home || body.is_some() && b.id == body) && own == matches!(b.key, Key::Moon(_) | Key::Giant | Key::GiantMoon(_))) {
                 if let Some(id) = b.id {
                     mark(p, b.id, b.at, (self.bodies.get(id as usize).map_or("", String::as_str), b.radius));
                 }
             }
         }
+        // (One's own marks are told of as the nose is on one, or it is picked.)
+        p.less = less;
+        if let Some(Pointed::Mark(at, name)) = self.pointed.0.filter(|_| h.picked.is_none_or(|q| !matches!(self.pointed.0, Some(Pointed::Mark(at, _)) if at == q))) {
+            over_it(p, h, &destined(h, at, 0.0), name.as_str(), (worlds, self.grown(|_| true)));
+        }
         // (Those of the world left, where they were seen last.)
         p.less = 1.0 - less;
         for w in self.was.iter().filter(|w| (worlds != WorldNames::Off || w.of.is_none()) && !self.marked.iter().any(|m| m.of == w.of)) {
             let name = w.of.map_or("Stargate", |i| self.bodies.get(i as usize).map_or("", String::as_str));
-            over_it(p, h, w, name, worlds);
+            over_it(p, h, w, name, (worlds, 0.0));
         }
         p.less = 0.0;
         self.laid = Some(Instant::now());
@@ -230,14 +281,15 @@ impl Places {
             if h.picked == Some(scale(q.way, r + q.high)) {
                 continue;
             }
-            let reach = (NEAR.max(SEEN_BY_SIZE * q.size * 1000.0) / r).min(horizon);
+            let most = told_within(q);
+            let reach = (most / r).min(horizon);
             if dot(q.way, up) < reach.cos() {
                 continue;
             }
             let at = scale(q.way, r + q.high);
             let Some(e) = h.from.seen(at) else { continue };
             let far = length(e);
-            if far > NEAR && far > SEEN_BY_SIZE * q.size * 1000.0 {
+            if far > most {
                 continue;
             }
             let t = lens.turned(e);
@@ -254,11 +306,12 @@ impl Places {
         self.opened = [[0.0; 4]; OPEN];
         for &(off, k, w) in &self.seen {
             let q = &self.list[k];
-            let open = off < OPENS && opened < OPEN && h.figures.is_none_or(|f| !(w[0] > f[0] - 160.0 * u && w[0] < f[2] && w[1] > f[1] && w[1] < f[3] + 50.0 * u));
+            let grown = self.grown(|o| *o == Pointed::Place(k));
+            let open = (off < OPENS && opened < OPEN || grown > 0.0) && h.figures.is_none_or(|f| !(w[0] > f[0] - 160.0 * u && w[0] < f[2] && w[1] > f[1] && w[1] < f[3] + 50.0 * u));
             // (Nor opened where its words would run over a display's.)
             let open = open && !h.glass.kept([w[0], w[1] - 46.0 * u, w[0] + 90.0 * u, w[1]], 2.0 * u);
-            mark(p, w, open.then_some((q.what, q.fact.as_str())));
-            if open {
+            mark(p, w, open.then_some((q.what, q.fact.as_str())), grown);
+            if open && opened < OPEN {
                 self.opened[opened] = [w[0] - 10.0 * u, w[1] - 48.0 * u, w[0] + 110.0 * u, w[1] + 10.0 * u];
                 opened += 1;
             }
@@ -266,15 +319,21 @@ impl Places {
     }
 }
 
+/// From how far a place is told of, m.
+pub(crate) fn told_within(q: &Place) -> f64 {
+    if q.kind == Kind::Cave { CAVE_SEEN } else { NEAR.max(SEEN_BY_SIZE * q.size * 1000.0) }
+}
 /// A place's mark: a diamond, cyan; opened, a stalk up from it, its name over its fact.
-fn mark(p: &mut Painter, w: [f64; 2], said: Option<(&str, &str)>) {
+/// `grown`: how far, as the ship's nose is on it.
+fn mark(p: &mut Painter, w: [f64; 2], said: Option<(&str, &str)>, grown: f64) {
     let u = p.unit;
-    let d = 5.0 * u;
-    let pen = Pen::of(CYAN, if said.is_some() { 1.0 } else { 0.65 }, 1.6);
+    let d = 5.0 * (1.0 + GROWN * grown) * u;
+    let pen = Pen::of(CYAN, if said.is_some() || grown > 0.0 { 1.0 } else { 0.65 }, 1.6);
+    closing(p, w, 13.0, grown);
     p.path(&[[w[0], w[1] - d], [w[0] + d, w[1]], [w[0], w[1] + d], [w[0] - d, w[1]]], &pen, true);
     let Some((what, fact)) = said else { return };
     let top = if fact.is_empty() { 26.0 } else { 44.0 };
-    p.line([w[0], w[1] - 6.0 * u], [w[0], w[1] - top * u], &Pen::of(CYAN, 1.0, 1.1));
+    p.line([w[0], w[1] - d - u], [w[0], w[1] - top * u], &Pen::of(CYAN, 1.0, 1.1));
     let name_y = w[1] - (if fact.is_empty() { 18.0 } else { 33.0 }) * u;
     p.word([w[0] + 7.0 * u, name_y], what, &Ink { size: 2, colour: WHITE, alpha: 1.0, spacing: 0.0 }, Align::Start);
     if !fact.is_empty() {
@@ -317,8 +376,8 @@ fn bracketed(p: &mut Painter, h: &Here<'_>, m: &Marking, w: [f64; 2], name: &str
     let y = w[1] - h.glass.raised([x, w[1] - 16.0 * u, x + wide, w[1] + 18.0 * u]);
     // (Behind a display out, its brackets are fainter; its words go to its other side where they would run over that one's, or are left out.)
     let on = |x0: f64| h.glass.kept([x0, y - 16.0 * u, x0 + wide, y + 18.0 * u], 2.0 * u);
-    let side = if !on(x) { Some((x, Align::Start)) } else { Some((w[0] - off, Align::End)).filter(|_| w[0] - off - wide > 6.0 * u && !on(w[0] - off - wide)) };
-    brackets(p, w, r, if h.glass.kept([w[0], w[1], w[0], w[1]], 0.0) { 0.4 } else { 1.0 });
+    let side = if !on(x) { Some((x, Align::Start)) } else { (w[0] - off - wide > 6.0 * u && !on(w[0] - off - wide)).then_some((w[0] - off, Align::End)) };
+    brackets(p, w, r, (GOLD, if h.glass.kept([w[0], w[1], w[0], w[1]], 0.0) { 0.4 } else { 1.0 }));
     h.glass.take([w[0] + 40.0 * u, w[1]]);
     if let Some((x, align)) = side {
         p.word([x, y - 4.0 * u], name, &first, align);
@@ -333,27 +392,37 @@ fn looked_at(middle: [f64; 2], (at, seen): ([f64; 2], f64), tip: [f64; 2], near:
     off(tip) < near || off(at) < seen
 }
 
-/// What is in view and not picked: a small mark over it, its name over that, how far as one looks at it. Its words left out where they would lie on others.
-fn over_it(p: &mut Painter, h: &Here<'_>, m: &Marking, name: &str, worlds: WorldNames) {
+/// Pale corners that close in on what the ship's nose is on, so far from its middle in the end, points.
+fn closing(p: &mut Painter, w: [f64; 2], r: f64, grown: f64) {
+    if grown > 0.0 {
+        brackets(p, w, r + 8.0 * (1.0 - grown), (PALE, CORNERS * grown as f32));
+    }
+}
+/// What is in view and not picked: a small mark over it, its name over that, how far as one looks at it. Its words left out where they would lie on others. `grown`: how far its mark has,
+/// as the ship's nose is on it.
+fn over_it(p: &mut Painter, h: &Here<'_>, m: &Marking, name: &str, (worlds, grown): (WorldNames, f64)) {
     let (g, u) = (h.glass, p.unit);
     let Some(w) = g.lens.on_window(m.way) else { return };
     // (Over its top as it is seen; one so near that its top is off the glass needs none.)
     let seen = if m.radius > 0.0 { edge_seen(g.lens.px_a_radian(m.way), m.radius, length(m.way)) } else { 0.0 };
-    let tip = [w[0], w[1] - seen.max(3.0 * u) - 5.0 * u];
+    let top = [w[0], w[1] - seen.max(3.0 * u) - 5.0 * u];
+    let tip = if grown > 0.0 && !g.clear_at(top) { w } else { top };
     if !g.clear_at(tip) || g.kept([tip[0], tip[1], tip[0], tip[1]], 2.0 * u) {
         return;
     }
-    p.path(&[[tip[0] - 4.5 * u, tip[1] - 4.5 * u], tip, [tip[0] + 4.5 * u, tip[1] - 4.5 * u]], &Pen::of(PALE, 0.7, 1.3), false);
+    let (d, more) = (4.5 * (1.0 + GROWN * grown) * u, grown as f32);
+    p.path(&[[tip[0] - d, tip[1] - d], tip, [tip[0] + d, tip[1] - d]], &Pen::of(PALE, 0.7 + 0.3 * more, 1.3 + 0.5 * grown), false);
+    closing(p, w, seen_wide(h, m), grown);
     let middle = g.lens.looked();
-    let looked = looked_at(middle, (w, seen), tip, OPENS.tan() * g.lens.focal) || (worlds == WorldNames::All && m.of.is_some());
+    let looked = grown > 0.0 || looked_at(middle, (w, seen), tip, OPENS.tan() * g.lens.focal) || (worlds == WorldNames::All && m.of.is_some());
     g.take(tip);
     // (Its name and how far, only as one looks at it: the chevron alone says that something is there.)
     if !looked {
         return;
     }
-    let (first, second) = (Ink { size: 3, colour: PALE, alpha: 0.8, spacing: 0.0 }, Ink { size: 3, colour: PALE, alpha: 0.55, spacing: 0.0 });
+    let (first, second) = (Ink { size: 3, colour: PALE, alpha: 0.8 + 0.2 * more, spacing: 0.0 }, Ink { size: 3, colour: PALE, alpha: 0.55 + 0.25 * more, spacing: 0.0 });
     let wide = p.wide(name, &first).max(p.wide(m.said.as_str(), &second));
-    let foot = tip[1] - 9.0 * u;
+    let foot = tip[1] - d - 4.5 * u;
     let b = [tip[0] - 0.5 * wide, foot - 27.0 * u, tip[0] + 0.5 * wide, foot + 2.0 * u];
     if g.kept(b, 3.0 * u) || !g.clear_at([tip[0], b[1]]) {
         return;
@@ -363,14 +432,14 @@ fn over_it(p: &mut Painter, h: &Here<'_>, m: &Marking, name: &str, worlds: World
     g.keep(b);
 }
 /// Whether one of the sky's bodies hides a place from the eye (both from the planet's middle, m), but the planet itself (`From::seen`) and the one whose place it is.
-fn hidden(bodies: &[Body], eye: [f64; 3], at: [f64; 3]) -> bool {
+pub(crate) fn hidden(bodies: &[Body], eye: [f64; 3], at: [f64; 3]) -> bool {
     let from = |v: [f64; 3], b: &Body| core::array::from_fn(|i| v[i] - b.at[i]);
     bodies.iter().any(|b| b.key != Key::Home && b.at != at && beyond(from(eye, b), from(at, b), b.radius))
 }
-/// Four corners about a place, so far (points), gold, so strong.
-fn brackets(p: &mut Painter, w: [f64; 2], r: f64, strong: f32) {
+/// Four corners about a place, so far (points), of a colour, so strong.
+fn brackets(p: &mut Painter, w: [f64; 2], r: f64, (colour, strong): ([f32; 3], f32)) {
     let u = p.unit;
-    let pen = Pen::of(GOLD, strong, 2.0);
+    let pen = Pen::of(colour, strong, 2.0);
     for (a, b) in [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
         let corner = [w[0] + a * r * u, w[1] + b * r * u];
         p.path(&[[corner[0], corner[1] - b * 6.0 * u], corner, [corner[0] - a * 6.0 * u, corner[1]]], &pen, false);
@@ -431,6 +500,22 @@ fn length(a: [f64; 3]) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// What the ship's nose is on grows from its own size, the rest not; told again, it goes on; another begins anew.
+    #[test]
+    fn what_the_nose_is_on_grows() {
+        let mut p = Places::default();
+        let on = |p: &Places, id: u32| p.grown(|o| *o == Pointed::Body(id));
+        p.points(Some(Pointed::Body(3)));
+        assert_eq!((on(&p, 3), on(&p, 4)), (0.0, 0.0));
+        p.pointed.1 = 1.0;
+        p.points(Some(Pointed::Body(3)));
+        assert_eq!((on(&p, 3), on(&p, 4)), (1.0, 0.0));
+        p.points(Some(Pointed::Body(4)));
+        assert_eq!((on(&p, 3), on(&p, 4)), (0.0, 0.0));
+        p.points(None);
+        assert_eq!(on(&p, 4), 0.0);
+    }
 
     /// A star hides what is behind it, not what is beside it or before it; nor itself.
     #[test]

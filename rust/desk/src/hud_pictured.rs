@@ -130,25 +130,30 @@ impl Pictured {
     }
     /// Its ground: at places of the chart itself, the relief's own, how high it is, how clear of what stands a ship set down there facing as it does now would be, whether it is the sea.
     pub fn ground(&mut self, r: &Relief, v: &View) {
-        let size = RADII.iter().map(|r| r / CELLS as f64).find(|s| s * CELLS as f64 >= 0.999 * v.radius).unwrap_or(RADII[RADII.len() - 1] / CELLS as f64);
+        let grid = Relief::grid_for(v.radius);
+        let size = RADII[grid] / CELLS as f64;
+        // (How near the next grid it is, 0 to 1: as it comes to it, it is laid as that one would be, so that nothing tells where one gives way to the other.)
+        let next = if grid + 1 < RADII.len() { (1.0 + (v.radius / RADII[grid]).log2()).clamp(0.0, 1.0) } else { 0.0 };
         let from = v.shown.at.map(|c| (c / size).floor() as i64 - (PLACES as i64 / 2 - 1));
         let place = |i: usize, k: usize| (from[k] + i as i64) as f64 * size;
-        let far = v.flat.as_ref().map_or(v.radius, |f| f.span[0].hypot(f.span[1]) / v.k) + 2.5 * size;
+        let far = v.flat.as_ref().map_or(v.radius, |f| f.span[0].hypot(f.span[1]) / v.k) + 7.0 * size;
         let [wide, tall, long] = outline(v.shown.craft);
         // (Past what is told of what stands, not known: held.)
-        let (known, open) = (KEPT - 0.5 * long.hypot(wide) - ROOM, 2.0 + 2.0 * size);
+        let (known, open) = (KEPT - 0.5 * long.hypot(wide) - ROOM, 2.0 + 0.25 * v.radius);
         self.land.clear();
         self.land.resize(PLACES * PLACES, [0.0; 4]);
         for i in 0..PLACES {
             for j in 0..PLACES {
                 let c = [place(i, 0), place(j, 1)];
                 let off = (c[0] - v.shown.at[0]).hypot(c[1] - v.shown.at[1]);
-                if let Some((h, sea)) = r.ground(c).filter(|_| off <= far) {
+                if let Some((h, sea)) = (off <= far).then(|| r.ground(c)).flatten() {
                     self.land[i * PLACES + j] = [(h - v.under) as f32, open.min(known - off) as f32, if sea { 1.0 } else { 0.0 }, 1.0];
                 }
             }
         }
         let half = [0.5 * wide, 0.5 * long];
+        // (Thousands of trees by a thousand places, each frame: each place turned once, and a thing worked out only where it can be nearer than the nearest so far.)
+        let own: [[f64; 2]; PLACES * PLACES] = core::array::from_fn(|n| v.own([place(n / PLACES, 0), place(n % PLACES, 1)]));
         for s in r.stands_round(v.shown.at, KEPT).filter(|s| s.form.top() > LOW) {
             let (hard, leaves) = s.form.reaches(tall + HEADROOM);
             let most = half[0].hypot(half[1]) + ROOM + hard.max(leaves) + open;
@@ -156,18 +161,25 @@ impl Pictured {
                 let at = |m: f64| (s.at[k] + m) / size - from[k] as f64;
                 at(-most).ceil().clamp(0.0, PLACES as f64) as usize..(at(most).floor().clamp(-1.0, PLACES as f64 - 1.0) + 1.0) as usize
             };
+            let (o, round, down) = (v.own(s.at), round_all(half, [hard, leaves]), span(1));
             for i in span(0) {
-                for j in span(1) {
-                    let (o, q) = (v.own(s.at), v.own([place(i, 0), place(j, 1)]));
-                    let to = &mut self.land[i * PLACES + j][1];
-                    *to = to.min(clear_by([o[0] - q[0], o[1] - q[1]], half, [hard, leaves]) as f32);
+                for j in down.clone() {
+                    let (q, to) = (own[i * PLACES + j], &mut self.land[i * PLACES + j][1]);
+                    let off = [o[0] - q[0], o[1] - q[1]];
+                    let near = f64::from(*to) + round;
+                    if near > 0.0 && off[0] * off[0] + off[1] * off[1] < near * near {
+                        *to = to.min(clear_by(off, half, [hard, leaves]) as f32);
+                    }
                 }
             }
         }
-        let each = size * CELLS as f64 / 5.0;
+        coarser(&mut self.land, from, ease(NEXT, next) as f32);
+        let each = RADII[grid] * APART;
         let f = |v: f64| v as f32;
         self.block.land = [f(v.shown.at[0] / size - from[0] as f64), f(v.shown.at[1] / size - from[1] as f64), f(1.0 / size), PLACES as f32];
         self.block.lines = [f(v.shown.at[0].rem_euclid(each)), f(v.shown.at[1].rem_euclid(each)), f(each), self.block.lines[3]];
+        // (Lines half as far apart between them, fainter as it widens, gone as the next grid's take their place.)
+        self.block.line[3] = f(1.0 - next);
     }
     /// A part of a ship on it as it is now: which ship and which of its meshes on the card, where it is in the ship's own frame; seen on the block, the one flown from its side too where that
     /// is shown.
@@ -228,6 +240,46 @@ impl Pictured {
         }
     }
 }
+/// From so far on the way to the next grid it begins to be laid as that one; its lines so much of the grid's radius apart: 5 m at the nearest, then twice that each time.
+const NEXT: [f64; 2] = [0.75, 1.0];
+const APART: f64 = 5.0 / 32.0;
+fn ease([a, b]: [f64; 2], v: f64) -> f64 {
+    let t = ((v - a) / (b - a)).clamp(0.0, 1.0);
+    t * t * (3.0 - 2.0 * t)
+}
+/// Its places so much of the way to what a grid twice as coarse would have there (every other place its own), as the picture goes between places: through each height, the rest eased
+/// between them (`holo_land.wgsl`). One with a place not read near it stays as it is.
+fn coarser(land: &mut [[f32; 4]], from: [i64; 2], much: f32) {
+    if much <= 0.0 {
+        return;
+    }
+    // (How much of the places round one, from three before it to three after: of its height, of the rest; one of the coarse grid's own, one between two.)
+    const HIGH: [[f32; 7]; 2] = [[0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0], [-0.0625, 0.0, 0.5625, 0.0, 0.5625, 0.0, -0.0625]];
+    const REST: [[f32; 7]; 2] = [[0.0, 0.125, 0.0, 0.75, 0.0, 0.125, 0.0], [0.0, 0.0, 0.5, 0.0, 0.5, 0.0, 0.0]];
+    let mut was = [[0.0_f32; 4]; PLACES * PLACES];
+    was.copy_from_slice(land);
+    for (n, to) in land.iter_mut().enumerate() {
+        let at = [n / PLACES, n % PLACES];
+        if at.iter().any(|i| !(3..PLACES - 3).contains(i)) || to[3] < 1.0 {
+            continue;
+        }
+        let [i, j] = [0, 1].map(|k| (from[k] + at[k] as i64).rem_euclid(2) as usize);
+        let (mut all, mut whole) = ([0.0_f32; 3], true);
+        for a in 0..7 {
+            for b in 0..7 {
+                let (high, rest) = (HIGH[i][a] * HIGH[j][b], REST[i][a] * REST[j][b]);
+                if high != 0.0 || rest != 0.0 {
+                    let v = was[(at[0] + a - 3) * PLACES + at[1] + b - 3];
+                    whole &= v[3] >= 1.0;
+                    all = [all[0] + high * v[0], all[1] + rest * v[1], all[2] + rest * v[2]];
+                }
+            }
+        }
+        if whole {
+            (0..3).for_each(|k| to[k] += (all[k] - to[k]) * much);
+        }
+    }
+}
 /// How clear a ship is, m, of something so far right and ahead of its middle, half of the ship so wide and so long: of what is hard in it, by the room it keeps; of its leaves, by its own
 /// outline (`hud_stands::Room::holds`); under 0, not at all.
 fn clear_by(o: [f64; 2], half: [f64; 2], [hard, leaves]: [f64; 2]) -> f64 {
@@ -237,6 +289,10 @@ fn clear_by(o: [f64; 2], half: [f64; 2], [hard, leaves]: [f64; 2]) -> f64 {
     };
     let by = |room: f64, reach: f64| if reach > 0.0 { off(room) - reach } else { f64::INFINITY };
     by(ROOM, hard).min(by(0.0, leaves))
+}
+/// `clear_by` is never less than how far off the thing is, less this: the ring round the ship's room and all the thing reaches, and a hair for the sums' own roundings.
+fn round_all(half: [f64; 2], [hard, leaves]: [f64; 2]) -> f64 {
+    (half[0] + ROOM).hypot(half[1] + ROOM) + hard.max(leaves) + 1e-6
 }
 /// A picture between four corners of the window (its top left, top right, bottom left, bottom right) in so many pieces across and down, from its near corner to its far one.
 fn pieces(p: &mut crate::hud_painter::Painter, [a, b, c, d]: &[[f64; 2]; 4], [across, down]: [usize; 2], [near, far]: [[f32; 2]; 2]) {
@@ -367,8 +423,8 @@ mod tests {
     fn its_ground_says_where_a_ship_would_be_clear() {
         use crate::hud_stands::{Form, Room, SHARES};
         let tree = Stands { at: [100.0, 40.0], foot: 0.0, form: Form::Crown { low: 2.0, high: 10.0, wide: 2.0, trunk: 0.3 }, what: "TREES", drawn: true, tree: None };
-        for radius in [25.0, 400.0] {
-            let v = crate::hud_holo::tests::view(radius);
+        for radius in [RADII[0], RADII[4]] {
+            let v = crate::hud_holo::tests::view(0.7 * radius);
             let room = Room { at: v.shown.at, ahead: v.shown.ahead, craft: v.shown.craft };
             let mut r = Relief::default();
             let k = RADII.iter().position(|r| *r == radius).expect("one of its radii");
@@ -390,6 +446,95 @@ mod tests {
                     }
                 }
             }
+        }
+    }
+
+    /// The places and the things left out change nothing: the same to the last bit as every thing worked out at every place, in a thick wood, on each of its radii.
+    #[test]
+    fn its_ground_is_the_same_with_what_cannot_matter_left_out() {
+        use crate::hud_stands::{Form, Room, SHARES};
+        // (A wood of 3 m between its trees, each a little off its place, and a rock and a wall now and then.)
+        let mut wood = Vec::new();
+        for n in 0..4900_u32 {
+            let chance = |k: u32| f64::from((n * 7919 + k * 104_729).wrapping_mul(2_654_435_761) >> 12) / f64::from(1_u32 << 20);
+            let at = [100.0 + 3.0 * (f64::from(n % 70) - 35.0 + chance(1)), 50.0 + 3.0 * (f64::from(n / 70) - 35.0 + chance(2))];
+            let form = match n % 11 {
+                0 => Form::Round { wide: 0.3 + 2.0 * chance(3), high: 3.0 * chance(4) },
+                1 => Form::Block { half: [0.2 + chance(3), 0.2 + 3.0 * chance(5)], turn: 6.0 * chance(4), high: 2.0 },
+                _ => Form::Crown { low: 6.0 * chance(3), high: 14.0, wide: 0.5 + 3.0 * chance(4), trunk: 0.1 + 0.4 * chance(5) },
+            };
+            wood.push(Stands { at, foot: 0.0, form, what: "TREES", drawn: true, tree: None });
+        }
+        let mut lowered = 0;
+        for (k, radius) in RADII.into_iter().enumerate() {
+            let v = crate::hud_holo::tests::view(0.7 * radius);
+            let room = Room { at: v.shown.at, ahead: v.shown.ahead, craft: v.shown.craft };
+            let (mut r, mut bare) = (Relief::default(), Relief::default());
+            for r in [&mut r, &mut bare] {
+                while r.beat((world::worlds::Which::gate(3000), world::moment::Chart::default(), k), v.shown.at, &mut |p| Some((0.01 * p[0], p[1] > 90.0))) > 0 {}
+            }
+            for share in 0..SHARES {
+                r.stood(&room, &mut |out| wood.iter().skip(share).step_by(SHARES).for_each(|s| out(*s)));
+            }
+            let (mut p, mut plain) = (Pictured::default(), Pictured::default());
+            p.ground(&r, &v);
+            plain.ground(&bare, &v);
+            let [wide, tall, long] = outline(v.shown.craft);
+            let (half, size) = ([0.5 * wide, 0.5 * long], radius / CELLS as f64);
+            let from = v.shown.at.map(|c| (c / size).floor() as i64 - (PLACES as i64 / 2 - 1));
+            for s in r.stands_round(v.shown.at, KEPT).filter(|s| s.form.top() > LOW) {
+                let (hard, leaves) = s.form.reaches(tall + HEADROOM);
+                let most = half[0].hypot(half[1]) + ROOM + hard.max(leaves) + 2.0 + 2.0 * size;
+                for (n, to) in plain.land.iter_mut().enumerate() {
+                    let c = [(from[0] + (n / PLACES) as i64) as f64 * size, (from[1] + (n % PLACES) as i64) as f64 * size];
+                    if (c[0] - s.at[0]).abs() > most || (c[1] - s.at[1]).abs() > most {
+                        continue;
+                    }
+                    let (o, q) = (v.own(s.at), v.own(c));
+                    let clear = clear_by([o[0] - q[0], o[1] - q[1]], half, [hard, leaves]) as f32;
+                    lowered += usize::from(clear < to[1]);
+                    to[1] = to[1].min(clear);
+                }
+            }
+            for (n, (a, b)) in p.land.iter().zip(&plain.land).enumerate() {
+                assert_eq!(a.map(f32::to_bits), b.map(f32::to_bits), "place {n} of the {radius} m plate: {a:?} against {b:?}");
+            }
+        }
+        assert!(lowered > 2000, "its trees near enough to tell: {lowered}");
+    }
+
+    /// As it widens past what one grid holds, its ground and its lines are where they were: the next grid's are what the last had come to.
+    #[test]
+    fn nothing_jumps_as_one_grid_gives_way_to_the_next() {
+        // (The land as the picture has it at a place of the chart, as `holo_land.wgsl` reads it.)
+        let seen = |p: &Pictured, at: [f64; 2], v: &View| {
+            let [x, z, each, _] = p.block.land.map(f64::from);
+            let q = [x + (at[0] - v.shown.at[0]) * each, z + (at[1] - v.shown.at[1]) * each];
+            let (i, t) = (q.map(|c| c.floor() as usize), q.map(f64::fract));
+            let high = t.map(|t| [-t * t * t + 2.0 * t * t - t, 3.0 * t * t * t - 5.0 * t * t + 2.0, -3.0 * t * t * t + 4.0 * t * t + t, t * t * t - t * t].map(|w| 0.5 * w));
+            let rest = t.map(|t| [(1.0 - t).powi(3), 3.0 * t * t * t - 6.0 * t * t + 4.0, -3.0 * t * t * t + 3.0 * t * t + 3.0 * t + 1.0, t * t * t].map(|w| w / 6.0));
+            let land = |n: usize| p.land[(i[0] + n / 4 - 1) * PLACES + i[1] + n % 4 - 1];
+            let of = |w: &[[f64; 4]; 2], k: usize| -> f64 { (0..16).map(|n| w[0][n / 4] * w[1][n % 4] * f64::from(land(n)[k])).sum() };
+            [of(&high, 0), of(&rest, 1), of(&rest, 2)]
+        };
+        let laid = |radius: f64| {
+            let (v, mut r, mut p) = (crate::hud_holo::tests::view(radius), Relief::default(), Pictured::default());
+            let land = |c: [f64; 2]| (6.0 * (c[0] / 23.0).sin() + 4.0 * (c[1] / 17.0).cos(), c[1] > 62.0);
+            while r.beat((world::worlds::Which::gate(3000), world::moment::Chart::default(), Relief::grid_for(radius)), v.shown.at, &mut |c| Some(land(c))) > 0 {}
+            p.ground(&r, &v);
+            (v, p)
+        };
+        for edge in [RADII[0], RADII[1]] {
+            let ((v, before), (w, after)) = (laid(edge), laid(1.002 * edge));
+            assert!(after.block.land[2] < 0.6 * before.block.land[2], "another grid");
+            for n in 0..400 {
+                let off = [f64::from(n % 20) - 9.7, f64::from(n / 20) - 9.7].map(|c| 0.07 * edge * c);
+                let at = [v.shown.at[0] + off[0], v.shown.at[1] + off[1]];
+                let (a, b) = (seen(&before, at, &v), seen(&after, at, &w));
+                assert!((a[0] - b[0]).abs() < 0.12 && (a[2] - b[2]).abs() < 0.02, "{at:?}: {a:?} then {b:?}");
+            }
+            // (Its lines: those between are all there as it begins, none as it ends; the next one's between are the last one's own.)
+            assert!(before.block.line[3] < 0.01 && after.block.line[3] > 0.99 && after.block.lines[2] == 2.0 * before.block.lines[2]);
         }
     }
 

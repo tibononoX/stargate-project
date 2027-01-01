@@ -12,6 +12,7 @@ When two disagree: the owner's rules (CLAUDE.md, [LOOK_RULES](LOOK_RULES.md)) fi
 
 | You need | Section |
 |---|---|
+| **Anything about the show, and no row names it**: where to look, in which order; every episode's lines searched, with the moment each is said; a still taken there | [SHOW_LOOKUP](SHOW_LOOKUP.md) |
 | A world of the show, an address, a power, how its stories work, ideas for missions | [The show](knowledge/01-the-show-and-sources.md#the-show) |
 | Why land, air, seas, climate, plants or stars are as they are, with figures | [The science](knowledge/02-the-science-and-others.md#the-science) |
 | How other games and papers do it: terrain, rendering, sound, motion | [How others do it](knowledge/02-the-science-and-others.md#how-others-do-it) |

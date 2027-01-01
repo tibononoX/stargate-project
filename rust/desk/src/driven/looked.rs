@@ -5,12 +5,12 @@ use std::task::Poll;
 use base::jobs::Pool;
 use world::moment::At;
 
-use super::be::up;
 use super::by_gate::toward;
 use super::finds::{NOTHING, Finder, Found, Sought, What, from_there, to_there};
 use super::look::{Eye, Side, Where};
 use super::meets::Meets;
 use super::over::Over;
+use super::up;
 use super::sides::{by_gate, of_one_ship, thing};
 use crate::clocked::Pace;
 use crate::flown::Flown;
@@ -78,7 +78,8 @@ impl Over {
         }
         match self.eye.placed {
             None => match self.puts(f, pool, e) {
-                Ok(true) => self.eye.placed = Some(Placed::Lands),
+                // (Its ground waited for from here on: its world's loading counted with it, a slow one left none of the wait, and it was "never read".)
+                Ok(true) => (self.eye.placed, self.frames) = (Some(Placed::Lands), 0),
                 Ok(false) => {}
                 Err(why) => return Poll::Ready(Err(why)),
             },

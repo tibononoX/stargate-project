@@ -77,7 +77,7 @@ fn asks(o: &Order) -> bool {
     use Order as O;
     matches!(
         o,
-        O::Here(_) | O::Fly(_) | O::Find(_) | O::What(_) | O::Screen(..) | O::Frames(_) | O::Sound(_) | O::Sounds(..) | O::Ground(_) | O::Grounds(..) | O::Wormhole(_) | O::Wormholes(..) | O::Worn(_) | O::Set(..) | O::Spot(_) | O::Help
+        O::Here(_) | O::Held | O::Fly(_) | O::Find(_) | O::What(_) | O::Screen(..) | O::Frames(_) | O::Passes(_) | O::Sound(_) | O::Sounds(..) | O::Ground(_) | O::Grounds(..) | O::Wormhole(_) | O::Wormholes(..) | O::Worn(_) | O::Set(..) | O::Spot(_) | O::Help
     )
 }
 /// One that does as a hand would: what it changed is its answer.
@@ -113,11 +113,12 @@ fn nth(n: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::commands::Command;
 
     #[test]
     fn a_short_answer_says_what_failed_what_was_asked_for_and_the_pictures() {
         let mut a = Answer::default();
-        a.done(("go 1,2", &Order::Go([1.0, 2.0], 60.0)), 3.0, ["", "the jumper: far"]);
+        a.done(("go 1,2", &Order::Does(Command::Go([1.0, 2.0], 60.0))), 3.0, ["", "the jumper: far"]);
         a.done(("shot a.png", &Order::Shot("a.png".into(), false)), 0.1, ["F:/x/a.png, 8 x 6", ""]);
         a.done(("here", &Order::Here(false)), 0.0, ["World 3000\non foot", ""]);
         a.done(("key L", &Order::Key(vec![], None)), 0.1, ["", "the lamp: lit"]);

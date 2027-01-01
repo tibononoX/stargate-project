@@ -2,18 +2,18 @@
 //! picture's cells, a symbol drawn in outline made solid, where the ink is.
 use super::layout::{DhdKey, OWN_ORIGIN};
 
-/// A letter of the `sg1Glyph` font, turned so far (degrees clockwise), or a shape of its own: a gate's own point of origin, drawn from its address
+/// A letter of the `sg1Glyph` font, turned so far (degrees clockwise), or a shape of its own: a gate's own point of origin, drawn from its address and its world's seed
 /// (today's has its SVG path there, shared `origin.ts` `originPath`; here the address it is drawn from).
 #[derive(Clone, Debug, PartialEq)]
 pub enum KeySymbol {
     Letter { letter: char, turn: f64 },
-    Origin { address: String },
+    Origin { address: String, world: u32 },
 }
 
 /// What is drawn on a key.
 pub fn symbol_of(key: &DhdKey) -> KeySymbol {
     match &key.glyph.origin {
-        Some(address) if key.glyph.id == OWN_ORIGIN => KeySymbol::Origin { address: address.clone() },
+        Some((address, world)) if key.glyph.id == OWN_ORIGIN => KeySymbol::Origin { address: address.clone(), world: *world },
         _ => KeySymbol::Letter { letter: key.glyph.letter, turn: key.turn },
     }
 }

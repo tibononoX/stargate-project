@@ -5,15 +5,23 @@
 // hold nothing else (`pass/sort.wgsl`, `draw/shaders/open_sea.wgsl`), which so have the same sea to the last number, without its land.
 
 // Its colour and how much of it is ice: raw how far its floor lies under its surface (under 0), summer and now how warm its water is at the height of summer
-// and today, country the soft noise its ice begins sooner or later by, q its flat place, edge how wide that ice's border is, degC, lakes how much of a lake's, salt how salt.
-fn seaLies(raw: f32, summer: f32, now: f32, country: f32, edge: f32, lakes: f32, salt: f32, px: f32, m: vec4f, k: vec4f, w: vec4f, d: vec3f, q: vec3f) -> vec4f {
-  let under: f32 = shallowsUnder(raw, m, k, w, d, lakes);
+// and today, country the soft noise its ice begins sooner or later by, q its flat place, edge how wide that ice's border is, degC, lakes how much of a lake's, salt how salt,
+// icy whether any ice may come on it. (Asked for at one place by each program: its floor's noises are long to compile, and were three times in the land's, 2027-01-01.)
+fn seaLies(raw: f32, summer: f32, now: f32, country: f32, edge: f32, lakes: f32, salt: f32, px: f32, m: vec4f, k: vec4f, w: vec4f, d: vec3f, q: vec3f, icy: bool) -> vec4f {
+  // (Where it is too warm for ice, with its banks and its reefs for today's look and a lake's alone, which `seaSeen` asks them of.)
+  var under: f32 = raw;
+  if (icy || lakes > 0.0 || fr.u_globe.w < 1.5) {
+    under = shallowsUnder(raw, m, k, w, d, lakes);
+  }
   let water: vec3f = mix(seaSeen(raw, under, px, m, k, w, d, lakes), vec3f(0.2, 0.46, 0.48), 0.7 * salt);
+  if (!icy) {
+    return vec4f(water, 0.0);
+  }
   // (Its ice where its water's summer stays under freezing (the map's warmth over water is its surface's: never colder for its depth), its shallows a little sooner.)
   let sooner: f32 = 1.5 * smoothstep(-300.0, 0.0, under) - 3.0 * (country - 0.5);
-  let floes: f32 = floesBy(smoothstep(2.0, -1.0, summer - sooner), (0.5 - (summer - sooner)) / 1.5, d, q, px);
+  let floes: f32 = floesBy(smoothstep(2.0, -1.0, summer - sooner), (0.5 - (summer - sooner)) / 1.5, d, q, px, 1.0 - lakes);
   // (And its winter's, where it is cold enough now: the sea's salt water later than a lake's.)
-  return vec4f(water, max(floes, 0.97 * floesBy(smoothstep(-1.0, 1.0, (-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / edge), (-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / edge, d, q, px)));
+  return vec4f(water, max(floes, 0.97 * floesBy(smoothstep(-1.0, 1.0, (-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / edge), (-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / edge, d, q, px, 1.0 - lakes)));
 }
 
 // A pixel of the sea before its floor is worked out, its dearest number: its climate, how much of a lake's it is, how salt, how mountainous its land, how much
@@ -97,17 +105,23 @@ fn floorHere_(high: f32, top: f32, deep: f32, off: f32) -> f32 {
   return mix(high, fr.u_land.x - deep, floorTold_);
 }
 
+// Whether they tell it whole (`floorTold_` 1), so that neither its map nor its relief is asked.
+fn floorWhole_(top: f32, deep: f32, off: f32) -> bool {
+  return top <= fr.u_land.x + 0.5 && deep > -59.0 && deep <= 150.0 && off <= 500.0;
+}
+
+// The same where it is told without its floor: the deep sea's own colour, its ice.
+fn seaDeep_(s: Sea_) -> vec4f {
+  return vec4f(mix(mix(seaShown(seaOver(1000.0, vec3f(0.0), 1.0)), vec3f(0.2, 0.46, 0.48), 0.7 * s.salt), fr.u_snow, s.ice), 1.0 - s.ice);
+}
+
 // The colour there, and how much of it is open water: `groundAt` there, its land left out. high: how high its floor stands, m, where `seaFirst` has it needed.
 fn openSea(s: Sea_, high: f32, d: vec3f, q: vec3f, px: f32, m: vec4f, w: vec4f) -> vec4f {
   if (s.told) {
-    return vec4f(mix(mix(seaShown(seaOver(1000.0, vec3f(0.0), 1.0)), vec3f(0.2, 0.46, 0.48), 0.7 * s.salt), fr.u_snow, s.ice), 1.0 - s.ice);
+    return seaDeep_(s);
   }
   let raw: f32 = mix(high - w.x - fr.u_land.x, m.x - w.x, s.lakes);
-  if (!s.icy) {
-    let under: f32 = shallowsUnder(raw, m, s.k, w, d, s.lakes);
-    return vec4f(mix(seaSeen(raw, under, px, m, s.k, w, d, s.lakes), vec3f(0.2, 0.46, 0.48), 0.7 * s.salt), 1.0);
-  }
   let warm: f32 = m.y - fr.u_land.z * (high - m.x - fr.u_land.x);
-  let lies: vec4f = seaLies(raw, warm + s.k.x, warm + s.season, s.country, s.edge, s.lakes, s.salt, px, m, s.k, w, d, q);
+  let lies: vec4f = seaLies(raw, warm + s.k.x, warm + s.season, s.country, s.edge, s.lakes, s.salt, px, m, s.k, w, d, q, s.icy);
   return vec4f(mix(lies.xyz, fr.u_snow, lies.w), 1.0 - lies.w);
 }

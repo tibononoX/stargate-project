@@ -21,6 +21,8 @@ const SEEN: [f64; 2] = [16.0, 60.0];
 /// How strong a line is, and how wide, points.
 const STRONG: f32 = 0.34;
 const WIDE: f64 = 1.2;
+/// The same of the one gone to (the owner, 2027-01-01: "stand out a bit more (just a bit thicker/brighter) than the other ones").
+const PICKED: (f32, f64) = (0.68, 2.0);
 /// Only what is seen so wide, of its distance, hides any of them: what hides less than a line is wide costs as much to ask.
 const HIDES: f64 = 0.002;
 /// So many of those at the most, the widest.
@@ -57,8 +59,8 @@ fn toward(way: &WayRound, eye: V3) -> f64 {
     dot(e, way.q).atan2(dot(e, way.p))
 }
 
-/// All of them laid.
-pub fn orbits(p: &mut Painter, g: &Glass<'_>, from: &From<'_>, bodies: &[Body], (sky, h, now): (&SkySystem, &Heavens, f64)) {
+/// All of them laid; `picked`: the body gone to, if one is.
+pub fn orbits(p: &mut Painter, g: &Glass<'_>, from: &From<'_>, (bodies, picked): (&[Body], Option<u32>), (sky, h, now): (&SkySystem, &Heavens, f64)) {
     let eye = from.at.up.map(|c| c * (from.radius + from.at.y));
     let (mut hides, mut n) = ([([0.0; 3], 0.0); HIDERS], 0);
     // (The world it is by has its sea to hide it: `From::seen`.)
@@ -75,7 +77,8 @@ pub fn orbits(p: &mut Painter, g: &Glass<'_>, from: &From<'_>, bodies: &[Body], 
         if much <= 0.0 {
             continue;
         }
-        let mut line = Line::of(Pen::of(PALE, STRONG * much, WIDE));
+        let (strong, wide) = if b.id == picked { PICKED } else { (STRONG, WIDE) };
+        let mut line = Line::of(Pen::of(PALE, strong * much, wide));
         let toward = toward(&way, eye);
         let place = |k: f64| {
             let q = way.at(toward + round_to(k));

@@ -2,6 +2,8 @@
 //! chevrons, its wormhole) and what its DHD shows, handed to what draws them.
 use forms::dhd::layout::DhdKey;
 use forms::dhd::look::{Look, look_into};
+use forms::gate::told::Called;
+use forms::gate::told::called::LONG;
 use rules::address::DialMode;
 use rules::gate::GatePhase;
 use rules::timings::TIMINGS;
@@ -27,6 +29,22 @@ pub const SHUTS_BEHIND: f64 = 5000.0;
 /// How many times brighter than it is a thing lit by the chevrons alone is taken for by the eye's night sight, which greys what is dim: their orange came out maroon
 /// (a lamp's colours are kept, docs/LOOK_RULES.md, "The gate's light").
 const KEPT: f64 = 10.0;
+
+/// An address lit (`seq`: its letters, its point of origin the last), how many of its symbols the gate has of it, one after another; none: none is.
+fn called(seq: &str, gate: Option<&rules::gate::GateState>) -> Option<Called> {
+    let mut letters = [' '; LONG];
+    if seq.chars().count() != LONG {
+        return None;
+    }
+    letters.iter_mut().zip(seq.chars()).for_each(|(to, l)| *to = l);
+    let has: &[u32] = match gate {
+        Some(g) if !g.queued.is_empty() || g.auto => &g.queued,
+        Some(g) if g.direction == Some(rules::gate::Direction::Outbound) => &g.dialed,
+        _ => &[],
+    };
+    let done = letters.iter().zip(has).take_while(|(l, id)| rules::glyphs::glyph_by_id(**id).is_some_and(|g| g.letter == **l)).count();
+    Some(Called { letters, done })
+}
 
 /// Where a wormhole leads.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -57,6 +75,8 @@ pub struct Dialled {
     phase: Option<GatePhase>,
     /// What is lit (`sequence`), refilled each frame.
     seq: String,
+    /// The same, symbol by symbol, and how many of them are dialled: what glows on the ring, and is ticked off in the corner.
+    pub called: Option<Called>,
 }
 impl Dialled {
     /// It again, kept some time ago: what its rules had cued by then is not heard twice.
@@ -67,7 +87,10 @@ impl Dialled {
     }
     /// The machine of the world of this seed, with the book's other worlds. `ago`: the first of them dialled so long ago, ms.
     pub fn new(seed: u32, ago: Option<f64>) -> Dialled {
-        Dialled { machine: Dialling::new(seed), here: HERE, gating: Gating::default(), ago, moves: None, came: None, out: None, lit: None, hushed: false, phase: None, seq: String::new() }
+        Dialled::of(Dialling::new(seed), ago)
+    }
+    pub fn of(machine: Dialling, ago: Option<f64>) -> Dialled {
+        Dialled { machine, here: HERE, gating: Gating::default(), ago, moves: None, came: None, out: None, lit: None, hushed: false, phase: None, seq: String::new(), called: None }
     }
     /// A frame at `now`, the clock's ms: what the gate does, and what its DHD of these keys shows (`look`, refilled).
     pub fn beat(&mut self, keys: &[DhdKey], now: f64, look: &mut Look) -> Doing {
@@ -92,6 +115,7 @@ impl Dialled {
         let mut seq = std::mem::take(&mut self.seq);
         self.sequence_into(&mut seq);
         look_into(keys, gate.as_ref(), &seq, look);
+        self.called = called(&seq, gate.as_ref());
         self.seq = seq;
         doing
     }
@@ -104,7 +128,7 @@ impl Dialled {
     }
     /// The same machine, for one who went through to that planet of its book: its gate there, as it is.
     pub fn there(self, planet: u32) -> Dialled {
-        Dialled { came: Some(self.here), out: None, machine: self.machine, here: planet, gating: Gating::default(), ago: None, moves: None, lit: None, hushed: false, phase: None, seq: String::new() }
+        Dialled { came: Some(self.here), out: None, machine: self.machine, here: planet, gating: Gating::default(), ago: None, moves: None, lit: None, hushed: false, phase: None, seq: String::new(), called: None }
     }
     /// Whether the wormhole coming in is the one he came by, open still: the dome shuts it, as today's (`canCloseInbound`).
     pub fn may_shut(&self) -> bool {
@@ -175,14 +199,17 @@ impl Dialled {
     }
     /// A key or the dome pressed: a symbol off the address lit puts it out for this dialling.
     fn pressed(&mut self, event: &rules::gate::GateEvent, now: f64) {
-        if let rules::gate::GateEvent::PressGlyph { glyph, .. } = event {
+        let off = if let rules::gate::GateEvent::PressGlyph { glyph, .. } = event {
             let before = self.machine.gate(self.here).filter(|g| g.direction == Some(rules::gate::Direction::Outbound)).map_or(0, |g| g.dialed.len());
             let letter = rules::glyphs::glyph_by_id(*glyph).map(|g| g.letter);
-            if self.sequence().chars().nth(before) != letter {
-                self.hushed = true;
-            }
+            self.sequence().chars().nth(before) != letter
+        } else {
+            false
+        };
+        // (One the gate does not take, pressed twice or too soon, is no other address.)
+        if self.machine.act(event, now) == rules::gate::Outcome::Done && off {
+            self.hushed = true;
         }
-        self.machine.act(event, now);
     }
     /// The use key pressed by one on foot whose eye is there, looking that way (the DHD's land's frame; `high`: its ground): the key or the
     /// dome in the middle of his view pressed, if he is within its reach (today's `atDhd`, his feet told from his eye).
@@ -228,6 +255,7 @@ mod tests {
         assert_eq!(glyphs.len(), 7, "an address and the point of origin here");
         let mut parts = glyphs.into_iter().map(Spot::Key).chain([Spot::Dome]);
         let mut lit = vec![0];
+        let mut ticked = Vec::new();
         for k in 0..6000 {
             let now = 1.0e9 + f64::from(k) * 16.0;
             if k % 100 == 1
@@ -236,6 +264,9 @@ mod tests {
                 d.press_part(part, &keys, now);
             }
             let doing = d.beat(&keys, now, &mut look);
+            if let Some(c) = d.called {
+                ticked.push(c.done);
+            }
             if doing.lit != lit[lit.len() - 1] {
                 lit.push(doing.lit);
             }
@@ -244,6 +275,9 @@ mod tests {
             }
         }
         assert!(d.moves.is_some_and(|m| m.wormhole.is_some()), "its wormhole is open");
+        ticked.dedup();
+        assert_eq!(ticked, (0..=7).collect::<Vec<_>>(), "its symbols ticked off one by one");
+        assert!(d.called.is_none(), "the gate open, none glows");
         assert!(lit.len() >= 7 && lit.windows(2).all(|w| w[1] == w[0] + 1), "lit one after another: {lit:?}");
     }
 
@@ -351,6 +385,14 @@ mod tests {
         d.lights(None);
         d.beat(&keys, 1016.0, &mut look);
         assert!(next(&look).is_empty(), "cleared");
+        // (Its first symbol pressed twice, which the gate does not take: still lit.)
+        d.lights(Some(planet));
+        let right = keys.iter().position(|k| Some(k.glyph.letter) == first).expect("its key");
+        for t in [1032.0, 1040.0] {
+            d.press_part(sim::dhd_use::Spot::Key(right), &keys, t);
+        }
+        assert_eq!(d.lit_planet(), Some(planet), "the right one twice");
+        let mut d = Dialled::new(3000, None);
         // (A symbol off it pressed: put out, still gone to; the dial failing and the gate back at rest: lit again.)
         d.lights(Some(planet));
         let wrong = keys.iter().position(|k| Some(k.glyph.letter) != first).expect("another key");

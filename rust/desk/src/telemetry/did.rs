@@ -109,7 +109,7 @@ impl Seen {
             outside: f.chased.is_some(),
             marks: f.placed.many(),
             goes: f.placed.marks.to.is_some(),
-            unkept: [false, f.placed.unkept, f.fleet.unkept],
+            unkept: [false, f.placed.unkept, f.fleet.unkept()],
             ride: f.trip.rode.map(|r| r[0]),
             ..Seen::default()
         }
@@ -134,6 +134,7 @@ fn doing(d: Doing) -> String {
 fn screen(s: ui::Shown) -> String {
     match s {
         ui::Shown::Paused => "the menu".into(),
+        ui::Shown::Encyclopedia => "the encyclopedia".into(),
         ui::Shown::Options(p) => format!("the options, {}", p.name()),
         ui::Shown::Map(l) => format!("the map, {}", l.name()),
     }

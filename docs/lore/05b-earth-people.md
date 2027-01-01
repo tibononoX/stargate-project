@@ -1,0 +1,153 @@
+# Earth, its people: those who serve at the base, the powerful, the enemies at home
+
+The second part of volume 5 of [the lore](../LORE.md); the first is [the programme, its places and SG-1](05-earth.md).
+
+## The base's people
+
+- **George Hammond** *(general)*: The general who commanded the base for its first seven years (1.01, 7.21). He was on his last posting when the gate woke up, and stayed (1.01). He follows his orders even when he thinks them wrong, and says so (1.22). As a young lieutenant in 1969 he was given a note in his own hand, and let SG-1 escape (2.21).
+  - *For SG-1*: Refused an army, he went to Chulak in a hood among the rebels, and came back with Teal'c, Bra'tac and one old glider (3.01).
+  - *The last stand*: Over the Antarctic, with his shields and weapons gone, he set the Prometheus at Anubis's own ship and told his crew to hold on (7.22).
+  - *His price*: He left his post when two strangers took his granddaughters for a drive, to show him that they could (4.15).
+- **Samuels** *(major, then lieutenant colonel)*: George Hammond's first aide, who fetched Jack O'Neill and thought that the gate should be buried (1.01).
+  - *With the senator*: He had gone to the Pentagon, and came back at Robert Kinsey's side with all the reports of SG-1 (1.21).
+  - *His missiles*: He was sure of the two that were fired at Apophis's ships, and they broke on a shield (2.01). He then asked to leave for the Alpha Site, and George Hammond kept him there to face what came (2.01).
+- **Bauer** *(major general)*: He was given the base when George Hammond was driven out of it (4.15).
+  - *His way*: He broke up SG-1, and set Samantha Carter to making a bomb of naquadah (4.15).
+  - *His trial of it*: Warned that the world he had picked might be blown to pieces, he went on (4.15). The gate there did not break as he had been told, deadly rays came through it, and the base had to be emptied (4.15).
+- **Hank Landry** *(general)*: Leads the base after O'Neill; father of Carolyn Lam, who forgives him little by little (9.01, 9.11).
+  - *A scattered team*: When he took over, SG-1 had gone each their own way, and Cameron Mitchell arrived to find nobody left in it (9.01).
+  - *In the plague*: His daughter forbade him to sit with the sick, for he was worn out; then his own blood showed that he had it (9.11).
+  - *A family to mend*: He had been married for twelve years, and for more than five had not spoken to the mother of his daughter; he asked her to put in a good word for him (10.18).
+  - *Another of him*: In another reality he is President of the United States (10.13).
+  - *Years in a bubble*: Aboard the Odyssey, held out of time, he grew plants, played chess with Cameron Mitchell, grew old, and told Carter on his deathbed that nobody was to blame (10.20). That life was then undone (10.20).
+- **Janet Fraiser** *(doctor)*: The doctor of the base, who saved everyone there at least once, and took in the girl Cassandra as her daughter (1.05, 1.15). She was killed healing a man under fire (7.18).
+  - *Cassandra*: She drugged a guard and put a gun to Nirrti's head to have the girl healed (5.06).
+  - *Her death*: She went to a battlefield because a man could not be moved, and was killed beside him as Daniel Jackson kept him talking (7.18). Carter found that no words would do, and read out the names of those whom she had saved (7.18).
+- **Carolyn Lam** *(doctor)*: The chief doctor of the base in later years, and the daughter of its general, Hank Landry (9.05, 9.10). She fought the Ori's sickness when it spread over Earth (9.10, 9.11). As a child she had resented that her father never told his family why he had to leave them for days or weeks (9.11).
+- **Warner** *(doctor)*: Chief surgeon in the base's first days (1.03). He found the Goa'uld wound about Charles Kawalsky's spine (1.03). He tried to take a piece of what was in Cassandra's chest, and her heart stopped for a moment (1.15).
+- **Mackenzie** *(doctor of the mind)*: The base's doctor of the mind, who with sounds and hypnosis helped SG-1 to see that their memory of Daniel Jackson's death was false (1.13). He held Daniel Jackson to be mad, and kept him shut in a padded room until he asked for Jack O'Neill (3.04). He worked out that Daniel Jackson carried perhaps a dozen other minds (7.06).
+- **Cassandra** *(last of Hanka)*: A girl whom SG-1 found alone among the dead of the world of Hanka, with a bomb in her chest (1.15). She grew up as Janet Fraiser's daughter, and is said to come from Toronto (1.15, 5.06).
+  - *Under the mountain*: She was taken deep under a mountain to be out of reach, and Carter would not leave her there to die alone (1.15).
+  - *What she was for*: Nirrti had made her, and killed the rest of Hanka; she was sent to us to destroy our gate (1.15, 5.06).
+  - *The fever*: Years later what had been put in her began to change her, and she could move things without touching them (5.06). Janet Fraiser, who had raised her, held Nirrti at the end of a gun; Nirrti healed her, and was let go for it (5.06).
+  - *In her old age*: In a time to come, an old woman, she waited for SG-1 by the gate to send them home; Carter had told her that she would (2.21).
+- **Walter Harriman** *(sergeant; also Walter, the technician)*: The sergeant at the controls of Earth's gate, who calls its chevrons aloud, and knows all that will be asked before it is (1.01, 8.04, 9.01).
+  - *O'Neill's mornings*: He waits at the lift with a mug of coffee and the whole day's business, and tells him in a whisper when it is time for the next thing (8.04).
+  - *To the camera*: He joked to the film crew that the gunners at the gate play games on their screens when nothing comes, and at once took it back (7.18).
+  - *On the Prometheus*: He was aboard her when she turned aside for a call of distress that was Vala Mal Doran's trap (8.12).
+- **Siler** *(sergeant)*: The sergeant who keeps the gate and its machines in repair, and is struck by their power more often than most (2.16, 5.14, 10.06).
+  - *What he gets through*: A door was blown open with him behind it, and he rose from under a table with a great splinter in its top (8.17). He was knocked down and set alight in a trial of armour, and said that he was fine (7.17).
+  - *At the black hole*: While the gate was held open by one he and O'Neill pulled its main breakers by hand, and the power ran through him (2.16). It changed nothing (2.16).
+- **Bill Lee** *(doctor)*: A scientist of the base, good at games and unlucky with plants (8.04, 8.06). Rebels in Honduras held him prisoner with Daniel Jackson, until Jack O'Neill came for them (7.11, 7.12).
+  - *His training chair*: He and his men worked on it for two years and tried it only on one another, until Teal'c found its enemies too easy (8.06).
+  - *Between two galaxies*: He ran the work on the Midway station (Atl 4.17).
+  - *Called back*: Somebody rang him on his holiday, and he came to help in the shirt he wore there, burnt by the sun (Atl 4.15).
+- **Jay Felger** *(doctor)*: A scientist of the base who admires SG-1 beyond measure, and saved them once, by accident and then truly (6.08). He also made a program against one gate of Ba'al's, which ended by shutting all gates (7.09).
+  - *His medal*: He had come to save SG-1, who had let themselves be taken on purpose (6.08). Jack O'Neill gave him a medal all the same, and told him that he had disobeyed twice (6.08).
+  - *What he dreams of*: He sees himself as a hero, with Samantha Carter and his helper Chloe fighting over him (7.09). For fear of being sent away he told George Hammond that his great weapon was nearly ready (7.09).
+- **Simon Coombs** *(scientist)*: Jay Felger's companion, who followed him aboard Khonsu's ship against his own better judgment, and was given a medal for it (6.08).
+- **Lindsey Novak** *(doctor)*: She looks after the engines of our great ships, and has had the hiccups when afraid since she was a child (8.12).
+  - *Aboard the Al'kesh*: Left on a broken one with Albert Reynolds, she got it flying again to catch the stolen Prometheus, and did not notice that her hiccups had gone (8.12).
+  - *On the Daedalus*: With Hermiod she sent bombs straight into the ships of the Wraith (Atl 2.01).
+- **Nyan** *(scholar)*: A Bedrosian who chose the truth over his people's book, and came to work with Daniel (3.19).
+- **Robert Rothman** *(doctor)*: Daniel's helper, taken by a young Goa'uld on P3X-888 and killed (4.08).
+- **Louis Ferretti** *(major)*: A major who was with Jack O'Neill on Abydos the first time (Film 1994). Later Apophis came there and carried off Sha're and Skaara, and Ferretti was badly hurt (1.01). He had seen all seven signs that were dialled, and so SG-1 knew where to look for them (1.01).
+- **Paul Davis** *(major)*: The major through whom the Pentagon deals with the base, from the office of the Joint Chiefs, and an honest man (2.16, 4.07, 5.14).
+  - *Telling the nations*: It was he who stood before the ambassadors and told them what had been dug up in Egypt (6.17).
+  - *In the field*: He brought the news of a submarine taken by a mechanical spider (4.01). He went aboard the ship of Anubis as she fell, and worked with Carter to stop her from blowing herself up (6.03).
+- **Robert Makepeace** *(colonel)*: Led SG-3, and was the traitor who stole from our friends (3.01, 3.18).
+  - *In O'Neill's place*: When O'Neill was said to have turned thief, he was given SG-1, and Daniel Jackson and Teal'c would not have him (3.18).
+  - *His reasons*: He held that our allies refused us what we need against the Goa'uld; O'Neill answered that we need the allies more than their machines (3.18).
+- **Grieves** *(colonel)*: One of Harry Maybourne's thieves, condemned to death, and let out to mend what he had broken on Latona (5.20).
+  - *What he had done*: With Lieutenant Kershaw he had taken apart the machine that guarded that world, and shot the old man who looked after it (5.20).
+  - *How he paid*: The machine needed somebody in it; he laid his hands on it, and vanished as it swept the enemy away (5.20). Kershaw had been shot in the back beside him (5.20).
+- **Hanson** *(captain; also Jonas Hanson)*: He led SG-9, and let a people who lived in caves take him for a god (1.06).
+  - *And Carter*: She had once worn his ring, and gave it back because she knew how he thought (1.06).
+  - *How he ended*: He worked his people to death under a burning sky, until they threw him into the open gate (1.06).
+- **Edwards** *(colonel)*: The colonel who was sent to P3X-403 to find naquadah for our great ships, and looked for it for three months, pressed by the Pentagon (7.07). He held the Unas of that world to be beasts, lowered his gun in front of them at last, and ended by praising Daniel Jackson for the peace that came of it (7.07).
+- **Emmett Bregman** *(film maker)*: Made the one film of the base, and showed in it what it costs (7.17, 7.18).
+- **Jennifer Hailey** *(cadet)*: A cadet of the Air Force, as clever as Samantha Carter and angrier, who was about to be thrown out for her temper (4.19). Carter took her through the gate to give her something to stay for (4.19). Later she was one of four young people whom Jack O'Neill trained for the teams (5.13).
+- **Albert Reynolds** *(colonel)*: Leads SG-3 in later years (7.21, 9.16).
+- **Dixon** *(colonel)*: Leads SG-13, and says that after four children anything beyond the gate is a rest (7.17).
+- **Simon Wells** *(airman)*: One of Dixon's men, shot in the back on P3X-666 with his first child on the way (7.17). Janet Fraiser died while she was tending him, and he named his daughter after her (7.18).
+- **Lionel Pendergast** *(colonel)*: Commander of the Prometheus, our first great ship (8.02, 9.15).
+  - *Against the Trust*: He blew up their cloaked ship, with Robert Kinsey last seen aboard it (8.14).
+  - *Over Tegalus*: He stayed alone on his bridge to send his crew away, and died when the weapon struck again; seventy-six of them lived (9.15). Cameron Mitchell carried the news to his wife and children (9.15).
+- **Ronson** *(colonel)*: The colonel who commanded the Prometheus before Lionel Pendergast, on its first long way (6.20). On Tagrea he took off under guns that he could not be sure would stay silent (6.20). Later he and his whole crew were taken from their ship in a cloud, and Samantha Carter alone got them back (7.13).
+- **Paul Emerson** *(colonel)*: Commander of the Odyssey (9.16, 10.09).
+  - *Against the Ori*: His ship came out of the first battle with no engines and a day of air (10.01).
+  - *How he died*: Taken by the Lucian Alliance, he ordered Samantha Carter not to work for them, and was shot on his own bridge (10.09).
+- **Mark Gilmor** *(aide)*: Sent to help Jack O'Neill with the papers of the base, and in secret to judge him for the President (8.04). He owned to it in the end, and was told that it had been known all along (8.04).
+- **Catherine Langford** *(archaeologist)*: An archaeologist whose father dug up the gate, and who chose Daniel Jackson to read its signs (Film 1994). She kept her father's amulet, and found her lost love Ernest Littlefield again after fifty years (Film 1994, 1.11).
+- **Ernest Littlefield** *(scientist)*: The scientist who went through the gate in 1945, and could not come back (1.11). He lived alone for half a century in a castle above the sea, reading what the four races wrote there (1.11). SG-1 brought him home to Catherine Langford, whom he was to have married (1.11).
+- **Nicholas Ballard** *(Daniel's grandfather; also Nick)*: Daniel Jackson's grandfather, an explorer thought mad for saying that a crystal skull had taken him to a temple of giants (3.21). It was true, and when he met them again he stayed with them (3.21).
+- **Sarah Gardner** *(archaeologist)*: An archaeologist whom Daniel Jackson had once loved, and whose body the Goa'uld Osiris took when his jar was opened (4.13). Years later Osiris came by night to search Daniel Jackson's dreams, and was caught; she was freed of him, and was herself again (7.15).
+- **Steven Rayner** *(archaeologist)*: An archaeologist who had studied beside Daniel Jackson and always stood in his shadow, and who wanted the find of the Osiris jar for himself (4.13). He was thought to have the Goa'uld in him (4.13). He had only taken an amulet to open a tomb in Egypt, where Osiris left him badly hurt; he owned then that Daniel had been right (4.13).
+- **Joe Faxon** *(ambassador)*: The ambassador whom Earth sent to the Aschen, married to Samantha Carter in a future that was undone (4.16, 5.10). In our own time he stayed behind on Volia so that she might warn Earth (5.10).
+  - *In the undone future*: He had known that the Aschen meant to have fewer of us born, though not how few, and kept silent (4.16).
+  - *On Volia*: He threw himself on one of the Aschen while Samantha Carter dropped through the gate (5.10).
+- **Pete Shanahan** *(policeman)*: Carter's love for a time, who found out what she does (7.15, 8.18).
+  - *How he found out*: He had a friend in the FBI look into her life, and followed her to where she lay in wait for Osiris (7.15). He was hurt there, and she told him everything at his bedside (7.15).
+  - *At the base*: He asked which world they would go to, and was a little sad to be told none (8.18). He met Jacob Carter, and called him father too soon (8.18).
+- **Sara O'Neill** *(once O'Neill's wife; also Sara)*: Jack O'Neill's former wife, the mother of the son whom they lost (1.07). She met him again when a being of crystal came to her house in his shape, asking for the boy (1.07). She had kept the child's things, and still went up to his room to talk to him (1.07).
+- **Frank Cromwell** *(colonel)*: A colonel who had once left Jack O'Neill behind on a mission, thinking him dead, and whom O'Neill would not forgive (2.16). He came with soldiers when the base fell silent, and went down with O'Neill towards a gate held open by a black hole, to shut it with a bomb (2.16). Glass cut his rope, and he was drawn in (2.16).
+- **Bryce Ferguson** *(Mitchell's friend)*: He and Cameron Mitchell were cadets together, and he had carried a piece of metal in his head since saving him (9.14). As he lay dying, Cameron Mitchell lent him a device that let him live the memories of SG-1 (9.14).
+- **Burke** *(agent)*: Of the CIA in Honduras, he led Jack O'Neill to where Daniel Jackson and Bill Lee were held (7.12).
+  - *An old quarrel*: He had killed their comrade Woods on a mission, and Jack O'Neill had not spoken for him (7.12). He told the truth at last: Woods had turned traitor, and he had kept silent so that the widow should have her pension (7.12).
+  - *His thanks*: He was promised a better posting, and laughed at every odd thing that he had seen (7.12).
+- **Kerry Johnson** *(agent)*: Of the CIA, she searched for the Goa'uld left at large after the Trust (8.18). She and Jack O'Neill were lovers, and she ended it, seeing that somebody else stood between them (8.18). She helped Daniel Jackson to put names to the faces of those who had served the Trust (9.07).
+- **Svetlana Markov** *(Russian scientist)*: She worked at the gate that Russia had raised from the sea, and had SG-1 called when its base fell silent (4.07). Nearly all who were there had been killed by a gas let loose by their own commander (4.07). She took Samantha Carter and Daniel Jackson in a small submarine into the ocean on the other side (4.07).
+- **Chekov** *(Russian colonel)*: He speaks for his country to those who keep the gate (6.01, 9.19).
+  - *Against a war*: When Russia and America were close to one, he went round a general of his own side to have the proof shown to his President (8.14).
+  - *The Korolev*: He asked for the gate back with China behind him, and came away with one of our great ships instead (9.19). He commanded her against the Ori, and she was blown to pieces in her first battle (9.20, 10.01).
+- **Evanov** *(Russian colonel)*: He led SG-4, and brought a dying stranger through the gate without leave, sure that we would help his people against Nirrti (6.16). Her experiments killed him in her prison (6.16).
+- **Alexi Vaselov** *(Russian colonel)*: He came to ask for the fourth seat of SG-1, and Anubis had already passed through him (8.03). Close to death, he offered his body to Anubis in place of Jack O'Neill's, and walked with him into the gate (8.03).
+
+## The powerful, and the enemies at home
+
+- **Robert Kinsey** *(senator, vice president)*: An American senator, later vice president, who wished to shut the gate, then to own it (1.21, 7.22). He ended with a Goa'uld in his body, and was last seen on a ship that was blown up (8.14).
+  - *What he believes*: That one nation under God cannot be brought down by a false one, whatever is in its ships (1.21).
+  - *Going up*: The world thought that he had been shot dead in the street (6.14). As vice president he told the President, with Anubis's ships at the door, that they were not much to fear (7.22).
+  - *His end*: The Trust offered him money to bring it near a Russian general, and then he spoke with a Goa'uld's voice (8.14).
+- **Henry Hayes** *(president)*: The President of the United States when Anubis came, who had learnt of the gate on his first day in office, and chose well (7.20, 7.22).
+  - *His first day*: Francis Maynard told him of the gate as soon as he had his shoes off, and he was furious that Robert Kinsey had known for six years (7.20).
+  - *When Anubis came*: He would not leave for the Alpha Site, and sent Robert Kinsey there without him (7.22). Before the day was out he had accepted his vice president's resignation by telephone (7.22).
+- **Francis Maynard** *(general)*: Chairman of the Joint Chiefs of Staff, who called SG-1 heroes to Robert Kinsey's face (7.20). He stayed in the White House with Henry Hayes when Anubis came (7.22).
+- **Vidrine** *(lieutenant general)*: He came from the Pentagon to see what our first fighter made from a glider could do (4.12). He had charge of building the great ships, and would not give up a mine that they needed (7.07).
+- **Harry Maybourne** *(colonel; also King Arkhan)*: A colonel of the NID who stole from our friends, was condemned for it and fled, and became O'Neill's odd friend (1.17, 4.15, 6.15). He ends as a good king of a small world (8.13).
+  - *Against Teal'c*: He came with an order to take him away and study him, sick as he was (2.10).
+  - *The thief*: He had young soldiers living on another world, taking by any means whatever our friends would not give, with a man of theirs inside our own teams (3.18).
+  - *On the run*: He was condemned for treason, and O'Neill offered to speak to the President for him in return for what he knew (4.15).
+  - *The prophet*: He found writings left by an Ancient who had travelled in time, and told what was to come by them as if he saw it himself; the people made him king for it (8.13). He would not leave them, nor his wives (8.13).
+- **Frank Simmons** *(colonel)*: A colonel of the NID who wanted a Goa'uld to question, and became one (5.11, 6.11). O'Neill sent him out into space by a door of the ship that he had stolen (6.11).
+  - *His way*: He came to ask why three of SG-1 spoke of a friend nobody else remembered, and let George Hammond know that his friends in high places would not serve him for ever (5.04). He brought Rodney McKay to the base, and a limit to the time there was to save Teal'c (5.14).
+  - *His bargain*: He shot O'Neill from behind to take Adrian Conrad and the Goa'uld in him away (5.11, 6.11). He kept the Goa'uld locked up, to trade it comfort for knowledge (6.11).
+  - *How he ended*: Men of his side seized our first great ship and asked for his release; he was handed over, and took the ship out (6.11). He shot Adrian Conrad when that one turned on him, and the Goa'uld passed into him; O'Neill opened a door onto space behind him (6.11).
+- **Adrian Conrad** *(rich man)*: A rich man who was dying, had a Goa'uld put in himself to live, and was taken by it (5.11, 5.14). Frank Simmons kept him locked up for what the Goa'uld knew, and shot him in the end (6.11).
+  - *What he paid*: Three million dollars went to Harry Maybourne, who had got a symbiote for him from the Russians (5.11).
+  - *In his cell*: The Goa'uld in him knew how Teal'c might be got out of the gate, and would say nothing for free (5.14). Jack O'Neill found what it had told Frank Simmons on a tape of the cell's own camera (5.14).
+- **Richard Woolsey** *(lawyer)*: A lawyer who was first sent to find fault with the base (7.18, 7.20), learnt better, and ends up leading Atlantis (Atl 5.01).
+  - *Finding fault*: Kinsey sent him to have the whole base changed for others, and he argued it before the President (7.18, 7.20).
+  - *In the field*: Alone with O'Neill in a city full of Asurans, he kept calling out and giving himself away, and was sorry each time (Atl 3.11).
+- **Shen Xiaoyi** *(delegate)*: China's voice in the Oversight Advisory (9.17, 9.19).
+  - *At the Gamma Site*: She hurt her leg as she fled the insects, and Daniel Jackson helped her to shelter (9.17).
+  - *In Atlantis*: Sent to judge Richard Woolsey, she had been promised his place if she found against him (Atl 5.15). She went home without it (Atl 5.15).
+- **Malcolm Barrett** *(agent)*: The NID's honest man (6.14, 7.19, 9.07).
+  - *Working from within*: The White House had asked him to find the rotten part of his own agency (6.14). He got Robert Kinsey to help, by what he knew of the man's past (6.14).
+  - *A hidden laboratory*: After more than a year's search he found one that had been left in blood, and a girl in it who remembered nothing (7.19).
+  - *And Carter*: He is shy with her, and both find little to say when left alone in a van (9.07).
+  - *Used by Ba'al*: He came to claim the prisoner for his agency; Ba'al shot him with his own gun (10.04).
+- **Keffler** *(scientist)*: The son of a war criminal, he made Anna for the rogues of the NID (7.19). He hurt her until the Goa'uld in her spoke, and said that it was to save everybody (7.19).
+- **Anna** *(girl)*: Made in a laboratory with the mind of a Goa'uld, Sekhmet, in her, and kept in a cage of glass (7.19).
+  - *The bomb*: Sekhmet had started one in the cellar while she had the use of her, and it was stopped by signs that Anna had drawn (7.19).
+  - *Her end*: She shot Keffler as he fled, and killed herself with the poison he had put in her (7.19).
+- **Martin Lloyd** *(from elsewhere)*: A man from another world who had fled a lost war there, and by a drug forgot it (4.11). He lives on Earth among us, and wrote Wormhole X-Treme, a television series much like the life of SG-1 (5.12, 10.06).
+  - *A careful man*: At the first meeting he searched O'Neill for hidden microphones, when it was O'Neill who was being listened to (4.11).
+  - *His crew*: They had him on drugs, which muddled what he remembered, and in the end their ship left without him (4.11, 5.12).
+  - *His film*: He asked SG-1 for their honest view of it, and blamed the other writers (10.06).
+- **Julia Donovan** *(journalist)*: A television journalist who found out about Earth's first great ship, and was made to wait before she might tell of it (6.11).
+  - *Aboard the ship*: The men who came with her to film it were thieves, and she was carried off in it among the stars (6.11).
+  - *And Colson*: She told his story on television, and then sat Samantha Carter beside her to answer it (8.08).
+- **Alec Colson** *(rich man)*: A rich man who told the world that there are aliens, was ruined for it, and now lives on another world (8.08).
+  - *His partner*: Brian Vogler had been frightened by the Trust into betraying him, and hanged himself (8.08).
+  - *His way out*: Samantha Carter found him with a gun in his hand, and offered him work on another world (8.08).

@@ -51,11 +51,13 @@ fn wornShip_(c: vec3f, n: vec3f, hollow: f32, takes: f32, px: f32) -> Wears_ {
 }
 // The jumper's paint with that on it, lit; `was`: its colour before its seams and its walls' feet were darkened, which tells how shut in it is there.
 fn paintWorn_(was: vec3f, c: vec3f, n: vec3f, sheen: f32, takes: f32) -> vec3f {
-  if (shipBears_ <= 0.0 || takes <= 0.0) {
-    return paint_ship(c, n, sheen);
+  var w: Wears_ = Wears_(c, 0.0, vec3f(0.0));
+  var out: vec3f = n;
+  if (shipBears_ > 0.0 && takes > 0.0) {
+    let grey: vec3f = vec3f(0.3, 0.55, 0.15);
+    let hollow: f32 = clamp(1.7 * (1.0 - dot(c, grey) / max(dot(was, grey), 0.01)), 0.0, 1.0);
+    w = wornShip_(c, n, hollow, takes, pixel());
+    out = metalOut_(n, w.slope);
   }
-  let grey: vec3f = vec3f(0.3, 0.55, 0.15);
-  let hollow: f32 = clamp(1.7 * (1.0 - dot(c, grey) / max(dot(was, grey), 0.01)), 0.0, 1.0);
-  let w: Wears_ = wornShip_(c, n, hollow, takes, pixel());
-  return paint_ship(w.colour, metalOut_(n, w.slope), sheen * (1.0 - w.over));
+  return paint_ship(w.colour, out, sheen * (1.0 - w.over));
 }

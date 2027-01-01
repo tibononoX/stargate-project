@@ -11,7 +11,7 @@ The owner, 2026-12-22: "Start phase 3". In hover mode only (the jumper not flyin
 
 - **The beam**: out of the sill's middle, before the eye, 24 points wide there, 44 at the plate 50 points into the glass, .4 fading to nothing:
   bands across it (the painter draws lines, not fills). Fixed to the glass as the rail is: it moves with the sill on the window and is cut where the glass ends.
-- **The plate**: the ground under the jumper within a radius by its height (25, 50, 100, 200 or 400 m, the least that is five times its radio height), its
+- **The plate**: the ground under the jumper within a radius by its height (25 m up to 20 m high, then evenly wider, to 400 m; five steps till 2027-01-01), its
   heading ahead (away from the eye) and its right to the right; laid as the mockup's, 400 points across, 96 deep, narrower behind (by .18), the land's height
   over the spot under it raised at the plate's own scale (true to its width, eased past 60 points). A mesh as the mockup's: 11 lines across, 13 along, each
   in 28 pieces, each piece as bright and as wide as its ground is high (.28 to 1, .8 to 1.5 points; its dark edge thin, .4 points, or the close lines read

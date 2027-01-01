@@ -61,7 +61,7 @@ impl Flown {
             self.remade.looked = Some(self.others.gone);
             let place = self.over.place().clone();
             if !Arc::ptr_eq(&place.mapped.facts.saved, &saved) && !self.made.as_today() {
-                self.forest.regrow(&place, pool, Some(saved.grass));
+                self.forest.regrow(&place, pool, saved.grass);
                 self.remade.otherwise = Some(pool.ask(Need::Ahead, move |_| !place.mapped.grows_the_same(&saved)));
             }
         }
@@ -85,7 +85,7 @@ impl Flown {
             let detail = self.detail();
             self.remade.ahead.ask((ID, world), place, (detail, Need::UnderTheFeet), pool);
         }
-        self.remade.ahead.beat(card, pool, (scene.size(), self.screen), &self.trust, scene)?;
+        self.remade.ahead.beat(card, pool, (scene.size(), self.screen), &scene.trust, scene)?;
         let Some(ahead) = self.remade.ahead.take(ID) else { return Ok(()) };
         // (The same land under the same charts: whatever is told on them stays where it is.)
         let (at, charts, stands) = (self.at, (self.over.under.chart, self.over.under.grass), self.walking.stands());

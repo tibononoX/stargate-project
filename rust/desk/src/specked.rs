@@ -83,7 +83,7 @@ fn sorted(far: Far, (sown, stones): (&mut Vec<Far>, &mut Vec<Far>)) {
 
 fn tiled(room: &mut Room, _: &Wanted<'_>) {
     let Some((p, chart, reach, t)) = &room.of else { return };
-    let strewn = room.strewn.get_or_insert_with(|| Strewn::new(p.mapped.map.size, t.what));
+    let strewn = room.strewn.get_or_insert_with(|| Strewn::making(t.what));
     let mut lying = std::mem::take(&mut room.lying);
     strewn.tile_into(p, *t, &mut lying);
     room.sown.clear();
@@ -153,14 +153,18 @@ impl Specked {
                     *at = None;
                     self.there.push(spot);
                 }
-                At::Done(None) | At::Free | At::Failed => {
+                At::Done(None) | At::Free => {
                     *at = None;
                     self.spread.forgets(tile);
+                }
+                At::Failed => {
+                    *at = None;
+                    self.spread.fell(tile);
                 }
             }
         }
         self.spread.look(p, up, round, self.what);
-        self.spread.only(p, chart, (asks.haste == Haste::OneView).then_some(sight));
+        self.spread.only(p, chart, sight.alone.then_some(sight));
         self.ask(pool, asks);
         while self.there.len() > KEPT {
             let Some(old) = self.there.iter().position(|h| !self.spread.holds(h.tile)) else { break };

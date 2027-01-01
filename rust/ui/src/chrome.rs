@@ -37,6 +37,13 @@ pub enum Edge {
     SouthWest,
 }
 
+/// What is under a pointer on the window's frame: an edge it is sized by; its heading, or one of its three.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Under {
+    Edge(Edge),
+    Frame(Asked),
+}
+
 /// Which part of the window `inside` is laying out: the heading's row, after the title (its menus); the rest.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Part {
@@ -50,14 +57,13 @@ pub fn window(ui: &mut Ui, (title, full, sides): (&str, bool, f32), mut inside: 
     let screen = ui.max_rect();
     ui.painter().add(egui::epaint::PathShape::convex_polygon(look::cut(screen, CUT), look::GROUND, egui::epaint::PathStroke::NONE));
     look::frame(ui, screen.shrink(1.0), 1.0);
-    let row = Rect::from_min_size(pos2(screen.left() + 2.4 * UNIT, screen.top() + 0.8 * UNIT), vec2(screen.width() - 3.4 * UNIT, 2.4 * UNIT));
+    let row = row(screen);
     // (The heading's row moves the window, as a title bar would: given first, so what lies on it is pointed at before it.)
     let bar = ui.interact(row, ui.scope_id().with("bar"), Sense::click_and_drag());
     let named = ui.painter().text(pos2(row.left(), row.center().y), Align2::LEFT_CENTER, title, look::titled(1.2), look::CYAN);
     let mut asked = None;
     let mut right = row.right();
-    for (what, does) in [("close", Asked::Close), ("full", Asked::Full), ("away", Asked::Away)] {
-        let r = Rect::from_min_max(pos2(right - 2.4 * UNIT, row.top()), pos2(right, row.top() + 1.9 * UNIT));
+    for ((r, does), what) in three(row).into_iter().zip(["close", "full", "away"]) {
         right = r.left();
         if corner(ui, r, what, full) {
             asked = Some(does);
@@ -73,6 +79,27 @@ pub fn window(ui: &mut Ui, (title, full, sides): (&str, bool, f32), mut inside: 
     let rest = Rect::from_min_max(pos2(screen.left() + sides * UNIT, row.bottom() + 0.4 * UNIT), pos2(screen.right() - sides * UNIT, screen.bottom() - sides * UNIT));
     ui.scope_builder(UiBuilder::new().max_rect(rest), |ui| inside(ui, Part::Body));
     asked
+}
+
+/// The heading's row of a window.
+fn row(screen: Rect) -> Rect {
+    Rect::from_min_size(pos2(screen.left() + 2.4 * UNIT, screen.top() + 0.8 * UNIT), vec2(screen.width() - 3.4 * UNIT, 2.4 * UNIT))
+}
+/// Its three at the right of that row, from the right.
+fn three(row: Rect) -> [(Rect, Asked); 3] {
+    let at = |k: f32| Rect::from_min_size(pos2(row.right() - (k + 1.0) * 2.4 * UNIT, row.top()), vec2(2.4 * UNIT, 1.9 * UNIT));
+    [(at(0.0), Asked::Close), (at(1.0), Asked::Full), (at(2.0), Asked::Away)]
+}
+/// What is under a pointer at `at` on the frame of a window of `size` pixels, `ppp` of them a point, `full` whether it takes the whole screen: for a program that lays out nothing under that
+/// pointer (a copy given orders, its owner's hand on it). The whole heading moves the window, its menus with it.
+pub fn under(at: (f64, f64), size: (f64, f64), ppp: f32, full: bool) -> Option<Under> {
+    if let Some(e) = edge(at, size, f64::from(CUT * ppp)).filter(|_| !full) {
+        return Some(Under::Edge(e));
+    }
+    let [x, y, w, h] = [at.0, at.1, size.0, size.1].map(|v| v as f32 / ppp);
+    let row = row(Rect::from_min_size(pos2(0.0, 0.0), vec2(w, h)));
+    let on = three(row).into_iter().find(|(r, _)| r.contains(pos2(x, y))).map(|t| t.1);
+    on.or((!full && y <= row.bottom()).then_some(Asked::Drag)).map(Under::Frame)
 }
 
 /// One of the window's three, lit where pointed at; whether it was clicked.
@@ -169,5 +196,19 @@ mod tests {
         assert_eq!(edge((4.0, 880.0), size, cut), Some(Edge::SouthWest));
         assert_eq!(edge((1585.0, 890.0), size, cut), Some(Edge::SouthEast));
         assert_eq!(sizing(Edge::SouthEast), CursorIcon::ResizeNwSe);
+    }
+
+    #[test]
+    fn a_hand_on_our_frame_is_told_what_it_holds() {
+        let on = |x: f64, y: f64, ppp: f32, full: bool| under((x, y), (1600.0, 900.0), ppp, full);
+        assert_eq!(on(700.0, 30.0, 1.0, false), Some(Under::Frame(Asked::Drag)));
+        assert_eq!(on(700.0, 450.0, 1.0, false), None);
+        assert_eq!(on(3.0, 450.0, 1.0, false), Some(Under::Edge(Edge::West)));
+        // (Its three, from the right; at twice the pixels a point, twice as far in.)
+        let three = |ppp: f32| [0.5_f32, 1.5, 2.5].map(|k| on(f64::from(1600.0 - (1.0 + k * 2.4) * UNIT * ppp), f64::from(1.7 * UNIT * ppp), ppp, false));
+        let held = [Asked::Close, Asked::Full, Asked::Away].map(|a| Some(Under::Frame(a)));
+        assert_eq!([three(1.0), three(2.0)], [held, held]);
+        // (The whole screen taken, it is neither moved nor sized.)
+        assert_eq!([on(700.0, 30.0, 1.0, true), on(3.0, 450.0, 1.0, true)], [None, None]);
     }
 }

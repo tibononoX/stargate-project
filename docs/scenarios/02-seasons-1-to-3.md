@@ -6,7 +6,7 @@ A part of [SCENARIOS.md](../SCENARIOS.md), its index.
 
 **1.01-02 Children of the Gods** (arc). **The wall of addresses.** A ruin near a gate has a wall of carved symbols, some worn away. Players copy the readable rows before a sandstorm buries the door until the next calm day. A whole row opens a hidden world; a damaged one leaves a symbol or two to work out between friends. *1 or more. Has: hidden worlds, dust storms, dialling. Needs: a ruin, clues made by the server.*
 
-**1.03 The Enemy Within** (Earth). Nothing for a world of its own.
+**1.03 The Enemy Within** (Earth). **The gate that keeps ringing.** Every two hours someone calls your gate from outside, and nobody comes through. While it is held you cannot leave. Work out from the hours, and from what is thrown in, who wants in and why, then use the gap between two calls. *1 or more. Has: a gate dialled from outside, its 38 minutes. Needs: a shield or a door, something to read on what arrives.*
 
 **1.04 Emancipation** `CUSTOM` `RESCUE`. **The steppe's guest law.** A camp of riders welcomes you, but one of you breaks a rule nobody explained and becomes a guest who may not leave. The others learn the law by watching and asking, then find the clause that lets a stranger speak for another. A wrong guess costs a favour to work off; the right one makes the camp friendly on every later visit. *2 to 4. Has: plains worlds, characters. Needs: people to talk to, rules of conduct.*
 
@@ -34,7 +34,7 @@ A part of [SCENARIOS.md](../SCENARIOS.md), its index.
 
 **1.16 Cor-ai** `CUSTOM`. **You have been here before.** A village says one of you wronged it, and tries them by its own rule: the injured person is the judge. The others look for witnesses. No argument wins; what counts is what the accused does when danger comes in the middle of the trial. *2 to 4. Has: caves to hide in, a gate dialling in as the alarm. Needs: a village that remembers.*
 
-**1.17 Enigma** `SKY` `SECRET`. **Clever guests.** You pull ten strangers out of falling ash. They know far more than you, share none of it, and need a home. Each world you propose is too hot, too loud or too damp for them, until one fits. *1 or more. Has: volcanic worlds, ash, every planet's true figures. Needs: a request board ("find a world that...").*
+**1.17 Enigma** `SKY` `SECRET`. **Clever guests.** You pull ten strangers out of falling ash. They know far more than you, share none of it, and need a home. Each world you propose is too hot, too loud or too damp for them, until one fits. *1 or more. Has: volcanic worlds, ash, every planet's true figures. Needs: a request board ("find a world that..."); the dying world itself is planned ([volcanoes, 14](../rust-plan/33-volcanoes/14-worlds-that-die.md)).*
 
 **1.18 Solitudes** `STRANDED`. **Somewhere cold.** The wormhole jumps, and two of you land in an ice cave with a frozen DHD, not knowing where. The others get only what you can describe: how cold, how long the day, what sky through the crack. They search real planets until one matches, and dial it. Meanwhile you keep warm and keep trying the DHD. *2 to 6 in two groups. Has: ice caves, planets by physics, the star map, chat. Needs: a jumped wormhole, warmth as a need.*
 

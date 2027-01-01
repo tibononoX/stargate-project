@@ -40,6 +40,10 @@ A build, a test run, a run of pictures, a full check:
   one, by how much your last eight were off (`scripts/turnTold.mjs`).
   **One that runs `scripts/rustTests.mjs` says it by itself** (the owner's yes, 2026-12-29): by what those tests took the last time, put right as each ends (`scripts/turnTests.mjs`). Write the call plainly, in one
   line with its crates; still say a time, for what else it does. Played again on 55 such turns: 93 in 100 within twice, by their sessions' words 69.
+  **Since 2027-01-01** (the owner: "see if we can improve it even more"), a program of tests goes by the middle one of its last five runs in the same place, the laptop or this computer, which
+  differ by half to twice, and no more by its very last one wherever that was; the builds before them too. Played again on 327 such turns of two days: within a quarter 55 in 100 (49
+  before; the laptop's 63, before 54), off by 1.7 min, the middle one (2.0 before). By words, the line makes the same sum as the overview: 5 % too long, the middle one, no longer 33. Tried on 1,724 and not kept,
+  for it gained next to nothing: a sum by kind, the steps to come, the same command before, the wait. What is left is how full the computer is, and shaders to compile anew or not.
 - **The bar of your turn follows what it does** (the owner, 2026-12-25: "to actually show the progression of the current thing being done"): seen by the programs that run, a check, a build crate by crate, the
   programs of tests, the game open; what is to come is read from your script's words (`scripts/turnSteps.mjs`). Nothing to tell: write `cargo`, `vitest` and `drive.mjs --open` plainly in it, in the order they run.
 - Run it in the background, and write the next piece or its test meanwhile.
@@ -51,8 +55,14 @@ A build, a test run, a run of pictures, a full check:
   at a time for all, on three threads (one under Slower) after everything else, never beside a timing or the owner's game nor while paused. Where it does not compile, your command ends at once with all the errors and "NOT RUN", and its
   place in line is kept for 15 minutes: mend them all, ask again the same way. What waits for that build waits on. Errors that are nothing to this job: `--unchecked`. It says nothing of tests, of clippy, nor of
   what you write after the look: read your change once whole before you ask, all the same.
+- **A list of orders for a driven copy is read before it takes its place** (the night of 2026-12-31: five copies and more lost after half an hour in line, each to one wrong order): `drive.mjs --do=<file>`, with `--open=` or
+  `--build`, is refused at once with each wrong line and why, no place taken (`scripts/turnList.mjs`). It is read by the program it opens, or by your last build: an order newer than that build, `--unchecked`. Words alone: what
+  passes and fails in the game is in rust/docs/recipes/driving-an-open-copy.md. A list your script names by a variable, or writes later, is not looked at. What else every job is asked first, and the job that is described in
+  place of a script of your own: [18](18-a-job-described.md).
 - **The turns' own scripts change while you wait**: nothing to do. Your turn goes on by the new ones within half a minute, in the place it has (`scripts/turnRenew.mjs`; the owner, 2026-12-29:
   "laptop's not getting a 2nd job as it should", the jobs that waited having begun by the old ones).
+- **After a power cut, ask again the same way**: your job has the place it had in line, for three hours from the computer's start; one that was running goes first (`scripts/turnCut.mjs`; the cut of 2027-01-01, 17:32, had
+  left 14 of 15 places full of zeros). Look first at the files you wrote in the minutes before it: one may be full of zeros and still have its size.
 - **A build clears its own old scraps as it starts** (the owner, 2026-12-25: "F: will need a cleanup soon"): the folders of `<target>/<profile>/incremental` nothing was written in for 8 hours, in that job's own
   build folder (`CARGO_TARGET_DIR`), not while another running job has the same, nor for a timing (`scripts/turnClear.mjs`). What it costs: that crate compiled whole once. `deps` is left: yours to clear (4).
 - One command a turn: what you type between two commands is not a turn. Several in one: `-- bash -c "a && b"`.

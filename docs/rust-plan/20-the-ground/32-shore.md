@@ -1,6 +1,6 @@
 # The ground, 32: the shore
 
-Part of [the ground](../20-the-ground.md). Researched on 2026-12-26 by Doc - Research and plans; the fourth of the eleven grounds the owner agreed to that day ([part 28](28-more-grounds.md)). It covers what lies between the lowest tide and the last dune: beaches, the first dunes, tidal mud and marsh, rock platforms. Where coasts run and how the sea floor falls is [2.14](../../terrain/2.14-coasts.md)'s; the water itself is not here. Nothing of it is drawn yet.
+Part of [the ground](../20-the-ground.md). Researched on 2026-12-26 by Doc - Research and plans; the fourth of the eleven grounds the owner agreed to that day ([part 28](28-more-grounds.md)). It covers what lies between the lowest tide and the last dune: beaches, the first dunes, tidal mud and marsh, rock platforms. Where coasts run and how the sea floor falls is [2.14](../../terrain/2.14-coasts.md)'s; the water itself is not here. Drawn outside the game on 2026-12-27 and agreed; **its sand is in the game since 2027-01-01** ([how](#how-it-goes-in-the-game)).
 
 **How sure**: a letter in brackets is a source, at the end; **"told"** there means a search told it, the page was not opened. **[c]** is common knowledge, not checked. **[p]** is my own judgement or sum. Nothing here was tried in the game.
 
@@ -97,6 +97,27 @@ Part of [the ground](../20-the-ground.md). Researched on 2026-12-26 by Doc - Res
 **In games** the best shores are remembered for the wet edge: how the last thin water darkens the sand and how it dries. A judgement from common knowledge, no source.
 
 **What looks fake** [p]: sand that ends in grass along one clean line; the same width all along; a beach on every coast; sand up a cliff; water that meets dry pale sand; dunes with no gap; marsh creeks like cracks in clay.
+
+## How it goes in the game
+
+**Stopped here** (the owner, 2027-01-01: "Don't bother too muhc with beaches or coastlines, we're looking into redoing it fully"): the sand and its mends stay in the game as they are; the salt marsh (step 5), rock shores (6) and what is left below wait for the coasts' own plan. The marsh's first version, built and never looked at, is kept on the branch `claude/rust-game-marsh` (`marshes.wgsl`, `marshesSeen.wgsl`), to take from or to throw away.
+
+Begun on 2026-12-30, after bare rock; paused that evening, **gone on with since 2026-12-31** (the owner). The sand was handed over on 2027-01-01, looked at on coasts of worlds 8, 20 and 3000; **its cost is not measured** (`shores.wgsl` its shape, `shoresSeen.wgsl` its pixels, `world/tests/sands.rs` its slope on seven real coasts). About half of the coasts are sand, in stretches of some km; no tidal flat where there is sand (`shallowsOver`), so the marsh of step 5 goes on the other half. Where to see one: world 20, 35.94503N 33.14741W (its dune, its gaps) and 57.30590S 24.96581E. Before it, a beach was whatever stands under 1 m over the sea (`cw16_`, `made/cover.wgsl` `coverWeights`), heaped 0.8 m high within a step of the water (`shored`, `made/relief.wgsl`).
+
+**Whose is what**: the beach's own shapes and the sand the sea has wetted are the ground's; waves, foam, bars of surf, how far the water runs up and the tide are [the water's](../28-water/06-who-and-choices.md) (WA7, WA10). No shoreline moves: every shape starts at the sea's level, where the land meets it today.
+
+**The sea bed's step** (found by the water's WA3): `shored` lays up to 4 m more depth within a step of the water. The shore's rule takes that off and lets the beach's own face go on down, those 4 m coming over some 30 to 150 m. Settled with World - Water on 2026-12-31: the ground from the last dune to some 4 to 6 m under the sea is the ground's, all of the water its own. A plain slope, no bars for now. Its bed: no more than some 0.5 m between two points 2 m apart but at rock faces, no kink on the way down to the map's floor, small relief under 10 cm or in the paint alone, one depth wherever it is read. The wet band is painted up to 0.9 m until WA7 tells a height. Not touched until WA6 is merged: `apart.wgsl`, `sea.wgsl`, `seaWaves.wgsl`, `pass/water.wgsl`, `made/pass_pack_corners.wgsl`, `draw/src/waters.rs`. To look at: world 3000, 10.320747N 119.006848E.
+
+1. **How far from the sea**: height over slope. The slope is the map's own with a twenty-fifth of the hills' (`uphill_`, `hillsWay_`: with `slopeWay_`, its ledges and gullies in it, the way to the sea leapt and a dune stood up 4.4 m at once), never under 1 in 250; the height is the land's as it is told now, today's 0.8 m taken off.
+2. **Sand** (`world/rules/shores.wgsl`, new; called in `landAt`, `made/pieces.wgsl`, before `shallowsOver`): the face, by the slope behind it (gentle: long and of fine sand; steeper: short, of shingle), its flat top, first mounds, the dune with its gaps, the damp hollow, then the land as it was. None where the coast is steep.
+3. **Its mark**: low 8/15 with high from 10/15 to 1, by how sandy, beside bare rock's 7/15 (`soils.wgsl`, `made/inputs.wgsl`, `made/cover.wgsl`), so that the paint, the grass and the stones all follow it.
+4. **What the pixel adds** (`shoresSeen.wgsl`): the wet band, dark and shining, the weed's broken line, shells, the dune's pale grass.
+5. **Salt marsh**, where `shallows.wgsl` lays its tidal flats now and it is not hot: creeks that wind and widen to the mud, banks with an edge, pools with no way out.
+   - What the sand found on every coast, mended with it: the 4 m step under the sea goes on steep coasts too (not under cliffs), and the 0.8 m heap at the water comes over some 8 m; thaw's channels no longer go on under the sea (`landAt`'s `kept_`, by how high the land really stands); under thin water the floor is the sea's pale one, not black mud (`groundByWater`), and sea grass begins some 1 to 4 m down (`seaDepth.wgsl`).
+   - **Mended before the marsh** (2027-01-01, for 0.2.2: tickets 307 and 308, and World - Water's two words on the milky band and the dark line where its waves drain off): the beach's own sand and stones go on down to 1 m, and its planet's pale floor comes over them from there to the still line (`seaFrom_`, farPages.wgsl; `pale`, `under_` and `bedBare_`, `groundByWater`). The tiles of open sea go by the same depth (`bank`, pass/sort.wgsl): by another they stood in steps along every shore.
+   - A mangrove's black mud lies on dry flats alone, 15 to 40 cm over the sea at the least (`coversHere`, by the bed's slope, which pass_pack.wgsl now carries over the water's edge; a beach's foot may lie dead level at the sea's height, and a strip of mud 40 m long was left there), its breathing roots where they reach the air (`wetKind`), and no mangrove where the bed is steep (`wetBed_`): a band of mud, and rows of dots, ran along World 3000's beach, and mud in teeth up World 104717's. A badland's side goes down under the sea as it is, no beach laid on it (`shoreSheer_`, shores.wgsl).
+   - **Left**: what the sand, and the metre of bed now seen, cost: both to be timed.
+6. Then a rock shore's platform and pools; a stream's fan is left to the rivers.
 
 ## What a first drawing must show, most important first
 

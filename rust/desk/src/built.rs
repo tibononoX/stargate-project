@@ -39,12 +39,16 @@ fn tags(git: &Path) -> Vec<String> {
     let packed = std::fs::read_to_string(all.join("packed-refs")).unwrap_or_default();
     each.chain(packed.lines().filter_map(|l| Some(l.split_once(" refs/tags/")?.1.to_string()))).collect()
 }
+/// (Those before the game is finished begin with an `a`, and are below all others; the first ones went out without it.)
 fn next(tags: &[String]) -> String {
     let of = |t: &String| {
-        let mut n = t.strip_prefix("game-v")?.split('.').map(|n| n.parse::<u32>().ok());
-        Some((n.next()??, n.next()??, n.next()??))
+        let v = t.strip_prefix("game-v")?;
+        let finished = !v.starts_with('a') && !v.starts_with("0.");
+        let mut n = v.trim_start_matches('a').split('.').map(|n| n.parse::<u32>().ok());
+        Some((finished, n.next()??, n.next()??, n.next()??))
     };
-    tags.iter().filter_map(of).max().map_or_else(|| "0.1.0".into(), |(a, b, _)| format!("{a}.{}.0", b + 1))
+    let (finished, a, b, _) = tags.iter().filter_map(of).max().unwrap_or_default();
+    format!("{}{a}.{}.0", if finished { "" } else { "a" }, b + 1)
 }
 
 /// `cc77e10b+, 24 Dec 07:43`: the last commit of that folder before the program was linked; `+`, a source changed between the two.
@@ -85,7 +89,7 @@ fn commit_at(log: &str, moment: u64) -> Option<(String, u64)> {
         let at = last.nth(1)?.parse().ok()?;
         Some((who.split(' ').nth(1)?.get(..8)?.to_string(), at))
     };
-    log.lines().filter_map(each).filter(|c| c.1 <= moment).last()
+    log.lines().filter_map(each).rfind(|c| c.1 <= moment)
 }
 /// Whether a source was written between the two (a merge writes its files a moment before git notes it).
 fn changed(root: &Path, from: u64, to: u64) -> bool {
@@ -135,12 +139,14 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("stargate-built-{}", std::process::id()));
         std::fs::create_dir_all(dir.join("refs/tags")).expect("a folder");
         std::fs::create_dir_all(dir.join("worktrees/a")).expect("a folder");
-        assert_eq!(next(&tags(&dir)), "0.1.0");
+        assert_eq!(next(&tags(&dir)), "a0.1.0");
         std::fs::write(dir.join("packed-refs"), "# pack-refs\n12ab refs/heads/live\n34cd refs/tags/game-v0.9.2\n^56ef\n").expect("written");
         std::fs::write(dir.join("refs/tags/game-v0.10.1"), "").expect("written");
         std::fs::write(dir.join("refs/tags/alpha-dev-build-1.0"), "").expect("written");
         std::fs::write(dir.join("worktrees/a/commondir"), "../..\n").expect("written");
-        assert_eq!((next(&tags(&dir)), next(&tags(&dir.join("worktrees/a")))), ("0.11.0".into(), "0.11.0".into()));
+        assert_eq!((next(&tags(&dir)), next(&tags(&dir.join("worktrees/a")))), ("a0.11.0".into(), "a0.11.0".into()));
+        let of = |more: &str| next(&["game-v0.10.1".into(), format!("game-v{more}")]);
+        assert_eq!([of("a0.2.0"), of("a1.2.7"), of("1.0.0")], ["a0.11.0", "a1.3.0", "1.1.0"]);
         std::fs::remove_dir_all(&dir).expect("cleared");
     }
     #[test]

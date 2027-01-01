@@ -1,7 +1,7 @@
 //! The laptop's place, over the network (the owner, 2026-12-29: "show a separate "over network" turn slot, with its status (connected or not etc)").
 use super::{Read, Slot, slot};
 use crate::clock::since;
-use crate::read::laptop::{Laptop, Link, Takes};
+use crate::read::laptop::{CARD, Laptop, Link, Takes};
 use crate::read::turns::{Done, Ticket};
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -35,7 +35,7 @@ pub fn far(r: &Read, now: i64) -> Option<Far> {
 fn idle(l: &Laptop, next: &[Ticket]) -> Option<Empty> {
     let beside = |t: &Ticket| match () {
         _ if t.far == Some(Takes::Whole) && !l.jobs.is_empty() => Some(Empty::Locked("the next one needs all its memory".into())),
-        _ if t.far == Some(Takes::Card) && l.jobs.iter().any(|j| j.far == Some(Takes::Card)) => Some(Empty::Locked("the next one draws, as the job there does: one at a time".into())),
+        _ if l.jobs.iter().any(|j| matches!((t.far, j.far), (Some(a), Some(b)) if !a.beside(b))) => Some(Empty::Locked("its graphics card does not hold the next one beside the job there".into())),
         _ => None,
     };
     // (One that must wait there holds back nobody, `free` of scripts/laptop.mjs: locked, where all of them must; by the first.)
@@ -57,23 +57,18 @@ pub enum Empty {
 pub fn may(takes: Takes) -> &'static str {
     match takes {
         Takes::Little => "Can run on the laptop",
-        Takes::Card => "Can run on the laptop, beside a job that does not draw: its graphics card holds one that does",
+        Takes::Card(CARD) => "Can run on the laptop, beside a job that does not draw: it may need all its graphics card",
+        Takes::Card(_) => "Can run on the laptop, beside another as far as its graphics card holds both",
         Takes::Whole => "Can run on the laptop, with nothing beside it: it needs all its memory",
     }
 }
+/// It takes none for the moment.
+const SHORT: &str = "its memory is taken just now";
 /// A job there that takes all its memory.
 pub const ALONE: &str = "the job there needs all its memory";
 /// Whether the laptop gave that job back, to be done here.
 pub fn gave(d: &Done) -> bool {
     !d.good && d.ticket.away && !d.ticket.now.is_empty()
-}
-/// What it had to do with it, for the words under the mouse.
-pub fn did(d: &Done) -> String {
-    match d.ticket.away {
-        true if gave(d) => format!("\n\nThe laptop gave it back ({}): what had passed there was kept, the rest is done here.", d.ticket.now),
-        true => "\n\nThe laptop did it.".into(),
-        false => String::new(),
-    }
 }
 
 impl Far {
@@ -88,11 +83,15 @@ impl Far {
             }
         }
     }
+    /// The desktop reaches it, and its own overview is open.
+    pub fn answers(&self) -> bool {
+        matches!(self.link, Link::Here | Link::Full | Link::Short | Link::Refuses)
+    }
     pub fn stands(&self) -> Stands {
         match self.link {
             Link::Off | Link::Refuses | Link::Shut => Stands::Off,
             Link::Away(_) => Stands::Gone,
-            Link::Asked | Link::Here | Link::Full => Stands::Ready,
+            Link::Asked | Link::Here | Link::Full | Link::Short => Stands::Ready,
         }
     }
     pub fn name(&self) -> &'static str {
@@ -102,7 +101,7 @@ impl Far {
             Link::Refuses => "Paused there",
             Link::Shut => "Closed there",
             Link::Away(_) => "Not connected",
-            Link::Here | Link::Full => "Connected",
+            Link::Here | Link::Full | Link::Short => "Connected",
         }
     }
     /// What stands in a place of its own that has no job.
@@ -116,6 +115,7 @@ impl Far {
             _ if self.paused => Empty::Locked("the turns are paused".into()),
             _ if self.big => Empty::Locked(ALONE.into()),
             Link::Full => Empty::Locked("one at a time, it is set to Slower".into()),
+            Link::Short => Empty::Locked(SHORT.into()),
             Link::Here => self.why.clone().unwrap_or(Empty::Free("free")),
         }
     }
@@ -131,6 +131,7 @@ impl Far {
             (Link::Off, None) => "it is given no job".into(),
             (Link::Asked, None) => String::new(),
             (_, Some(s)) => s.doing.clone(),
+            (Link::Short, None) => SHORT.into(),
             (Link::Here | Link::Full, None) if self.paused => "paused".into(),
             (Link::Here | Link::Full, None) => "free, for the next tests that can go there".into(),
         }

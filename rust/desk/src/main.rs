@@ -1,6 +1,6 @@
 // (The game as a player has it opens no console beside its window: `desk::away`.)
 #![cfg_attr(not(feature = "watch"), windows_subsystem = "windows")]
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use web_time::Instant;
 
@@ -25,16 +25,24 @@ fn main() {
         std::process::exit(i32::from(!all));
     }
     let mut args: Vec<String> = std::env::args().skip(1).collect();
-    let mut first = None;
+    let (mut first, mut own_world) = (None, None);
+    let mut alone = None;
     if AWAY {
         let own = root().unwrap_or_default();
+        // (A picture or a timing asked of it keeps nothing.)
+        if Told::of(args.clone().into_iter()).is_ok_and(|t| t.window() && t.drive.is_none() && !t.help) {
+            alone = away::alone(&own);
+            if alone.is_none() {
+                return away::open_already();
+            }
+        }
         let well = Reports::ended_well(&own.join("logs"));
         args = away::told(args, well, || {
             let save = away::save(&own);
-            away::first_world(&save, well).unwrap_or_else(|| first.insert(away::First::new(save)).seed())
+            away::first_world(&save, well).inspect(|s| own_world = Some(*s)).unwrap_or_else(|| first.insert(away::First::new(save)).seed())
         });
     }
-    let told = Told::of(args.into_iter()).and_then(|t| Ok((root()?, Told { from: desk::start::From { first, ..t.from }, ..t })));
+    let told = Told::of(args.into_iter()).and_then(|t| Ok((root()?, Told { from: desk::start::From { first, own: own_world, ..t.from }, ..t })));
     let (root, t) = match told {
         Ok(told) if told.1.help => {
             println!("{HELP}");
@@ -64,6 +72,8 @@ fn main() {
         Ok(()) => reports.ended(),
         Err(e) => {
             reports.failed(&e);
+            // (Its window may stay up for long: another may begin meanwhile.)
+            drop(alone);
             eprintln!("{e}");
             if played {
                 away::stopped(&e, reports.folder());
@@ -75,6 +85,10 @@ fn main() {
 
 fn run(mut t: Told, root: PathBuf, reports: &Arc<Reports>, began: Instant) -> Result<(), String> {
     desk::resume::started(&mut t, &root);
+    if let Some(to) = &t.shaders {
+        let card = Card::new(t.by)?;
+        return desk::kept::laid(&card, &Pool::for_this_computer(), &open::trust(&card, t.by, &desk::files::cache(&root)), to.as_ref());
+    }
     if t.warm && t.world.is_some() {
         return shot::warmed(&t, &root, reports);
     }
@@ -87,7 +101,7 @@ fn run(mut t: Told, root: PathBuf, reports: &Arc<Reports>, began: Instant) -> Re
     }
     let pool = Pool::for_this_computer();
     if t.window() {
-        return window::open(window::Opened { told: t, root, folder, pool, reports: reports.clone(), began }, window::Page);
+        return window::open(window::Opened { told: t, root, folder, late: base::late::Late::of(&pool), pool, reports: reports.clone(), began }, window::Page);
     }
     let card = Card::new(t.by)?;
     println!("{}", card.name);
@@ -119,7 +133,7 @@ fn run(mut t: Told, root: PathBuf, reports: &Arc<Reports>, began: Instant) -> Re
         std::fs::write(to, &picture).map_err(|e| format!("{to}: {e}"))?;
         println!("{to}: {} x {}", scene.size()[0], scene.size()[1]);
         if t.lose {
-            return lost(t.by, &card, &pool, scene, &picture);
+            return lost((t.by, &desk::files::cache(&root)), &card, &pool, scene, &picture);
         }
     }
     Ok(())
@@ -134,12 +148,12 @@ fn turned(mut eye: Eye, by: &[f32]) -> Eye {
     eye
 }
 
-fn lost(by: By, card: &Card, pool: &Pool, scene: Scene, before: &[u8]) -> Result<(), String> {
+fn lost((by, cache): (By, &Path), card: &Card, pool: &Pool, scene: Scene, before: &[u8]) -> Result<(), String> {
     card.lose();
     println!("lost: {}", card.lost());
     let from = Instant::now();
     let card = Card::new(by)?;
-    let mut scene = scene.again(&card.device, &card.queue, pool, PLAIN)?;
+    let mut scene = scene.again(&card.device, &card.queue, pool, (PLAIN, open::trust(&card, by, cache)))?;
     open::waited(&mut scene, pool)?;
     let after = bench::picture(&card, &mut scene)?;
     let other = before.iter().zip(&after).filter(|(a, b)| a != b).count();

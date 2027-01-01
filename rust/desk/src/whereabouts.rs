@@ -14,7 +14,7 @@ pub fn ground_frame(p: &world::worlds::Placed) -> [f64; 9] {
 }
 
 /// The free camera is in space from so high, m.
-const FREE_IN_SPACE: f64 = 100_000.0;
+pub const FREE_IN_SPACE: f64 = 100_000.0;
 /// The level of the star map that fits where one is (`ui::MapLevel::fitting`).
 pub fn fits(f: &Flown) -> ui::MapLevel {
     let ship = f.ship.as_ref().map(|s| &s.flying);
@@ -22,6 +22,17 @@ pub fn fits(f: &Flown) -> ui::MapLevel {
     // (Aboard, the jumper's own say; the free camera, by its height.)
     let space = if f.seated || f.walks { ship.is_some_and(|s| s.aloft.is_some() || s.far.is_some()) } else { f.high() > FREE_IN_SPACE };
     ui::MapLevel::fitting(f.on_the_land() || stands, space)
+}
+
+/// The hour where one is, 0 to 24.
+pub fn hour(f: &Flown) -> f64 {
+    let place = f.over.place();
+    let east = |up: [f64; 3]| lat_lon_on_planet(place.mapped.facts.seed, up)[1].to_degrees();
+    hour_at(f, east(place.globe.to_map(f.at.up)), east(place.gate.place.up))
+}
+/// The hour at the gate, and as far again as one is east of it, degrees.
+fn hour_at(f: &Flown, here: f64, gate: f64) -> f64 {
+    (f.over.light.hour.heavens.hour + (here - gate) / 15.0).rem_euclid(24.0)
 }
 
 /// Where one is, its world, its system, as the screens tell them; `on` the world last named in its system, and the body the rules call it.
@@ -33,10 +44,8 @@ pub fn here_of(here_is: &mut ui::Here, on: &mut Option<Named>, f: &Flown, (dev, 
     let seed = facts.seed;
     let here = lat_lon_on_planet(seed, place.globe.to_map(f.at.up)).map(f64::to_degrees);
     let gate = lat_lon_on_planet(seed, place.gate.place.up).map(f64::to_degrees);
-    let heavens = &f.over.light.hour.heavens;
     let in_space = f.ship.as_ref().is_some_and(|s| s.flying.aloft.is_some());
-    // (The hour at the gate, and as far again as one is east of it.)
-    here_is.hour = Some((heavens.hour + (here[1] - gate[1]) / 15.0).rem_euclid(24.0));
+    here_is.hour = Some(hour_at(f, here[1], gate[1]));
     // (On foot, of the feet: the eye goes up with the map.)
     let high = f.walking.feet().filter(|_| f.walks && !f.seated).map_or_else(|| f.high(), |p| (p[1] - f.over.under.high).max(0.0));
     here_is.on = (!in_space).then_some([here[0], here[1], high]);
@@ -140,12 +149,13 @@ pub fn compass_of(f: &Flown) -> Option<ui::ground::Compass> {
     let at = f.walking.drawn.filter(|_| f.walks && !f.seated)?;
     let place = f.over.place();
     let way = unit(place.globe.to_map(at.up));
-    let to = f.placed.going.at.map(|a| {
-        let there = unit(place.globe.to_map(a.at));
+    let bearing = |to: [f64; 3]| {
+        let there = unit(place.globe.to_map(to));
         let along: [f64; 3] = core::array::from_fn(|i| there[i] - way[i] * dot3(way, there));
-        ui::ground::Pointed { bearing: bearing_of(way, along, [0.0, 1.0, 0.0]), far: a.far, rise: a.rise, sign: a.sign }
-    });
-    Some(ui::ground::Compass { heading: heading(f, &at), to })
+        bearing_of(way, along, [0.0, 1.0, 0.0])
+    };
+    let to = f.placed.going.at.map(|a| ui::ground::Pointed { bearing: bearing(a.at), far: a.far, rise: a.rise, sign: a.sign });
+    Some(ui::ground::Compass { heading: heading(f, &at), to, beside: f.beside(bearing) })
 }
 /// The compass's way an eye there looks along the ground, degrees from the north, 90 the east.
 pub fn heading(f: &Flown, at: &At) -> f64 {
@@ -214,12 +224,13 @@ mod tests {
     fn what_is_far_off_lies_out_of_the_map_s_view_its_own_way() {
         let e = sim::rig::Eye { at: [0.0, 1000.0, 0.0], yaw: 0.0, pitch: 1.45, roll: 0.0 };
         let by = (800.0, [1600.0, 900.0]);
-        for a in (0..12).map(|k| f64::from(k) * 0.5236) {
+        use std::f64::consts::{FRAC_PI_6, PI, TAU};
+        for a in (0..12).map(|k| f64::from(k) * FRAC_PI_6) {
             let p = [1.6e7 * a.sin(), 300.0, -1.6e7 * a.cos()];
             let [x, y] = on_window(&e, brought_near(&e, p, 100.0), by).expect("before the eye");
             let (x, y) = (f64::from(x) - 800.0, f64::from(y) - 450.0);
             assert!(x.abs() > 800.0 || y.abs() > 450.0, "at {a}: {x} {y} in the view");
-            assert!(((x.atan2(-y) - a + 3.1416).rem_euclid(6.2832) - 3.1416).abs() < 0.3, "at {a}: {x} {y}");
+            assert!(((x.atan2(-y) - a + PI).rem_euclid(TAU) - PI).abs() < 0.3, "at {a}: {x} {y}");
         }
         assert_eq!(brought_near(&e, [50.0, 120.0, 20.0], 100.0), [50.0, 120.0, 20.0]);
     }

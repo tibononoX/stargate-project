@@ -9,7 +9,7 @@ use super::*;
 /// A turn that begins or ends moves no other: each keeps its place until it is over, and the next takes the first that is free.
 #[test]
 fn a_turn_keeps_its_place_until_it_is_over() {
-    let slot = |since: i64| Slot { job: Job::Build, heavy: false, who: format!("w{since}"), doing: String::new(), about: String::new(), way: None, since, usual: None, timing: false, kept: false, play: false };
+    let slot = |since: i64| Slot { job: Job::Build, heavy: false, who: format!("w{since}"), doing: String::new(), tip: overview::view::tips::Tip::default(), way: None, since, usual: None, timing: false, kept: false, play: false };
     let mut kept = Vec::new();
     let mut now = |running: &[i64]| {
         kept = places(&kept, &running.iter().map(|s| slot(*s)).collect::<Vec<_>>(), 3);
@@ -253,7 +253,7 @@ fn a_run_is_opened_from_the_summary_and_the_three_views_are_a_click_away() {
     let mut buttons = across(&open, 200.0, 7..95);
     buttons.retain(|b| *b != open.run);
     buttons.dedup();
-    assert_eq!(buttons, named(&[None, Some("Trends"), Some("Targets")]));
+    assert_eq!(buttons, named(&[None, Some("Trends"), Some("Targets"), Some("Players")]));
 }
 
 /// Over its page's name stands how much of the game is to come live, whole, as the page itself has it; nothing once all of it is.
@@ -262,9 +262,9 @@ fn the_game_s_name_says_how_much_is_to_come_live() {
     use overview::pages::{Page, mark};
     use overview::view::branches::Live;
     let mut v = All::made().view(NOW);
-    v.tree.live = Some(Live { when: "Thu 24 Dec".into(), to_come: 191, ..Live::default() });
+    v.tree.live = Some(Live { when: "a0.2.0, Thu 24 Dec, 13:20".into(), to_come: 191, ..Live::default() });
     let told = |v: &overview::view::View| mark(Page::Game, v);
-    assert_eq!(told(&v), Some(("+191".into(), "191 to come live: not in the build of Thu 24 Dec yet".into())));
+    assert_eq!(told(&v), Some(("+191".into(), "191 to come live: not in a0.2.0, Thu 24 Dec, 13:20 yet".into())));
     v.tree.live = Some(Live::default());
     assert_eq!(told(&v), None);
     v.tree.live = None;

@@ -33,7 +33,7 @@ impl crate::flown::Flown {
             return [0.0, 0.0, 0.0, 2.0];
         }
         let to = [sun.at[0], sun.at[1], -sun.at[2]];
-        let [x, y, z] = crate::dhd_hand::view_axes(&self.at).map(|a| (a[0] * to[0] + a[1] * to[1] + a[2] * to[2]) as f32);
+        let [x, y, z] = self.eye_axes().map(|a| (a[0] * to[0] + a[1] * to[1] + a[2] * to[2]) as f32);
         // (Its third way is back.)
         [x, y, -z, sun.radius.cos() as f32]
     }
@@ -58,7 +58,7 @@ impl crate::flown::Flown {
     /// their light as much as it sees of it, its view so high for its width (`tall`). None: no ship here.
     pub(crate) fn cabin_seen(&self, tall: f64) -> Option<(InCabin, bool)> {
         let wide = f64::from(self.wide());
-        let eye = Gaze { at: self.eye_there(), axes: crate::dhd_hand::view_axes(&self.at), half: [wide, wide * tall] };
+        let eye = Gaze { at: self.eye_there(), axes: self.eye_axes(), half: [wide, wide * tall] };
         self.vessels().filter_map(|v| self.cabin_of(v, &eye)).reduce(|a, b| if b.0.share > a.0.share { b } else { a })
     }
     pub(crate) fn cabin_of(&self, (p, boarding): (&Piloting, Option<&Boarding>), eye: &Gaze) -> Option<(InCabin, bool)> {
@@ -72,6 +72,16 @@ impl crate::flown::Flown {
     pub(crate) fn eye_there(&self) -> [f64; 3] {
         let [x, z] = self.over.under.chart.flat(self.at.up, self.over.radius());
         [x, self.at.y, z]
+    }
+    /// How much of the light on level ground is the sky's, the rest its sun's, 0 to 1.
+    pub(crate) fn sky_share(&self) -> f64 {
+        let (f, three) = (&self.moment.frame, |v: base::num::V3<f32>| [f64::from(v.x), f64::from(v.y), f64::from(v.z)]);
+        let lux = |direct: [f64; 3]| outside_lux(direct, three(f.u_ambient), f64::from(f.u_sunTo.y), 1.0);
+        lux([0.0; 3]) / lux(three(f.u_direct)).max(1e-12)
+    }
+    /// Its axes there: right, up, back.
+    pub(crate) fn eye_axes(&self) -> [[f64; 3]; 3] {
+        crate::dhd_hand::view_axes(&self.at)
     }
     /// Where the jumper is, as the eye this frame is drawn from is told (`Moment::stood`): what the smoothing over frames looks for its hull and its
     /// cabin by (ticket 135: they shivered as it flew, looked for where the land had been). From the eye as it is drawn, on its chart.
@@ -115,6 +125,21 @@ impl crate::flown::Flown {
         scene.ship_in_turn(0);
         done.map(|()| (&"the ships" as &&str, from, from.elapsed()))
     }
+    /// Whether a ship of this world is not shown yet as it is seen from here (`Flown::waited`): not put there, or its model still made.
+    pub(crate) fn ships_unseen(&self) -> bool {
+        // (Put there by the beats of play alone: waited for where those run, not by a picture's frames.)
+        let plays = !self.whole && self.posed.is_none() && self.berths.on == Some(self.which());
+        plays && self.ships_to_come() || self.vessels().any(|v| self.shipped.iter().find(|s| s.who == Some(v.0.id)).is_none_or(Shipped::waits))
+    }
+    /// Each ship here: whether it is all there, as it is seen.
+    pub fn ships_told(&self) -> Vec<bool> {
+        self.shipped.iter().filter(|s| s.who.is_some()).map(|s| !s.waits()).collect()
+    }
+    /// The ships here drawn at each of their levels, one after another, from now on; whether they all were (none here: so they were).
+    pub fn ships_had(&mut self) -> bool {
+        self.shipped.iter_mut().for_each(|s| s.every = true);
+        self.vessels().all(|v| self.shipped.iter().any(|s| s.who == Some(v.0.id) && s.had()))
+    }
     /// A place for each ship that is here: the one it had; else one no ship here has, of its craft if there is one, that has its meshes already.
     fn places_told(&self, shipped: &mut Vec<Shipped>) {
         for id in self.vessels().map(|v| v.0.id) {
@@ -141,8 +166,8 @@ impl crate::flown::Flown {
     }
     /// The eye as a ship is seen from it.
     pub(crate) fn eye_seen(&self, scene: &Scene, focal: f64) -> Seen {
-        let size = scene.size();
-        Seen { eye: self.eye_there(), axes: crate::dhd_hand::view_axes(&self.at), px: focal, size: (f64::from(size[0]), f64::from(size[1])) }
+        let size = scene.drawn_size();
+        Seen { eye: self.eye_there(), axes: self.eye_axes(), px: focal, size: (f64::from(size[0]), f64::from(size[1])) }
     }
     /// One of them this frame, on this world's chart.
     fn ship_beat(&self, (p, boarding): (&Piloting, Option<&Boarding>), shipped: &mut Shipped, (card, pool): (&Card, &base::jobs::Pool), scene: &mut Scene, focal: f64) -> Result<(), String> {
@@ -162,7 +187,7 @@ impl crate::flown::Flown {
         let lit = lit.unwrap_or_else(|| plan.of(lamps_dimmed(look.power, look.panels, look.dials, self.outside(), self.ship_flown(boarding))));
         let (power, panels) = plan.told(&lit);
         // (Its glow is a part of the jumper's model alone.)
-        let head = self.head_lit(b.craft) && b.craft.rooms().is_none();
+        let head = self.head_lit(p.id) && b.craft.rooms().is_none();
         (look.power, look.panels, look.groups, look.head) = (power, Some(panels), Some(lit), if head { 1.0 } else { 0.0 });
         look.whites = p.switches.taken();
         let ((lit, to), space) = (self.air_lit(), self.in_space().filter(|_| p.flying.aloft.is_some()));

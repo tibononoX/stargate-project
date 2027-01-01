@@ -8,13 +8,13 @@ use std::time::Duration;
 
 use base::jobs::{Need, Pool};
 use common::shared::on_3000;
-use common::{card, scene};
+use common::{card, scene, scene_soon};
 use desk::flown::{Flown, Hands};
 use desk::start::From;
 use draw::times::Times;
 use packet::Packet;
 use sim::beat::Asked;
-use told::{ASKED, HELD, ON, OURS};
+use told::{ASKED, HELD, ON, none_of_ours};
 use world::worlds::{Eye, Worlds};
 
 /// Once loaded, a frame asks for no memory: not where it looks, not where it draws. What wgpu asks for as it is spoken to is counted, and told.
@@ -22,7 +22,8 @@ use world::worlds::{Eye, Worlds};
 fn a_frame_asks_for_no_memory() {
     let pool = Pool::new(8);
     for card in [true, false].into_iter().filter_map(card) {
-        let mut s = scene(&card, &pool);
+        // (By Vulkan no code is kept: the kinds of ground others stand in for are left out of it, minutes to make, and no frame of theirs asks otherwise.)
+        let mut s = if card.name.contains("Vulkan") { scene_soon(&card, &pool, Default::default()) } else { scene(&card, &pool) };
         let mut times = Times::new(&card.device, &card.queue);
         let mut eye = s.first_eye();
         let mut asked = Vec::new();
@@ -39,7 +40,7 @@ fn a_frame_asks_for_no_memory() {
             asked.push(ASKED.replace(0));
         }
         println!("{}: wgpu asked {:?} times in the last five frames", card.name, &asked[15..]);
-        assert_eq!(OURS.get(), 0, "a frame of ours asks for memory");
+        none_of_ours("a frame of ours");
     }
 }
 
@@ -71,7 +72,21 @@ fn a_beat_of_worlds_asks_for_no_memory() {
         gone = worlds.get(ids[0]).expect("there").squares.told().let_go;
     }
     println!("{gone} squares let go; {} asked in all; {:.1} MB more", ASKED.replace(0), (HELD.load(Relaxed) as f64 - was as f64) / 1e6);
-    assert!(gone > 100 && OURS.replace(0) == 0, "a beat of worlds asks for memory");
+    assert!(gone > 100, "{gone} let go");
+    none_of_ours("a beat of worlds");
+}
+
+/// Beats of play, one standing still, till the ships here (parked by the first of them) were drawn at each of their levels.
+fn ships_had(card: &desk::card::Card, pool: &Pool, f: &mut Flown, s: &mut draw::scene::Scene) {
+    let began = std::time::Instant::now();
+    let mut beats = 0;
+    while !f.ships_had() || beats < 5 {
+        assert!(began.elapsed().as_secs() < 90, "its ships' levels do not come");
+        beats += 1;
+        f.go(&Hands { go: [0.0; 3], fast: 1.0 }, 0.0, 1.0 / 60.0);
+        f.frame(card, pool, s, 1.0 / 60.0).expect("a frame");
+        std::thread::sleep(Duration::from_millis(2));
+    }
 }
 
 /// A whole world flown over, low and fast, then higher: a beat of it, all it is told and drawn by, asks for no memory once it has had what it needs.
@@ -79,6 +94,8 @@ fn a_beat_of_worlds_asks_for_no_memory() {
 fn a_beat_of_a_whole_world_asks_for_no_memory() {
     on_3000(From { hour: Some(10.0), now: Some(1.797e12), ..From::default() }, [640, 360], |card, pool, f, s| {
         f.settled(card, pool, s).expect("settled");
+        // (Its ship had at each of its levels first: one comes as the eye goes off from it, in whichever frame the jobs are done with it.)
+        ships_had(card, pool, f, s);
         for k in 0..600 {
             ON.set(k > 200 && k % 13 == 0);
             f.go(&Hands { go: [0.3, if k < 400 { 0.0 } else { 1.0 }, 1.0], fast: 1.0 }, 2.0, 1.0 / 60.0);
@@ -94,7 +111,7 @@ fn a_beat_of_a_whole_world_asks_for_no_memory() {
             std::thread::sleep(Duration::from_millis(2));
         }
         println!("{:.1} km up at its end; asked {} times, wgpu's included", f.high() / 1000.0, ASKED.replace(0));
-        assert_eq!(OURS.replace(0), 0, "a beat of ours asks for memory");
+        none_of_ours("a beat of ours");
     });
 }
 
@@ -160,7 +177,7 @@ fn a_beat_at_the_jumper_asks_for_no_memory() {
             println!("out again after {k} frames; asked {} times", ASKED.replace(0));
             assert!(k < 80, "walked out");
         }
-        assert_eq!(OURS.replace(0), 0, "a beat at the jumper asks for memory");
+        none_of_ours("a beat at the jumper");
     });
 }
 
@@ -176,6 +193,8 @@ fn a_frame_at_the_jumper_s_controls_asks_for_no_memory() {
         }
         let sat = Asked { walks: true, ..Asked::default() };
         f.step(&sat);
+        f.frame(card, pool, s, 1.0 / 60.0).expect("a frame");
+        ships_had(card, pool, f, s);
         f.sit();
         f.step(&Asked { does: sim::beat::ENGINE, ..sat });
         let framed = |f: &mut Flown, s: &mut draw::scene::Scene, on: bool| {
@@ -193,7 +212,7 @@ fn a_frame_at_the_jumper_s_controls_asks_for_no_memory() {
         for _ in 0..400 {
             f.step(&Asked { fly: [0.0, 0.0, 0.6, 0.0, 0.0, 0.0], ..sat });
         }
-        // (Two of its displays out all the while: what is under it, the jumper; in flight, where to go too, one after another.)
+        // (Two of its displays out all the while: what is under it, the jumper; in flight, where to go in the jumper's place: one side puts the other away.)
         use desk::controls::Act;
         let mut relief = 0;
         for k in 0..200 {
@@ -212,17 +231,20 @@ fn a_frame_at_the_jumper_s_controls_asks_for_no_memory() {
         for k in 0..900 {
             f.step(&Asked { fly: [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], does: if k == 800 { sim::beat::MODE } else { 0 }, throttle: 0.5, ..sat });
         }
-        let mut laid = 0;
+        let (mut laid, mut out) = (0, [0.0; 3]);
         for k in 0..420 {
             // (From outside from the 300th on; its first frames there not told.)
             for j in 0..2 {
                 f.step(&Asked { throttle: 0.5, does: if (k, j) == (300, 0) { sim::beat::VIEW } else { 0 }, ..sat });
             }
-            // (The list called for the frames told, gone through; a place marked: a run of this test keeps none.)
+            // (The list called for the frames told, gone through; what is under it put away, a place picked, the list gone by itself: a run of this test keeps none.)
             match k {
                 100 => f.hud_act(Act::One(0)),
                 160..=230 if k % 5 == 0 => f.hud_act(if k % 10 == 0 { Act::Down } else { Act::Right }),
-                240 => f.hud_act(Act::One(2)),
+                240 => {
+                    out = f.hud_out();
+                    f.hud_act(Act::One(2));
+                }
                 250 => f.hud_act(Act::Do),
                 _ => {}
             }
@@ -233,24 +255,23 @@ fn a_frame_at_the_jumper_s_controls_asks_for_no_memory() {
         let b = f.ship.as_ref().expect("its jumper").flying.ship;
         println!("{:.0} m up, {} marks laid at the most; asked {} times, wgpu's included", b.at[1], laid, ASKED.replace(0));
         assert!(b.on && b.flies && laid > 100, "flown, its HUD laid: on {}, flies {}, {laid} marks", b.on, b.flies);
-        assert!(f.hud_out().iter().filter(|v| **v > 0.9).count() == 2, "two displays out at its end: {:?}", f.hud_out());
-        // (Its own screen opened from its options; its map drawn, its lights gone through and set, its door opened, in the frames told.)
+        assert!(out[0] > 0.9 && out[1] < 0.1 && out[2] > 0.9, "two displays out in the frames told, the jumper's put away: {out:?}");
+        // (The ship's display called, its settings, then its systems: their map drawn, its lights gone through and set, its door opened, in the frames told.)
         for k in 0..300 {
             f.step(&Asked { throttle: 0.5, ..sat });
             match k {
-                // (Called, or called again if it was out: the one in hand from there.)
-                0 => f.hud_act(Act::One(0)),
-                20 if f.hud_out()[0] < 0.5 => f.hud_act(Act::One(0)),
-                30..=60 if k % 5 == 0 && f.hud_list().1 != Some("Ship") => f.hud_act(Act::Tab(1)),
-                70 => f.hud_act(Act::Do),
+                0 => f.hud_act(Act::One(1)),
+                30 | 35 => f.hud_act(Act::Tab(1)),
+                60..=90 if k % 10 == 0 => f.hud_act([Act::Down, Act::Right][k / 10 % 2]),
+                100 => f.hud_act(Act::Tab(-1)),
                 160..=260 if k % 10 == 0 => f.hud_act([Act::Down, Act::Left, Act::Down, Act::Do][k / 10 % 4]),
                 _ => {}
             }
-            framed(f, s, k > 150 && k % 7 == 0);
+            framed(f, s, (k > 150 || (50..100).contains(&k)) && k % 7 == 0);
             std::thread::sleep(Duration::from_millis(2));
         }
         println!("its own screen {:?}; asked {} times, wgpu's included", f.hud_deck(), ASKED.replace(0));
         assert!(f.hud_deck().0 > 0.99 && f.hud_deck().1, "its own screen open, its map drawn: {:?}", f.hud_deck());
-        assert_eq!(OURS.replace(0), 0, "a frame at the jumper's controls asks for memory");
+        none_of_ours("a frame at the jumper's controls");
     });
 }

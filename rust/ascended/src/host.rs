@@ -106,6 +106,8 @@ pub struct Program {
     /// The pointer, in the window's pixels; the edge of our frame it would size the window by.
     at: Option<[f64; 2]>,
     edge: Option<ui::chrome::Edge>,
+    /// Given orders: its owner's hand on its frame.
+    by_hand: crate::by_hand::ByHand,
     shaped: desk::shaped::Shaped,
     caught: desk::caught::Caught,
     toast: Option<ui::Toast>,
@@ -163,6 +165,7 @@ impl Program {
             modifiers: Modifiers::NONE,
             at: None,
             edge: None,
+            by_hand: Default::default(),
             shaped: Default::default(),
             caught,
             toast: None,
@@ -343,7 +346,7 @@ impl Program {
             d.shown(&s.card, &frame.texture, self.views.as_ref().and_then(Views::rect), &self.layout.out);
         }
         s.card.queue.present(frame);
-        window.set_cursor(desk::caught::looks(self.edge.map_or(full.platform_output.cursor_icon, ui::chrome::sizing)));
+        window.set_cursor(desk::caught::looks(self.edge.or(self.by_hand.edge()).map_or(full.platform_output.cursor_icon, ui::chrome::sizing)));
         if self.framed(asked, whole) {
             self.quit();
             events.exit();
@@ -422,9 +425,11 @@ impl Program {
             let s = m.state();
             self.modifiers = ui::input::modifiers(s.alt_key(), s.control_key(), s.shift_key());
         }
-        // (Driven, its owner's hands do nothing in it either.)
         if !self.apart() || desk::driven::windows_own(event) {
             self.out_given(id, event);
+        } else if let Some(w) = self.outs.find(id) {
+            // (Driven, its owner's hands do nothing in it either, but to its frame.)
+            w.by_hand(event, self.layout.settings.interface, &mut self.layout);
         }
     }
     /// An event of a window out heard, or one made by an order.
@@ -449,7 +454,7 @@ impl Program {
         use ui::chrome::Asked;
         let Some(window) = &self.window else { return false };
         match asked {
-            // (Driven: Windows would move it by its owner's mouse.)
+            // (Driven, an order's: Windows would move it by its owner's mouse. By that hand: `by_hand`.)
             Some(Asked::Drag) if self.apart() => {}
             Some(Asked::Drag) => {
                 window.drag_window().ok();
@@ -725,7 +730,12 @@ impl ApplicationHandler<egui::ViewportId> for Program {
             return self.out_event(events, id, &event);
         }
         if !self.driven(events, &event) {
-            self.given(events, event);
+            return self.given(events, event);
+        }
+        let Some(w) = &self.window else { return };
+        match self.by_hand.hears(&event, w, scale(w) * self.layout.settings.interface) {
+            Some(ui::chrome::Asked::Close) => self.given(events, WindowEvent::CloseRequested),
+            asked => _ = self.framed(asked, w.is_maximized()),
         }
     }
 

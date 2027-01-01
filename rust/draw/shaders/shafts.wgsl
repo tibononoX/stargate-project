@@ -47,10 +47,13 @@ fn glareFrom_(k: i32, d: vec3f, way: vec3f, light: vec3f) -> vec3f {
 }
 // How much of a sun's own glare is seen through what covers a windshield, by that power of how much it leaves clear.
 const THROUGH_DIRT_ = 0.8;
+// Where a sun's own halo in space ends, as shown: a step of a screen's 255, so nothing past it; and from where on it is whole.
+const HALO_ENDS_ = vec2f(0.0003, 0.001);
 // What is laid over the view there, as `asSeen` gives it: its glare, the light scattered in the eye itself, so over all that is before it alike, at each
 // point by its own way (the frame's `glareAt`, which the passes before are told as none: worked out at a thing's corners it was spread over each of its
 // triangles, a leaf's card lit whole where a corner was near the sun); then its light through what stands before it, told as it is shown over black.
-fn sunInEye_(uv: vec2f, clear: vec3f) -> vec3f {
+// `open`: how much of the pixel nothing solid covers (`openThere_`, smoothing.wgsl): a sun's own halo in space lies behind a ship's frame, the land, a world or a moon before it.
+fn sunInEye_(uv: vec2f, clear: vec3f, open: f32) -> vec3f {
   var g = vec3f(0.0);
   if (shafts.glare.w > 0.5) {
     let d = normalize(fr.u_way * vec3f(uv * 2.0 - 1.0, 1.0));
@@ -60,8 +63,13 @@ fn sunInEye_(uv: vec2f, clear: vec3f) -> vec3f {
     }
     g = whitened_(asSeen(g));
     // (Dirt, moss and frost on a windshield, before a sun, hold its own: `clear`, how much of its light they leave.)
-    let px = degrees(2.0 * length(fr.u_way[1]) / shafts.window.y);
-    for (var k = 0; k <= min(fr.u_sunCount, 2); k++) { g += pow(clear[k], THROUGH_DIRT_) * sunHalo_(k, d); }
+    if (open > 0.0) {
+      var halo = vec3f(0.0);
+      for (var k = 0; k <= min(fr.u_sunCount, 2); k++) { halo += pow(clear[k], THROUGH_DIRT_) * sunHalo_(k, d); }
+      // (Its end is a fade: cut off where it is still three steps of a screen's 255, it had an edge, a faint disc on the black round every star.)
+      let shows = smoothstep(HALO_ENDS_.x, HALO_ENDS_.y, max(halo.r, max(halo.g, halo.b)));
+      if (shows > 0.0) { g += open * shows * worldsLeave_(d, 2.0 * length(fr.u_way[1]) / shafts.window.y) * halo; }
+    }
   }
   var s = vec3f(0.0);
   if (shafts.on > 0.5) {

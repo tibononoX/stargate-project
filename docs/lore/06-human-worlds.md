@@ -1,0 +1,213 @@
+# The human peoples of our galaxy
+
+Part of [the lore](../LORE.md), whose page tells the marks. Each of their worlds, with its land and its sky: [the worlds of the show](../LORE_PLANETS.md).
+
+## Those who passed us by
+
+- **Tollan** *(people; also the Tollans)*: A human people far ahead of ours in all that they know and can build (1.17). They gave a neighbour a source of power, and its war tore their own world from its path (1.17). So they give nothing to those who know less (1.17, 3.15). On their new world they built a gate of their own with the Nox's help, and guns that no ship could stand before (3.15). Then a ship came with a new kind of shield, which those guns could not pierce (5.09). Their last message told of a broken gate, and of ships shot down as they fled; we fear that none is left (5.09, 5.18).
+  - *With us*: They left our base through its walls to look at the stars, and asked, once called back, whether they were prisoners (1.17). From our sky they had worked out how far off their new home was: too far for any ship in their lifetime (1.17). Our own soldiers meant to take them away and make them work, and Daniel Jackson helped them to leave first (1.17).
+  - *Their law*: Each side has one who sympathises with it to speak and vote, and a third is neutral; they judged Skaara and the Goa'uld in him so, as two who had each a claim (3.15).
+  - *Their end*: Their rulers gave way and built bombs that could pass through anything, meant for us; it did not save them (5.09).
+  - *How they live*: Each of them carries a small device that tells how his body is, and murder is all but unknown among them (5.09).
+- **Narim** *(Tollan)*: A man of the Tollan who was so fond of Samantha Carter that his house speaks with her voice (1.17, 3.15, 5.09). He warned us when his own rulers meant us harm, and stayed to fight when his world was lost (5.09).
+  - *What he felt*: He kept a record of his own feelings each time he was with Carter, and gave it to her to feel in her turn (1.17). She gave him her cat, which he sent back through the gate years after to say that a friend was coming (3.15).
+  - *Against his own rulers*: He could not believe that the Curia would give away a weapon, for a world had once destroyed itself with what the Tollan gave it (1.17, 5.09). He warned Carter in secret of what his friend Omoc had told him, then looked into Omoc's death and found that it was no failing heart (5.09).
+  - *His last hour*: It was he who had brought the battle on his people, so he stayed to fight it beside them (5.09). A message of his reached us later, and broke off (5.09).
+- **Omoc** *(Tollan)*: The leader of the Tollan whom SG-1 saved from their dying world, a proud man, and right about us (1.17). He spoke against giving us weapons, and was murdered so that the vote would go the other way; he had told Narim that the Earth was in danger (5.09).
+- **Travell** *(High Chancellor)*: High Chancellor of the Tollan, she sat as a judge over Skaara (3.15). To save her world she agreed to build bombs for Tanith; Narim turned one of their own guns on the store before any had left (5.09).
+- **Triad** *(custom)*: The court of the Tollan, in which three speak and vote: one for each side, and one for neither (3.15). Before it Skaara won his body back from the Goa'uld Klorel (3.15).
+- **Aschen** *(people)*: A people who conquer other worlds by gifts, and are grey, polite and patient about it (4.16, 5.10). They give cures and machines, and the gift makes their friends barren, until within two hundred years the world is a field for them (4.16, 5.10). A note from a future that no longer is had warned us not to dial them (4.16).
+  - *How they work*: They gave Earth a medicine that doubled one's years, and with it nine births in ten stopped (4.16). They can wait: in two hundred years a world is theirs without a shot (4.16).
+  - *What came before*: Under the fields of the Volians, their last friends, lay a city of a people who had once been as far on as we were in 1910, with no sign of a battle (5.10).
+  - *How we got away*: We gave them a list of worlds, of which the first lies by a black hole, and the rest are worse (5.10).
+- **Mollem** *(Aschen)*: The scientist beside whom Carter worked on turning a planet into a star, in the years that we undid (4.16). Their ambassador, when we met them in our own time (5.10).
+- **Borren** *(Aschen)*: He led the first talks between his people and ours, and O'Neill found him a bore (5.10).
+- **Volians** *(people)*: Farmers who do not know that under their fields lies the city they once had (5.10).
+  - *What befell them*: An influenza as bad as ours of 1918 was upon them when the Aschen came, in ships, with a medicine (5.10). An old newspaper tells of thanks for it, and the next ones of what it did and of crowds in the streets (5.10).
+  - *How it is now*: A few of the Aschen float over the fields in great machines that gather the crops, and the farmers believe themselves free, since they are left alone (5.10).
+- **Keel** *(Volian)*: A farmer, an orphan whom a family of the Aschen had brought up, and who thought well of them (5.10). An iron beam sticking out of his field led Daniel Jackson and Teal'c down to the buried city (5.10).
+- **Hebridan** *(people; also Hebridians)*: A people made of two, who share one world: humans from the Hebrides, and the Serrakin (6.18). They race ships for a contract (7.08).
+  - *How they came together*: The Serrakin helped to free the humans there from the Goa'uld, and the two have shared that world since (6.18).
+  - *The race*: It is the Loop of Kon Garat, held every year by their greatest company, Tech Con Group, and it has no rules (7.08). Who wins it flies for the company, and the others are left with their debts (7.08).
+  - *Who cheated*: A man of the company, Del Tynan, hated the Serrakin and had a bargain with a human pilot, Muirios (7.08). Hagan, who ruled the company, had him taken away (7.08).
+- **Warrick** *(Serrakin, pilot)*: Captain of the Seberus, whose convicts had taken it over (6.18); Carter flew with him in the race (7.08).
+  - *His wife*: Her name is Athea, and a picture of her that O'Neill had found helped to show who was telling the truth (6.18).
+  - *His brother*: Eamon, the younger, had made the ship what it is, and at first did not want our help (7.08). Warrick stopped in the middle of the race when Eamon's life was threatened (7.08).
+  - *After the race*: He lost, and La'el Montrose, who had won, took him on to fly beside her (7.08).
+- **Aden Corso, Tanis Reynard and Lyle Pender** *(convicts; also Corso, Reynard, Pender)*: They had taken over the ship that carried them, and passed themselves off to us as its crew (6.18). They ran for the gate with Jonas Quinn as their hostage, and came out on Earth among our guards, for he had left that address for them to find (6.18).
+- **Galarans** *(people)*: They can put one man's memories in another's head, and did so with a murder (9.12).
+  - *The murder*: Marell killed Dr Reya Varrick, who had left him, put his own memory of it in Cameron Mitchell's head, and wiped it from his (9.12).
+  - *What came of it*: He was let go back to work, sure that she had died by accident, because the work needed him (9.12).
+
+## Nations at war
+
+- **Kelowna, Tirania, the Andari** *(nations of Langara; also Kelowna, Tirania, Terrania, Andari)*: The three nations of the world Langara, much like ours of the nineteen-forties, and each afraid of the others (5.21, 6.07). Kelowna made a bomb of naquadria, and dropped it on its neighbours; all were sorry at once, and the fighting stopped (7.02). Their own depths nearly blew up after (7.14). They would not lend us the heart of their world for a call to Destiny; we tried to take it by a trick, and gave it up (Uni 2.15).
+  - *What the bomb cost*: Daniel Jackson shot his way through a window to stop it from bursting, and its makers said that he had wished to spoil their work (5.21).
+  - *Their own ground*: Their minister learnt that an old blast, and then their own test, had set the naquadah under their feet changing (7.14).
+  - *One council*: The two others agreed to rule together with Kelowna only if Jonas Quinn spoke for it (7.02).
+  - *The journey down*: Jonas Quinn, Carter, Teal'c and Kianna Cyr took a digging machine deep into the rock, and broke the vein in time (7.14).
+  - *No call from there*: Their envoy Ovirda answered that two worlds had burst at the same attempt (Uni 2.15). They gave back those of us whom they had caught against our promise to guard them from the Lucian Alliance, and had the gate taken out of their power house (Uni 2.15).
+- **Tomis Leed and Kianna Cyr** *(people of Kelowna; also Tomis Leed, Kianna Cyr)*: He was first among the makers of the bomb, and fled the room when it was about to burst (5.21). She was a young scientist in whom a Goa'uld sent by Ba'al had hidden; it helped to save the planet, and died in saving her (7.14).
+- **Dreylock** *(First Minister)*: Ambassador of Kelowna at first, and its First Minister in the end (6.07, 7.14). She weighs each of our gifts against the other two nations (6.07, 7.02, 7.14).
+- **Valis** *(First Minister of Kelowna)*: He led it when it wished to sell us naquadria for arms, and told us how much of it his people had dug out (6.07).
+- **Hale** *(commander of Kelowna)*: He gave Anubis's First Prime a crystal that we had found, so that his own land would be spared, and was shot as soon as it had changed hands (7.02).
+- **Dr Kieran** *(scholar; also Kieran)*: Jonas's teacher, whose mind naquadria had undone: the resistance he spoke of was nobody (6.07).
+- **Euronda** *(people)*: A people at war, who lived under the ground and offered us all their machines for heavy water (4.02). We gave it, until we saw that they were those who had begun the war, to kill all who did not look like them (4.02).
+  - *Below the ground*: Thousands of them slept in cold chambers until their world should be won back (4.02).
+  - *What they had done*: The poison in the air above had come up through great pipes from under their own base (4.02).
+- **Alar** *(leader of Euronda)*: The leader of Euronda, who asked us for heavy water and did not wish to say whom his people were fighting (4.02). When his base fell he ran for our gate behind O'Neill, who had the iris shut on him (4.02).
+- **Tegalus** *(world; also Rand, Caledonia)*: Rand and Caledonia, two nations with enough bombs to end each other; our coming by the gate made those in Rand who still believed in the gods rise, and Caledonia fired first (8.05). The Ori gave Rand a weapon in the sky (9.15). Talks failed, Caledonia attacked, the weapon answered, and nobody there answers our calls any more (9.15).
+  - *The ring there*: It stood in a museum, where a guide was showing it to visitors when we came through (8.05).
+  - *Who led them*: Commander Gareth had Rand at first, and President Nadal a year later; Minister Chaska spoke for Caledonia (8.05, 9.15).
+  - *The weapon in the sky*: It broke the Prometheus when we came against it (9.15). Daniel Jackson got the two sides to talk, and so we could leave (9.15).
+- **Jared Kane** *(of Rand)*: Right hand of its commander, he brought Daniel Jackson out of a falling bunker, and shot Soren dead (8.05). A senator later, he came to ask for our help against his own country's weapon (9.15).
+- **Leda Kane** *(of Rand)*: Jared Kane's wife, who nursed Daniel Jackson in a house that had been her uncle's, far from the city (8.05).
+- **Soren** *(of Rand)*: The preacher of those in Rand who still believed in the gods, who took power in its ruins after the bombs had fallen (8.05). His soldiers killed whoever stayed loyal to the old rulers (8.05). When these took back the bunker with our help, Jared Kane shot him dead (8.05).
+- **Bedrosians and Optricans** *(nations; also Bedrosian, Optrican)*: Two nations of one world, at war over where they come from (3.19). One says that they were made on their own ground, the other that they came by a ring: the ring lay buried on the Bedrosians' own land (3.19).
+  - *Who held us*: Commander Rigar took SG-1 for spies, and the open gate for a trick of the enemy (3.19).
+  - *Who helped*: Nyan, one of their scholars, hid Teal'c, helped him to get the others out, and went with us to Earth (3.19).
+- **Latona** *(world)*: Kept for hundreds of years by the Sentinel, a machine that needs a man as its heart; our rogues had killed the man who served it (5.20). One of them, sorry for it, gave himself to the machine in his place, and the Goa'uld's soldiers were gone (5.20).
+  - *Marul*: He led them, and told the Jaffa day after day that the Sentinel would send their lord away (5.20). As long as the flame in his room burnt, he believed, its keeper was alive; our rogues had made it burn on by a trick (5.20).
+  - *What they no longer knew*: Their forefathers had built the machine, and none of them could work it (5.20).
+- **The Enkarans** *(people)*: A people whom we settled on a world that a ship was making over for another people; they need a sky such as their own was (4.09).
+  - *Their eyes*: Their first sky let so little of the sun's harm through that they go blind under another (4.09). Hedrazar, who leads them, is blind already (4.09).
+  - *Home again*: The ship found the world they had once been taken from, which has no gate, and carried them there (4.09).
+
+## Small worlds, one thing each
+
+- **Abydos** *(world)*: Dunes, a pyramid, three moons; the first world of all (Film 1994, 1.01). Its people all died by Anubis's hand, and Oma gave them the other life (6.22).
+  - *What it knew*: A wall there lists the worlds that the gate can reach; before it was found, we thought that Abydos was the only one (1.01).
+  - *Its boys*: When O'Neill came back, lads with our old guns were keeping watch over the gate all day long (1.01).
+- **Sha're** *(of Abydos; also Shau'ri)*: A woman of Abydos, Daniel Jackson's wife, whom Apophis took from him to be the host of his queen Amaunet (1.01, 2.09). Amaunet was killing Daniel Jackson when Teal'c shot her, and Sha're died with her (3.10).
+  - *Taken*: Apophis was looking for a body for his queen, had her brought before him, and bent her will with his hand device (1.01).
+  - *Free for a season*: While Amaunet slept she went home to Abydos, carrying a child, and hid from her husband and her father what was in her until she could not (2.09).
+  - *Her message*: In the moments while Amaunet was killing Daniel Jackson she gave him, as in a long dream, a whole life after her: to forgive Teal'c, to stay in SG-1, and to find the boy (3.10).
+- **Skaara** *(of Abydos)*: Sha're's brother, a boy of Abydos and O'Neill's friend, who was made the host of the Goa'uld Klorel (1.01). He was freed on the Tollan's world (3.15), and later ascended with his people (6.22).
+  - *As Klorel*: Our people, hidden on his ship, laid hands on him in the hope of reaching the boy under the Goa'uld (1.22). For a moment it was Skaara who spoke (1.22).
+  - *Set free*: He fell wounded on the Tollan's world, and they gave him the means to speak for himself beside Klorel; he chose Daniel Jackson and O'Neill together to plead for him (3.15).
+- **Kasuf** *(of Abydos)*: The chief of the town on Abydos, and the father of Sha're and Skaara (Film 1994, 2.09, 4.17). When Anubis came for Abydos, he was to lead the women and children to the caves (6.22).
+  - *For his daughter*: He put himself before Teal'c's weapon when it was pointed at Sha're (2.09). He sent for Daniel Jackson when Amaunet came back for the boy (3.10).
+  - *What he believes*: Many on Abydos still took a voice in the storm for the gods' return; he did not (4.17).
+- **Cimmeria** *(world)*: A world of Norsemen under Thor's guard, whose Hammer lets no Goa'uld pass (1.10). Teal'c was caught by it, and it was broken to save him (1.10); then the falcon came (2.06).
+  - *What we cost them*: Once the Hammer was gone Heru'ur came, and killed more than half of them (2.06).
+  - *What was left*: They still had the Hall of Thor's Might, and it was there that we went to call for him (2.06).
+  - *The new Hammer*: Thor set up another, which lets Teal'c pass, and left one of his own people there to teach them (2.06).
+- **Gairwyn** *(of Cimmeria)*: She welcomed us as kin and took us to Kendra (1.10). In the Hall of Thor's Might she met Thor himself, and brought us back his answer (2.06).
+- **Kendra** *(once a host)*: A woman of Cimmeria who had been the host of a Goa'uld, was freed by Thor's Hammer, and heals with the gold hand (1.10). She and her family were killed when Heru'ur's Jaffa came (2.06).
+- **Argos** *(world)*: A world whose people are all young and happy, and dead in a hundred days, because the Goa'uld Pelops had made them so (1.09).
+  - *Who did it*: Pelops made their lives two hundred and fifty times shorter, so as to see soon what men would turn into (1.09).
+  - *Every night*: All of them drop asleep where they stand as the sun goes down (1.09).
+- **Kynthia** *(of Argos)*: She gave O'Neill a cake to eat, and only later did he learn that by it he had married her (1.09).
+- **The Land of Light and the Land of Dark** *(world; also the Land of Light, P3X-797)*: Half the world in the sun, half in the night (1.05). A sickness turned people into beasts, and they were led into the dark (1.05). Drey'auc and Rya'c were given a home there (2.08).
+- **Tuplo** *(of the Land of Light)*: The high councillor who led the people of the Land of Light (1.05). The sickness took his own daughter Melosha, and he had to send her into the dark; our cure gave her back to him (1.05). Later he came to Earth to offer the Tollan a home on his world (1.17).
+- **The Shavadai** *(people)*: A people from the Mongols, who kept women veiled and for sale until Carter fought for one (1.04).
+  - *The trade*: Abu, the chief's son, took Carter away and sold her to another chief, Turghan, for the man's daughter Nya, whom he loved (1.04).
+  - *The fight*: Carter beat Turghan with knives, and won the girl's freedom and her own (1.04). Abu's father Moughal then told all his people that they were free (1.04).
+- **Hanka** *(world)*: A world of fields and windmills, whose whole people died of a sickness, more than fourteen hundred of them, and one of our own teams with them (1.15). Only the girl Cassandra was left alive (1.15). It was Nirrti's doing (1.15, 5.06).
+- **Cartago** *(world)*: The world of the Byrsa, a people whose law lets the victim's son choose the sentence (1.16). Teal'c was judged there for a man whom he had killed for Apophis, and the son forgave him (1.16).
+  - *Hanno*: As a boy he saw Teal'c kill his father at Apophis's word, and knew him again when we came (1.16).
+  - *Why he forgave*: Jaffa fell on the village during the trial, and Teal'c fought for those who were about to kill him (1.16). Hanno said that the Jaffa who had killed his father was dead (1.16).
+- **Hadante** *(prison)*: A world without a way out, where the law of Taldor sends people for life (2.03).
+  - *Who ruled there*: Vishnor was the strongest of them, and drew back at a word from Linea (2.03).
+  - *How one got out*: Plants that Linea grew gave the power to dial the gate (2.03).
+- **Linea** *(prisoner; also Ke'ra, Destroyer of Worlds)*: A kind old scientist who had made a sickness that killed half a world; freed by our mistake (2.03), then young again, and innocent of it (3.11). Given back her memory she could not bear it, and chose to forget once more (3.11).
+- **Vyus** *(world)*: A world where nobody remembers who they were, and all are young (3.11). Linea, whom they know as Ke'ra, had brought it on them: her last work made everyone young again, and wiped out their past and her own (3.11).
+  - *The day it happened*: They call it the Vorlix, and nobody remembers anything before it (3.11).
+  - *Husband and wife*: A man and a woman had taken each other for a couple, until the cure gave him back his name and another wife (3.11).
+- **The Gamekeeper** *(machine's keeper)*: He has held the people of his world in dreams for a thousand years for their own good, and told them their garden was still dead (2.04).
+  - *Ways out*: Doors stood open all the time in the dream, he said; he had not told anyone that there were any (2.04).
+  - *After us*: His people woke, walked out into the garden and picked the flowers, and he ran after them in despair (2.04).
+- **P3R-636 and its princess Shyla** *(world; also Shyla, Pyrus)*: A world with a mine of naquadah and an old king kept alive by a sarcophagus (2.05). His daughter Shyla took a liking to Daniel Jackson and had him use it too, until he was drunk on it (2.05).
+  - *Her father*: Pyrus was called the slayer of gods, yet his guards dressed as Jaffa, and the ore of his mine still went to the Goa'uld (2.05).
+  - *After him*: He died, and she broke the sarcophagus with her own hands (2.05).
+- **Madrona** *(world)*: A world whose weather is kept mild by a device, the Touchstone, which our own rogues stole (2.14).
+  - *Who it was*: Princess La Moor and her uncle Roham took us for the thieves at first, since they had worn our clothes (2.14).
+  - *Given back*: The storm fell as soon as the stone was carried to its temple (2.14).
+- **Edora** *(world)*: Stars fall there every year, and in a bad one they buried its gate (3.17). O'Neill lived there a hundred days, with Laira (3.17).
+- **Laira** *(of Edora)*: She gave O'Neill a home when he could not go back to his, and in the end asked him for a child (3.17). Garren is her son (3.17).
+- **Orban** *(world)*: A world where all that a child has learnt is poured into everyone, and the child is empty after (3.05). One of these children, Merrin, learnt to draw with us before it was done to her (3.05).
+  - *The chosen ones*: Such children are called Urrone, and are given from birth millions of the tiny machines of which others get one at a time (3.05).
+  - *What they gave us*: Merrin taught Carter how their small naquadah reactor works and is built (3.05).
+  - *Since then*: Kalan, who had brought her to us, now teaches his own son himself, and all the children who had been emptied learn by playing (3.05).
+- **K'Tau** *(world)*: A world of believers in Freyr, under a sun we had turned red by our passing (5.05).
+  - *Who spoiled it*: Malchus held that the end had been promised, and had our work destroyed, at the cost of lives (5.05). Elrad, who led the faithful, knew nothing of it (5.05).
+  - *The sun again*: It turned yellow when we had given up hope, and we think that the Asgard did it without saying so (5.05).
+- **Pangar** *(world)*: A world whose people made tretonin, a drug that cures every ill, and that whoever has taken it cannot live without (6.10). They drew it from the young of a captive queen, and had no idea that she was Egeria, mother of the Tok'ra (6.10).
+  - *Their medicine*: They drew tretonin from the young of a queen they kept, and whoever took it could not live without it any more (6.10).
+  - *Who spoke for them*: Dollen was glad to meet us, and Commander Tegar was on his guard (6.10). Dollen asked the queen to forgive them, and she gave them the cure as she died (6.10).
+- **Tagrea** *(world)*: A world whose people forgot their own past on purpose, and had a gate under their desert without knowing it; the Prometheus landed by them (6.20).
+  - *The scroll*: Terek, a professor of mathematics, had kept one old writing with the gate drawn on it, and by it the gate was found (6.20).
+  - *For and against*: Commander Kalfas took the gate with his soldiers, sure that it had been buried for a good reason (6.20). Ashwan, who led their council, walked up to the guns and told the men that they had been robbed of their own history by fear (6.20).
+- **P4X-639** *(world)*: The world where Malikai started an old machine of the Ancients, which made the same ten hours come round again and again (4.06). Of all of us, only O'Neill and Teal'c remembered each time what had been (4.06).
+- **Malikai** *(archaeologist)*: An archaeologist of another world, who turned the day back over and over to see his dead wife, and learnt to let her go (4.06).
+- **P3R-118** *(world)*: An ice world with workers under the ground who do not remember that they were ever above (4.10).
+  - *Under other names*: SG-1 worked there too, as Jonah, Carlin, Thera and Tor, and did not know that they had ever been anything else (4.10).
+  - *The way out*: O'Neill shot out a pane of the roof, and there was sun where the workers had been told of ice (4.10). We took them to a warm world with beaches (4.10).
+- **P3X-289** *(world; also the dome)*: A happy town under a dome, in a poisoned world (7.05). Its computer, as the dome shrinks, sends them out one by one and makes the others forget (7.05).
+  - *Pallan*: He looked after the machine, and did not know that he had had a wife, Evalla; it was he who cut everyone off from it (7.05).
+  - *After the dome*: The heat underground that fed it was failing, so the whole town was moved through the gate (7.05).
+- **The Talthans** *(people; also Talthus)*: A people who fled their world asleep in a ship; twelve of them hid in Daniel's head (7.06).
+  - *Who was let aboard*: Three ships were built, not enough for all, and the places were drawn by lot, but for the rulers (7.06). An officer could take one of his family (7.06).
+  - *Pharrin*: An officer of the ship, he had taken several minds into his own head when the power failed, and at the end took those in Daniel Jackson too, his young son Keenin's among them (7.06). He sleeps until the others can be woken and see to him (7.06).
+- **Stromos** *(ship)*: The ship in which the Talthans slept as they fled their world (7.06).
+- **Dar Eshkalon** *(world)*: Jaffa chiefs had met there, and it was wrecked by bombs that Arkad had ordered (10.17).
+- **The world of Maybourne** *(world; also Arkhan)*: The small world of which Harry Maybourne became king, by reading the future in a ruin (8.13). The Tok'ra had left him there, after he had been shut in with O'Neill on the moon to which an arch of the Furlings had led (6.15, 8.13).
+- **The Salish** *(people; also Salish, Tonane)*: Taken from our own West coast, they live with the Spirits on PXY-887, a world rich in trinium (2.13).
+- **Sangreal's keepers at Camelot** *(village; also Camelot, Meurik, Antonius)*: A village with Merlin's own library under a curse, a knight of light with a sword, and a heap of treasure without the one piece we came for (9.20).
+  - *What they tell*: Arthur did not die at Camlann, and they wait for him to come back (9.20).
+  - *Antonius*: Their historian, he let SG-1 into the library at night, took a book away with him, and was killed by the knight (9.20).
+  - *Who drew the sword*: A woman of the village, Valencia, pulled it from its stone to throw it to Mitchell, and by it the knight was beaten (9.20).
+- **Vagonbrei** *(world)*: Its people died of sleeping, by a parasite (10.02). It was one of three worlds that Arthur's knights had searched, with Castiana and Sahal (10.02).
+- **Azdak** *(of P8X-412)*: He speaks for a village that Vala Mal Doran once ruled as the goddess Qetesh, and he kept faith with her against a Prior (9.05). Once she was found out, he had her locked up to be put to death (9.05).
+- **Vachna** *(of P8X-412)*: Too sick to stand until a Prior healed him, he then spoke for the Ori before the whole village (9.05).
+- **Delmak** *(world)*: Sokar conquered it and made it his home (3.12). Apophis had it after him, and died as his ship fell on it (3.13, 5.01).
+- **Netu** *(moon of Delmak)*: Once a busy colony, it was made by Sokar into a hell of fire and bad air for those he wished to suffer (3.12). The Tok'ra burst it from its heart (3.13).
+  - *How one came there*: No ship can pass through its air, so the damned were dropped in closed pods (3.12).
+  - *Who came back*: Jolinar alone had ever got away before SG-1 did (3.12, 3.13).
+- **Tartarus** *(world)*: Anubis bred his soldiers there, in a base hung over a gorge of fire (7.12).
+  - *The way in*: The gate stands indoors behind a wall of force that lets through only who wears the black armour, and Jacob Carter put one on (7.12).
+  - *From the sky*: A great array watched for ships, and he had to shut it down before the others could land (7.12).
+- **The Hasara system** *(place; also Hasara)*: Nobody's ground, with a station in space where the lords met to hear of Anubis (5.15). No weapon was let in, only cargo ships might come, and each lord could bring one slave (5.15).
+- **Altair** *(world)*: Its surface kills by its rays, and a thousand of its people went under the ground, into made bodies (1.19).
+  - *What became of them*: Some were lost in the change, and others could not bear it and walked out above until their power failed (1.19).
+  - *Who is left*: Harlan alone keeps the old machines running, eleven thousand years after (1.19).
+- **Juna** *(world)*: The copies of SG-1 helped its people to rise against Heru'ur's servants, and told them to bury their gate (4.21). Cronus came all the same, by ship, and took it (4.21).
+  - *Darien*: He led them, and thought that SG-1 had lied to them (4.21). He shot the Jaffa who ruled there, and stayed by O'Neill's copy to its last hour (4.21).
+  - *Their promise*: The copies, who all died in freeing it again, will never be forgotten there (4.21).
+- **Nasya** *(world)*: A peaceful world by the sea, where no Goa'uld had come for three hundred years (2.02). One came without warning as we were about to build there, and we could save only some of the people (2.02).
+- **P4X-347** *(world; also Loran)*: A lord's empty palace by the sea, where a beautiful light makes whoever looks at it happy, and sick to death once far from it (4.18).
+  - *Loran*: A boy who lived there alone (4.18). He had put the light out to free his parents from it, and they walked into the sea (4.18).
+  - *How one is cured*: The light has to be turned down a little at a time, for two or three weeks (4.18).
+- **Simon and Mary** *(villagers; also Simon, Mary, the Canon)*: Christians of a village that gave its sick, whom it held to be possessed, to an Unas with a Goa'uld in it (3.08). Mary had no more than chickenpox, and Simon stood by her, and then by us (3.08).
+  - *The Canon*: Their priest, who chose whom to give (3.08). The Goa'uld passed into him as its first body died, and O'Neill shot him (3.08).
+  - *After us*: They were to bury their gate at once, and nobody was to be given any more (3.08).
+- **Ellori and Chazen** *(miners; also Ellori, Chazen)*: Two men of P4S-237, whose people still dug naquadah for Ba'al generations after he had last been heard of (6.21). Ellori hoped for the strangers of an old prophecy, and Chazen served their lord Mot out of fear (6.21). Mot was hurting Chazen when Natania, whose father he had meant to kill, shot him (6.21).
+- **Wodan and Egar** *(people of Nirrti's last world; also Wodan, Egar, Alebran)*: Two people whose bodies Nirrti had changed until they could hardly be looked at, and who thanked her for it, believing that she was healing them (6.16).
+  - *What they could do*: Egar read minds, and Wodan moved things without touching them (6.16).
+  - *How it ended*: Egar looked into her mind and saw the truth, and Wodan broke her neck (6.16). They used her machine to make everyone as before, and then meant to destroy it (6.16).
+- **Thilana and Matar** *(of P9C-882; also Thilana, Matar)*: She leads a village that had kept its true history in secret under the Goa'uld, and would not bow again when a Prior came (10.12). Matar would sooner have given in (10.12). Carter put the whole village out of sight and out of reach, and the ship of the Ori burnt the bare ground (10.12).
+- **Cicero, Quartus and Jayem Seran** *(people of a world with a museum; also Cicero, Quartus, Jayem)*: SG-1 came out of a gate shown in a museum during a feast, and were taken for rebels (10.16).
+  - *Cicero*: A scholar there whom nobody believed, for he had written that the ring was a door to other worlds (10.16).
+  - *What was told after*: Quartus, who had led the siege, let us go, and gave out that Jayem, a night guard, had killed four rebels and saved everyone (10.16).
+
+## Outlaws
+
+- **The Lucian Alliance** *(smugglers; also Lucian)*: Smugglers and hired soldiers who banded together, took the lords' ships and place once they fell, and grow kassa, which one cannot stop eating (9.04, 9.16, 10.09).
+  - *How they live*: One chief, Netan, and some twenty seconds under him, each with a region of his own (10.09).
+  - *Their trade*: Kassa looks much like our maize, and whole worlds hunger for it; it is by that hunger that they are held (9.16).
+  - *Against Earth*: Kiva held a base on a world whose heart could feed a call of nine signs, and brought her soldiers aboard Destiny by it (Uni 1.19, 1.20).
+  - *What they know*: They have spies all over the galaxy (9.16).
+  - *Their yards*: Slaves who had built ships for the lords kept the yard for themselves, and deal with the Alliance (10.09). Borzin sold stolen goods there, and had a record from the Odyssey (10.09).
+- **Netan** *(their leader)*: The leader of the Lucian Alliance, clever and hard, until he lost too much (9.16, 10.01, 10.09, 10.15). The hunter whom he had sent after SG-1 ended by pointing a gun at him (10.15).
+  - *At the Supergate*: Teal'c came to ask for his help against the Ori; he had him locked up, and told our ship to surrender (10.01).
+  - *His losses*: Drought, floods and the armies of the Ori had spoilt his crops; then his cargoes were seized one after another, and he put it all down to SG-1 (10.09, 10.15).
+  - *How it ended*: The hunter he had hired saved him from another who had come for his life, and then pointed the gun at him (10.15).
+- **Anateo, Worrel and the other seconds** *(of the Alliance; also Anateo, Worrel)*: Anateo took our ship the Odyssey and kept it for himself, to rise above Netan with it, and Vala Mal Doran beamed him out into space (10.09). Worrel lost the gate of his world, and with it most of the kassa grown there, and was told to bring that gate back or not to return (9.16).
+- **Vashin and Kefflin** *(of the Alliance; also Vashin, Kefflin)*: Vashin guards Netan aboard his ship, and Kefflin is a second, loyal to him, who keeps to his own ship far off (10.09). Since nobody knew his face, Mitchell came to Netan in his name (10.09).
+- **Jup and Tenat** *(smugglers; also Jup, Tenat)*: Two dealers in all goods, who lost a case of naquadah through Vala Mal Doran, and were fooled by SG-1 after that (8.12, 9.04). Tenat took Mitchell for Netan, fired on the true Netan's ship at his word, and was blown up with his own (10.09).
+- **Vosh** *(of the Alliance)*: He held Jup and Tenat to account for the lost naquadah, and wanted Vala Mal Doran brought to him dead or alive (9.04).
+- **Arlos and Caius** *(old friends of Vala Mal Doran; also Arlos, Caius)*: She had robbed Arlos of the two bracelets that later bound her to Daniel Jackson, and he was still fond of her (9.04). Caius, a great smuggler once, was hiding in the robe of a monk (9.04).
+- **Jacek** *(Vala's father)*: A swindler who says that he has changed (10.18).
+  - *What he sold us*: The place where ships loaded with naquadah were waiting to be flown at the Earth, for a quiet life here (10.18).
+  - *How he was paid*: He meant to have one of the ships for himself; his daughter led him to a false one full of lead, and he was at once busy selling the very packing to a trader (10.18).
+- **Kassa** *(plant)*: A plant much like our maize, grown by the Lucian Alliance, which whoever eats cannot leave off (9.16). Bill Lee found a strong drug in it, and it was no work of nature; whole worlds are held by their hunger for it (9.16).

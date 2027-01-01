@@ -12,7 +12,7 @@ use overview::handed::{self, Held};
 use overview::live::{self, Live, Watch};
 use overview::opens;
 use overview::pages::issues::sent;
-use overview::pages::{self, Asked, Page, Shown, Writing};
+use overview::pages::{self, Asked, Shown, Writing};
 use overview::paint::{Cut, Kept, Painter};
 use overview::parts::fades;
 use overview::pictures::{self, Wanted};
@@ -23,7 +23,6 @@ use overview::reader;
 use overview::renew::{self, Mark, Stands};
 use overview::view::View;
 use overview::view::alerts::came;
-use overview::view::runs::Span;
 use ui::look;
 use winit::application::ApplicationHandler;
 use winit::event::{ElementState, MouseButton, MouseScrollDelta, StartCause, WindowEvent};
@@ -181,10 +180,8 @@ struct Program {
     /// How closely the computer is looked at, and what it was last told.
     watch: Sender<Watch>,
     watched: Watch,
-    /// The page drawn last.
-    page: Page,
-    /// The time its runs are looked at over.
-    span: (Span, usize, usize),
+    /// What the reader was last told to look at.
+    wanted: reader::Want,
     window: Option<(Rc<Window>, Surface)>,
     events: Vec<Event>,
     modifiers: Modifiers,
@@ -218,9 +215,10 @@ pub fn run(place: Place, shown: Shown, stands: Option<Stands>) {
         });
     });
     let (watch, watched) = channel();
-    let send = events.create_proxy();
+    let (send, turns) = (events.create_proxy(), place.turns.clone());
+    let small = place.small;
     std::thread::spawn(move || {
-        live::run(&watched, |l| {
+        live::run(&watched, &turns, small, |l| {
             send.send_event(Come::Live(l)).ok();
         });
     });
@@ -232,7 +230,7 @@ pub fn run(place: Place, shown: Shown, stands: Option<Stands>) {
             });
         });
     }
-    let (small, pasted) = (place.small, place.pasted.clone());
+    let pasted = place.pasted.clone();
     if !small {
         std::thread::spawn(move || handed::sweep(&pasted, now()));
     }
@@ -247,8 +245,7 @@ pub fn run(place: Place, shown: Shown, stands: Option<Stands>) {
         ask,
         watch,
         watched: Watch::Kept,
-        page: Page::Home,
-        span: Default::default(),
+        wanted: reader::Want::default(),
         window: None,
         events: Vec::new(),
         modifiers: Modifiers::NONE,
@@ -361,16 +358,9 @@ impl Program {
         for a in std::mem::take(&mut self.shown.asked) {
             self.asked(events, &window, a);
         }
-        if self.span != (self.shown.span, self.shown.over, self.shown.used) {
-            self.span = (self.shown.span, self.shown.over, self.shown.used);
+        // (The branches' folders, the runs, the friends' are looked at only while they are shown: whatever else is wanted now, a page, a part of one or a time, is said.)
+        if self.shown.wants_else(&mut self.wanted) {
             self.look();
-        }
-        if self.page != self.shown.page {
-            // (The branches' folders and the game's runs are looked at only while they are shown.)
-            let was = std::mem::replace(&mut self.page, self.shown.page);
-            if [was, self.page].iter().any(|p| [Page::Home, Page::Game, Page::Telemetry, Page::Turns, Page::Tokens].contains(p)) {
-                self.look();
-            }
         }
         if self.watched != self.shown.page.watch() {
             self.watched = self.shown.page.watch();

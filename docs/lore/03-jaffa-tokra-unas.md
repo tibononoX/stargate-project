@@ -1,0 +1,157 @@
+# Those who carry them, those who fight them: Jaffa, Tok'ra, Unas
+
+Part of [the lore](../LORE.md), whose page tells the marks. Words and customs: [here](11-words-and-customs.md).
+
+## The Jaffa
+
+- **Jaffa** *(people)*: Humans changed long ago so that they can carry a young Goa'uld in a pouch, and can no longer live without one (1.01, 1.12). It heals them, so that they live past a hundred and hardly fall ill (1.01, 4.18); in exchange they are the lords' soldiers and priests (1.01, 1.12). Each wears their lord's sign on the brow (2.06, 7.04). Teal'c's was cut with a knife, and molten gold poured into the cut (2.10).
+  - *Growing up*: A child who reaches the age and is given no young Goa'uld dies (7.10). The rite is held by priests, with the larva brought in a great jar (1.12). Teal'c calls it the means by which a people is kept enslaved, and went home to stop his own son's (1.12).
+  - *What binds them*: They are the foundation on which the false gods built their empires, as Teal'c tells the first rebels (4.14). Their staff is a weapon of terror, made to frighten; ours is one of war, made to kill, says O'Neill to them (5.18).
+  - *How they judge*: The kin of one who was killed may claim a fight to the death with the killer (9.08). Jaffa of two lords who were at war go on hating each other after both have left their lords (6.09).
+  - *How they broke free*: One of the first who came to hear Teal'c had come to sell him: Rak'nor handed him over to a Goa'uld to be tortured, and then changed sides (4.14). To be free they had to fight their own kind (4.14). Teal'c held that after one blow, the taking of their holiest temple, no Jaffa would worship a false god again (8.16).
+  - *Long lives*: Bra'tac at more than a hundred still throws O'Neill to the ground, and regrets not being younger (1.12). Without women, a people of them could go on for a hundred years before it noticed (7.10).
+  - *What they laugh at*: The helmets of Setesh's guards have long been a joke among the others (3.02).
+- **First Prime** *(rank)*: The first of a lord's warriors, who leads the army and answers for it with his life (1.12, 3.03, 5.02).
+- **Prim'ta** *(rite; also prim'tah)*: The laying of the young Goa'uld, by a priest, in a child who comes of age. Without it the child falls ill and dies (1.12, 7.10). The same word names the young one (1.12).
+- **Age of Prata** *(age)*: The age, about that of puberty, when a young Jaffa must take in a young Goa'uld or die (7.10).
+- **Kelno'reem** *(practice; also kel'no'reem)*: The deep rest that a Jaffa takes in place of sleep: one sits among candles and joins one's mind to that of the young Goa'uld one carries (2.17, 3.08, 4.04).
+  - *Without it*: When O'Neill found himself in Teal'c's body he had to learn it at once, or that body would have died (2.17).
+  - *Speaking with it*: No Jaffa was thought able to reach his young one; Shan'auc did so in the deepest of this rest, by feelings and images and not by words (4.04).
+  - *After Tretonin*: With Tretonin there is no more use for it, and Teal'c had given it up; he sat down to it again to help Daniel Jackson find what his dreams meant, and owned that it did him good (7.04).
+- **Dakara** *(holy place)*: The holiest world of the Jaffa, where the first of them were given the first prim'ta, and where Anubis rose from the dead, as the tale has it (8.16). Under its temple stands the machine that gave life back to the galaxy after the [plague](01-ancients-and-ori.md) (8.18); the Ancients' people first landed here (Ark). Taking it broke the faith in the gods for good (8.17, 8.18). Ori ships destroy it once Adria learns that its machine is the one real threat to her side (10.07).
+  - *What the Jaffa hold*: Ba'al kept a dozen ships over it, as the lords before him had; when the rebels came, there was one (8.16).
+  - *What lay under it*: Behind a wall covered with the Ancients' writing stood a machine that the Jaffa had never heard of (8.17). It can take apart all matter on the face of a world, down to its simplest grains (8.17).
+  - *The day of freedom*: Teal'c wanted it for what it means, not for its worth in war, and even Bra'tac was shaken by the thought (8.16). The council's hall was then built there, with the Ancients' own columns set up again (9.01).
+  - *Its end*: The Jaffa had just used the machine against a world that the Ori had won, and Adria came to ask how so simple a people had such a thing (10.07). An Ori ship shot it to pieces from above (10.07). Without the place to bring them together, Bra'tac feared that all they had fought for was lost (10.07).
+- **The rebels** *(movement; also the rebel Jaffa)*: The Jaffa who rose against the Goa'uld, stirred by the news that Teal'c had betrayed his god and lived (3.01, 4.14). At first they are a few who meet by night (4.14), at last an army (8.17).
+  - *K'tano's army*: He drew men from the armies of many lords, and more came after each of his raids; Hammond was asked to arm them, when our other friends had fallen or were weak (5.18).
+  - *Falling away*: While the Replicators took the lords' worlds, Jaffa went back to their gods by the thousand, and victory would only have proved those gods right (8.16).
+- **Tretonin** *(medicine)*: A drug drawn from Goa'uld young, first made by the Pangarans, which the Tok'ra made better (6.10). It takes the place of the young one, and so frees a Jaffa from needing the lords at all; the price is that one then needs the drug (6.19, 7.04, 7.10).
+  - *What it hid*: The Pangarans offered it as a cure for every ill, and one of them, Zenna, warned us in secret that we had not been told everything (6.10).
+  - *What the Jaffa thought*: Ishta doubted that it was a way to freedom, and some of her women would not hear of it (7.10). Neith fought Ishta over it and lost, and Teal'c asked for mercy (7.10).
+  - *What it saved*: A shot went through Teal'c where his young one would have been; had he still carried it, he would have died (7.04).
+- **The Free Jaffa Nation** *(state; also the Free Jaffa)*: The state that the Jaffa made for themselves, begun on Dakara after their gods fell (8.18, 9.02). Its High Council was first ruled by those who had the most ships (9.02); some followed the Ori (9.10). It was won to votes after a traitor in it was unmasked (9.14).
+  - *Who sat there*: Gerak had brought the council into his hands by slow and patient moves (9.03). In many regions women had as yet no rights at all, and so no vote (9.14).
+  - *What tore it*: Gerak proposed that the faith of the Ori be made the law for all, and taught to the children (9.10). Teal'c took his stand over Chulak, so that the council would have to choose between the Ori and their own brothers (9.11).
+  - *The plotters*: Ba'al had some of its members' minds altered, so that in three weeks old alliances turned about, and nobody could tell who was his (9.14). He had Teal'c taken and tortured to the same end, and found that will too strong (9.14).
+  - *The vote*: The choice for elections was passed in the end, and the first ones set for two months later (9.14).
+  - *After Dakara*: The council was in disarray and the nation broken (10.07). A meeting of its best leaders to make a new one was blown up, by order of Arkad, who meant to hand the Jaffa to the Ori (10.17).
+- **The Sodan** *(people)*: Jaffa who understood five thousand years ago that Ishkur was no god, and left, looking for Kheb. They hide on a wooded world, can walk unseen, and wait to be worthy of the Ancients (9.08). Nearly all are killed by one of their own, made into a dead man walking by a Prior (9.18).
+  - *How they live*: In a village that one reaches only by a device of the Ancients, and with a cloak of the Ancients on the arm (9.08). They nursed a wounded enemy back to health, so that he could be killed by their rules, in a ritual fight (9.08).
+  - *Cameron Mitchell*: He had wounded Volnek, whom all believed dead, and Volnek's brother Jolan asked to be the one to fight him and was the one who trained him (9.08). Jolan drugged him before the fight, so that he fell as if dead and could be sent home (9.08).
+  - *The Ori*: They were sent, two hundred strong, to destroy a threat to the faith, and found simple farmers who did not understand what was wanted of them (9.11). They left them alive and turned to us (9.10, 9.11). The Prior took his revenge through Volnek, whom he met on the road and sent home as a killer (9.18).
+- **The Hak'tyl** *(people)*: The people of Jaffa women who fled Moloc, the Goa'uld lord who had newborn girls burnt (7.10). How they lived and fought is told here; the word itself, which means liberation, in the volume of [words](11-words-and-customs.md) (7.10). They steal the young Goa'uld they need from other Jaffa until they take tretonin (7.10, 8.09).
+  - *Why they fled*: Moloc wanted warriors for the war of the gods, and had every girl burnt as soon as she was born (7.10). Ishta kept the register of births and led the fire's rite, and so could choose which girls to save (7.10).
+  - *How they lived*: They raided other Jaffa for the young Goa'uld that their girls would need, and lost many of their own in it (7.10).
+  - *Their choice*: Some gave their own bodies to try our drug; Neith held that it only put them in the hands of the humans (7.10). Nesa asked whether it was not hers to decide, against her own sister (7.10).
+  - *Moloc's end*: He came in person for Ishta, whom he had caught, and missiles sent through the gate found him by a light held on him from the wood (8.09).
+  - *Their signs*: Woven shapes hang round the ground where they train, each for something that no warrior should forget, such as courage or pride (7.10).
+  - *Their challenge*: One who will not follow the leader may claim a fight with her, and the winner has the right to kill (7.10).
+- **Illac Renin** *(sect)*: Jaffa who follow the Ori's book and punish those who do not; Arkad is behind them (10.17).
+- **The outcasts** *(people; also kreshta)*: The kin of traitors, who live in a few camps outside the town on Chulak (1.12). Drey'auc and Rya'c were cast among them for what Teal'c had done (1.12).
+- **Chulak** *(world)*: Home of Teal'c and seat of Apophis, a wooded world with a town by a hill (1.01, 1.12, 2.08).
+  - *First seen*: The gate is a holy place there (1.01). Prisoners were lined up in a hall, and the lords' kin walked among them to choose the bodies they liked (1.01).
+  - *What it cost Teal'c*: He came home to a burnt house (1.12). Later Apophis sent his son back to him with a plague hidden in two false teeth, meant for Earth (2.08).
+  - *Later*: It is over Chulak that Teal'c draws the line against the Ori, with few ships against many, and dares Gerak to begin with him (9.11).
+- **The lands of Chulak** *(places; also Cham'ka Groves, Cord'ai Plains, High Cliffs, Red Hills, Gomai Foothills)*: The parts of the world of Chulak, each with a name of its own: a Jaffa gives the land he comes from together with his name (2.08, 4.04, 4.14).
+  - *Who is from where*: Drey'auc is of the Cord'ai Plains, and Fro'tak of the High Cliffs (2.08). Shan'auc is of the Red Hills (4.04).
+  - *The groves*: Teal'c used to take Rya'c to play in the Cham'ka Groves, and by naming them Rya'c told him in secret where to come for him (2.08).
+- **Cal Mah** *(world)*: The world where rebel Jaffa gathered round Kytano, who was in truth a Goa'uld and sent them to die for him (5.18). The word is said to mean sanctuary (5.18).
+- **Erebus** *(world)*: A yard where captive Jaffa build great ships in a poisoned heat till they die (7.04).
+
+### Jaffa one should know
+
+- **Teal'c** *(First Prime of Apophis, then of SG-1; also Murray)*: The Jaffa of SG-1, once First Prime of Apophis, who turned his weapon on his own to save prisoners he had been told to kill (1.01). Over a hundred years old (4.18), he was taught by Bra'tac (1.12, 5.02). He lost his father to Cronus's anger (3.03), and his wife Drey'auc to the lack of a young Goa'uld (6.01). On Earth he is Murray, at times under a hat (4.11, 5.12, 7.08).
+  - *Before SG-1*: When he was a child his father, First Prime of Cronus, was sent into a battle that could not be won, and was killed for losing it (3.03). Bra'tac was his first teacher, and already knew that the gods were false (1.12).
+  - *His first choice*: O'Neill said that he could save them, and he answered that many had said so, but that he was the first he believed (1.01).
+  - *Without his prim'ta*: He and Bra'tac were the only ones left alive after an ambush, and he kept both alive by passing one young Goa'uld from one to the other (6.19). He has lived on the drug since; the empty pouch then saved his life, for a shot went through it (7.04).
+  - *Among humans*: He tried to live in a flat in town, where helping strangers and a neighbour with a violent friend soon drew attention to him (8.07). He had seen one film of a war among the stars nine times by his fifth year with us (5.03).
+  - *As a leader*: He told his people that they must rise together, for one tyrant less changes nothing (8.09). He told Gerak to start with him, if he meant to shed his brothers' blood (9.11).
+  - *What he had done*: Ordered to kill one of a village so that the rest would obey, he chose a man with one leg, for without him the others could flee faster (1.16). Years later the son put him on trial, and he would not defend himself (1.16).
+- **Bra'tac** *(master of arms; also Master Bra'tac)*: Teal'c's teacher, First Prime of Apophis before him, a hundred and thirty-three years old when we meet him (1.12, 5.02). He doubted the gods in silence for an age (1.12). He flies any ship, tells everyone they are young, and is the conscience of his people (2.01, 3.20, 9.14, 10.17).
+  - *The teacher*: He taught Teal'c to doubt, and made the joke of his own great age into a weapon (1.12).
+  - *With SG-1*: He had won back the trust of Apophis so as to be aboard for the attack on Earth, and saved SG-1, whom he had been told to kill (2.01).
+  - *On Kheb*: He went there ready to die, and came out feeling like a young man of eighty (3.20).
+  - *Among the free*: He holds that women must be heard as men are (9.14). He was found torn by a bomb among the leaders who had come together to make a new nation (10.17).
+  - *Old age*: He nearly died with Teal'c beside a lake, among all the other rebels who had come to a meeting (6.19). He lives on the same drug since (6.19, 7.04).
+- **Rya'c** *(Teal'c's son)*: The son of Teal'c, kept alive as a boy by his father's own symbiote (1.12). Apophis turned him against his father for a while (2.08). Grown, he is a rebel himself (6.01, 7.04), and marries Kar'yn of the Hak'tyl (8.09).
+  - *Against his father*: Apophis had him tell the Jaffa, in a message sent to all, that Teal'c was no hero but a traitor to his own family (2.08).
+  - *His mother's death*: He blamed Teal'c for it, and for a fight that she had never chosen; then he asked to be let into that fight (6.01, 6.02).
+  - *In the camp*: He was worked and flogged beside Bra'tac as a prisoner; Daniel Jackson had seen it in a dream, and Teal'c believed him (7.04).
+- **Drey'auc** *(Teal'c's wife)*: The wife of Teal'c, cast out as a traitor's wife to live in a camp of outcasts (1.12). She married Fro'tak to save her son (2.08). She refused a symbiote taken from another Jaffa, and died for want of one (6.01).
+  - *What she gave up*: She had begged a priest to come to the outcasts' camp so that her son would have his young one, and Teal'c stopped the rite: to her he had condemned the boy to death (1.12).
+  - *Her second marriage*: Thinking that Teal'c might be dead she had had theirs undone; when he judged her for it she asked him how he dared, after what he had done (2.08).
+- **Fro'tak** *(friend of Teal'c)*: A friend of Teal'c, taught with him by Bra'tac, who gave Drey'auc a home and married her (2.08). O'Neill killed him as he was about to sell them to Apophis's guards (2.08).
+- **Ro'Nak** *(First Prime of Cronus; Teal'c's father)*: The father of Teal'c and First Prime of Cronus, who put him to death for a battle that could not be won (3.03, 5.02). His wife and son were driven out, and fled to Chulak (3.03). Teal'c set his heart on being First Prime of Apophis because he was the worst enemy of Cronus (3.03).
+- **Shan'auc** *(priestess; also Shaun'auc)*: A Jaffa priestess who spoke in her mind with the young Goa'uld she carried, and thought that she had turned him against his kind (4.04). He was Tanith, who had lied to her, and he killed her once he had a host (4.04).
+  - *The way to Earth*: Bra'tac opened the gate for her, since Chulak was in unrest and he could not come himself (4.04).
+  - *Teal'c*: She had known him since they were children, and it was his choice that made her sure of what she doubted (4.04).
+  - *Too late*: She had waited long, for fear of not being believed, and her young one had to leave her before all was ready (4.04).
+- **Rak'nor** *(rebel)*: A Jaffa who sold Teal'c to the Goa'uld Heru'ur, saw him hold under torture, and became his ally among the rebels (4.14, 5.18, 7.04).
+  - *His father*: Delnor, whom Teal'c had once spared, took Teal'c's choice for a sign and burnt the serpent off his son's brow (4.14). Apophis killed the whole family for it, and Rak'nor blamed his father (4.14).
+  - *Before*: He called the revolt a blasphemy, and had Teal'c chained and beaten for the Goa'uld (4.14).
+  - *After*: He welcomed SG-1 among the rebels, and told them that it was Teal'c who had opened his eyes (5.18).
+- **Ma'kar, Kol'na and Hak'nor** *(rebels of Chulak; also Ma'kar, Kol'na, Hak'nor)*: Three Jaffa of Chulak who were ready to rise against Apophis (4.14). Ma'kar, still a soldier of his, received Teal'c in his tent at night (4.14). The two others had agreed to meet him the next day, when Rak'nor had him taken (4.14).
+- **M'zel** *(rebel)*: Leader of the Jaffa at the Alpha Site, who trusts no Tok'ra (7.16, 8.10).
+  - *His lords*: When Heru'ur was killed he was made to swear to Apophis, who had killed him (7.16).
+  - *Olokun's men*: Without telling us he sent men to win over the army of Olokun, just before Anubis crushed it; one alone came back (7.16).
+  - *Zarin*: He let himself be taken with Teal'c so as to be brought before her, and had her by the throat until Teal'c stopped him (8.10). He died there in Teal'c's arms, of the poison that he had blamed on the Tok'ra (8.10).
+- **Aron** *(rebel)*: A Jaffa rebel, who got away with Teal'c and Ishta from the ambush that Moloc's men had laid (8.09). He was with them at the killing of Moloc, and at the taking of Dakara (8.09, 8.16).
+  - *Moloc's end*: It was he who held the light on Moloc for our missiles (8.09).
+  - *Dakara*: He called the taking of it madness when Teal'c first spoke of it, and was there when it fell (8.16).
+  - *Over Chulak*: He reckoned that the other side had nearly six ships and armies to one (9.10). He was at the controls of Teal'c's ship when Gerak's fleet came (9.11).
+- **Shaq'rel** *(rebel, pilot)*: A Jaffa rebel and pilot, who brought word that Anubis was attacking Earth's gate through another gate, and a ship to go and stop it (6.01). He set Teal'c, Bra'tac and Rya'c down on that world by rings, with two gliders behind him (6.02).
+- **Tara'c** *(rebel of Cal Mah)*: A young Jaffa in K'tano's camp, who went on striking a beaten friend at practice, as he had been taught (5.18). K'tano then sent him against Nirrti at the head of a squad, with a bomb on his chest (5.18).
+- **Artok** *(rebel, once of Heru'ur)*: A Jaffa rebel, once a soldier of Heru'ur, who fell out with the Tok'ra Ocker at the rite for the Tok'ra's dead, and was locked up as his murderer (6.09). He was then found dead in his cell, killed by the same unseen hand (6.09).
+- **Ishta** *(priestess, leader of the Hak'tyl)*: The leader of the Hak'tyl, the free Jaffa women: high priestess of Moloc by day, and in secret the saver of girls he would have burnt (7.10). She and Teal'c are bound from then on (8.09).
+  - *Two lives*: As high priestess she kept the register of births and led the rite in which girls were burnt (7.10). She had to burn some so as to save others (7.10).
+  - *Teal'c*: He is a legend to her women, and tells her that he is none (7.10). They find comfort in each other, as two who are alone (7.10). She brings men and women together against Moloc, and he says that it is too early and too small (8.09).
+  - *Her lesson*: Moloc took her alive, and she was nearly killed in the rescue that killed him (8.09).
+- **Neith, Mala and Nesa** *(Hak'tyl; also Neith, Mala, Nesa)*: Three women of the Hak'tyl, who are offered a human drug in place of the young Goa'uld that they live by (7.10). Neith would rather die than take it, and nearly lets her sister Nesa die for it (7.10). Mala, one of Ishta's two seconds, dies of trying it (7.10).
+- **Kar'yn** *(Hak'tyl; wife of Rya'c)*: A warrior of the Hak'tyl, taught by Ishta, who marries Teal'c's son Rya'c (8.09). She would kneel before no man, not even at her wedding, unless he knelt too; she called it off over that, and left as his wife in the end (8.09).
+- **Ryk'l** *(Jaffa of Moloc)*: A Jaffa of the Goa'uld lord Moloc, who came to meet Teal'c in secret and to speak of freedom (7.10). He had just given him his hand as a rebel when he was shot in the back (7.10).
+- **Gerak** *(First Prime of Montu, leader of the High Council)*: The Jaffa who led the High Council once the Goa'uld had fallen, proud and able (9.03, 9.10). He let the Ori make him a Prior to save his people's place (9.10, 9.11). Then he used that power to heal the sick of Earth, and burnt for it (9.11).
+  - *Why he rose*: Montu, his lord, served Ra and then Ba'al, and so after the fall Gerak came to have a great share of Ba'al's fleet (9.03). He warned Earth against those who would challenge the Jaffa, with his eyes on Teal'c (9.03).
+  - *His power*: He sent his men down on a tower in an American town to seize Ba'al, for the glory of it (9.07).
+  - *The Prior*: He came back certain that the Ori were real gods, and told Teal'c to look at the gift they had given him (9.11). Teal'c answered that he was being used, and would be thrown away when he had served (9.11).
+  - *His end*: He said that to help us would kill him, and that he would die free (9.11). His light went through the whole base and healed it, and then the fire took him (9.11).
+  - *Ba'al*: He shot a captive Ba'al in the back before the council, and there were others (9.07).
+- **Yat'yir** *(aide of Gerak)*: The aide of Gerak, who was at his side on his first visit to Earth (9.03). Later he came back to lead a raid on Ba'al's offices there, and held his ship against one of ours (9.07).
+  - *The prisoner*: He was to make a man of Earth say where Ba'al was hiding (9.07). It troubled him to use the same pain rod as the Goa'uld had used on Jaffa (9.07).
+  - *The raid*: He led the men who landed by night on the roof of Ba'al's offices (9.07). He then held his ship face to face with the Prometheus, and would not draw back (9.07).
+- **Hubrok** *(Jaffa commander)*: The Jaffa commander who led Ba'al's fleet after the fall of the Goa'uld, and who as a friend of Bra'tac would have stood for votes (9.03). He disappeared, and soon after Gerak spoke for the old ways in his place (9.03).
+- **Ka'lel** *(Hak'tyl, of the High Council)*: A warrior of the Hak'tyl, the free Jaffa women (7.10), by whose might she won a seat on the High Council (9.14). She was in the end the one who served Ba'al inside the council (9.14).
+  - *For us*: She told the council that the Tok'ra had fought the same war as long (9.07). In secret she told Teal'c that Ba'al was hiding on Earth, and that Gerak was after him (9.07).
+  - *Against the vote*: To the surprise of her friends she spoke against elections, as long as women had no rights in many regions (9.14).
+  - *The traitor*: When Maz'rai came to ask her why, she shot him with a zat, and at the next session he thought as she did (9.14). He wrote her name as he was dying, and Bra'tac followed her to where Teal'c was held (9.14).
+- **Maz'rai** *(of the High Council)*: A member of the free Jaffa's High Council and Bra'tac's old friend, who spoke for votes, and after a visit to Ka'lel turned against them (9.14). Of the evening before he could recall nothing (9.14). He took out his own young Goa'uld for the rite of M'al Sharran, to be free again, and died of it, ashamed (9.14).
+- **Cha'ra** *(of the Free Jaffa)*: A free Jaffa, who thought at first that Teal'c's stand against Gerak was madness (9.11). He later asked Teal'c to take a seat on the new council, and was shot at beside him (10.15).
+- **Se'tak** *(of the Free Jaffa)*: The leader of the free Jaffa who uses Dakara's machine on a whole world to kill the Ori's soldiers there, and its own people with them (10.07).
+  - *How he led*: He had persuaded the council that the machine was their only hope, and Bra'tac, who spoke against it, stood more and more alone (10.07).
+  - *With Earth*: He did not hold himself bound by what the leaders before him had promised us about the machine (10.07).
+- **Bo'rel** *(of the Free Jaffa)*: A warrior of the free Jaffa, who came to take an Ori ship whose crew Dakara's machine had killed, and found SG-1 aboard (10.07). To him nobody who had joined the Ori was innocent (10.07). He lowered his weapons when the ship carried them all off (10.07).
+- **Arkad** *(warlord)*: A Jaffa warlord who follows the Ori, and who long ago had Teal'c's mother murdered (10.17). Teal'c kills him after the longest road he ever walked (10.17).
+  - *Before*: For a while he was a pupil of Bra'tac, and later led another lord's army against Teal'c (10.17). His parents and sister died when Teal'c struck their world from space (10.17).
+  - *For the Ori*: He had Jaffa dig naquadah, and hid it on several worlds for an attack on Earth (10.17).
+  - *The murder*: When he thought Teal'c beaten, he told him that he had killed his mother with his own hands (10.17). Teal'c held him too much of a coward for it, and had by then killed the man who did it (10.17).
+- **Ba'kal** *(follower of Arkad)*: A scarred Jaffa who set the bombs among his people's leaders at Dar Eshkalon, sure that the Ori would raise him up for it (10.17). Teal'c took out his young Goa'uld, put one of the same bombs in its place, and walked away (10.17).
+- **Par'non and Nisal** *(of the Free Jaffa; also Par'non, Nisal)*: Two free Jaffa who met at Dar Eshkalon with the best leaders of their people, to make a new nation (10.17). Par'non had called the meeting (10.17). Young Nisal asked there for war on the Ori at once, and Bra'tac answered that without a leader it would be death for all (10.17). Then bombs blew the camp up (10.17).
+- **Latal and Birra** *(Jaffa of Kallana; also Latal, Birra)*: Two Jaffa of Kallana, who had read the Ori's book and told a Prior that they were done with false gods (9.06). They fired on him in vain, and he threw them through the air with his staff (9.06).
+- **Haikon, Volnek and Jolan** *(Sodan; also Haikon, Volnek, Jolan)*: Three men of the Sodan, the Jaffa who had left their god long ago (9.08). Haikon is the elder who leads them (9.08). Volnek, whom Cameron Mitchell had wounded, was later made into a dead man walking by a Prior, and killed nearly all his people (9.08, 9.18). His brother Jolan trained Mitchell to fight, and was to fight him to avenge Volnek (9.08).
+  - *Haikon*: His forebears were among the first who left Ishkur (9.08). He was the only one found alive in the village (9.18).
+  - *Volnek*: Our doctors saved him by tretonin, and he was sent home without a young Goa'uld (9.08). Killed as a dead man walking by mines set in the wood (9.18).
+  - *Jolan*: He was among those whom his own brother killed (9.18).
+- **Her'ak** *(First Prime of Anubis; also Herak)*: The Jaffa who led the soldiers of Anubis in that lord's last years, a cruel man (6.08, 6.22, 7.01, 7.02). He won his place by killing his first lord as a traitor to Anubis (6.08).
+  - *His first lord*: He was First Prime of Khonsu, took SG-1 for him, then killed him as a traitor to Anubis (6.08).
+  - *The Eye*: He held SG-1 trapped on Abydos with the Eye of Ra, and O'Neill threatened to blow it up (6.22).
+  - *On Kelowna*: He shot a commander of that world as soon as the man had handed him the crystal he wanted (7.02).
+- **Oshu** *(First Prime of Yu)*: The First Prime of the Goa'uld lord Yu, so faithful that he speaks and covers for his lord when his mind goes (7.02, 8.01, 8.16).
+  - *What he owned to*: He told Teal'c that his lord's mind was going, and that he could neither contradict nor betray him (7.02).
+  - *What he let be done*: He thought it a mistake, and yet let Teal'c offer the command against Anubis to Ba'al in Yu's place (7.02).
+- **Shak'l** *(Jaffa of Apophis)*: A Jaffa of Apophis who meant to have Teal'c's place as First Prime (1.16). Shot on the Nox's world, he was healed by them against his will (1.08). He came for Teal'c at his trial, and Teal'c killed him with a knife (1.16).
+- **Trelak** *(First Prime of Ares)*: The First Prime of the Goa'uld lord Ares, sent ahead of him to take back an old world of his (8.13). He threatened its people with death if they did not obey, and Teal'c killed him hand to hand with his own blade (8.13).
+- **Tolok** *(rebel)*: One of the rebel Jaffa who take Dakara, their people's holy world, from the Goa'uld (8.16, 8.18). At first he had called the plan a waste of men and ships (8.16).
+  - *Before*: He answered Teal'c that no free Jaffa had entered the temple and lived (8.16).
+  - *After*: He named Teal'c and Bra'tac kin of all Jaffa, the highest honour there is, and knelt; Bra'tac had him rise (8.18).
+- **Va'lar** *(soldier of Apophis)*: A soldier of Apophis and friend of Teal'c, who was ordered to kill him and let him go (5.02). Teal'c found him again in a village that his god would burn (5.02).
+- **Moac** *(pupil of Bra'tac)*: A young Jaffa hurt when Chulak was attacked, who died afraid on a table in our base (3.20). Bra'tac called him the bravest he had taught, and had him burnt (3.20).

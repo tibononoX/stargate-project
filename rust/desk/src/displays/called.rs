@@ -1,7 +1,8 @@
 //! Which of the jumper's displays are out (rust/docs/systems/the-jumpers-hud-displays.md; docs/rust-plan/16-flying-better/06-the-displays.md, steps 1, 2 and
 //! 6): each has one value, from 0 put away to 1 out, that goes to where it is asked from where it is, so that one called half way back turns round there.
 //! Its key tapped puts all away or brings the last ones back, one that tells of something wrong first; held, a ring comes, and a push towards a display
-//! brings it out at once: let go to keep it, back to the middle to leave all as it was. Two out at the most: a third puts the oldest away. Pure.
+//! brings it out at once: let go to keep it, back to the middle to leave all as it was. The one on the left and the one on the right are never out together: one puts the other away (the
+//! owner, 2027-01-01: "opening one closes the other"), for they share their keys; the middle one may be out with either. Pure.
 use super::hand::{Icon, P2};
 
 pub const DISPLAYS: [Icon; 3] = [Icon::Go, Icon::Ship, Icon::Under];
@@ -13,9 +14,15 @@ const RING: f64 = 0.1;
 /// How far the ring is pushed before a display is meant, and at the most, px of the mouse.
 const PUSHED: f64 = 20.0;
 const FARTHEST: f64 = 60.0;
-/// So many out at the most.
-const MOST: usize = 2;
 
+/// The one on the other side.
+fn across(k: Icon) -> Option<Icon> {
+    match k {
+        Icon::Go => Some(Icon::Ship),
+        Icon::Ship => Some(Icon::Go),
+        Icon::Under => None,
+    }
+}
 /// Goes from where it is to where it is asked, all the way in `long` s.
 pub fn gone(v: f64, to: f64, dt: f64, long: f64) -> f64 {
     v + (to - v).clamp(-dt / long, dt / long)
@@ -123,21 +130,13 @@ impl Called {
             self.came[k as usize] = true;
         }
         let was = self.order;
-        let mut n = 1;
         self.order[0] = k;
-        for o in was.into_iter().filter(|o| *o != k) {
+        for (n, o) in (1..).zip(was.into_iter().filter(|o| *o != k)) {
             self.order[n] = o;
-            n += 1;
         }
         self.hand = k;
-        let mut out = 0;
-        for o in self.order {
-            if self.is_out(o) {
-                out += 1;
-                if out > MOST {
-                    self.out[o as usize].to = 0.0;
-                }
-            }
+        if let Some(o) = across(k) {
+            self.out[o as usize].to = 0.0;
         }
     }
     /// One put away.
@@ -308,14 +307,22 @@ mod tests {
         assert_eq!((out(&c), c.hand), ([true, false, true], Icon::Under), "both back, the last called in hand");
     }
 
-    /// Two out at the most: a third puts the oldest away; the keys go to the last called, or to the one left.
+    /// The left one and the right one are never out together, whichever is called, by its key or by the ring; the keys go to the last called, or to the one left.
     #[test]
-    fn a_third_puts_the_oldest_away() {
+    fn one_side_puts_the_other_away() {
         let mut c = Called::default();
         c.call(Icon::Go);
         c.call(Icon::Ship);
+        assert_eq!((out(&c), c.hand), ([false, true, false], Icon::Ship));
         c.call(Icon::Under);
         assert_eq!((out(&c), c.hand), ([false, true, true], Icon::Under));
+        c.key(true);
+        (0..20).for_each(|_| c.step(1.0 / 60.0));
+        c.pushed([-40.0, 0.0]);
+        assert_eq!(out(&c), [true, false, true], "looked at from the ring");
+        c.pushed([0.0; 2]);
+        c.key(false);
+        assert_eq!((out(&c), c.hand), ([false, true, true], Icon::Under), "as it was");
         c.away(Icon::Under);
         assert_eq!((out(&c), c.hand), ([false, true, false], Icon::Ship));
     }
@@ -385,7 +392,7 @@ mod tests {
         c.call(Icon::Go);
         c.wrong[Icon::Ship as usize] = true;
         tap(&mut c);
-        assert_eq!((out(&c), c.hand), ([true, true, false], Icon::Ship));
+        assert_eq!((out(&c), c.hand), ([false, true, false], Icon::Ship));
         tap(&mut c);
         assert_eq!(out(&c), [false; 3], "told already: then it puts all away");
     }

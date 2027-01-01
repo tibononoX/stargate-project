@@ -20,7 +20,7 @@ struct Holo {
   how: vec4f,
   // Its lines on the land: where the spot is between them, m; how far apart they are, m; how strong.
   lines: vec4f,
-  // Its colours: ground one may set down on, ground one may not, too steep, water; its lines; the light on its hills' edges; the ship.
+  // Its colours: ground one may set down on, ground one may not, too steep, water; its lines, and how much is seen of those half as far apart, between them; the light on its hills' edges; the ship.
   clear: vec4f,
   held: vec4f,
   steep: vec4f,

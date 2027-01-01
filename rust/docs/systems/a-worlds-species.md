@@ -17,13 +17,12 @@ What grows on a world, from its seed: each species that fills a kind's place the
 - `forms/src/pigment.rs`
 - `forms/src/year.rs`
 - `forms/src/age.rs`
-- `forms/src/names/mod.rs`
-- `forms/src/names/trees.rs`
+- `forms/src/names/*`
 - `forms/tests/names.rs`
 
-**Door**: `place`: `TreeWorld` (`of`, `light`), `TreePlace`, `Mark` (`of`), `Four`; `year`: `YearHere`, `Asks`, `Habit`, `LeafYear` (`of`, `at`), `STEPS`, `through` (a year smooth through its four moments, step by step); `species`: `whole_of`, `Whole` (`told`), `species_of`, `Species`, `Genes` (`step`), `Build`, `Matter`, `Want`, `Sort` (`Ribbed`: a column cactus, `Culms`: a bamboo, [a tree meshed](a-tree-meshed.md)), `Form`, `Ways`, `Size`, `LeafSort`, `seed_in`, `unlike`; `builds`: `Spire`, `Frond`, `Plume`, `Forked`; `leaf`: `Leaf`, `Needles`; `bark`: `Bark`, `BarkSort`; `pigment`: `Colours`, `Guise`, `Shade`, `green_of`, `mosses` (the two on a world's stones); `age`: `Age`, `AGES`, `Aged`, `Whole::at`, `Look`, `Whole::look` (its leaves' tones and how many are on it at a moment of its year); `names`: `named`, `Told`, `Family`, `Trait`, `PLAINEST`, `Name`, `STEMS` (the namer every family names its own by); `names::trees`: `names_of`, `traits_of`, `ENDINGS` (a species' Latin and plain names, the Ascended Editor's Nature Viewer's list).
+**Door**: `place`: `TreeWorld` (`of`, `light`), `TreePlace`, `Mark` (`of`), `Four`; `year`: `YearHere`, `Asks`, `Habit`, `LeafYear` (`of`, `at`), `STEPS`, `through` (a year smooth through its four moments, step by step); `species`: `whole_of`, `Whole` (`told`), `species_of`, `Species`, `Genes` (`step`), `Build`, `Matter`, `Want`, `Sort` (`Ribbed`: a column cactus, `Culms`: a bamboo, [a tree meshed](a-tree-meshed.md)), `Form`, `Ways`, `Size`, `LeafSort`, `seed_in`, `unlike`; `builds`: `Spire`, `Frond`, `Plume`, `Forked`; `leaf`: `Leaf`, `Needles`; `bark`: `Bark`, `BarkSort`; `pigment`: `Colours`, `Guise`, `Shade`, `green_of`, `mosses` (the two on a world's stones); `age`: `Age`, `AGES`, `Aged`, `Whole::at`, `Look`, `Whole::look` (its leaves' tones and how many are on it at a moment of its year); `names`: `named`, `Told`, `Family`, `Trait`, `PLAINEST`, `Name`, `STEMS`, `REAL` (the namer every family names its own by); `names::trees`, `grass`, `cacti`, `fungi`, `bushes`, `herbs`, `climbers`: `names_of`, `traits_of`, their endings and nouns; `names::stones`: `name_of`, `place_of`; `names::hues`: `hue_of` (a colour's words).
 
-Door sum: `07ede5e6`
+Door sum: `c2b9247b`
 
 ## In and out
 
@@ -35,7 +34,7 @@ In: a species' seed (`seed_in`: a world's, and its number there), the place it g
 
 **What climbs it** (`climbers/mod.rs`, docs/plant-maker-plan/11-vines-and-lianas.md, 18; the door `climbers`: `climbers` (a kind of tree's own by its `Host` and its place), `Climbers`, `Climber` (`of`: a form by its name), `Form`, `FORMS`, `RANGES`, `twining`; `climbers_in`, `Climber::of_in`: the same from a table of ranges told (`Climbing`), as the Ascended Editor saved them): three forms at most in `Matter.climbers`, of nine: lianas, twiners, ivy, shingle climbers, beard lichens, hanging moss, perched rosettes, shelf fungi, aerial roots. Its greens and its year are a tree's of its place. Laid by [a tree meshed](a-tree-meshed.md).
 
-**Its names** (`names/trees.rs`, the web's tree maker's `names.ts`, its lists as they are; told to the namer every family names its own by, `names/mod.rs`, each family in its file from its own genes: grass and the plant maker's next families to come, the plant maker, 2026-12-22): a genus of an invented stem drawn by the world's seed and its kin (its form, its make of leaf), ending as its form's do, and what sets it most apart (`traits_of`, the strongest first: its colours, its leaves, its bark, its build); plainly, that and its form. The first comer of a world's species takes a name, the next of its kin its next trait, its traits all taken, another genus.
+**Its names** (`names/trees.rs`, the web's tree maker's `names.ts`, its lists as they are; told to the namer every family names its own by, `names/mod.rs`, each family in its file from its own genes, the stones by their rock's place: docs/rust-plan/35-the-first-loop/09-names.md, 2027-01-01; a whole world's: [a world's numbers](a-worlds-numbers.md), `numbers/names.rs`): a genus of an invented stem drawn by the world's seed and its kin (its form, its make of leaf), ending as its form's do, and what sets it most apart (`traits_of`, the strongest first: its colours, its leaves, its bark, its build); plainly, that and its form. The one of the lowest seed takes a name, the next of its kin its next trait, its traits all taken, another genus.
 
 ## What is modular
 
@@ -45,7 +44,7 @@ A kind of build (a conifer's, a tuft's): `builds.rs`. What a kind may ask: a fie
 
 - Of 66 worlds, every species is what it was, as far as a world's numbers need it: `the_plants_of_a_world_are_as_they_were` (in `world`).
 
-- Every species of a world has its two names, each Latin one its own in its world, of its form's ending and its traits: `every_species_has_its_names`; kin share a genus, each by its own trait: `kin_share_a_genus_each_by_its_own_trait`; however many share a trait or tell none, each is named its own way: `every_one_is_named_its_own_way`.
+- Every species of a world has its two names, each Latin one its own in its world, of its form's ending and its traits: `every_species_has_its_names`; kin share a genus, each by its own trait: `kin_share_a_genus_each_by_its_own_trait`; however many share a trait or tell none, each is named its own way: `every_one_is_named_its_own_way`; a name stays whatever is put before it: `a_name_stays_whatever_is_put_before_it`; no family can take another's: `no_family_takes_anothers_names`; a rock has one name a world: `a_rock_has_one_name_a_world`.
 
 ## Why so
 

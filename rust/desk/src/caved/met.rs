@@ -18,7 +18,7 @@ const STEP: f64 = 0.6;
 /// A block from so wide on stops them; it is met so wide and stands so high, of its width.
 const STOPS: f64 = 0.55;
 const ACROSS: f64 = 0.4;
-const HIGH: f64 = 0.6;
+const HIGH: f64 = 0.36;
 /// A stone that dripped from so wide on stops them, and is met as so much of its width; one that hangs, only if it comes down to a head's height.
 const DRIPS: f64 = 0.12;
 const DRIP: f64 = 0.35;
@@ -43,7 +43,7 @@ impl Hollow {
     fn sheets(&self, [x, z]: [f64; 2]) -> Option<[f64; 2]> {
         let (a, b) = (x - self.at[0], z - self.at[2]);
         let cave = &self.site.cave;
-        if length([a, b]) > cave.line().long() + 2.0 * cave.half() {
+        if length([a, b]) > cave.line().long() + 2.0 * cave.widest() {
             return None;
         }
         let h = cave.at([a * self.right[0] + b * self.right[2], a * self.back[0] + b * self.back[2]])?;
@@ -132,7 +132,7 @@ impl Hollows {
                         && let Some([floor, _]) = h.sheets(at)
                     {
                         let wide = ACROSS * b.wide;
-                        walls.push(Solid::boxed([at[0] - wide, at[0] + wide], [at[1] - wide, at[1] + wide], floor + HIGH * b.wide));
+                        walls.push(Solid::boxed([at[0] - wide, at[0] + wide], [at[1] - wide, at[1] + wide], floor + HIGH * b.wide * b.flat()));
                     }
                 }
                 for d in h.site.cave.drips().iter().filter(|d| d.wide > DRIPS) {
@@ -176,7 +176,7 @@ impl Hollows {
             })
         })
     }
-    /// Where what goes out of one that way meets rock, or the land outside, `far` m at the most: how far, and its way out there. For what is heard.
+    /// Where what goes out of one that way meets rock, or the land outside, `far` m at the most: how far, and its way out there. For what is heard, and where his flashlight's light lands.
     pub(crate) fn met(&self, from: V, way: V, far: f64, land: &dyn Fn(f64, f64) -> f64) -> Option<(f64, V)> {
         // (How far a place is from any rock, up or down; less than 0 in it.)
         let clear = |[x, y, z]: V| {
@@ -252,7 +252,7 @@ mod tests {
         let seed = 5;
         // (The land level over it.)
         let over = 1.3 * Tube::high_of(seed, 9.81) + 2.0;
-        let tube = Tube::new(seed, 9.81, Mouth::Fallen { deep: over });
+        let tube = Tube::new(seed, 9.81, Mouth::Fallen { deep: over, leans: [0.0; 2] });
         let place = |s: f64| {
             let [x, z] = tube.line.place([s, 0.0]);
             [x, tube.at([x, z]).unwrap().floor + 1.7, z]
@@ -268,10 +268,26 @@ mod tests {
         assert!(mouth.tail_gain < 0.8 * deep.tail_gain && out.tail_gain < 0.1, "{mouth:?}, {out:?}");
     }
 
+    /// His flashlight's light in a cave lands on its floor and its walls, not at the lamp itself, the land being over his head: told so, it lit next to nothing (ticket 232).
+    #[test]
+    fn a_light_in_a_cave_lands_on_its_rock() {
+        use sim::torch::{AIM, TORCH, in_its_beam, meets};
+        let over = 1.3 * Tube::high_of(5, 9.81) + 2.0;
+        let tube = Tube::new(5, 9.81, Mouth::Fallen { deep: over, leans: [0.0; 2] });
+        let [x, z] = tube.line.place([0.7 * tube.line.long(), 0.0]);
+        let lamp = [x, tube.at([x, z]).unwrap().floor + 1.4, z];
+        let site = Arc::new(Site { cell: Cell { face: 0, i: 0, j: 0 }, chart: Chart::default(), high: 0.0, cave: Kind::Lava(tube) });
+        let mut hollows = Hollows::default();
+        hollows.lay(std::iter::once((site, [[1.0, 0.0, 0.0], [0.0, 0.0, 1.0]], [0.0; 3])));
+        let down = hollows.met(lamp, [0.0, -1.0, 0.0], AIM, &|_, _| over).unwrap().0;
+        assert!((down - 1.4).abs() < 0.1, "{down}");
+        assert!(in_its_beam(&TORCH, down) < 0.4 * in_its_beam(&TORCH, meets(lamp, [0.0, -1.0, 0.0], |_, _| over)));
+    }
+
     /// A wet cave drips while one is in it, a few drops a second at the most, each on its floor or on what rose there; none is heard from outside.
     #[test]
     fn a_wet_cave_drips() {
-        let cave = Kind::Limestone(Halls::new(5, 9.81, Mouth::Hillside, 1.0));
+        let cave = Kind::Limestone(Halls::new(5, 9.81, Mouth::Hillside { face: 11.0, aside: 0.0 }, 1.0));
         let long = cave.line().long();
         let mut hollows = Hollows::default();
         let site = Arc::new(Site { cell: Cell { face: 0, i: 0, j: 0 }, chart: Chart::default(), high: 0.0, cave });
@@ -297,7 +313,7 @@ mod tests {
         let mut ends = 0;
         for (seed, lime) in (0..24).flat_map(|seed| [(seed, false), (seed, true)]) {
             let deep = 1.3 * if lime { Halls::high_of(seed) } else { Tube::high_of(seed, 9.81) } + 2.0 + f64::from(seed % 5);
-            let mouth = Mouth::Fallen { deep };
+            let mouth = Mouth::Fallen { deep, leans: [0.0; 2] };
             let cave = if lime { Kind::Limestone(Halls::new(seed, 9.81, mouth, 1.0)) } else { Kind::Lava(Tube::new(seed, 9.81, mouth)) };
             let line = cave.line().clone();
             let long = line.long();

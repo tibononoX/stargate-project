@@ -19,7 +19,7 @@ pub const FLATS: usize = 1 << 15;
 
 /// Its ground, as the shaders name it: so many places a side; each how high over the spot's ground, m, how far a ship set down there is clear of what stands, m, 1 for the sea, 1 where read.
 pub const LAND: &str = "holoLand";
-pub const PLACES: usize = 32;
+pub const PLACES: usize = 40;
 /// So many corners its ground has (`pass/holo_ground_corners.wgsl`), so many parts of the ship at the most.
 const GROUND: u32 = 64 * 64 * 6;
 pub const PARTS: usize = 96;
@@ -177,7 +177,7 @@ impl crate::scene::Scene {
 
     /// This frame's, for its picture, all within `used` px of its top left; drawn first in the frame, then let go. False: its picture or its programs are not there yet, and nothing will be
     /// drawn. Its trees wait for their pictures, a part of the ship for its mesh.
-    pub fn holo_told(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), block: &Block, t: &Told<'_>) -> bool {
+    pub fn holo_told(&mut self, (device, queue): (&wgpu::Device, &crate::writes::Queue), block: &Block, t: &Told<'_>) -> bool {
         self.holo.told = None;
         let (Some(b), Some(land)) = (self.data.buffers.get(BLOCK).filter(|_| self.holo.colour.is_some()), self.data.buffers.get(LAND)) else { return false };
         let there = |name: &str| self.programs.get(name, None).is_some() && self.groups.own.contains_key(name);
@@ -186,8 +186,8 @@ impl crate::scene::Scene {
         }
         let (cards, ship) = (there("holocards"), there("holoship"));
         let block = Block { sole: self.soles.outline(block.sole[3]), ..*block };
-        queue.write_buffer(b, 0, bytemuck::bytes_of(&block));
-        queue.write_buffer(land, 0, bytemuck::cast_slice(&t.land[..t.land.len().min(PLACES * PLACES)]));
+        queue.put(b, 0, bytemuck::bytes_of(&block));
+        queue.put(land, 0, bytemuck::cast_slice(&t.land[..t.land.len().min(PLACES * PLACES)]));
         let flat = &t.flat[..t.flat.len().min(FLATS) / 3 * 3];
         let stood = if cards { t.stood } else { &[] };
         let hulls = &t.hulls.1[..if ship { t.hulls.1.len().min(PARTS) } else { 0 }];
@@ -199,7 +199,7 @@ impl crate::scene::Scene {
         ] {
             let on = room(device, to, label, bytes.len() as u64);
             if !bytes.is_empty() {
-                queue.write_buffer(&on, 0, bytes);
+                queue.put(&on, 0, bytes);
             }
         }
         h.parts.clear();

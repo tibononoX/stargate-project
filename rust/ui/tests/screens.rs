@@ -30,11 +30,32 @@ fn settings_are_written_and_read_again() {
     assert_eq!(again.controls.controls(), c);
     // (What a file cannot say is the default; what is out of bounds, brought in.)
     assert_eq!(Settings::read("not json"), Settings::default());
+    // One word of another release's: the rest is as it was left, in its own part too.
+    let newer = Settings::read(r#"{"graphics":{"edges":"Some new way","limit":90},"game":{"wide":70},"sound":null}"#);
+    assert_eq!((newer.game.wide, newer.graphics.limit, newer.graphics.edges), (70.0, 90, Settings::default().graphics.edges));
     assert_eq!(Settings::read(r#"{"game":{"wide":400}}"#).game.wide, ui::settings::WIDES[1]);
     // (A file from when a player could hold the worlds' clock: that forgotten, the rest kept.)
     let old = Settings::read(r#"{"game":{"clock":"Held","wide":70,"units":"Feet"},"sound":{"whole":0.5}}"#);
     assert_eq!((old.game.wide, old.game.units, old.sound.whole, old.game.person), (70.0, Units::Feet, 0.5, Person::Man));
     assert!(!old.written().contains("clock"));
+    // (A quality has all the points of the window; fewer are the player's own pick, kept.)
+    use ui::settings::{Drawn, Graphics};
+    let low = Settings::read(r#"{"graphics":{"quality":"Low","land":"Low","ground":"Low","trees":"Low","grass":"Low"}}"#).graphics;
+    assert_eq!((low.drawn, low.drawn.points()), (Drawn::Window, None));
+    // (The surf goes with the quality, off at Low; in a file of before it was, set one by one, it is there, as the game had it.)
+    assert!(!low.surf);
+    // (A quality leaves them as the player has them, picked or read again.)
+    let mut held = Graphics { drawn: Drawn::P1440, ..Graphics::default() };
+    held.at(Level::Low);
+    assert_eq!((held.quality, held.trees, held.drawn), (Some(Level::Low), Level::Low, Drawn::P1440));
+    assert_eq!(Settings::read(r#"{"graphics":{"quality":"Low","drawn":"P1080"}}"#).graphics.drawn, Drawn::P1080);
+    let own = Settings::read(r#"{"graphics":{"quality":null,"land":"Low","ground":"Ultra","drawn":"P1080"}}"#).graphics;
+    // (Of before the land from the air and the ground's depth were set apart: as the one each was a part of; once there, as they say.)
+    assert_eq!((own.aloft, own.depth), (Level::Low, Level::Ultra));
+    assert!(own.surf);
+    let apart = Settings { graphics: Graphics { aloft: Level::Medium, surf: false, ..own.clone() }, ..Settings::default() };
+    assert_eq!(Settings::read(&apart.written()), apart);
+    assert_eq!((own.quality, own.drawn, own.drawn.points()), (None, Drawn::P1080, Some(1920 * 1080)));
 }
 
 #[test]
@@ -52,8 +73,9 @@ fn every_slot_is_read_and_set_the_same_way() {
         }
     }
     assert_eq!(c, Controls::default());
-    assert_eq!(controls::key_name(&Key::of("ShiftLeft")), "Left Shift");
-    assert_eq!(controls::key_name(&Key::of("KeyW")), "W");
+    assert_eq!(controls::key_name(&Key::of("ShiftLeft"), &Default::default()), "Left Shift");
+    assert_eq!(controls::key_name(&Key::of("KeyW"), &Default::default()), "W");
+    assert_eq!(controls::key_name(&Key::of("KeyW"), &controls::Caps(vec![("KeyW", 'z')])), "Z", "a French one's");
 }
 
 /// A controller's Menu opens Esc's menu; its cross goes down it, A does what is in hand, B goes back; a bar in hand is set left and right.
@@ -81,7 +103,13 @@ fn a_controller_goes_about_in_the_menus() {
     press(&mut s, down);
     press(&mut s, down);
     press(&mut s, a);
-    assert!(matches!(s.shown, Some(Shown::Options(_))), "two down: Options: {:?}", s.shown);
+    assert_eq!(s.shown, Some(Shown::Encyclopedia), "two down");
+    press(&mut s, b);
+    assert_eq!(s.shown, Some(Shown::Paused));
+    // (Back in the menu, what one came from is in hand.)
+    press(&mut s, down);
+    press(&mut s, a);
+    assert!(matches!(s.shown, Some(Shown::Options(_))), "one more: Options: {:?}", s.shown);
     press(&mut s, down);
     press(&mut s, after);
     assert_eq!(s.shown, Some(Shown::Options(Page::Graphics)), "a control in hand is no typing");
@@ -161,14 +189,14 @@ fn options_is_opened_by_a_click() {
     for _ in 0..20 {
         at(&mut s, &mut t, [0.0, 0.0], Vec::new());
     }
-    // (Down the pause menu's column at the left, a click every 6 px, the menu opened again if one shut it, till the options come.)
+    // (Down the pause menu's column at the left, a click every 6 px, the menu opened again if one shut it or opened another screen, till the options come.)
     let ppp = ui::look::pixels_per_point(SIZE);
     let x = (5.0 + 10.0) * ui::look::UNIT * ppp;
     let mut y = 0.0;
     // (A click on a button is heard, one beside them is not.)
     let (mut heard, mut quiet) = (false, false);
     while y < SIZE[1] as f32 && !matches!(s.shown, Some(Shown::Options(_))) {
-        if s.shown.is_none() {
+        if s.shown != Some(Shown::Paused) {
             s.show(Some(Shown::Paused));
             for _ in 0..20 {
                 at(&mut s, &mut t, [0.0, 0.0], Vec::new());
@@ -261,6 +289,28 @@ fn the_developer_s_panel_has_the_pointer_over_it_alone() {
     assert!(!at(&mut s, [960.0, 540.0], 3), "the view's middle is the game's");
     assert!(at(&mut s, [60.0, 1030.0], 4), "its bottom left corner is the panel's");
     assert!(!at(&mut s, [1800.0, 1030.0], 5), "the bottom right is the game's");
+}
+
+/// However many its lines, and in a small window, its buttons are on the screen, those that are on told so by their light; the pointer over one is the panel's.
+#[test]
+fn the_developer_s_buttons_are_always_on_the_screen() {
+    for size in [[1920, 1080], [1280, 720], [1024, 768], [3440, 1440]] {
+        let mut s = Screens::new(Settings::default(), true);
+        s.dev.0 = true;
+        s.tells();
+        let figure = |n: &'static str| ui::DevLine::Graph(n, "1.00 ms".into(), vec![1.0, 2.0, 1.0], 16.7);
+        let lines = [vec![ui::DevLine::Head("WORLD")], vec![figure("Clock"); 30], vec![ui::DevLine::Head("FRAMES")], vec![figure("sky"); 60], vec![ui::DevLine::Head("TO COME BACK"), ui::DevLine::Row("Spot", "3000 5.1N".into())]].concat();
+        let here = Here { dev: Some(lines), pace: Some(sim::clock::Pace::Live), hour: Some(14.0), ..Here::default() };
+        for k in 0..10 {
+            s.frame(&mut Input { size, time: f64::from(k) * 0.05, ..Input::default() }, &here);
+        }
+        for name in ["F12 mark", "F5 no HUD", "test gates"] {
+            let [x, y] = on_card(&s, name).unwrap_or_else(|| panic!("{name} at {size:?}"));
+            assert!(x > 0.0 && x < size[0] as f32 && y > 0.0 && y < size[1] as f32 - 8.0, "{name} at {size:?}: {x},{y}");
+        }
+        let words = &s.told.as_ref().expect("told").words;
+        assert!(words.iter().any(|w| w.text == "Spot"), "what one comes back by is kept: {size:?}");
+    }
 }
 
 /// The paused menu open, the panel stands beside it: a click on its buttons is the menu's (seen on a picture, 2026-12-24: it lay over them).
@@ -481,6 +531,24 @@ fn the_pointer_is_a_hand_over_a_system_of_the_star_map() {
     for _ in 0..60 {
         looks(&mut s, [0.0, 0.0]);
     }
+    // (The wheel over its list of systems is the list's: the map behind stays as far as it was; over the map itself, it is nearer. Ticket 251.)
+    let mut wheels = |s: &mut Screens, p: [f32; 2]| {
+        looks(s, p);
+        let far = s.mapped_far();
+        s.frame(&mut Input { size: [1920, 1080], time: 3.0, pointer: Some(p), wheel: 1.0, ..Input::default() }, &here);
+        s.mapped_far() / far
+    };
+    let row = |s: &Screens| s.told.as_ref().and_then(|t| t.controls.iter().filter(|c| c.name.contains("World ")).find_map(|c| c.at.filter(|a| a[2] > 100.0))).unwrap_or_else(|| panic!("a row: {:?}", s.told.as_ref().map(|t| t.told(true))));
+    s.tells();
+    wheels(&mut s, [960.0, 700.0]);
+    let [x, y, w, h] = row(&s);
+    let (on_row, on_map) = (wheels(&mut s, [x + w / 2.0, y + h / 2.0]), wheels(&mut s, [960.0, 700.0]));
+    assert!(on_row == 1.0 && on_map < 0.9, "over a row {on_row}, over the map {on_map}");
+    let mut looks = |s: &mut Screens, p: [f32; 2]| {
+        t += 0.05;
+        s.frame(&mut Input { size: [1920, 1080], time: t, pointer: Some(p), ..Input::default() }, &here);
+        s.pointer
+    };
     let all: Vec<ui::CursorIcon> = (0..27 * 48).map(|k| looks(&mut s, [(k % 48 * 40 + 10) as f32, (k / 48 * 40 + 10) as f32])).collect();
     let hands = all.iter().filter(|c| **c == ui::CursorIcon::PointingHand).count();
     assert!(hands > 0 && hands < all.len() / 2, "a hand at {hands} of {} places", all.len());
@@ -499,7 +567,7 @@ fn where_one_goes_is_on_the_compass() {
     let mut t = 0.0;
     let mut far = |s: &mut Screens, set: bool| {
         t += 0.05;
-        let compass = Some(ui::ground::Compass { heading: 30.0, to: set.then_some(ui::ground::Pointed { bearing: 60.0, far: 4240.0, rise: 300.0, sign: ui::going::Sign::Gate }) });
+        let compass = Some(ui::ground::Compass { heading: 30.0, to: set.then_some(ui::ground::Pointed { bearing: 60.0, far: 4240.0, rise: 300.0, sign: ui::going::Sign::Gate }), beside: Default::default() });
         s.frame(&mut Input { size: [1920, 1080], time: t, ..Input::default() }, &Here { compass, ..Here::default() });
         s.told.as_ref().is_some_and(|told| told.told(true).contains("4.2 km"))
     };
@@ -515,7 +583,7 @@ fn a_mark_is_made_and_seen_on_the_planet_s_ball() {
     let world = Place::world("3000").expect("a world");
     let mut here = Here {
         map: Some(ui::Map { world: "World 3000".into(), seed: 3000, now: 1.765e12, chart: Some(ui::Chart { radius: 6100.0, gate: Some([31.0, 12.0]), here: Some([31.2, 12.4]), ..Default::default() }), ..Default::default() }),
-        places: ui::Places { marks: Some(Default::default()), land: 1, made: None, going: None },
+        places: ui::Places { marks: Some(Default::default()), land: 1, made: None, going: None, said: None },
         ..Here::default()
     };
     let env = rules::environment::seeded_planet(3000);
@@ -610,4 +678,31 @@ fn what_stands_on_a_world_is_seen_at_a_glance() {
 /// Where a control of that name is, its middle.
 fn on_card(s: &Screens, name: &str) -> Option<[f32; 2]> {
     s.told.as_ref()?.controls.iter().filter(|c| c.name == name).find_map(|c| c.at).map(|a| [a[0] + a[2] / 2.0, a[1] + a[3] / 2.0])
+}
+
+/// The console: its key opens it, what is typed is its own, play hears nothing meanwhile, and the line given is asked of the game.
+#[test]
+fn while_one_types_in_the_console_play_hears_nothing() {
+    let mut s = Screens::new(Settings::default(), false);
+    idle(&mut s, 0.0);
+    let typed = |s: &mut Screens, text: &str, t: f64| s.frame(&mut Input { size: [1920, 1080], time: t, text: text.into(), ..Input::default() }, &Here::default()).1;
+    assert!(pressed(&mut s, "Backquote", 0.1).holds && s.holds() && s.shown().is_none());
+    assert_eq!(s.console.wants(), Some(""));
+    s.console.told(vec![ui::console::Fit { line: "hour ".into(), as_in: "hour 18".into(), says: "The hour where you are".into() }], false);
+    typed(&mut s, "ho", 0.2);
+    assert_eq!(s.console.wants(), Some("ho"), "from its first letter");
+    pressed(&mut s, "Tab", 0.3);
+    typed(&mut s, "18", 0.4);
+    // (M is the star map's key, H the address book's: letters here.)
+    assert!(pressed(&mut s, "KeyM", 0.5).holds && s.shown().is_none());
+    assert_eq!(pressed(&mut s, "Enter", 0.6).typed.as_deref(), Some("hour 18"), "gone on where Tab left it");
+    s.console.answered("hour 18", Ok(String::new()));
+    // (Esc shuts it, and opens no menu.)
+    let asked = pressed(&mut s, "Escape", 0.7);
+    assert!(!asked.holds && !s.holds() && s.shown().is_none());
+    assert!(idle(&mut s, 1.0).0 > 0, "its answer read a while still");
+    pressed(&mut s, "Escape", 1.1);
+    assert_eq!(s.shown(), Some(Shown::Paused));
+    pressed(&mut s, "Backquote", 1.2);
+    assert!(!s.console.is_open(), "over play alone");
 }

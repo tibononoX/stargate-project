@@ -11,6 +11,7 @@ pub mod came;
 pub mod laptop;
 pub mod order;
 pub mod plans;
+pub mod players;
 pub mod pace;
 pub mod past;
 pub mod runs;
@@ -18,6 +19,7 @@ pub mod sessions;
 pub mod spending;
 pub mod third;
 pub mod tickets;
+pub mod tips;
 pub mod tokens;
 pub mod trend;
 pub mod week;
@@ -117,8 +119,7 @@ pub struct Slot {
     pub job: Job,
     pub who: String,
     pub doing: String,
-    /// What it is for, whole, and what such a job does.
-    pub about: String,
+    pub tip: tips::Tip,
     /// Since when: how long is counted as it is drawn.
     pub since: i64,
     /// How long such a one usually takes, ms.
@@ -181,6 +182,8 @@ pub struct Row {
     pub laptop: Option<&'static str>,
     pub good: bool,
     pub whole: String,
+    /// In its place, for a job at the computer.
+    pub tip: tips::Tip,
     /// A turn in line that the owner may put first, or has: its number, and whether they have.
     pub put: Option<(String, bool)>,
     /// One in line: its number, where the owner may move it, and those it waits for of its own session.
@@ -279,8 +282,10 @@ pub struct Read<'a> {
     pub issues: &'a [Issue],
     pub logs: &'a [Log],
     pub runs: &'a [Arc<Run>],
+    pub mine: Option<&'a crate::read::mine::Played>,
     /// Which of them are shown, by when they were; none, while their page is not.
     pub span: Option<runs::Span>,
+    pub players: Option<&'a crate::read::players::Told>,
     /// Over what time the turns are looked back on; none, while their page is not shown.
     pub over: Option<runs::Span>,
     pub tokens: &'a Tokens,
@@ -548,12 +553,17 @@ fn in_line(r: &Read, now: i64) -> Vec<Row> {
         starts: start.filter(|_| r.turns.paused.is_none()),
         long: usual(&r.turns.done, t),
         good: true,
-        whole: match r.turns.at_work().chain(&r.turns.next).find(|o| turns::uses(t, o)) {
-            Some(o) => format!("{}\n\nIt waits until its session's own job before it is over: {}", about(t), plain(o)),
-            None => format!("{}{}", about(t), weighs(turns::heavy(t), HEAVY)),
-        },
+        tip: tips::next(t, &turned(r, &t.who), start, usual(&r.turns.done, t), r.turns.at_work().chain(&r.turns.next).find(|o| turns::uses(t, o)), stayed(r, t)),
         ..Row::default()
     }).collect()
+}
+/// What of the owner's keeps one in line.
+fn stayed(r: &Read, t: &turns::Ticket) -> Option<&'static str> {
+    match () {
+        _ if r.turns.paused.is_some() => Some("once you start the turns again"),
+        _ if !r.turns.ways().count(t) => Some("once you let the timings go"),
+        _ => None,
+    }
 }
 /// The places of those that run, side by side, by when each began and whose it is: one keeps its place until it is over, and a new one takes the first that
 /// is free, so that none moves while it is read. `room`, how many there are at least.
@@ -576,8 +586,8 @@ pub fn places(before: &[Option<(i64, String)>], slots: &[Slot], room: usize) -> 
     out
 }
 fn slot(r: &Read, t: &turns::Ticket, now: i64) -> Slot {
-    let usual = usual(&r.turns.done, t);
-    Slot { job: job(t), who: turned(r, &t.who), doing: plain(t), about: format!("{}{}", about(t), weighs(turns::heavy(t), HEAVY)), since: t.started.unwrap_or(now), usual, way: way(&r.turns.done, t), timing: t.timing, heavy: turns::heavy(t), kept: t.kept && !t.play, play: t.play }
+    let (usual, way, who) = (usual(&r.turns.done, t), way(&r.turns.done, t), turned(r, &t.who));
+    Slot { job: job(t), tip: tips::runs(t, &who, usual, way.as_ref(), now), who, doing: plain(t), since: t.started.unwrap_or(now), usual, way, timing: t.timing, heavy: turns::heavy(t), kept: t.kept && !t.play, play: t.play }
 }
 
 /// A commit's words without what git's own say, and its first ones.
@@ -592,34 +602,6 @@ fn words(text: &str) -> String {
 
 fn many(n: usize, one: &str) -> String {
     format!("{n} {one}{}", if n == 1 { "" } else { "s" })
-}
-/// What a job is for, as its session said it, and what one of its kind does: never its command, which is a script's name and says nothing.
-fn about(t: &turns::Ticket) -> String {
-    let does = match job(t) {
-        Job::Yours => "Your own game: it goes before all, then nothing of the sessions' runs until you close it.",
-        Job::Timing => "A timing: it takes all turns, or its figures would be wrong.",
-        Job::Pictures => "It runs the game to take pictures.",
-        Job::Tests => "It runs tests or checks.",
-        Job::Build => "It builds a program.",
-        Job::Merge => "It brings sessions' finished work into the game: put together, built, tested, looked at.",
-        Job::Copy => "It opens a copy of the game or of the editor, for the session to drive.",
-        Job::Other => return plain(t),
-    };
-    format!("{}\n\n{does}", plain(t))
-}
-/// What the weight beside a job stands for.
-const HEAVY: &str = "It is heavy: it builds Rust";
-fn weighs(on: bool, says: &str) -> String {
-    if on { format!("\n\n{says}, on every thread there is.") } else { String::new() }
-}
-fn waited(t: &turns::Ticket) -> String {
-    let long = t.started.unwrap_or(t.asked) - t.asked;
-    if long < 1000 { String::new() } else { format!("\n\nIt waited {} in line.", counted(long)) }
-}
-/// What the computer did while a turn ran, in words.
-fn meanwhile(l: &turns::Load) -> String {
-    let card = l.card.map_or(String::new(), |c| format!(", its graphics card at {c} %"));
-    format!("\n\nThe whole computer meanwhile: its processor at {} %, {} at its height{card}, {} GB of memory free at least.", l.cpu, l.high, l.free)
 }
 /// The turns done today: how many, how many failed, how long they waited in all, how long of it with the processor little used.
 fn today(r: &Read, clock: Clock, now: i64) -> String {
@@ -692,7 +674,7 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         laptop: d.ticket.away.then_some(if laptop::gave(d) { "The laptop gave it back" } else { "Done on the laptop" }),
         end: format!("{}{}", if d.good { "" } else if laptop::gave(d) { "given back, " } else { "failed, " }, counted(d.ended - d.ticket.started.unwrap_or(d.ended))),
         good: d.good,
-        whole: format!("{}{}{}{}{}", about(&d.ticket), laptop::did(d), weighs(turns::heavy(&d.ticket), "It was heavy: it built Rust"), waited(&d.ticket), d.load.as_ref().map_or(String::new(), meanwhile)),
+        tip: tips::done(d, &turned(r, &d.ticket.who)),
         ..Row::default()
     });
     let game = |t: &&turns::Ticket| turns::plays(t) && !t.play;

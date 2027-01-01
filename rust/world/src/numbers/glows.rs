@@ -24,8 +24,11 @@ pub const FOOT: u32 = 4;
 pub const HANGS: u32 = 8;
 pub const BLOOMS: u32 = 16;
 pub const FLESH: u32 = 32;
-/// How much of a plant's leaves each lights on the whole, as the shader has them near (`LEAVES`, `VEINS`, `HANGS`, `FLESH`): what its far pictures and its light on the ground go by.
+/// How much of a plant's leaves each lights on the whole, as the shader has them near (`LEAVES`, `VEINS`, `HANGS`, `FLESH`): what its light on the ground goes by.
 const LIT: [(u32, f64); 4] = [(LEAVES, 0.0035), (VEINS, 0.012), (HANGS, 0.01), (FLESH, 0.4)];
+/// The same for its far pictures: its lights and its veins are drawn no thinner than a pixel, so that its model gives three times as much where its picture takes over
+/// (draw/shaders/glowed_near.wgsl, the means its two come to). Told as `LIT` has it, far woods were that much darker past a line (ticket 237).
+const AFAR: [(u32, f64); 4] = [(LEAVES, 0.012), (VEINS, 0.019), (HANGS, 0.01), (FLESH, 0.4)];
 
 /// The hues, as light: yellow-green, green, blue-green, blue; then a strange world's alone, violet, red, amber.
 const HUES: [[f64; 3]; 7] = [[0.55, 1.0, 0.1], [0.14, 1.0, 0.28], [0.06, 0.95, 0.72], [0.1, 0.42, 1.0], [0.48, 0.22, 1.0], [1.0, 0.16, 0.1], [1.0, 0.5, 0.08]];
@@ -49,17 +52,27 @@ impl Glow {
     }
     /// How much of its leaves gives its light, on the whole.
     pub fn share(&self) -> f64 {
-        LIT.iter().filter(|(part, _)| self.parts & part != 0).map(|l| l.1).sum()
+        self.of(&LIT)
+    }
+    fn of(&self, all: &[(u32, f64)]) -> f64 {
+        all.iter().filter(|(part, _)| self.parts & part != 0).map(|l| l.1).sum()
     }
     /// How bright its leaves are of it on the whole, cd/m2 by colour, `blooms` of them its flowers and its fruit now.
     pub fn mean(&self, blooms: f64) -> [f64; 3] {
-        let much = self.share() + if self.parts & BLOOMS != 0 { 0.6 * blooms } else { 0.0 };
+        self.bright(&LIT, blooms)
+    }
+    /// The same in its far pictures.
+    pub fn mean_afar(&self, blooms: f64) -> [f64; 3] {
+        self.bright(&AFAR, blooms)
+    }
+    fn bright(&self, all: &[(u32, f64)], blooms: f64) -> [f64; 3] {
+        let much = self.of(all) + if self.parts & BLOOMS != 0 { 0.6 * blooms } else { 0.0 };
         self.hue.map(|c| c * self.cd * much.min(1.0))
     }
     /// As its far pictures have it (`Afar::u_glows`): its brightest points, cd/m2 by colour; how much of its leaves on the whole, one more where its foot glows.
     pub fn afar(&self) -> [f32; 4] {
         let c = self.hue.map(|c| (c * self.cd) as f32);
-        [c[0], c[1], c[2], self.share() as f32 + if self.parts & FOOT != 0 { 1.0 } else { 0.0 }]
+        [c[0], c[1], c[2], self.of(&AFAR) as f32 + if self.parts & FOOT != 0 { 1.0 } else { 0.0 }]
     }
 }
 
@@ -200,6 +213,7 @@ mod tests {
                 let c: [f64; 3] = core::array::from_fn(|k| f64::from((hue as u32 >> (8 * k)) & 255) / 255.0 * HUE);
                 assert!(c.iter().zip(of.hue).all(|(a, b)| (a - b).abs() < 0.006), "{c:?} {:?}", of.hue);
                 assert!(of.mean(1.0).iter().all(|m| *m < 0.8 * HUE));
+                assert!((0..3).all(|k| of.mean_afar(0.2)[k] >= of.mean(0.2)[k]), "no darker afar");
             }
         }
     }

@@ -128,6 +128,7 @@ pub fn grow(seed: u32, b: &Bush) -> Skeleton {
     // (Shorn to a slope up the lee; bitten level, but for what got away in its middle.)
     let left = |p: V3| p[1] <= high * (1.0 - 0.7 * blown(p)) && (p[1] <= b.cut * high || off_line(p) < 0.18 * half);
     let at = &c.room.at;
+    #[allow(clippy::iter_over_hash_type, reason = "each cell is thinned by itself: their order changes nothing")]
     for cell in c.room.cells.values_mut() {
         cell.retain(|i| left(at[*i as usize]));
     }

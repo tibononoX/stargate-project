@@ -5,7 +5,7 @@
 What the star map shows of what stands on the worlds, so that one knows where it is by looking (the owner, 2026-12-29: "objects like Gate and ships need to be highlighted so the user can know where those are just by
 looking"): the gate, the ships wherever each was left, the sights of the world one is on; the card of the one picked, and each kind put out or shown.
 **Not its job**: one's own marks ([one's own places](ones-own-places.md)); finding the sights, and telling them on a ship's glass ([its places](the-jumpers-hud-places.md)); where the ships are kept
-(`desk/src/fleet.rs`, `berths.rs`).
+(`desk/src/fleet.rs`, `berths.rs`). Of two ships that nearly touch, the one at hand is the one whose door he looks at; each has its own headlight (`Flown::head_of`; ticket 252).
 
 ## Owns
 
@@ -16,7 +16,7 @@ looking"): the gate, the ships wherever each was left, the sights of the world o
 **Door**: `ui::Stands` (told to the map for a frame: `stands::Ship`, `sights::Sight`), `stands::What` (one of them), `stands::Stood` (what the map keeps: the kinds put out, the one picked), `stands::outline`;
 `desk::whereabouts::standing`: `Sights::stands`.
 
-Door sum: `a4544151`
+Door sum: `e5ae8ec0`
 
 ## In and out
 
@@ -42,7 +42,7 @@ A kind of sight: a line of `sights::Kind` and its lines, its match in `standing:
 ## What must hold
 
 - Those that stand together are in a row, none over another: `those_that_stand_together_are_in_a_row`.
-- A ship's outline is its model's: `the_ships_outlines_are_their_models`. Every kind of sight its own icon: `fifteen_kinds_each_its_own`.
+- A ship's outline is its model's: `the_ships_outlines_are_their_models`. Every kind of sight its own icon: `every_kind_has_its_own_icon`.
 - Their names keep clear of all else that is written: `names_keep_clear_of_all_else`. One on the other side of the world is told at the ground's edge, the way it lies:
   `what_is_far_off_lies_out_of_the_map_s_view_its_own_way`.
 - The whole of it on a ball, near side and far, picked, turned to, put out: `what_stands_on_a_world_is_seen_at_a_glance`.

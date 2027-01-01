@@ -6,6 +6,7 @@ use std::path::Path;
 use serde_json::{Value, json};
 
 use super::mark;
+use super::released::Released;
 use crate::clock::MINUTE;
 use crate::view::Tree;
 
@@ -51,12 +52,13 @@ pub fn cards(t: &Tree) -> Option<Value> {
     let since = t.knots.last()?.at;
     let one = |k: &crate::view::Knot| {
         let pictures: Vec<Value> = k.pictures.iter().map(|p| json!({ "file": p.file, "size": p.size })).collect();
-        json!({ "id": k.id, "at": k.at, "area": k.area.and_then(|a| t.areas.get(a)).map(|a| &a.name), "names": k.features, "named": k.named, "live": k.live, "says": k.friends, "pictures": pictures })
+        json!({ "id": k.id, "at": k.at, "area": k.area.and_then(|a| t.areas.get(a)).map(|a| &a.name), "names": k.features, "named": k.named, "live": k.live, "version": k.version, "says": k.friends, "pictures": pictures })
     };
     let all: Vec<Value> = t.knots.iter().filter(|k| k.front && !t.web.hidden.contains(&k.id)).map(one).collect();
     let areas: Vec<&String> = t.areas.iter().map(|a| &a.name).collect();
-    // (Till when what came in is in it: those sent before, too old to be told here, go by it.)
-    let live = t.live.as_ref().map(|l| json!({ "at": l.of.at, "till": l.of.till, "next": l.of.next.is_some() }));
+    // (Till when what came in is in each: those sent before, too old to be told here, go by it.)
+    let one = |r: &Released| json!({ "version": r.version, "at": r.at, "till": r.till });
+    let live = t.live.as_ref().and_then(|l| Some(json!({ "at": l.all.first()?.0.at, "next": false, "all": l.all.iter().map(|(r, _)| one(r)).collect::<Vec<_>>() })));
     Some(json!({ "since": since, "live": live, "areas": areas, "hidden": t.web.hidden, "cards": all }))
 }
 

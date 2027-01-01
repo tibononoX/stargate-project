@@ -9,6 +9,7 @@ Part of [the ground](../20-the-ground.md). Researched on 2026-12-26 by Doc - Res
 - **There**: dry valleys some 250 m apart that wind and join down the slope, floors flat, one side steeper; ribs 50 to 80 m apart down their sides; round tops; a shallow dish on the flattest. Floors deep green with the tall grass, tops pale and short. Half of all slopes are under 10 degrees, nine in ten under 18.
 - **Turf holds on every bank**: where a few slopes add up past 34 degrees, one place in a thousand, the shared rule laid a grey panel of bare rock. A meadow is told a little low and a little high all over (`MEADOW_BOTH_`), and `made/ground.wgsl` keeps rock and grit off by it (`loose_`).
 - **What went wrong on the way**: valleys wound too tight had crests like knives (bent by over a metre within 2.5 m; now under 0.2).
+- **Green little by little** (2027-01-01, ticket 313; the owner: "Is it realistic? If so, leave them in, else, mend them"): the floors' green came in over some 15 m and was the same all over them, a dark net with clean edges from above, a camouflage print from 18 km. It grows all the way down a side now, faint at a valley's head and deepest where several have met.
 - **Cost**, timed alone, 2560 x 1440 Ultra: from 400 m up 80 to 75 frames a second, the steppe 85 to 80; on foot none.
 - **Left**: ponds with rushes, slips, brooks with the only trees, stony crowns; one kind of country only of the seven below; chalk's great dry valleys. The year's colours are the covers' own.
 

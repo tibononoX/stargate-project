@@ -23,6 +23,8 @@ struct Summed {
     parts: [Vec<(String, f64)>; 2],
     /// What it worked and waited.
     of: [f64; 2],
+    /// What was made of the land (`land.rs`): each kind, summed over the frames, the most in one.
+    land: Vec<(String, f64, f64)>,
     /// What is told as it last was: the world, how high, on foot, the memory.
     last: Vec<(&'static str, Value)>,
 }
@@ -80,6 +82,13 @@ impl Summed {
         for (to, key) in self.of.iter_mut().zip(["work", "wait"]) {
             *to += number(v, key) * frames;
         }
+        for part in list(v, "land") {
+            let (name, sum, most) = (part[0].as_str().unwrap_or_default(), part[1].as_f64().unwrap_or(0.0) * frames, part[2].as_f64().unwrap_or(0.0));
+            match self.land.iter_mut().find(|p| p.0 == name) {
+                Some(p) => (p.1, p.2) = (p.1 + sum, p.2.max(most)),
+                None => self.land.push((name.into(), sum, most)),
+            }
+        }
         self.last = ["world", "high", "foot", "ram", "vram"].into_iter().filter_map(|key| Some((key, v.get(key)?.clone()))).collect();
     }
     fn told(mut self, more: u64) -> Option<Value> {
@@ -93,6 +102,9 @@ impl Summed {
             "t": self.t, "for": rounded(self.time, 100.0), "frames": self.frames as u64, "longest": rounded(self.longest, 10.0), "times": self.times, "seen": self.seen,
             "card": parts(0), "cpu": parts(1), "work": mean(self.of[0]), "wait": mean(self.of[1]),
         });
+        if !self.land.is_empty() {
+            line["land"] = self.land.iter().map(|(name, sum, most)| json!([name, mean(*sum), most])).collect();
+        }
         if more > 0 {
             line["lates"] = more.into();
         }
@@ -136,6 +148,10 @@ impl Sent {
             (self.here, self.held) = (Some(t), None);
         }
         let mut out = Vec::new();
+        // (Nor are frames of two sizes of the window: `Telemetry::sized`.)
+        if v.get("size").is_some() {
+            out.extend(self.summed());
+        }
         if v.get("fault").is_some() || v.get("end").is_some() {
             out.extend(self.held.take().filter(|_| v.get("fault").is_some()));
             out.extend(self.summed());
@@ -159,6 +175,7 @@ mod tests {
         json!({
             "t": t, "for": 2.0, "frames": 100, "longest": t, "times": [[16.0, 60], [16.3, 30], [30.1, 10]], "seen": [90, 10], "world": world, "high": 1.72, "foot": true,
             "card": [["sky", 0.04], ["the land", 2.0]], "work": 4.0, "wait": 1.0, "cpu": [["drawn", 5.0, 0.3], ["shown", 0.05, 0.0]], "ram": [1, 2], "vram": [3, 4],
+            "land": [["pieces", 1.5, t]],
         })
     }
 
@@ -171,6 +188,7 @@ mod tests {
         assert_eq!((&line["times"], &line["seen"]), (&json!([[16, 450], [30, 50]]), &json!([450, 50])));
         assert_eq!((&line["card"], &line["cpu"]), (&json!([["the land", 2.0]]), &json!([["drawn", 5.0]])));
         assert_eq!((&line["work"], &line["high"], &line["foot"], &line["vram"]), (&json!(4.0), &json!(1.7), &json!(true), &json!([3, 4])));
+        assert_eq!(line["land"], json!([["pieces", 1.5, 10.0]]));
         // Another world's are apart; what ends the run tells what was waiting first.
         assert!(s.line(&frames(12.0, "3000")).is_empty());
         assert_eq!(s.line(&frames(14.0, "12")).iter().map(|l| l["world"].clone()).collect::<Vec<_>>(), ["3000"]);

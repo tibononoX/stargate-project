@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
-import { asked, cratesOf, inputs, keep, passed, print, results, shelf, treeOf } from './rustTests.mjs';
+import { LONG, QUICK, again, asked, cratesOf, goesOn, inputs, keep, keepRun, lastRun, passed, print, results, shelf, spelled, treeOf } from './rustTests.mjs';
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
@@ -81,6 +81,14 @@ test('what is asked for: a crate whole, or its programs; one that is not there i
   expect(() => asked(['sea'], crates)).toThrow('no crate sea');
 });
 
+test('the quick ones and the night s round are spelled out; the night leaves no program of its crates to a hand-over', () => {
+  expect(spelled(['quick', 'desk:sea'])).toEqual([...QUICK, 'desk:sea']);
+  expect(spelled(['long', '--all'])).toEqual([...LONG, '--all']);
+  // Whole crates: a program added later is in the night's round by itself, and so is all the quick ones hold.
+  expect(LONG.filter((w) => w.includes(':'))).toEqual([]);
+  expect(QUICK.filter((w) => !LONG.includes(w.split(':')[0]))).toEqual([]);
+});
+
 test('cargo s words: each result under its own program, one that fell over before its end not passed', () => {
   const got = results([
     '     Running unittests src\\lib.rs (target\\live\\deps\\land-0123456789abcdef.exe)',
@@ -105,4 +113,19 @@ test('a pass is found by its print alone, and is not trusted for ever', () => {
   expect(passed(dir, 'land', 'seas', 'bb')).toBeUndefined();
   expect(passed(dir, 'land', 'hills', 'aa')).toBeUndefined();
   expect(passed(dir, 'land', 'seas', 'aa', at + 8 * 86_400_000)).toBeUndefined();
+});
+
+test('after a mend, what failed or had not run is run again, and what passed before it is told apart', () => {
+  const dir = path.join(root, 'out', 'passed');
+  expect(lastRun(dir, root)).toBeUndefined();
+  keepRun(dir, root, { 'land:hills': 'passed', 'land:seas': 'failed', 'game:whole': 'asked' }, 1000);
+  const last = lastRun(dir, root, 2000);
+  expect(again(last, ['land:lib', 'land:seas'])).toEqual({ runs: ['land:seas', 'game:whole', 'land:lib'], before: ['land:hills'] });
+  expect(lastRun(dir, path.join(root, 'rust'), 2000), 'each folder has its own').toBeUndefined();
+  expect(lastRun(dir, root, 1000 + 8 * 86_400_000), 'too old').toBeUndefined();
+  // One program tried alone goes on with the run it is of; another list, or one after all had passed, is a new one.
+  expect(goesOn(last, ['land:seas'])).toEqual({ 'land:hills': 'passed', 'land:seas': 'asked', 'game:whole': 'asked' });
+  expect(goesOn(last, ['land:lib'])).toEqual({ 'land:lib': 'asked' });
+  expect(goesOn({ all: { 'land:hills': 'passed' } }, ['land:hills'])).toEqual({ 'land:hills': 'asked' });
+  expect(goesOn(undefined, ['land:lib'])).toEqual({ 'land:lib': 'asked' });
 });

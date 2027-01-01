@@ -96,6 +96,7 @@ pub(crate) fn kind(k: Kind) -> ui::map::sights::Kind {
         Kind::FrozenLake => To::FrozenLake,
         Kind::SaltFlat => To::SaltFlat,
         Kind::Springs => To::Springs,
+        Kind::Cave => To::Cave,
     }
 }
 

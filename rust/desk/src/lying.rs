@@ -109,6 +109,8 @@ pub struct Lying {
     /// The hands that make the big things' tiles and the small ones', the tile each is at, and a list's room to give it back: a beat makes none
     /// itself, unless all are asked now.
     strewers: [(Hand<Strewing>, Option<Tile>, Vec<world::strewn::Lying>); 2],
+    /// The tiles of each whose job fell once.
+    fallen: [crate::fallen::Fallen<Tile>; 2],
     quarry: crate::quarry::Quarry,
     /// Each kind's ball, once they are made.
     balls: Vec<Ball>,
@@ -152,7 +154,7 @@ struct Strewing {
 }
 fn strewn(room: &mut Strewing, _: &Wanted<'_>) {
     let Some((p, chart, t)) = &room.of else { return };
-    room.strewn.get_or_insert_with(|| Strewn::new(p.mapped.map.size, t.what)).tile_into(p, *t, &mut room.lying);
+    room.strewn.get_or_insert_with(|| Strewn::making(t.what)).tile_into(p, *t, &mut room.lying);
     onto(&room.lying, p, chart, &mut room.onto);
 }
 
@@ -175,8 +177,7 @@ fn lotted(lists: impl Iterator<Item = (usize, Lain)>, lain: &mut Vec<Lain>, lots
 
 impl Lying {
     pub fn new(p: &Placed, pool: &Pool) -> Lying {
-        let size = p.mapped.map.size;
-        Lying { kept: None, left: [false; 6], big: Strewn::new(size, What::Big), small: Strewn::new(size, What::Small), strewers: [0, 1].map(|_| (Hand::new(Strewing::default(), strewn), None, Vec::new())), quarry: crate::quarry::Quarry::new(p, pool), balls: vec![Ball::NONE; things::MANY], lists: Vec::with_capacity(MOST), order: Vec::with_capacity(MOST), kinds: Vec::new(), lain: Vec::with_capacity(MOST), lots: Vec::with_capacity(LOTS), far: [Specked::new(What::Big), Specked::new(What::Small)], shown: Vec::with_capacity(4096), cast: [0, 1].map(|_| (Vec::with_capacity(MOST), Vec::with_capacity(LOTS))), turf: crate::turfed::Turfed::new(p), meadow: crate::meadowed::Meadowed::new(p, pool), placed: Default::default(), lips: Default::default(), sow: None, strew_shown: None, shown_things: Vec::new(), torn: Vec::with_capacity(crate::lain::TORN), parts: Vec::new() }
+        Lying { fallen: Default::default(), kept: None, left: [false; 6], big: Strewn::new(What::Big), small: Strewn::new(What::Small), strewers: [0, 1].map(|_| (Hand::new(Strewing::default(), strewn), None, Vec::new())), quarry: crate::quarry::Quarry::new(p, pool), balls: vec![Ball::NONE; things::MANY], lists: Vec::with_capacity(MOST), order: Vec::with_capacity(MOST), kinds: Vec::new(), lain: Vec::with_capacity(MOST), lots: Vec::with_capacity(LOTS), far: [Specked::new(What::Big), Specked::new(What::Small)], shown: Vec::with_capacity(4096), cast: [0, 1].map(|_| (Vec::with_capacity(MOST), Vec::with_capacity(LOTS))), turf: crate::turfed::Turfed::new(p), meadow: crate::meadowed::Meadowed::new(p, pool), placed: Default::default(), lips: Default::default(), sow: None, strew_shown: None, shown_things: Vec::new(), torn: Vec::with_capacity(crate::lain::TORN), parts: Vec::new() }
     }
     /// Its grass drawn, near and far, or none of it (the Ascended Editor's Nature Viewer).
     pub fn grass_shown(&mut self, on: bool) {
@@ -201,19 +202,19 @@ impl Lying {
         let sort = || if things::stone_of(kind).is_some() { Lies::Stones } else { self.quarry.sown.lies(kind).unwrap_or(Lies::Wood) };
         self.has(scene, kind) && !self.shown_kinds().contains(&kind) && (self.left == [false; 6] || !self.left[sort() as usize])
     }
-    /// Its grass made again from these forms, and on another card (`Meadowed::regrow`, `again`).
-    pub fn regrow(&mut self, p: &Placed, pool: &Pool, forms: Option<crate::made::Forms>) {
-        match forms {
-            Some(f) => self.meadow.regrow(p, pool, f),
-            // (Another card: none of its models is there either, nor the pictures its stones wear, nor what lies far off.)
-            None => {
-                self.away();
-                self.quarry = crate::quarry::Quarry::new(p, pool);
-                self.quarry.sown.leave_out(self.left);
-                self.meadow.again(p, pool);
-            }
-        }
+    /// Its grass made again from these forms (`Meadowed::regrow`).
+    pub fn regrow(&mut self, p: &Placed, pool: &Pool, forms: crate::made::Forms) {
+        self.meadow.regrow(p, pool, forms);
         self.lips = Default::default();
+    }
+    /// Begun anew on another card (`Forest::again`): what a viewer set of it, and its grass's forms, as they `were`.
+    pub(crate) fn as_were(&mut self, were: Lying, p: &Placed, pool: &Pool) {
+        self.leave_out(were.left);
+        (self.turf.off, self.meadow.off) = (were.turf.off, were.meadow.off);
+        (self.sow, self.strew_shown, self.shown_things) = (were.sow, were.strew_shown, were.shown_things);
+        if let Some(forms) = were.meadow.forms() {
+            self.meadow.regrow(p, pool, forms);
+        }
     }
     /// Whether its rocks are still being made.
     pub fn waits(&self) -> bool {
@@ -488,7 +489,7 @@ impl Lying {
         for (k, strewn) in [&mut self.big, &mut self.small].into_iter().enumerate() {
             let (hand, at, back) = &mut self.strewers[k];
             let placed = &mut self.placed[k];
-            if at.is_some() {
+            if let Some(asked) = *at {
                 match hand.take(|r| r.of.as_ref().filter(|o| Arc::ptr_eq(&o.0, p)).map(|o| (o.1, o.2)).map(|(c, t)| (c, t, std::mem::take(&mut r.lying), std::mem::take(&mut r.onto)))) {
                     Hold::Working => continue,
                     Hold::Done(Some((c, t, lying, onto))) => {
@@ -500,6 +501,8 @@ impl Lying {
                             placed.tiles.push((t, c, onto));
                         }
                     }
+                    // (Left bare: no more asked for, nor waited for.)
+                    Hold::Failed if !self.fallen[k].again(asked) => *back = strewn.put(asked, std::mem::take(back)),
                     Hold::Done(None) | Hold::Free | Hold::Failed => {}
                 }
                 *at = None;
@@ -618,7 +621,7 @@ mod tests {
     /// The sun's maps are drawn again as what lies near comes, by this number (`Forest::stood`): bushes that came after the trees had no shadow (2026-12-30).
     #[test]
     fn what_comes_near_is_told() {
-        let mut small = Strewn::new(8, What::Small);
+        let mut small = Strewn::new(What::Small);
         let none = small.held();
         let _ = small.put(Tile { face: 0, i: 3, j: 4, what: What::Small }, Vec::new());
         assert!(none != small.held());

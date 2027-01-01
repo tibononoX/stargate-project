@@ -1,5 +1,6 @@
 // The laptop's side of the fourth place for jobs (docs/workflow/16-the-laptop.md): it is sent there and started by scripts/laptop.mjs, over the home network, as a user with no rights but its folder.
-//   node there.mjs open                       whether it takes a job: yes, no (paused there), closed (its own overview is), full (its mode lets one at a time)
+//   node there.mjs open                       whether it takes a job: yes, no (paused there), closed (its own overview is), full (its mode lets one at a time), short (of memory, just now)
+//   node there.mjs joined                     the desktop's overview holds this one open: a line each way as anything changes (`joined`)
 //   node there.mjs has <checkout> <about>      a job begins: what is held of its checkout, and with what it is built; `about`, its ticket
 //   node there.mjs take <checkout>             what changed of it, from its input (`pack` of scripts/laptop.mjs)
 //   node there.mjs run <checkout> <id> ...     cargo with those words in it, until its input ends: the job was stopped, or the network lost; `drive ...`: the game it built opened with no screen, its list done
@@ -116,7 +117,7 @@ export function wrote(base, name) {
 
 const kill = (pid) => {
   try {
-    if (process.platform === 'win32') execFileSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' });
+    if (process.platform === 'win32') execFileSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore', timeout: 10_000 });
     else process.kill(-pid, 'SIGKILL');
   } catch { /* over already */ }
 };
@@ -132,8 +133,10 @@ export const watched = (base, now = Date.now()) => Math.abs(now - (statSync(path
 const SHUT_MS = 15_000;
 /** How much of it the jobs may take, as its owner picked it in its own overview ("add the same "Slower, Slow, Normal" modes on the laptop too"), by scripts/turnLoad.mjs's words. */
 const slower = (base) => json(text(path.join(turns(base), 'mode.json')), {}).mode === 'slow';
-/** Whether it takes a job now; `mine`, not counted. */
-export const opens = (base, mine) => (!watched(base) ? 'closed' : paused(base) ? 'no' : slower(base) && tickets(base).some((t) => t.id !== mine) ? 'full' : 'yes');
+/** GB of memory free, under which no job begins here (`FREE_GB` of scripts/laptop.mjs). */
+const FREE_GB = 4;
+/** Whether it takes a job now; `mine`, not counted. `short`, its memory is taken for the moment: none is sent to be refused (the owner, 2027-01-01: "Laptop's idle again"). */
+export const opens = (base, mine, memory = os.freemem() / 2 ** 30) => (!watched(base) ? 'closed' : paused(base) ? 'no' : slower(base) && tickets(base).some((t) => t.id !== mine) ? 'full' : memory < FREE_GB ? 'short' : 'yes');
 /** The desktop is there: each of its calls says so, for the laptop's own overview (the owner, 2026-12-29: "add a "connected" status in the header of the laptop's overview"). */
 export function called(base, now = Date.now()) {
   try {
@@ -154,6 +157,51 @@ export function says(base, words, now = Date.now()) {
 /** Whether the desktop, which speaks of each job every twenty seconds, has not spoken of this one for three minutes, having done so before (an older one never does): it is off, or the network is (a power cut,
  *  2026-12-29: two jobs went on for nobody). */
 export const nobodys = (base, id, now = Date.now()) => now - (json(text(path.join(turns(base), 'desktop-says.json')), {})[id]?.at ?? now) > 3 * 60_000;
+/** The desktop's overview holds a line open to here, for each to know at once what changed with the other (the owner, 2026-12-31: "right now it's showing 2 jobs on the laptop and only one in desktop [...] I think
+ *  it could be almost real-time at very little cost"). It says its jobs here, `{"jobs":{"<id>":<ms>},"paused":false}`, as they change and every few seconds; this side, as often, whether it takes one. Its list is the
+ *  truth: kept in `desktop-joined.json` for the overview here, and a job that neither it nor the job's own turn speaks of (`says`) any more is ended and put away. */
+export function joined(base, say, now = Date.now) {
+  const file = path.join(turns(base), 'desktop-joined.json');
+  let [heard, at, last, sent] = [now(), 0, '', 0];
+  // (What its overview took last of its processor and the rest, as it writes it: the owner, 2027-01-01, "live laptop stats display on the desktop".)
+  const live = () => {
+    const from = path.join(turns(base), 'overview-live.json');
+    const since = statSync(from, { throwIfNoEntry: false })?.mtimeMs ?? 0;
+    if (since === sent || Math.abs(now() - since) > LIVE_MS) return;
+    const is = json(text(from), undefined);
+    if (is) sent = since;
+    return is;
+  };
+  return {
+    hears(line) {
+      const { jobs, paused: rests } = json(line, {}) ?? {};
+      if (!jobs) return;
+      heard = now();
+      mkdirSync(turns(base), { recursive: true });
+      says(base, Object.entries(jobs).map(([id, ms]) => `${id}=${Math.round(ms)}`).join(','), heard);
+      try { put(file, { at: heard, jobs: Object.keys(jobs), paused: Boolean(rests) }); } catch { /* read just then: in a moment */ }
+      const spoken = json(text(path.join(turns(base), 'desktop-says.json')), {});
+      for (const t of tickets(base)) {
+        if (t.id in jobs || heard - (spoken[t.id]?.at ?? t.started ?? heard) < LEFT_MS) continue;
+        if (t.pid) kill(t.pid);
+        over(base, t.id, 1, heard, { lost: true });
+      }
+    },
+    /** Says how it is, if that is new or was said a while ago, and what it is at as that comes. Whether the desktop is still there. */
+    looks() {
+      const is = opens(base);
+      const dials = live();
+      if (is !== last || dials || now() - at >= SAYS_MS) {
+        [last, at] = [is, now()];
+        say(JSON.stringify({ opens: is, ...(dials && { live: dials }) }));
+      }
+      return now() - heard < GONE_MS;
+    },
+    /** The line was closed, not lost: the desktop is there by its calls alone. */
+    ends: () => rmSync(file, { force: true }),
+  };
+}
+const [LEFT_MS, SAYS_MS, GONE_MS, LIVE_MS] = [45_000, 5000, 30_000, 10_000];
 const drawn = (kind) => ['open', 'pictures'].includes(kind);
 /** A job begins, beside those of `about.with`: what any other left behind, lost, is ended and put away. */
 export function begins(base, about, now = Date.now()) {
@@ -174,9 +222,12 @@ export function begins(base, about, now = Date.now()) {
 export function over(base, id, code, now = Date.now(), more = {}) {
   const [ticket, steps] = [ticketOf(base, id), path.join(turns(base), `${id}.steps`)];
   const t = json(text(ticket), undefined);
-  if (t) {
+  const done = path.join(turns(base), 'done.jsonl');
+  // (Once, whoever writes its card anew: one test that hung was told as failed a thousand times in a night, the owner, 2027-01-01: "Why so many fails on laptop?")
+  const told = t && text(done).split('\n').some((l) => l.includes(`"${id}"`) && json(l, {}).started === t.started);
+  if (t && !told) {
     const { pid, checkout, ...kept } = t;
-    appendFileSync(path.join(turns(base), 'done.jsonl'), `${JSON.stringify({ ...kept, ended: now, code, steps: json(text(steps), {}).steps, ...more })}\n`);
+    appendFileSync(done, `${JSON.stringify({ ...kept, ended: now, code, steps: json(text(steps), {}).steps, ...more })}\n`);
   }
   for (const f of [ticket, steps]) rmSync(f, { force: true });
 }
@@ -201,9 +252,9 @@ export function tells(dir, id, now = Date.now, began = now()) {
     line = lines.pop().slice(-2000);
     let any = false;
     for (const l of lines) {
-      const crate = /^\s*Compiling (\S+)/.exec(l);
+      const crate = /^\s*(Compiling|Checking) (\S+)/.exec(l);
       const runs = /^\s*Running (unittests )?(\S+) \(/.exec(l);
-      if (crate) { step('build'); steps.at(-1).marks.push([crate[1], now() - began]); at = crate[1]; }
+      if (crate) { step(crate[1] === 'Checking' ? 'check' : 'build'); steps.at(-1).marks.push([crate[2], now() - began]); at = crate[2]; }
       else if (/^\s*(?:Updating|Downloading|Downloaded) /.test(l)) at = '> Fetching code libraries';
       else if (runs) { step('test'); test = runs[1] ? name : `${name}-${path.basename(runs[2].replaceAll('\\', '/'), '.rs')}`; at = test; }
       else if (test && /^test result:/.test(l)) steps.at(-1).marks.push([test, now() - began]);
@@ -211,6 +262,33 @@ export function tells(dir, id, now = Date.now, began = now()) {
       any = true;
     }
     if (any) try { put(file, { steps, now: at }); } catch { /* read just then: the next time */ }
+  };
+}
+
+/** What each test program that draws takes of the card, the most of it, MB: `hears` what cargo says, `mb` what the card holds just now. `told`, the line by which the desktop keeps it (scripts/laptopCard.mjs); another
+ *  that draws beside it, `shared`, nobody's figure is told. What is still held half a second after one began may be the one's before. */
+export function carded(now = Date.now) {
+  const most = {};
+  let [unit, since, line, any] = [undefined, 0, '', false];
+  return {
+    hears(d) {
+      const lines = (line + d).split(/\r?\n/);
+      line = lines.pop().slice(-2000);
+      for (const l of lines) {
+        const run = /^\s*Running (?:unittests )?(\S+) \((?:.*[\\/])?([^\\/]+?)-[0-9a-f]{16}(?:\.exe)?\)/.exec(l);
+        if (!run) continue;
+        const file = run[1].replaceAll('\\', '/');
+        unit = file.startsWith('tests/') ? run[2] : /(^|\/)lib\.rs$/.test(file) ? 'lib' : `bin-${run[2]}`;
+        since = now();
+        most[unit] ??= 0;
+      }
+    },
+    mb(n) {
+      if (!Number.isFinite(n)) return;
+      any = true;
+      if (unit && now() - since > 500) most[unit] = Math.max(most[unit], n);
+    },
+    told: (shared) => (shared ? '[laptop] graphics card shared\n' : any && unit ? `[laptop] graphics memory, MB: ${Object.entries(most).map((e) => e.join('=')).join(' ')}\n` : ''),
   };
 }
 
@@ -223,6 +301,19 @@ export function program(home, words) {
   return [process.execPath, ['tools/drive.mjs', at, `--open=${path.join(home, 'target', 'live', process.platform === 'win32' ? 'desk.exe' : 'desk')}`, `--do=${path.join(home, 'src', DRIVEN)}-there.txt`, '--unseen', ...words.slice(1)]];
 }
 
+/** What was written in the open file `from` since the last time, piece by piece; undefined, no more. What Windows has made room for and not yet filled reads as zeros: left for the next time, but for the `last`. */
+export function written(from) {
+  const some = Buffer.alloc(1 << 16);
+  let at = 0;
+  return (last = false) => {
+    const n = readSync(from, some, 0, some.length, at);
+    const empty = last ? -1 : some.subarray(0, n).indexOf(0);
+    const d = Buffer.from(some.subarray(0, empty < 0 ? n : empty));
+    at += d.length;
+    return d.length ? d : undefined;
+  };
+}
+
 function run(base, name, id, words) {
   const home = path.join(homes(base), name);
   const ticket = json(text(ticketOf(base, id)), { id, started: Date.now() });
@@ -233,8 +324,10 @@ function run(base, name, id, words) {
   // (The driver asks who else has a copy open: nobody there.)
   const env = { ...process.env, CARGO_TARGET_DIR: path.join(home, 'target'), STARGATE_TURNS: path.join(home, 'turns'), STARGATE_TURN: ticket.who, ...(half && { CARGO_BUILD_JOBS: half, RUST_TEST_THREADS: half }) };
   // (Both of cargo's voices to one file, as scripts/rustTests.mjs has them, so that each result stays under its program's name.)
-  const log = path.join(home, 'said.txt');
-  const fd = openSync(log, 'w');
+  // (Its own, written on at its end: a program left from the run before, still at it, or one that wrote from a place of its own, left another's words out. 2027-01-01: the results of four programs.)
+  for (const f of readdirSync(home).filter((f) => /^said.*\.txt$/.test(f))) try { rmSync(path.join(home, f), { force: true }); } catch { /* still written in: the next time */ }
+  const log = path.join(home, `said-${id}-${Date.now()}.txt`);
+  const fd = openSync(log, 'a');
   writeFileSync(path.join(home, 'began'), '');
   // (A folder that git leaves out is not sent: a picture asked for in `out/` has nowhere to go.)
   for (const w of words) {
@@ -251,35 +344,50 @@ function run(base, name, id, words) {
   if (process.platform === 'win32') spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(base, 'turnCap.ps1'), '-Of', String(child.pid), '-Dir', turns(base), '-Slow', '50', '-Normal', '75', '-Full', '100'], { stdio: 'ignore', windowsHide: true }).on('error', () => { /* then it is not held */ });
   const beats = () => { try { put(ticketOf(base, id), ticket); } catch { /* read just then */ } };
   beats();
+  const has = () => existsSync(ticketOf(base, id));
   doing(turns(base), id, words[0] === 'drive' ? 'The game is open' : 'Starting the build');
   const hears = tells(turns(base), id, Date.now, ticket.started);
   if (words[0] === 'drive') hears('', 'game');
   const crate = words[words.indexOf('-p') + 1];
+  // (Whole programs of a crate that draws, as scripts/rustTests.mjs asks for them.)
+  const card = words[0] === 'test' && words.includes('--no-fail-fast') && ['ascended', 'desk', 'draw', 'ui'].includes(crate) ? carded() : undefined;
+  const smi = card && spawn('nvidia-smi', ['--query-gpu=memory.used', '--format=csv,noheader,nounits', '-lms', '250'], { stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true }).on('error', () => { /* then it is not known */ });
+  smi?.stdout.on('data', (d) => card.mb(Number(d.toString().trim().split(/\s+/).at(-1))));
+  let shared = false;
   const from = openSync(log, 'r');
-  const some = Buffer.alloc(1 << 16);
-  const read = () => {
-    for (let n; (n = readSync(from, some, 0, some.length, null)) > 0;) {
-      const d = Buffer.from(some.subarray(0, n));
+  const more = written(from);
+  const read = (last = false) => {
+    for (let d; (d = more(last));) {
       process.stdout.write(d);
       hears(d.toString('latin1'), crate);
+      card?.hears(d.toString('latin1'));
     }
   };
   child.stdout?.on('data', (d) => process.stdout.write(d));
   child.stderr?.on('data', (d) => { process.stderr.write(d); hears(d.toString('latin1'), crate); });
-  const reads = setInterval(read, 300); // Not an animation: a script's own look.
-  const beat = setInterval(beats, 30_000); // Not an animation: a script's own look.
+  const reads = setInterval(() => read(), 300); // Not an animation: a script's own look.
+  // (Put away as nobody's, it is not written anew. 2026-12-31: a program its card's driver never let end was listed there for two hours, thirty times put away.)
+  const beat = setInterval(() => { if (!lost && has()) beats(); }, 30_000); // Not an animation: a script's own look.
   let lost = false;
   let shut = false;
-  const stop = () => { lost = true; kill(child.pid); };
+  let ended = false;
+  let since;
+  const stop = () => { lost = true; since ??= Date.now(); kill(child.pid); };
+  let missed = 0;
   // (Again at each look while it is there: once was not always enough on a full computer.)
-  const looks = setInterval(() => { if (!shut && !watched(base)) { shut = true; stop(); } else if (lost || nobodys(base, id)) stop(); }, 2000); // Not an animation: a script's own look.
+  const looks = setInterval(() => { shared ||= Boolean(card) && tickets(base).some((t) => t.id !== id && t.draws); if (!shut && !watched(base)) { shut = true; stop(); } else if (lost || nobodys(base, id) || (missed = has() ? 0 : missed + 1) > 1) stop(); if (Date.now() - since > 30_000) ends(1); }, 2000); // Not an animation: a script's own look.
   process.stdout.on('error', () => { /* nobody hears it any more */ });
   process.stdin.on('end', stop).on('error', stop).resume();
+  // (Or what it runs cannot be ended, which nothing here can help: it is let go of.)
   const ends = (code) => {
+    if (ended) return;
+    ended = true;
     clearInterval(beat);
     clearInterval(looks);
     clearInterval(reads);
-    read();
+    read(true);
+    smi?.kill();
+    if (card && !lost) process.stdout.write(card.told(shared));
     if (lost) over(base, id, 1, Date.now(), { lost });
     // (`SHUT` of scripts/laptop.mjs.)
     process.stdout.write('', () => process.exit(shut ? 97 : code));
@@ -298,7 +406,14 @@ async function main([what, name, ...rest]) {
     if (rest[0]) says(base, rest[0]);
     console.log(opens(base));
   }
-  else if (what === 'has') {
+  else if (what === 'joined') {
+    const line = joined(base, (words) => process.stdout.write(`${words}\n`));
+    let rest = '';
+    const shut = () => { line.ends(); process.exit(0); };
+    process.stdin.on('data', (d) => { const all = (rest + d).split('\n'); rest = all.pop(); all.forEach(line.hears); }).on('end', shut).on('error', shut);
+    process.stdout.on('error', shut);
+    setInterval(() => { if (!line.looks()) process.exit(0); }, 400); // Not an animation: a script's own look.
+  } else if (what === 'has') {
     const about = JSON.parse(Buffer.from(rest[0], 'base64url').toString());
     const no = { no: 'it was paused on the laptop itself', closed: 'its own overview was closed', full: 'it is set to one job at a time' }[opens(base, about.id)];
     if (no) throw new Error(no);
@@ -315,6 +430,6 @@ async function main([what, name, ...rest]) {
   } else if (what === 'run') run(base, name, rest[0], rest.slice(1));
   else if (what === 'wrote') process.stdout.write(gzipSync(JSON.stringify(wrote(base, name).map(([p, d]) => [p, d.toString('base64')]))).toString('base64'));
   else if (what === 'over') over(base, rest[0], Number(rest[1]));
-  else throw new Error('open, has, take, run, wrote or over');
+  else throw new Error('open, joined, has, take, run, wrote or over');
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main(process.argv.slice(2)).catch((e) => { console.error(e.message); process.exit(2); });

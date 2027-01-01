@@ -20,7 +20,7 @@ From world to world through the gate: the world an open wormhole leads to is mad
 
 **Door**: `sim::passing`: `goes_through`, `steps_in_behind`, `takes`, `THROUGH`, `TAKES`, `TAKES_ALONE`, `aside`, `steps_out`, `STEPS_OUT`, `close_by`, `CLOSE` (who keeps a gate from shutting by itself), `WIDE`, `DEEP`, `ASIDE`, `BACK`; for the camera, `eye_within`, `eye_held`; `desk::tripping`: `Trip` (`going`, `covers`, `there`, `steps_out`, `gone`, `holds`, `ridden`: the tunnel one is in, `told`: how long it lasts, and when its world was there); `Flown::trip`, `Flown::by_gate`, `Flown::by_the_gate` (from outside); `desk::opening`: `Opening`, `START`; `Flown::open`, `Flown::opening`, `Flown::loading` (how far a world opened has come: made aside, then till its land, trees and light round the eye are in, `QUIET` beats or `LONGEST`), `Flown::settle_anew`, `Flown::hurry` (a wait nobody watches, at the loading screen's pace), `Flown::waited` (all a world is waited for round the eye, each by its name: the one rule of "ready", whoever waits), `Flown::haste`, `Flown::which` (a world opened in place, for the Ascended Editor), `Flown::switches` (how many times it went over to another world: its scene another one from each).
 
-Door sum: `05507af0`
+Door sum: `529b5460`
 
 ## In and out
 
@@ -65,6 +65,8 @@ What is seen between the two gates: a `Tunnelled`, the arrival held till it is a
 The other world is made while the wormhole is open, not as one steps in: on this machine it is there 1.5 s after one walks 3 m to the gate, where today's page takes some 8 s under its tunnel.
 
 ## Cost
+
+- **All of the jobs' threads at a ride, tried and left out** (2027-01-01, 8 cores, an RTX 4060 Ti, 1920 x 1080, nothing kept, twice each, `what_a_ride_takes`): all that world shows is in after 13.1 to 13.4 s in place of 17.5 to 17.6, but one is out of the gate after 19.6 s in place of 20.4 to 20.5, and three times as many of the tunnel's frames are late (84 and 90 over 16.7 ms, in place of 28 and 38).
 
 A second world held while a gate is open outwards (its land, its scene on the card): let go when the gate shuts.
 

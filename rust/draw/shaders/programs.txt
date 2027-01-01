@@ -76,6 +76,16 @@ draw look.bark.b pass/window pass/look stones/look=stones/looks/bark/b
 draw look.bark.c pass/window pass/look stones/look=stones/looks/bark/c
 draw look.bark.d pass/window pass/look stones/look=stones/looks/bark/d
 draw look.bark.e pass/window pass/look stones/look=stones/looks/bark/e
+draw look.leaf.a pass/window pass/look stones/look=stones/looks/leaf/a
+draw look.leaf.b pass/window pass/look stones/look=stones/looks/leaf/b
+draw look.leaf.c pass/window pass/look stones/look=stones/looks/leaf/c
+draw look.leaf.d pass/window pass/look stones/look=stones/looks/leaf/d
+draw look.leaf.e pass/window pass/look stones/look=stones/looks/leaf/e
+draw look.cave.a pass/window pass/look_deep stones/look=stones/looks/cave/a
+draw look.cave.b pass/window pass/look_deep stones/look=stones/looks/cave/b
+draw look.cave.c pass/window pass/look_deep stones/look=stones/looks/cave/c
+draw look.cave.d pass/window pass/look_deep stones/look=stones/looks/cave/d
+draw look.cave.e pass/window pass/look_deep stones/look=stones/looks/cave/e
 # The planet's ground from afar, unlit, on a cube for the star map: draw/src/globed.rs. One for
 # every world, by its own numbers: from an airless moon the sky's planets are painted too, and with a program of airless worlds had no woods, no desert
 # nor grass, one pale land (ticket 24).
@@ -98,7 +108,10 @@ draw afar pass/afar_corners pass/afar
 draw dotted pass/dotted_corners pass/dotted
 draw dots pass/dots_corners pass/dots
 # The water's top near the eye, over what is under it: draw/src/waters.rs.
-draw water pass/pack_corners pass/water world apart_bed=apart_top
+draw bed pass/bed_corners pass/bed
+draw water_early pass/water_corners -
+draw water pass/water_corners pass/water world
+draw water_laid pass/water_corners pass/water_laid
 # How much of the sun's disc all that stands leaves seen: draw/src/sunseen.rs.
 draw sunseen pass/sunseen_corners pass/sunseen
 # The sun's light through what stands before it, which `tone` lays over the view: draw/src/shafts.rs.
@@ -118,6 +131,7 @@ draw stoneShade pass/stoneShade_corners pass/rockshade
 draw cave pass/cave_corners pass/cave world
 draw caveLid pass/caveLid_corners -
 draw caveHole pass/caveHole_corners -
+draw cavePack pass/pack_corners pass/cavePack
 draw stonePainter pass/painter_corners pass/stonePainter
 # The gate by its model's corners, then the lines engraved in it: draw/src/gate.rs.
 draw gate_early pass/gate_corners pass/gate_early world
@@ -133,8 +147,8 @@ draw dhdshade pass/dhdshade_corners pass/rockshade
 # The jumper: solid, glass, glows; its own sun picture; its shadow: draw/src/ship.rs.
 draw ship_early pass/ship_corners pass/ship_early world
 draw ship pass/ship_corners pass/ship world
-draw shipGlass pass/ship_corners pass/ship world
-draw shipGlow pass/ship_corners pass/ship world
+draw shipGlass pass/ship_corners pass/ship world made/pass_ship=ship_panes
+draw shipGlow pass/ship_corners pass/ship world made/pass_ship=ship_glows
 draw shipSun pass/shipSun_corners pass/rockshade
 draw shipShade pass/shipShade_corners pass/rockshade
 # The person one plays, and his shadow: draw/src/person.rs.
@@ -145,6 +159,8 @@ run tufts pass/tufts.work world
 draw blades pass/blades_corners pass/blades world
 # The grass far off: its cards' numbers worked out once, then the cards: draw/src/meadow.rs.
 run tufts_far pass/tufts.far world
+# What would grow in the far trees' cells, a tile at a time, copied back: draw/src/sprouts.rs.
+run sprouts pass/sprouts.sprout world
 draw cards pass/cards_corners pass/cards world
 draw sprigged pass/sprigged_corners pass/sprigged
 # The trees in the sun's maps, near (by their corners) and far (by their pictures turned to the sun): draw/src/suns.rs.
@@ -160,6 +176,10 @@ draw mean2 pass/window pass/mean2
 draw others pass/sky_corners pass/others
 draw sky pass/sky_corners pass/sky
 # A world's clouds from high up, behind the weather's switch: draw/src/clouds.rs.
+draw cloudCast pass/sky_corners pass/cloudCast
+run cloudColumns pass/cloudColumns.worked
+draw cloudMarch pass/sky_corners pass/cloudMarch
+draw cloudKept pass/sky_corners pass/cloudKept
 draw clouds pass/sky_corners pass/clouds
 draw smooth pass/window pass/smooth
 # The one pass that gives the light to the screen (docs/rust-plan/15-the-new-light).
@@ -169,6 +189,8 @@ draw glowFrom pass/window pass/glowFrom
 draw glowDown pass/window pass/glowDown
 draw glowUp pass/window pass/glowUp
 draw keep pass/window pass/keep
+# The depth at the window's size, where the frame is drawn smaller: draw/src/pictures.rs, `Size`.
+draw near pass/window pass/near
 # What the jumper's HUD lays on the land itself, by the depth the view was drawn with: draw/src/onland.rs.
 draw onland pass/window pass/onland
 # The thin line round what the use key would act on, by the same depth: draw/src/outlined.rs.
@@ -203,14 +225,19 @@ run sea_rows pass/sea_waves.rows
 run sea_columns pass/sea_waves.columns
 run sea_halved pass/sea_waves.halved
 run sea_asked pass/sea_asked.asked
+# The water simulated near the eye, a step or a few a frame: draw/src/ran.rs.
+run ran_laid pass/ran.laid
+run ran_run pass/ran.run
+run ran_filled pass/ran.filled
+run ran_told pass/ran.told
 # The weather's map: none of a frame's, made only once it is asked for (draw/src/weather_map.rs).
 run weather_worked pass/weather_map.worked
 run weather_halved pass/weather_map.halved
 run weather_showers pass/weather_showers.laid
 run weather_asked pass/weather_asked.asked
-run heights pass/make.heights world
-run fine pass/make.fine world
-run slopes pass/make.slopes world
+draw heights pass/window pass/make_heights world
+draw fine pass/window pass/make_fine world
+draw slopes pass/window pass/make_slopes world
 # The event horizon: its map of moments and its picture, each a whole square (draw/src/horizon.rs); its sheet in the gate, its depth first where
 # it is calm water.
 draw horizonPhase pass/square_corners pass/horizonPhase
@@ -225,7 +252,7 @@ draw beyondHim pass/beyond_corners pass/beyond beyond/place=beyond/him
 draw imprint pass/imprint_corners pass/imprint
 # The kawoosh, into its own picture (draw/src/kawoosh.rs): its depth and how much it covers, then its colour there; its picture laid over the view.
 draw puffs0 pass/puffs_corners pass/puffs world
-draw puffs1 pass/puffs_corners pass/puffs world
+draw puffs1 pass/puffs_corners pass/puffs world puffs_told=puffs_lit
 draw lay pass/unit_corners pass/lay
 # The tunnel of a trip through the gate (draw/src/trip.rs): its wall, the streaks of the view left, the stars closing to a slit, its picture
 # lit and shown, and one's last view drawn out into lines.

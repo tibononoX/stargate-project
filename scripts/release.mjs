@@ -6,8 +6,8 @@
 //   node scripts/release.mjs back             the site goes back to the release before
 //   node scripts/release.mjs there            what the site has
 //   node scripts/release.mjs --setup=<the site's address>    once: makes the key they are signed with, and its public half, releases.pub, to be committed
-//   ... --dev  of the game being made, `0.3.0-dev`, for whoever picked Dev in the launcher: a line of releases of its own; the friends' stays as it is
-//   ... --fix  of `live`, an urgent fix made on it   ... --finished  the game is: 1.0.0, the owner alone says so
+//   ... --dev  of the game being made, `a0.3.0-dev`, for whoever picked Dev in the launcher: a line of releases of its own; the friends' stays as it is
+//   ... --fix  of `live`, an urgent fix made on it   ... --big  a0.9.0 to a1.0.0   ... --finished  the game is: 1.0.0, without its `a`; the owner alone says these two
 //   ... --of=<commit>  another than the trunk's last   ... --to=<address>  another site (a try)   ... --who=<name>  whose turns its builds take
 //   ... --open-page  the page opened too, till its world is there: six minutes
 // All of it lies in stargate-build/release/, beside the repository and never in it: key.pem (the key: whoever has it can give the friends a game of theirs; lost, no launcher
@@ -21,7 +21,7 @@ import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { brotliCompress, constants, gzip } from 'node:zlib';
 import { address } from './progress.mjs';
-import { all, planned, turnedTo, wentOut } from './version.mjs';
+import { all, named, planned, turnedTo, wentOut } from './version.mjs';
 
 const GAME = 'Stargate Galaxy.exe';
 const LAUNCHER = 'Stargate Galaxy Launcher.exe';
@@ -102,6 +102,26 @@ export function shows(rgba) {
   return seen.size > 100;
 }
 
+/** The shaders' code in a folder and all below it, `<its text's sum>.dxil`: how many, and how large. */
+export function codes(folder) {
+  const all = existsSync(folder) ? readdirSync(folder, { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && f.name.endsWith('.dxil')) : [];
+  return { files: all.length, bytes: all.reduce((sum, f) => sum + statSync(path.join(f.parentPath, f.name)).size, 0) };
+}
+/** Something done as a new player, in a folder of their own, our tools out of its reach. */
+async function asNew(say, what) {
+  const player = mkdtempSync(path.join(os.tmpdir(), 'release-'));
+  try {
+    return await what(player, { cwd: player, env: { LOCALAPPDATA: player, DXC: undefined, 'ProgramFiles(x86)': path.join(player, 'none') } });
+  } finally {
+    // (Held a moment more by what has just ended, it may stay behind: that is not to hide why the game did not open.)
+    try {
+      rmSync(player, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
+    } catch (e) {
+      say(`left behind: ${player} (${e.code})`);
+    }
+  }
+}
+
 /** A heavy job, in a turn as any other on this computer. */
 function turn(who, kind, about, what, args, { cwd, env = {} }) {
   return new Promise((done, fails) => {
@@ -135,7 +155,7 @@ async function make(dir, wanted, who, say) {
   // (Built of this very commit at the last try, stopped later on: not built again.)
   const done = json(at('built.json'), {});
   const already = (what) => done.commit === commit && done[what] === true;
-  const isBuilt = (what) => put(at('built.json'), Object.assign(done.commit === commit ? done : Object.assign(done, { commit, game: false, page: false, launcher: false }), { [what]: true }));
+  const isBuilt = (what) => put(at('built.json'), Object.assign(done.commit === commit ? done : Object.assign(done, { commit, game: false, shaders: false, page: false, launcher: false }), { [what]: true }));
   if (!already('game')) await turn(who, 'build', "The release's Windows game built; 10 min", process.execPath, ['tools/away.mjs', `--out=${game}`], { cwd: rust, env });
   isBuilt('game');
   say('the Windows game is built');
@@ -152,25 +172,27 @@ async function make(dir, wanted, who, say) {
   isBuilt('page');
   say('the page is built');
 
-  // Each opened once, as a player has it: the game with no window, from a folder of a new player's, our tools out of its reach.
-  const player = mkdtempSync(path.join(os.tmpdir(), 'release-'));
-  try {
+  // Every shader a player may meet, compiled by the game itself with the compiler it brings, and laid beside it: their first start has none of them to compile (the owner, 2027-01-01).
+  const shaders = path.join(game, 'shaders');
+  if (!already('shaders')) {
+    rmSync(shaders, { recursive: true, force: true });
+    await asNew(say, (_, as) => turn(who, 'build', "The release's shaders compiled, for the players not to; 4 min", path.join(game, GAME), [`--shaders=${shaders}`], as));
+    if (!codes(shaders).files) throw new Error(`no shader was laid in ${shaders}`);
+    isBuilt('shaders');
+  }
+  say(`the shaders are compiled: ${codes(shaders).files} files, ${mb(codes(shaders).bytes)}`);
+
+  // Each opened once, as a player has it: the game with no window.
+  await asNew(say, async (player, as) => {
     const shot = path.join(looked, 'game.rgba');
-    await turn(who, 'pictures', "The release's Windows game opened once as a new player's, for a picture; 3 min", path.join(game, GAME), ['--world=3000', '--hour=10', '--size=1280x720', `--shot=${shot}`], {
-      cwd: player,
-      env: { LOCALAPPDATA: player, DXC: undefined, 'ProgramFiles(x86)': path.join(player, 'none') },
-    });
+    await turn(who, 'pictures', "The release's Windows game opened once as a new player's, for a picture; 3 min", path.join(game, GAME), ['--world=3000', '--hour=10', '--size=1280x720', `--shot=${shot}`], as);
     if (!shows(readFileSync(shot))) throw new Error(`the game drew nothing: ${shot}`);
     // (For who looks: a raw picture is upside down.)
     spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', '1280x720', '-i', shot, '-vf', 'vflip', path.join(looked, 'game.png')], { windowsHide: true });
-  } finally {
-    // (Held a moment more by what has just ended, it may stay behind: that is not to hide why the game did not open.)
-    try {
-      rmSync(player, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
-    } catch (e) {
-      say(`left behind: ${player} (${e.code})`);
-    }
-  }
+    // (What it compiled it kept among the player's own: nothing, where all it asked for was brought.)
+    const { files } = codes(player);
+    say(files ? `WRONG: a new player's first start still compiles ${files} shaders: --shaders leaves them out` : "a new player's first start compiles no shader");
+  });
   say('the Windows game opens and draws');
   // (No window: its page alone, drawn into a file. One that couldn't be opened would leave the players with none.)
   const drawn = path.join(looked, 'launcher.ppm');
@@ -207,11 +229,49 @@ export async function pack(dir, { branch = 'live', version, commit }, from) {
 
 // ---- Sent
 
+/** The cards with what is written by hand for the changelog alone, by a commit's id (`changes.json`, beside the key): `false`, not told; { kind?, names, says }, or several, in its
+ *  place, or for a commit no card tells of. */
+export function worded(cards, by) {
+  const ids = Object.keys(by);
+  const own = (id) => ids.find((i) => id.startsWith(i));
+  const told = (id) => (by[id] ? [by[id]].flat().map((c) => ({ id, ...c })) : []);
+  return [...ids.filter((i) => !cards.some((c) => c.id.startsWith(i))).flatMap(told), ...cards.flatMap((c) => (own(c.id) ? told(own(c.id)) : [c]))];
+}
 /** What came in between two releases, as the friends' page says it (scripts/progress.mjs): what the owner took off it is not told here either. `came`: the commits between; none: the last few things. */
 export function news(cards, came, has) {
   const id = (c) => c.id.slice(0, 9);
   const all = came ? cards.filter((c) => came.has(id(c))) : cards.filter((c) => has.has(id(c))).slice(0, FIRST);
   return all.slice(0, 500).map((c) => ({ name: c.names.join(', ').slice(0, 200), says: c.says.slice(0, 1000) }));
+}
+/** What an entry is, by its own words: something new, the game smoother, or a fault gone. */
+export function kind({ names, says }) {
+  const text = `${names.join('. ')}. ${says}`;
+  if (/\b(smooth(er|ly)|faster|quicker|lighter|less (work|memory|often)|fewer|hitch\w*|stutter\w*|jerks?|frame rate|runs better|slows? the game|slows down)\b/i.test(text)) return 'smoother';
+  return /\b(no longer|no more|not an?|instead of|stays?|comes? back|had again|kept|whole|without|right)\b/i.test(text) ? 'fixed' : 'new';
+}
+const KINDS = ['new', 'smoother', 'fixed'];
+/** The changelog: each version that went out, the newest first, what came in with it sorted by its kind. `versions`: each with `has`, the commits it brought, and `own`, what those say of
+ *  themselves, for one that no card tells of (a mend made on `live`). Of the very first, the last few things: all before it was the game being made. */
+export function log(cards, versions) {
+  return versions.slice(0, 100).map(({ version, at, has, own = [] }, k) => {
+    const came = cards.filter((c) => has.has(c.id.slice(0, 9)));
+    const told = (came.length ? came : own).slice(0, k === versions.length - 1 ? FIRST : 500).map((c) => ({ kind: c.kind ?? kind(c), name: c.names.join(', ').slice(0, 200), says: c.says.slice(0, 1000) }));
+    return { version, at, news: told.sort((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind)) };
+  });
+}
+/** What commits say of themselves to who plays. */
+function ownWords(from, to) {
+  const line = (text, name) => new RegExp(`^${name}: *(.+)$`, 'm').exec(text)?.[1].trim();
+  const all = git(import.meta.dirname, 'log', '--no-merges', '--format=%B%x1e', `${from}..${to}`).split('\x1e').map((c) => c.replaceAll('\r', ''));
+  return all.map((c) => ({ names: [line(c, 'Feature')], says: line(c, 'Friends') })).filter((c) => c.names[0] && c.says);
+}
+/** The versions that went out, and the one made now, each with what it brought since the one before. */
+export function versionsOf(made, out) {
+  const all = [{ version: made.version, commit: made.commit, at: made.at }, ...out.filter((v) => v.version !== made.version)];
+  return all.map((v, k) => {
+    const from = all[k + 1]?.commit ?? null;
+    return { ...v, has: between(from, v.commit), own: from ? ownWords(from, v.commit) : [] };
+  });
 }
 const between = (from, to) => new Set(git(import.meta.dirname, 'rev-list', from ? `${from}..${to}` : to).split('\n').map((c) => c.slice(0, 9)));
 
@@ -226,7 +286,7 @@ export async function there(url, key, branch = 'live') {
   const { text, signature } = told.release;
   if (!verify('sha256', Buffer.from(text), { key: createPublicKey(key), dsaEncoding: 'ieee-p1363' }, Buffer.from(signature, 'base64'))) throw new Error(`${url}: its release is not signed by this key`);
   const { number, version, commit, at } = JSON.parse(text);
-  return { number, version, commit, at, kept: told.kept };
+  return { number, version: named(version), commit, at, kept: told.kept };
 }
 class Refused extends Error {
   constructor(what, status, error) {
@@ -243,15 +303,15 @@ async function ask(at, what, body, headers = {}) {
 }
 const turnTo = (url, key, branch, number) => ask(line(url, branch), 'now', JSON.stringify(signed({ what: 'order', branch, now: number, at: Date.now() }, key)));
 
-/** Sends what was made and makes it the current one; what was done. `pause`: ms before a file cut on the way is sent again. */
-export async function send(dir, url, told = null, pause = 3000) {
+/** Sends what was made and makes it the current one; what was done. `pause`: ms before a file cut on the way is sent again; `changes`: its changelog (`log`). */
+export async function send(dir, url, told = null, pause = 3000, changes = null) {
   const key = keyOf(dir);
   const made = json(path.join(dir, 'made', 'made.json'));
   if (!made) throw new Error('nothing made to send yet: node scripts/release.mjs make');
   const [branch, at] = [made.branch, line(url, made.branch)];
   const has = await there(url, key, branch);
   if (has.commit === made.commit) throw new Error(`the site has it already: release ${has.number}`);
-  const list = { what: 'release', branch, number: Math.max(0, ...has.kept) + 1, version: made.version, commit: made.commit, at: made.at, news: told ?? [], parts: made.parts };
+  const list = { what: 'release', branch, number: Math.max(0, ...has.kept) + 1, version: made.version, commit: made.commit, at: made.at, news: told ?? [], ...(changes && { log: changes }), parts: made.parts };
   const begin = () => ask(at, 'list', JSON.stringify(signed(list, key)));
   let begun;
   try {
@@ -306,7 +366,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const dir = folder();
   const say = (text) => console.log(`${new Date().toTimeString().slice(0, 8)}  ${text}`);
   try {
-    const unknown = args.filter((a) => a.startsWith('--') && !/^--(setup|of|to|who)=./.test(a) && !['--dev', '--fix', '--finished', '--open-page'].includes(a));
+    const unknown = args.filter((a) => a.startsWith('--') && !/^--(setup|of|to|who)=./.test(a) && !['--dev', '--fix', '--big', '--finished', '--open-page'].includes(a));
     if (more.length || unknown.length || !['all', 'make', 'send', 'back', 'there'].includes(does)) throw new Error(`not one of its words: ${[...unknown, ...more, does].join(' ')}`);
     if (option('setup')) {
       const file = setUp(dir, option('setup'), path.join(import.meta.dirname, '..', 'releases.pub'));
@@ -317,7 +377,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       const branch = args.includes('--dev') ? 'dev' : 'live';
       // (Git holds the friends' releases alone: nothing of a dev one, nor of a try on another site.)
       const real = branch === 'live' && (!given || address(given) === theirs);
-      if (does === 'all' || does === 'make') await make(dir, { dev: branch === 'dev', of: option('of') ?? null, fix: args.includes('--fix'), finished: args.includes('--finished'), opened: args.includes('--open-page') }, option('who') ?? 'release', say);
+      if (does === 'all' || does === 'make') await make(dir, { dev: branch === 'dev', of: option('of') ?? null, fix: args.includes('--fix'), big: args.includes('--big'), finished: args.includes('--finished'), opened: args.includes('--open-page') }, option('who') ?? 'release', say);
       if (does === 'all' || does === 'send') {
         const [at, made] = [url(), json(path.join(dir, 'made', 'made.json'))];
         // (What was made for whoever picked Dev never goes to the friends for a word left out, nor the other way.)
@@ -326,8 +386,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         // (Sent whole the last time, and git not told before something stopped it.)
         if (real && has.version && !all().some((v) => v.version === has.version)) wentOut(has);
         if (real && made && all().some((v) => v.version === made.version)) throw new Error(`${made.version} is out already: make another`);
-        const cards = json(path.join(beside(), 'progress', 'sent.json'), { cards: [] }).cards;
-        const did = await send(dir, at, made && news(cards, has.commit ? between(has.commit, made.commit) : null, made && between(null, made.commit)));
+        const cards = worded(json(path.join(beside(), 'progress', 'sent.json'), { cards: [] }).cards, json(path.join(dir, 'changes.json'), {}));
+        const did = await send(dir, at, made && news(cards, has.commit ? between(has.commit, made.commit) : null, made && between(null, made.commit)), 3000, made && log(cards, versionsOf(made, all())));
         if (real) wentOut(did);
         say(`${did.version} is the current one of ${did.branch} on ${at}, its release ${did.number}: ${did.files} files sent, ${mb(did.bytes)}; kept there: ${did.kept.join(', ')}`);
       }

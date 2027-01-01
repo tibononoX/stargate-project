@@ -82,7 +82,7 @@ At the owner's request, so never put back as they were.
 | The SGC's ramp in front of Earth's gate, with the clamps that hold it | 12-06 | [character-plan/01](character-plan/01-what-was-chosen.md) |
 | The DHD: the show's, its proportions the owner's pictures'. Earth, and the planets that dial as it does, have the SGC's keyboard: an old PC's with the symbols on its keys, as in the owner's photographs | 12-07 | [DHD_PLAN](DHD_PLAN.md) |
 | The gate: our own, in 3D | 12-08 | [GATE_PLAN](GATE_PLAN.md) |
-| Each gate's own point of origin: simple, as the glyphs are, none like one of them; on top of the ring at rest, between other symbols on each gate, and anywhere on its DHD | 12-17 | [GATE_PLAN](GATE_PLAN.md) |
+| Each gate's own point of origin: a picture of something as cut in stone long ago, as simple as the glyphs, none like one of them nor of anything of today, a special place's now and then of what it is known for; on top of the ring at rest, between other symbols on each gate, and anywhere on its DHD | 12-17, 01-01 | [GATE_PLAN](GATE_PLAN.md) |
 | A red warning light turning in the SGC while a gate dials Earth, in step with the alarm: only its hue moves (lib/glWarning.ts, features/SgcWarning.tsx) | 12-08 | [DHD_PLAN](DHD_PLAN.md) |
 
 Players whose graphics card doesn't draw the scene keep the SVG gate and its flat event horizon, unchanged, for now.
@@ -187,6 +187,8 @@ used to that lamp sees it; the land and the stars outside its light stay as they
 
 - Under the sea (`undersea`: coral, kelp, abyss) and underground (`cavern`; `icecave` where the ground is frozen where the gate stands, shared `gateTemperature`) are very rare:
   about 1 world in 500 each (`UNDERSEA_ODDS`, `CAVERN_ODDS`). About half the caves are tight chambers (realms.ts `caveCloseness`).
+- **The Rust game's caves are held to its limestone walls** (the owner, 2027-01-01: "the new reference for cave quality"): realistic, after photographs, rock with relief at every size, never smooth painted
+  walls ([how](rust-plan/27-caves/13-the-photographs.md)).
 - A cave's shaft of daylight fills its hole and follows the sun, fading (never stopping) as the sun gets too low for the shaft's depth, and dimmed to the sky's diffuse light when
   the clouds over the cave hide the sun (realms.ts `shaftBeam`, `sunShows`; drawn by lib/glBeam.ts).
 
@@ -235,7 +237,8 @@ all at their real sizes; its sky from the ground is its own air, the same as fro
   (camera/sunSeen.ts, sunShafts.ts; render tricks part 04). Behind a moon or the giant, its glare comes from what is seen of it, never from its hidden middle
   (the owner, 2026-12-14: "The sun glows through that giant"; heavens.ts seenMiddle).
 - Out in space, and on a world with no air, each kind of star has its own glare, as the owner chose them one by one (2026-12-30; the table in rust-plan/19-the-suns/11-the-glare-in-space.md): discreet, faint from far
-  away, stronger as one comes until the star is a disc. No rays on a pulsar, no beams through the air, and dirt on a windshield holds it.
+  away, stronger as one comes until the star is a disc. No rays on a pulsar, no beams through the air, and dirt on a windshield holds it. It lies behind all that is solid: a ship's frame, the land, a world
+  or a moon hides it (the owner, 2026-12-30: "Star outline shows above cockpit").
   Kept: the soft light of its first part over a world's edge, the corona. What the next line says of a glow is of before.
 - Out in space the eye meters the sun's glare where it looks (the owner, 2026-12-15: "Rework the sun's look in space"; glSky360.ts sunVeil, Stiles and
   Holladay's veil): looking at the sun it closes, the disc crisp with a small glow. A sun's glare there only from within some 60 degrees of where the eye

@@ -23,7 +23,7 @@ use base::jobs::{Need, Pool};
 use world::map::ways::{V3, aside, cell_of, face_way, unit, way_face};
 use world::other_world::{lat_lon_on_planet, way_on_planet};
 use world::patch::held;
-use world::tiles::{CELLS, Lists, SIDE};
+use world::tiles::{CELLS, SIDE};
 use world::worlds::{Placed, Which, Worlds};
 
 use walk::{BESIDE, Lies, MAY, On, Sides, Step, Stretch, Walker, apart, beside, read_from, picked, stretches};
@@ -46,14 +46,13 @@ fn square_told(p: &Placed, seed: u32, way: V3) {
     );
     println!("  {:?}", of(c));
     [c - 1, c + 1, c - map.size, c + map.size].iter().for_each(|b| println!("    {:?}", of(*b)));
-    let mut one = Lists::default();
     for level in 1..=world::tiles::LEVELS {
         let mut keys = Vec::new();
         held::under(world::tiles::finest(map.radius_km), [way].into_iter(), &mut keys);
         let Some(k) = keys.pop() else { return };
         let by = world::tiles::LEVELS - level;
         let key = world::tiles::TileKey { level, face: k.face, i: k.i >> (2 * by), j: k.j >> (2 * by) };
-        let t = p.mapped.square(key, &mut one);
+        let t = p.mapped.square(key);
         let across = f64::from(world::tiles::level_size(level));
         let near = |c: &usize| {
             let at = |k: u32, n: usize| (f64::from(k * world::tiles::TILE) + n as f64 - 0.5) / across;
@@ -64,8 +63,8 @@ fn square_told(p: &Placed, seed: u32, way: V3) {
     }
     let mut keys = Vec::new();
     held::under(world::tiles::finest(p.mapped.map.radius_km), [way].into_iter(), &mut keys);
-    let (Some(key), mut lists) = (keys.pop(), Lists::default()) else { return };
-    let tile = p.mapped.square(key, &mut lists);
+    let Some(key) = keys.pop() else { return };
+    let tile = p.mapped.square(key);
     let across = f64::from(world::tiles::level_size(key.level));
     let (_, s, t) = way_face(way);
     let [x, y] = [(s, key.i), (t, key.j)].map(|(v, k)| (v * across - f64::from(k * world::tiles::TILE) + 1.0) as i32);

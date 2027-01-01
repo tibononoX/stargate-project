@@ -7,7 +7,7 @@ use base::sums::length;
 use by_hand::{Chart, UP, unit};
 use sim::air::Air;
 use sim::arrive::{OVER_PLACE, Route, Rules, To, time_left};
-use sim::bring::{Bring, Sees, Stands};
+use sim::bring::{Bring, Sees, Stands, heads};
 use sim::flying::{Beat, Flying, Here, Land, Sky, beat};
 use sim::craft::{ALL, Craft};
 use sim::ship::{Body, V3};
@@ -163,4 +163,49 @@ fn it_comes_to_a_gate_from_orbit() {
         assert_eq!(came.stands, Stands::There);
         assert!(off < 0.2 && aside < 30.0 && (length(came.at) - EARTH.radius - 30.0).abs() < 3.0 && came.upright > 0.995 && came.least > 5.0);
     }
+}
+/// To a place told by its world's whole map 120 m lower than the ground really there: it hovers as high over that ground, not under it (ticket 235).
+#[test]
+fn it_hovers_over_the_ground_really_there() {
+    let [a, b] = home();
+    let to = To { on: Which::Home, at: [0.0, 0.0, EARTH.radius], from_middle: EARTH.radius + OVER_PLACE, ground: true };
+    let hill = |x: f64, z: f64| 120.0 * (-(x.hypot(z) / 900.0).powi(2)).exp();
+    for craft in ALL {
+        let came = brought(craft, [2.4e4, 0.0, EARTH.radius + 400.0], &to, &[a, b], 1.0, &hill);
+        let up = length(came.at) - EARTH.radius - 120.0;
+        println!("{}: {up:.1} m over it, never under {:.1} m", craft.spec().name, came.least);
+        assert_eq!(came.stands, Stands::There);
+        assert!((up - OVER_PLACE).abs() < 3.0 && came.least > 5.0);
+    }
+}
+/// Low over the ground, a place picked so far round the world: its nose level and straight towards it, it begins, however far; not with the nose well aside,
+/// nor up past the way or away from it; and it brings it there (ticket 279).
+#[test]
+fn it_begins_with_a_level_nose_however_far_the_place() {
+    let [a, b] = home();
+    let bodies = [a, b];
+    let at = [0.0, EARTH.radius + 120.0, 0.0];
+    let chart = Chart { at: UP, radius: EARTH.radius };
+    let frame = chart.frame_at(UP);
+    let begins = |apart: f64, yaw: f64| {
+        let f = Flying::new(Body::parked_as(Craft::Jumper, [0.0, 120.0, 0.0], yaw).running(true).flight_mode(true));
+        // (Where a nose at no turn points, on the ground so far round.)
+        let nose = sim::ship::matrix_of(Body::parked_as(Craft::Jumper, [0.0; 3], 0.0).q);
+        let ahead: V3 = [0, 1, 2].map(|c| frame[0][c] * nose[6] + frame[1][c] * nose[7] + frame[2][c] * nose[8]);
+        let place = [0, 1, 2].map(|c| (UP[c] * apart.cos() + ahead[c] * apart.sin()) * EARTH.radius);
+        let to = To { on: Which::Home, at: place, from_middle: EARTH.radius + OVER_PLACE, ground: true };
+        let rules = Rules::of(&EARTH, &bodies, 1.0, Craft::Jumper.flight());
+        heads(&Sees { flying: &f, at, v: [0.0; 3], frame, high: 120.0, ground: &|_| 0.0, rules: &rules, to: &to })
+    };
+    for degrees in [0.5_f64, 2.0, 10.0, 25.0, 57.0, 90.0, 140.0] {
+        let far = degrees.to_radians();
+        println!("{degrees} degrees round: {:?}", [0.0, 0.1, 0.3, -0.3, 1.5, 3.1].map(|yaw| begins(far, yaw)));
+        assert!(begins(far, 0.0) && begins(far, 0.1), "{degrees} degrees round");
+        assert!([0.3, -0.3, 1.5, 3.1].iter().all(|yaw| !begins(far, *yaw)), "its nose aside, {degrees} degrees round");
+    }
+    let far = 57.0_f64.to_radians();
+    let to = To { on: Which::Home, at: [0.0, 0.0, EARTH.radius], from_middle: EARTH.radius + OVER_PLACE, ground: true };
+    let came = brought(Craft::Jumper, [far.sin() * (EARTH.radius + 120.0), 0.0, far.cos() * (EARTH.radius + 120.0)], &to, &bodies, 1.0, &|_, _| 0.0);
+    println!("in {:.0} s, never under {:.1} m", came.took, came.least);
+    assert!(came.stands == Stands::There && came.least > 5.0);
 }

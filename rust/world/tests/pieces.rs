@@ -21,7 +21,7 @@ fn whose(q: &Quarter) -> [i64; 5] {
 /// for the shadow says (they were told by two clocks until 2026-12-23: its shadow's came as many seconds late as the one was behind the other).
 #[test]
 fn a_land_that_nobody_sees_comes_whole_at_once() {
-    let drawn = comes_whole(500.0, [[1.0, 0.0, -1.0, 0.0], [-1.0, 0.0, -1.0, 0.0], [0.0, 1.0, -1.0, 0.0], [0.0, -1.0, -1.0, 0.0]], 40);
+    let drawn = comes_whole(500.0, [[1.0, 0.0, -1.0, 0.0], [-1.0, 0.0, -1.0, 0.0], [0.0, 1.0, -1.0, 0.0], [0.0, -1.0, -1.0, 0.0]], 120);
     assert!(drawn > 0, "none of it drawn");
 }
 /// From high up its pieces are finer, and more are seen: there are pages for all of them, the ground under the eye too (a page a quarter, it had none from
@@ -30,7 +30,7 @@ fn a_land_that_nobody_sees_comes_whole_at_once() {
 fn the_ground_seen_from_high_up_has_all_its_pages() {
     // (And from 40 and 60 km, where over half of the land read a coarser page than its own: ticket 109.)
     for high in [12_000.0, 40_000.0, 60_000.0] {
-        assert!(comes_whole(high, [[1.0, 0.0, -1.0, 0.0], [-1.0, 0.0, -1.0, 0.0], [0.0, 1.0, -1.0, 0.0], [0.0, -1.0, -1.0, 0.0]], 40) > 0, "none of it drawn");
+        assert!(comes_whole(high, [[1.0, 0.0, -1.0, 0.0], [-1.0, 0.0, -1.0, 0.0], [0.0, 1.0, -1.0, 0.0], [0.0, -1.0, -1.0, 0.0]], 120) > 0, "none of it drawn");
     }
 }
 /// While some of what is seen has not come, or still turns into its own shape, walls hang from its edges; once all has, none
@@ -64,7 +64,7 @@ fn walls_hang_from_its_edges_till_all_has_come() {
 fn a_sky_alone_keeps_nobody_waiting() {
     let to_the_sky = [[1.0, 1.0, 0.0, 0.0], [-1.0, 1.0, 0.0, 0.0], [0.0, 1.0, 1.0, 0.0], [0.0, 1.0, -1.0, 0.0]];
     for high in [3_000_000.0, 20_000.0] {
-        assert_eq!(comes_whole(high, to_the_sky, 20), 0, "some land in sight from {high} m");
+        assert_eq!(comes_whole(high, to_the_sky, 120), 0, "some land in sight from {high} m");
     }
 }
 /// A picture's land, made again from nothing for its eye at a share of its detail: the same whatever was seen before, its shadow too, which from high up took the finer
@@ -125,7 +125,7 @@ fn the_far_air_s_shade_is_of_the_land_as_it_came() {
         if land.waiting() == 0 && land.all_there() && !air.owes {
             break;
         }
-        assert!(from.elapsed() < Duration::from_secs(40), "{}", land.told());
+        assert!(from.elapsed() < Duration::from_secs(120), "{}", land.told());
         std::thread::sleep(Duration::from_millis(1));
     }
     println!("drawn {drawn} times in {:.1} s of it, {} quarters", now - 100.0, last.len());
@@ -209,6 +209,7 @@ fn over(p: &Placed, high: f64, sides: [[f64; 4]; 4]) -> (Seen, Eye) {
     (eye, on)
 }
 /// The beats of a land and its shadow, seen from so high through those sides, till nothing of them is waited for; how many quarters are drawn then.
+/// `most` seconds are for a wait that has no end alone: some 3 s by itself, up to 31 beside the nine other tests here (2026-12-31).
 /// What makes them comes after 30 beats, as a page's programs do: nothing is asked for before, all of it after (flat white ground, 2026-12-23).
 fn comes_whole(high: f64, sides: [[f64; 4]; 4], most: u64) -> usize {
     let pool = Pool::for_this_computer();
@@ -230,6 +231,7 @@ fn comes_whole(high: f64, sides: [[f64; 4]; 4], most: u64) -> usize {
         worlds.also(id, &land.wanted);
         beats += 1;
         if land.waiting() == 0 && !shade.owes {
+            println!("from {high} m: whole after {:.1} s, {beats} beats, {asked} asked for; a world of {:.0} km", from.elapsed().as_secs_f64(), p.globe.radius / 1000.0);
             break;
         }
         assert!(from.elapsed() < Duration::from_secs(most), "from {high} m: {} pieces wait, its shadow {}; {:?}", land.waiting(), shade.owes, land.paged());
@@ -328,7 +330,7 @@ fn the_highest_land_round_a_place_is_no_less_than_any_of_it() {
     let pool = Pool::for_this_computer();
     let (_, _, p) = opened(&pool);
     let (map, radius) = (&p.mapped.map, p.globe.radius);
-    let bounds = Bounds::new(map);
+    let bounds = Bounds::new(&p);
     let unit = |v: [f64; 3]| v.map(|c| c / v.iter().map(|c| c * c).sum::<f64>().sqrt());
     let height = |d: [f64; 3]| {
         let ((face, s, t), size) = (way_face(d), map.size);
@@ -354,4 +356,31 @@ fn the_highest_land_round_a_place_is_no_less_than_any_of_it() {
         }
     }
     println!("{asked} asked; up to {looser:.0} m over the land under one");
+}
+/// A land told to hold fewer pages (a small card's, ticket 293) holds no more than those; where it has none of its own for a quarter, a coarser one is read over
+/// the same ground: none is left without any that had one with all of them.
+#[test]
+fn a_land_of_fewer_pages_reads_coarser_ones() {
+    let pool = Pool::for_this_computer();
+    let (mut worlds, id, p) = opened(&pool);
+    let (eye, on) = over(&p, 12_000.0, [[1.0, 0.0, -1.03, 0.0], [-1.0, 0.0, -1.03, 0.0], [0.0, 1.0, -0.58, 0.0], [0.0, -1.0, -0.58, 0.0]]);
+    let [all, half] = [world::pieces::PAGES, world::pieces::PAGES / 2].map(|pages| {
+        let mut land = Land::new(&p, Detail { pages, ..Detail::default() });
+        land.hurried = true;
+        let (from, mut beats) = (Instant::now(), 0u32);
+        while beats < 4 || land.waiting() > 0 {
+            worlds.beat(&[(id, on)], &pool);
+            land.beat(&p, &worlds.get(id).unwrap().squares, &eye, 100.0 + f64::from(beats) / 60.0, 16);
+            worlds.also(id, &land.wanted);
+            beats += 1;
+            assert!(from.elapsed() < Duration::from_secs(120), "{pages}: {} wait; {:?}", land.waiting(), land.paged());
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        assert!(land.paged().room == pages && land.pages_room() == pages, "{:?}", land.paged());
+        land.quarters[..land.fine].iter().zip(&land.pages_of).map(|(q, of)| (whose(q), of[0])).collect::<std::collections::HashMap<_, _>>()
+    });
+    let own = |of: &std::collections::HashMap<_, u32>| of.values().filter(|n| **n & 0x8000 != 0).count();
+    assert!(own(&half) < own(&all), "it wants no more than half of them here: {} and {}", own(&half), own(&all));
+    let without = all.iter().filter(|(q, n)| **n != 0 && half.get(*q) == Some(&0)).count();
+    assert_eq!(without, 0, "without any, of {}", all.len());
 }

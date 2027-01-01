@@ -10,6 +10,8 @@ use crate::grow::cross;
 const APART: f64 = 0.4;
 const FINE: f64 = 0.2;
 const COLUMNS: usize = 48;
+/// One whose mouth is wider than all of it has more: what its face is broken in is seen close by.
+const AT_MOUTH: usize = 64;
 /// So far past its mouth's opening they lie as near as at it, m.
 const PAST: f64 = 6.0;
 /// How many points a wall has between its floor and its roof, where they do not meet.
@@ -39,9 +41,24 @@ pub struct Mesh {
     pub rings: Vec<f64>,
 }
 
+/// The first of some walls one meets straight up from a height over a place.
+pub fn met_over((corners, faces): (&[Corner], &[[u32; 3]]), [x, z]: [f64; 2], from: f64) -> Option<f64> {
+    let met = |f: &[u32; 3]| {
+        let [a, b, c] = f.map(|k| corners[k as usize].at.map(f64::from));
+        if [a, b, c].iter().all(|p| p[0] < x) || [a, b, c].iter().all(|p| p[0] > x) || [a, b, c].iter().all(|p| p[2] < z) || [a, b, c].iter().all(|p| p[2] > z) {
+            return None;
+        }
+        let by = |p: [f64; 3], q: [f64; 3]| (p[0] - x) * (q[2] - z) - (q[0] - x) * (p[2] - z);
+        let [u, v, w] = [by(b, c), by(c, a), by(a, b)];
+        let all = u + v + w;
+        let within = all.abs() > 1e-9 && [u, v, w].iter().all(|k| k / all >= -1e-9);
+        within.then(|| (u * a[1] + v * b[1] + w * c[1]) / all).filter(|y| *y > from)
+    };
+    faces.iter().filter_map(met).min_by(f64::total_cmp)
+}
 /// How far to one side (−1, 1) its room goes there, m: to where its floor and its roof meet, or its wall stands.
 fn wall(t: &dyn Hollowed, s: f64, side: f64) -> f64 {
-    let half = t.half_at(s);
+    let half = t.wide_at(s);
     let there = |out: f64| t.here([s, side * out * half]).is_some();
     let mut within = 0.0;
     while within < 1.0 && there(within + OUT) {
@@ -87,7 +104,7 @@ fn rings(t: &dyn Hollowed, open: f64) -> Vec<f64> {
 impl Mesh {
     /// A tube's, its mouth lying open for so many m (its ramp, or till the hill has risen over it).
     pub fn of(t: &dyn Hollowed, open: f64) -> Mesh {
-        let columns = ((2.0 * t.half() / APART) as usize).clamp(12, COLUMNS);
+        let columns = ((2.0 * t.widest() / APART) as usize).clamp(12, if t.widest() > 1.5 * t.half() { AT_MOUTH } else { COLUMNS });
         let ring = 2 * (columns + 1) + 2 * WALL;
         let mut mesh = Mesh { ring, columns, ..Mesh::default() };
         let mut round: Vec<[f64; 3]> = Vec::with_capacity(ring);

@@ -96,7 +96,26 @@ A thing to know with it: `sim` and `forms` tested alone run with other options o
      3 min, 47 s from 2 min, 43 s from 2 min, 8 s from 12. The same squares asked, the same limits.
   8. **`world` suns, places, after_bushes, bushes, herbs, stones** (2026-12-30): each world made once for all of a program's tests (`sky_of` in `world/tests/common/frame.rs`, `There::new` in `places.rs`), those whose sun never sets
      left out before their whole world is made, and the places counted side by side. The seven with night_lights: 147 s together on the laptop, from some 14 min by their last times (suns alone 20 s, from 6 min). The same worlds, places and limits.
-  - Next: `desk` jumper (8 min), card (7), trees, seamless and memory (4 each); `ascended` bounded (6), textures; `world` lamp and small_lakes.
+  9. **`desk` globe, driven, trees, jumper, and four small ones; `world` place** (2026-12-31): one world 3000 for all of a program's tests (`desk/tests/common/shared.rs`, `on_3000`; the jumper's flight held to the last bit keeps its own), each begun on it as `Flown::new`
+     begins there (`Flown::begun_as`); perches, ships, torch and windshield are one program, `by_the_gate`. A test that needs a world of its own keeps it, and says why. `place`: each world made and its gate placed once. Beside other jobs:
+     place 56 s, from 172; driven 2 min, from 6; trees 3, from 8 (on the laptop); the jumper gained nothing (15 min, from 10, beside three other jobs): its dearest tests go to other worlds.
+  10. **`desk` jumper, trees and card** (2026-12-31), each beside other jobs, their shaders made anew in some runs and not in others, so no fair measure:
+      - jumper: no tree waited for where none is looked at (`Flown::bare`), and one world 107 for the two worlds beside and the card lost near its moon. Its seven tests took 9 min 20 s after the first shaders, from 10 min with them kept: `its_cabin_and_its_hull_show_in_space` waited
+        108 s for its woods there, 17 s the run before.
+      - trees: world 35 opened once, not twice, and the run at the bamboo ends once he is stopped: 4 min, 51 s of it shaders, from 7 min 30 s, 171 s of it shaders.
+      - card: only what is drawn is waited for (`scene_soon`), not the programs left for later: 169 s with most shaders kept, some 10 min in the hand-over's run after a day's merges, from 1,128 s with every shader made anew. Still the slowest here: next, which of its texts must be made anew at all.
+  11. **`desk` memory had seen nothing from 2026-12-24 to 2026-12-31**: who asks is told by the functions' names, and a test started under its steady name did not find its .pdb. The .pdb goes with it now (`rust/tools/steady.cjs`), and the test
+      fails where no name is known (`none_of_ours`, `desk/tests/common/told.rs`). What it had missed is mended: a ship's wear read every ship's numbers from their files' text twice a second; a tilted ship's boxes and a trunk's post asked for a list each;
+      a world's year was rounded through a text; the caves' maker was made anew each beat. Each way to an ask has its names looked for once: 336 s beside other jobs, with the names, from 2,054 s; without them it took some 5 min.
+      `its_cabin_and_its_hull_show_in_space` (`desk` jumper) waits for its woods, 17 to 93 s, and is left so: with them left out its displays were hidden with them, and came back too late for its pictures (two tries, both failed).
+  12. **`desk` seamless** (2027-01-01): its woods not waited for (`settled_but_woods`, `desk/tests/common/mod.rs`), and every thread at work while the other world's land is waited for: 125 s, from 360 s of which some 80 were shaders made anew, both beside other jobs.
+  13. **`desk` card** (2027-01-01): the same picture drawn by a second set of programs, made anew, is not drawn again where the codes, the card, its driver, wgpu, the picture and the test are
+      those of a pass (`cache/same`, a file a pass, any checkout's). 554 s with its shaders made anew, then 6 s run again at once. What a change of a shader costs it stays: the minutes of making them.
+      Next: `desk` memory (5 min), not looked at for its times.
+  - `desk` card keeps its own scenes: one of its tests loses the card on purpose, the other draws the same picture by two sets of programs.
+  - `desk` seamless opens one world for its one test, and memory shares since this step.
+  - `ascended` bounded: one view for its three tests, each setting its patch as the viewer does: 3 min, from 10. `world` lamp takes 68 s in all: left as it is.
+  - `ascended` textures and `world` small_lakes, read on 2026-12-31 and left as they are: one test each beside timings, one view opened, five worlds each made once. That was the last of the list: ND3 is done.
 
 **BT1 and BT2 first**: half a day, and together perhaps a quarter of all building [M]. Then a day of the record looked at again, and BT3. All in all some 9 to 17 hours of 36.5 in two days, by guess, and the wait for a turn falls with it, as the processor is what jobs share.
 

@@ -36,10 +36,12 @@ pub struct Ground {
     pub to: f64,
     pub marks: bool,
     pub legend: bool,
+    /// Its panel and its cards, where the last frame drew them.
+    held: Vec<Rect>,
 }
 impl Default for Ground {
     fn default() -> Ground {
-        Ground { high: FIRST_HIGH, to: FIRST_HIGH, marks: true, legend: false }
+        Ground { high: FIRST_HIGH, to: FIRST_HIGH, marks: true, legend: false, held: Vec::new() }
     }
 }
 
@@ -68,6 +70,17 @@ pub struct Asks {
 pub struct Compass {
     pub heading: f64,
     pub to: Option<Pointed>,
+    pub beside: [Option<Beside>; KEPT],
+}
+/// So many at the most beside where one goes: the gate, the mark just made, then the nearest of one's marks.
+pub const KEPT: usize = 10;
+/// A place the compass has besides: a mark by its number, the gate by none; its way (degrees) and how far, m; what it is shown by.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Beside {
+    pub id: Option<u64>,
+    pub bearing: f64,
+    pub far: f64,
+    pub sign: Sign,
 }
 /// What it points at: its way and how far (degrees, m), how much higher than oneself, m; what it is shown by.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -92,9 +105,9 @@ fn gate_tip(gone_to: bool, by: bool) -> &'static str {
 
 /// So far in words: m up to a km, km with a decimal under 10 (mapLevels.ts `farWords`).
 pub fn far_words(m: f64) -> String {
-    if m < 1000.0 {
+    if m < 999.5 {
         format!("{} m", m.round())
-    } else if m < 10_000.0 {
+    } else if m < 9950.0 {
         format!("{:.1} km", m / 1000.0)
     } else {
         format!("{} km", super::system::grouped((m / 1000.0).round()))
@@ -129,8 +142,9 @@ pub fn shown(ui: &mut Ui, (screen, inner): (Rect, Rect), m: &Map, g: &mut Ground
     let mut asks = Asks::default();
     // (The view under it: dragged, it moves, the land held under the mouse; the wheel brings it nearer or takes it farther.)
     let response = ui.interact(screen, egui::Id::NULL.with("ground map"), Sense::drag());
+    super::covered(ui, &g.held);
     let wheel = super::wheel(ui);
-    if wheel != 0.0 && (response.hovered() || marked.over) {
+    if wheel != 0.0 && (response.hovered() || marked.over) && !super::over_cards(ui, &g.held) {
         g.to = (g.to * NOTCH.powf(-f64::from(wheel.signum()))).clamp(GROUND_HIGH[0], GROUND_HIGH[1]);
     }
     g.high = if still { g.to } else { g.to + (g.high - g.to) * (-dt * 6.0).exp() };
@@ -139,6 +153,7 @@ pub fn shown(ui: &mut Ui, (screen, inner): (Rect, Rect), m: &Map, g: &mut Ground
         asks.drag = [by.x, by.y];
     }
     asks.high = g.high;
+    g.held.clear();
     marked.over = false;
     if let (true, Some(q), Some(_)) = (marks, response.hover_pos(), &own.told.marks) {
         own.asks.push(Placing::Under([q.x * scale, q.y * scale]));
@@ -183,7 +198,7 @@ pub fn shown(ui: &mut Ui, (screen, inner): (Rect, Rect), m: &Map, g: &mut Ground
     }
     let top = pos2(inner.right() - 20.5 * UNIT, inner.top() + 8.0 * UNIT);
     if let Some(about) = marked.stood.picked.and_then(|w| stands::about_here(w, m)) {
-        stands::card(ui, top, &about, (&mut *own, &mut *marked));
+        g.held.push(stands::card(ui, top, &about, (&mut *own, &mut *marked)));
     }
     if let (Some(all), Some(c)) = (own.told.marks.clone(), &m.chart) {
         // (One of another world is no longer the one picked.)
@@ -192,7 +207,7 @@ pub fn shown(ui: &mut Ui, (screen, inner): (Rect, Rect), m: &Map, g: &mut Ground
             marked.pick(None);
         }
         let far = marked.picked.and_then(|id| all.get(id)).and_then(|k| marked::far(k, c.here, c.radius * 1000.0));
-        marked.card(ui, top, &all, (far, own.told.land), own);
+        g.held.extend(marked.card(ui, top, &all, (far, own.told.land), own));
     }
     asks.home = corner(ui, inner, g, seen.panned);
     asks
@@ -271,6 +286,7 @@ fn panel(ui: &mut Ui, r: Rect, m: &Map, g: &mut Ground, (seen, said): (&Seen, &S
     });
     let around = Rect::from_min_max(room.min, pos2(room.right(), held.response.rect.bottom() + UNIT));
     ui.painter().set(behind, Shape::Vec(look::framed(around, 1.0, look::glassed(ui))));
+    g.held.push(around);
     clicked
 }
 
@@ -344,9 +360,18 @@ pub fn off_heading(bearing: f64, heading: f64) -> f64 {
 fn figure_clear(off: f32) -> f32 {
     ((off - 28.0) / 12.0).clamp(0.0, 1.0)
 }
+/// The one beside that is named, and how many points off the middle: the nearest to it, but where what one goes to is as near, which has its own figure.
+fn faced(c: &Compass) -> Option<(Beside, f32)> {
+    let per = WIDE / BAND as f32;
+    let off = |bearing: f64| (off_heading(bearing, c.heading) as f32 * per).abs();
+    let to = c.to.map_or(f32::INFINITY, |to| off(to.bearing));
+    let near = c.beside.iter().flatten().map(|b| (*b, off(b.bearing))).min_by(|a, b| a.1.total_cmp(&b.1))?;
+    (near.1 < 40.0 && to > 60.0).then_some(near)
+}
 /// The compass at the top of the view on foot (Compass.tsx): the cardinal points and the degrees sliding as one turns, where one looks in the
 /// middle; on it where the way to one's destination goes now, by its own sign, how far under it, an arrow if it is higher or lower; at its edge when it is behind.
-pub fn compass(p: &egui::Painter, screen: Rect, c: &Compass) {
+/// Fainter, the others it has: how far and by what name (`named`) as one faces it, nothing of it out of the band.
+pub fn compass<'a>(p: &egui::Painter, screen: Rect, c: &Compass, named: &dyn Fn(u64) -> Option<&'a str>) {
     let per = WIDE / BAND as f32;
     let left = screen.center().x - WIDE / 2.0;
     let top = screen.top() + 8.0;
@@ -355,6 +380,11 @@ pub fn compass(p: &egui::Painter, screen: Rect, c: &Compass) {
     let font = |px: f32| FontId::new(px, egui::FontFamily::Proportional);
     // (A faint dark under it, fainter than the menus', for its marks to read over a bright sky or fog: the owner, 2026-12-21.)
     look::shade(p, Rect::from_center_size(pos2(screen.center().x, top + 16.0), egui::vec2(WIDE * 1.6, 100.0)), 0.24);
+    // (A figure gives way to the sign of a place that lies on it.)
+    let free = |x: f32| {
+        let signs = c.beside.iter().flatten().map(|b| b.bearing).chain(c.to.map(|to| to.bearing));
+        signs.map(|b| ((screen.center().x + off_heading(b, c.heading) as f32 * per - x).abs() - 9.0) / 8.0).fold(1.0, f32::min).max(0.0)
+    };
     // (Its marks: every 5°, a figure every 15°, the four points and the four between them named; faded at its two ends.)
     for i in 0..72 {
         let deg = f64::from(i * 5);
@@ -381,7 +411,7 @@ pub fn compass(p: &egui::Painter, screen: Rect, c: &Compass) {
         p.line_segment([pos2(x, bottom - high), pos2(x, bottom)], Stroke::new(1.0, shown(edge * if big { 0.85 } else { 0.55 })));
         if let Some(l) = label {
             let colour = if big { Color32::WHITE } else { Color32::from_rgb(220, 216, 210) };
-            p.text(pos2(x, bottom - if big { 8.0 } else { 6.0 }), Align2::CENTER_BOTTOM, l, font(if big { 11.0 } else { 9.0 }), look::faded(colour, 0.7 * edge));
+            p.text(pos2(x, bottom - if big { 8.0 } else { 6.0 }), Align2::CENTER_BOTTOM, l, font(if big { 11.0 } else { 9.0 }), look::faded(colour, 0.7 * edge * free(x)));
         }
     }
     p.line_segment([pos2(left, bottom), pos2(left + WIDE, bottom)], Stroke::new(1.0, shown(0.3)));
@@ -389,8 +419,24 @@ pub fn compass(p: &egui::Painter, screen: Rect, c: &Compass) {
     let mid = screen.center().x;
     p.add(Shape::convex_polygon(vec![pos2(mid - 4.0, top + 19.0), pos2(mid + 4.0, top + 19.0), pos2(mid, top + 23.0)], look::faded(ORANGE, 0.7), Stroke::NONE));
     // (Its figure gives way to how far what is pointed at is, as that comes to the middle.)
-    let clear = c.to.map_or(1.0, |to| figure_clear(off_heading(to.bearing, c.heading).abs() as f32 * per));
+    let faced = faced(c);
+    let clear = c.to.map_or(1.0, |to| figure_clear(off_heading(to.bearing, c.heading).abs() as f32 * per)).min(faced.map_or(1.0, |f| figure_clear(f.1)));
     p.text(pos2(mid, top + 25.0), Align2::CENTER_TOP, format!("{}°", c.heading.round().rem_euclid(360.0)), font(10.0), shown(clear));
+    for b in c.beside.iter().flatten() {
+        let x = mid + off_heading(b.bearing, c.heading) as f32 * per;
+        let edge = ((x - left) / (0.15 * WIDE)).min((left + WIDE - x) / (0.15 * WIDE)).clamp(0.0, 1.0);
+        if edge > 0.0 {
+            b.sign.draws(p, pos2(x, top + 9.5), 10.0, 0.5 * edge);
+        }
+    }
+    if let Some((b, off)) = faced {
+        let x = mid + off_heading(b.bearing, c.heading) as f32 * per;
+        let pale = look::faded(Color32::from_rgb(200, 220, 255), 0.7 * (1.0 - figure_clear(off)));
+        p.text(pos2(x, top + 28.0), Align2::CENTER_TOP, far_words(b.far), font(10.0), pale);
+        if let Some(name) = b.id.and_then(named) {
+            p.text(pos2(x, top + 40.0), Align2::CENTER_TOP, name, font(10.0), pale);
+        }
+    }
     if let Some(to) = c.to {
         let off = off_heading(to.bearing, c.heading);
         let x = mid + off.clamp(-BAND / 2.0, BAND / 2.0) as f32 * per;
@@ -424,6 +470,16 @@ mod tests {
     #[test]
     fn the_heading_gives_way_to_how_far_at_the_middle() {
         assert_eq!([0.0, 28.0, 34.0, 60.0].map(figure_clear), [0.0, 0.0, 0.5, 1.0]);
+    }
+    /// Of what the compass has besides, the one faced is named, and none where one goes is there.
+    #[test]
+    fn the_place_faced_is_named() {
+        let at = |id, bearing| Some(Beside { id, bearing, far: 900.0, sign: Sign::Gate });
+        let mut c = Compass { heading: 90.0, ..Compass::default() };
+        (c.beside[0], c.beside[1]) = (at(None, 80.0), at(Some(4), 93.0));
+        assert_eq!(faced(&c).map(|f| (f.0.id, f.1)), Some((Some(4), 9.0)));
+        assert_eq!(faced(&Compass { heading: 200.0, ..c }), None);
+        assert_eq!(faced(&Compass { to: Some(Pointed { bearing: 95.0, far: 10.0, rise: 0.0, sign: Sign::Spot }), ..c }), None);
     }
     #[test]
     fn a_bearing_off_where_one_looks() {

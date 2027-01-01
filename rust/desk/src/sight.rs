@@ -24,6 +24,8 @@ pub struct Sight {
     eye: V3,
     sides: [[f64; 4]; 4],
     looked: bool,
+    /// Whether this one view is waited for (`Flown::one_view`): what stands far off that it cannot hold is made after.
+    pub alone: bool,
     skyline: Skyline,
     /// For each metre off the eye, how much the land drawn may be off its ground, m; the planet's radius, m.
     loose: f64,
@@ -41,13 +43,13 @@ const RING: f64 = 16.0;
 const RINGS: usize = 512;
 impl Default for Sight {
     fn default() -> Sight {
-        Sight { eye: [0.0; 3], sides: [[0.0; 4]; 4], looked: false, skyline: Skyline::default(), loose: 0.0, radius: 1.0, standing: Vec::with_capacity(1 << 15), rings: vec![0; RINGS + 1], order: Vec::with_capacity(1 << 15) }
+        Sight { eye: [0.0; 3], sides: [[0.0; 4]; 4], looked: false, alone: false, skyline: Skyline::default(), loose: 0.0, radius: 1.0, standing: Vec::with_capacity(1 << 15), rings: vec![0; RINGS + 1], order: Vec::with_capacity(1 << 15) }
     }
 }
 impl Sight {
     /// A beat's look: from `at` on `chart`, its view `seen`; `apart`, how far apart the land's points are drawn for each metre off the eye
-    /// (`Land::apart`); `radius`, the planet's. Nothing hides till what does is put in (`stands`) and risen (`rise`).
-    pub fn look(&mut self, at: &At, chart: &Chart, seen: &Seen, apart: f64, radius: f64) {
+    /// (`Land::apart`); `radius`, the planet's; `alone`, as kept. Nothing hides till what does is put in (`stands`) and risen (`rise`).
+    pub fn look(&mut self, at: &At, chart: &Chart, seen: &Seen, apart: f64, (radius, alone): (f64, bool)) {
         let [x, z] = chart.flat(at.up, radius);
         let (f, a) = (chart.frame(at.up), seen.axes);
         self.eye = [x, at.y, z];
@@ -58,7 +60,7 @@ impl Sight {
             let along = |j: usize| (0..3).map(|m| s[m] * (0..3).map(|k| a[m][k] * f[j][k]).sum::<f64>()).sum::<f64>() * by;
             [along(0), along(1), along(2), s[3] * by]
         });
-        (self.loose, self.radius, self.looked) = (LOOSE * apart, radius, true);
+        (self.loose, self.radius, self.looked, self.alone) = (LOOSE * apart, radius, true, alone);
         self.skyline.clear();
         self.standing.clear();
     }
@@ -148,7 +150,7 @@ mod tests {
         let at = At { up: [0.0, 1.0, 0.0], y: 2.0, yaw: 0.0, pitch: 0.0, roll: 0.0 };
         let id = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
         let seen = Seen { up: at.up, high: 2.0, ground: 0.0, axes: id, sides: [[0.0, 0.0, 0.0, 1.0]; 4], pixel: 1e-3 };
-        s.look(&at, &Chart::default(), &seen, 0.0156, 6.4e6);
+        s.look(&at, &Chart::default(), &seen, 0.0156, (6.4e6, false));
         s
     }
 
@@ -195,7 +197,7 @@ mod tests {
     /// disc is seen (`sunseen`, one small square where the sun is), another world's land laid in from its own scene, whose land leaves out its own
     /// pieces the same way (`others`), and what is made of the picture (its sun's light through what stands, `rays`; its clouds from high up, one pass over it by its depth, `clouds`).
     /// The place behind a gate's water is all the eye sees, or nothing of it is drawn (`draw::through`).
-    const NOT_ON_THE_LAND: &[&str] = &["beyond", "beyondHim", "air", "clouds", "pack", "coarse", "sort", "mark", "wallsKept", "walls", "colour", "water", "sky", "over", "smooth", "keep", "show", "sunseen", "others", "rays", "tone", "onland", "outlined", "sped", "hud"];
+    const NOT_ON_THE_LAND: &[&str] = &["beyond", "beyondHim", "air", "clouds", "cloudCast", "cloudMarch", "cloudKept", "pack", "cavePack", "coarse", "sort", "mark", "wallsKept", "walls", "colour", "bed", "water_early", "near", "water", "water_laid", "sky", "over", "smooth", "keep", "show", "sunseen", "others", "rays", "tone", "onland", "outlined", "sped", "hud"];
 
     /// What the player cannot see is not drawn (the owner's rule; today's `web/test/culling.test.ts`): every renderer asks the sight of what it draws,
     /// the sight is risen before any of them lists, and the trees' cut-out leaves are drawn depth first, then lit once a pixel. A program new in the frame
@@ -220,7 +222,7 @@ mod tests {
         let flown = include_str!("flown.rs");
         let at = |s: &str| flown.find(s).unwrap_or_else(|| panic!("flown.rs: {s}"));
         assert!(at("self.forest.occlude(&mut self.sight, &self.over.under.chart, r);") < at("self.sight.rise();"));
-        for later in ["self.gate_beat(", "self.ships_beat(", "self.person_beat(", "self.forest.beat("] {
+        for later in ["f.gate_beat(", "f.ships_beat(", "self.person_beat(", "self.forest.beat("] {
             assert!(at("self.sight.rise();") < at(later), "{later} before the sight is risen");
         }
         assert!(include_str!("forest.rs").contains("self.afield.occlude(sight, chart, radius);"));
@@ -229,7 +231,7 @@ mod tests {
         // (And only in the part of the window it takes.)
         assert!(include_str!("beside.rs").contains("else { part_of(&b.at, (r + b.at.y, reach), half, size) });"));
         // (The trees' and the world's own plants' depth alone first, then lit where theirs is the nearest.)
-        let (early, lit) = (frame.find("drawn(\"early\", &[\"caveLid\", \"caveHole\", \"gate_early\", \"dhd_early\", \"ship_early\", \"trees_early\", \"sown_early\"], &[Res::FarAir], &[], Some((Res::Depth, Deep::On)))"), frame.find("drawn(\"trees\", &[\"trees\", \"sown\"], &[Res::FarAir], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read)))"));
+        let (early, lit) = (frame.find("drawn(\"early\", &[\"gate_early\", \"dhd_early\", \"ship_early\", \"trees_early\", \"sown_early\"], &[Res::FarAir], &[], Some((Res::Depth, Deep::On)))"), frame.find("drawn(\"trees\", &[\"trees\", \"sown\"], &[Res::FarAir], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read)))"));
         assert!(early.zip(lit).is_some_and(|(e, l)| e < l), "the trees' depth first, then their light");
     }
 }

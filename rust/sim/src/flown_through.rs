@@ -31,6 +31,11 @@ pub fn goes_in(before: f64, b: &Body, (centre, opening): (f64, f64)) -> bool {
     let off = |p: V3| (p[0]).hypot(p[1] - centre);
     before > 0.0 && ends(b)[0] <= 0.0 && 0.5 * b.shape().size[0] < opening && off(first) < opening && off(hull) < opening
 }
+/// Whether it lies across the gate's plane, its nose through and its tail before it, within a ring as in `goes_in`.
+pub fn lies_across(b: &Body, (centre, opening): (f64, f64)) -> bool {
+    let ([near, far], hull) = (ends(b), middle(b));
+    near <= 0.0 && far > 0.0 && matrix_of(b.q)[8] < 0.0 && 0.5 * b.shape().size[0] < opening && hull[0].hypot(hull[1] - centre) < opening
+}
 /// Whether a craft goes through a ring so wide open at all.
 pub fn fits(craft: crate::craft::Craft, opening: f64) -> bool {
     0.5 * craft.shape().size[0] < opening
@@ -100,6 +105,11 @@ mod tests {
             assert!(through.is_some_and(|z| (z + 0.5 * long + PAST).abs() < 0.11), "{off:?}: {through:?}");
         }
         assert!(flown([4.5, 0.0]).0.is_empty() && flown([0.0, 6.0]).0.is_empty());
+        // Left half through, it lies there; not before it, past it, beside the ring, nor come from behind it.
+        let lies = |off, z| lies_across(&before(Craft::Jumper, off, z), (CENTRE, RING[0]));
+        assert!(lies([0.0; 2], 1.0) && lies([0.4, 0.0], -2.0));
+        assert!(!lies([0.0; 2], 9.0) && !lies([0.0; 2], -9.0) && !lies([4.5, 0.0], 0.0));
+        assert!(!lies_across(&Body { q: round_up(0.0), ..before(Craft::Jumper, [0.0; 2], 0.0) }, (CENTRE, RING[0])));
         let b = before(Craft::Jumper, [0.0; 2], -9.0);
         assert!(!goes_in(-0.1, &Body { q: round_up(0.0), ..b }, (CENTRE, RING[0])), "from behind it");
     }

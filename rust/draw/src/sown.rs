@@ -47,13 +47,13 @@ pub enum Turned {
 
 impl crate::scene::Scene {
     /// Its world's own kinds' numbers told: from now on what their programs read.
-    pub fn sown_told(&self, queue: &wgpu::Queue, kinds: &Kinds) {
+    pub fn sown_told(&self, queue: &crate::writes::Queue, kinds: &Kinds) {
         if let Some(b) = self.data.buffers.get(BLOCK) {
-            queue.write_buffer(b, 0, bytemuck::bytes_of(kinds));
+            queue.put(b, 0, bytemuck::bytes_of(kinds));
         }
     }
     /// A kind's own numbers in the trees' list (its bark, its crown, its year now), where today's plants' are.
-    pub fn sown_year_told(&self, queue: &wgpu::Queue, kind: usize, numbers: &crate::bound::made::Tree) {
+    pub fn sown_year_told(&self, queue: &crate::writes::Queue, kind: usize, numbers: &crate::bound::made::Tree) {
         if kind < MANY {
             self.tree_told(queue, crate::trees::PLANTS_AT + kind, numbers);
         }

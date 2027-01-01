@@ -8,7 +8,7 @@ use core::f64::consts::PI;
 use forms::rocks::kinds::Turned;
 use forms::rocks::shape::{Open, SIDE, Shape};
 
-use crate::foot::Solid;
+use crate::foot::{Outline, Solid};
 
 /// How a stone of a kind came to rest (`forms::rocks::kinds::Stone`): how it is turned, how far aslant on its ground.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -142,7 +142,7 @@ impl RockHere {
             top0: top,
             top1: top,
             low,
-            poly: Some(hull.iter().flatten().copied().collect()),
+            poly: Some(Outline::Many(hull.iter().flatten().copied().collect())),
             surface: whole.then(|| -> Arc<dyn Fn(f64, f64) -> f64 + Send + Sync> { Arc::new(move |x, z| rock.top(x, z)) }),
         }
     }
@@ -218,8 +218,11 @@ fn hull_of(mut points: Vec<[f64; 2]>) -> Vec<[f64; 2]> {
 /// Something round (a stump) as whoever walks meets it: a post of eight sides round its middle, so tall none climbs it (today's `roundSolid`: 99 m
 /// over the gate's ground).
 pub fn round_solid(x: f64, z: f64, r: f64) -> Solid {
-    let poly: Vec<f64> = (0..16).map(|k| ((k >> 1) as f64 * core::f64::consts::PI / 4.0, k % 2 == 1)).map(|(a, odd)| if odd { z + r * sin(a) } else { x + r * cos(a) }).collect();
-    Solid { poly: Some(poly.into()), ..Solid::boxed([x - r, x + r], [z - r, z + r], 99.0) }
+    let poly = core::array::from_fn::<f64, 16, _>(|k| {
+        let a = (k >> 1) as f64 * core::f64::consts::PI / 4.0;
+        if k % 2 == 1 { z + r * sin(a) } else { x + r * cos(a) }
+    });
+    Solid { poly: Some(Outline::few(poly)), ..Solid::boxed([x - r, x + r], [z - r, z + r], 99.0) }
 }
 /// The same standing on ground `foot` m high (a stump, a tree's trunk): as tall over it, wherever its ground is (today's posts are 99 m over the gate's
 /// ground: on land higher than that, one walked through them); its eight sides round its circle, not in it, so none walks into its bark (by a big

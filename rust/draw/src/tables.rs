@@ -22,6 +22,8 @@ const HIGH: u32 = 128;
 /// Their programs, what each draws into, how large.
 const ALL: [(&str, &str, [u32; 2]); 3] =
     [("many", "u_manyTimes", [64, 32]), ("skylight", "u_skyLight", [SKY_LIGHT[0] as u32, SKY_LIGHT[1] as u32]), ("skyview", "u_skyView", [WIDE, HIGH])];
+/// The first two are held so many times as bright as they are, or a deep dusk fell under the least step of 16 bits and came down in stairs (`FAINTS_`, draw/shaders/bound.wgsl).
+const HELD: f64 = 16384.0;
 /// The sky's picture is read back every so many beats.
 const READ: u32 = 6;
 
@@ -96,7 +98,7 @@ impl Tables {
     }
 
     /// Those there are to be drawn this beat. False: their programs are not there yet.
-    pub fn draw(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, programs: &Programs, groups: &Groups, m: &Moment) -> bool {
+    pub fn draw(&mut self, queue: &crate::writes::Queue, encoder: &mut wgpu::CommandEncoder, programs: &Programs, groups: &Groups, m: &Moment) -> bool {
         let by = |k: usize| match programs.get(ALL[k].0, None) {
             Some(Made::Draws(p)) => groups.own.get(ALL[k].0).map(|g| (p, &g.0)),
             _ => None,
@@ -137,7 +139,7 @@ impl Tables {
     pub fn back(&mut self, to: &mut Back) {
         if self.light.here() {
             let mut values = Vec::with_capacity(SKY_LIGHT[0] * SKY_LIGHT[1]);
-            self.light.take(|_, v| values.push([v[0], v[1], v[2]]));
+            self.light.take(|_, v| values.push([v[0] / HELD, v[1] / HELD, v[2] / HELD]));
             to.light = Some(SkyLight { values, top: self.top });
         }
         if self.sky.here() {
@@ -150,8 +152,8 @@ impl Tables {
     }
 }
 impl Table {
-    fn drawn(&self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, name: &str, land: &wgpu::BindGroup, by: (&wgpu::RenderPipeline, &wgpu::BindGroup), f: &Frame) {
-        queue.write_buffer(&self.frame, 0, bytemuck::bytes_of(f));
+    fn drawn(&self, queue: &crate::writes::Queue, encoder: &mut wgpu::CommandEncoder, name: &str, land: &wgpu::BindGroup, by: (&wgpu::RenderPipeline, &wgpu::BindGroup), f: &Frame) {
+        queue.put(&self.frame, 0, bytemuck::bytes_of(f));
         let ops = wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT), store: wgpu::StoreOp::Store };
         let colours = [Some(wgpu::RenderPassColorAttachment { view: &self.into, depth_slice: None, resolve_target: None, ops })];
         let mut p = encoder.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some(name), color_attachments: &colours, ..Default::default() });
@@ -215,7 +217,14 @@ fn half(v: u16) -> f64 {
 
 #[cfg(test)]
 mod tests {
-    use super::half;
+    use super::{HELD, half};
+
+    /// As dim as a night with no moon is told in many steps, not in one; and the brightest sky is not cut.
+    #[test]
+    fn a_deep_dusk_is_told_in_many_steps() {
+        assert!(include_str!("../shaders/bound.wgsl").contains(&format!("const FAINTS_: f32 = {HELD:.1};")));
+        assert!(1e-9 * HELD > 100.0 * half(1) && 1.5 * HELD < half(0x7bff));
+    }
 
     #[test]
     fn numbers_of_16_bits() {

@@ -44,7 +44,7 @@ pub struct Paint {
 }
 
 impl Paint {
-    pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, programs: &Programs, data: &mut Data, (seed, stuff): (u32, (i32, f32))) -> Result<Paint, String> {
+    pub fn new(device: &wgpu::Device, queue: &crate::writes::Queue, programs: &Programs, data: &mut Data, (seed, stuff): (u32, (i32, f32))) -> Result<Paint, String> {
         use wgpu::{BufferUsages as B, TextureUsages as U, TextureViewDimension::D2Array};
         let texture = device.create_texture(&wgpu::TextureDescriptor {
             label: Some(NAME),
@@ -67,7 +67,7 @@ impl Paint {
             .map(|k| {
                 let b = buffer(size_of::<Frame>() as u64, B::UNIFORM);
                 (frame.u_paint_material, frame.u_paint_variant) = (k / 2, k % 2);
-                queue.write_buffer(&b, 0, bytemuck::bytes_of(&*frame));
+                queue.put(&b, 0, bytemuck::bytes_of(&*frame));
                 Source::of_a_piece(data, &b, &lattices).group(device, "a layer", &programs.shared[0], made::SHARED[0])
             })
             .collect::<Result<_, _>>()?;

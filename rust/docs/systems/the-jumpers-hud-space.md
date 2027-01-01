@@ -15,7 +15,7 @@ as a small picture of the world, called ([plan 16](../../../docs/rust-plan/16-fl
 **Door**: `desk::hud_orbit`: `Path` (`points`; `fastest`: how fast at the lowest it comes), `Point`, `path`, `POINTS`. `desk::hud_space`: `From`, `Soon` ([the arrival](the-arrival.md)'s), `beyond`, `time`. `desk::hud_dock`: `Glass`
 (`through`, `seen`, `point`; `keep`, `kept`, `take`, `by_taken`: what is laid this frame and kept clear; `on_tabs`, `clear_at`, `raised`: clear of the sill's figures), `Marked`, `pointed`, `TAKEN`. `desk::hud_in_orbit`: `By` (`now`: the body that holds it, where it is from that one and how it goes there), `Orbit` (`of`, `now`, `holds`), `Holds`, `orbit`, `taken` (the box it takes, kept clear). `desk::hud_round`: `round`. `desk::hud_orbits`: `orbits`.
 
-Door sum: `55646078`
+Door sum: `77fd528e`
 
 ## In and out
 
@@ -27,7 +27,8 @@ frame's eye and the glass as it sees it. Out: marks on the window, each frame, t
 
 **Its path** (`hud_orbit::path`): as the stars see it (the land's turning added to its speed, as `hud.rs`'s apoapsis adds it), its orbit's shape from
 where it is and how it goes (its eccentricity vector, its plane, its width); 64 places along it by the angle round, from where it is till the ground or a
-whole turn (a path that leaves, as far as 20 radii); each place's time by Kepler's equation (an ellipse's or a hyperbola's), whole turns kept apart; each
+whole turn; a path that leaves, by its place and speed alone, as far as 20 radii, or four times as far as it is (`leaving`: by the angle round it ran
+back to the planet from far out, ticket 284); each place's time by Kepler's equation (an ellipse's or a hyperbola's), whole turns kept apart; each
 place told in the land's frame at its time, turned back by the planet's turn meanwhile, so where it meets the ground lies on the land it will meet. The ground: a sphere as
 high as the land was where it last met it (`Under::coarse`), or the sea. Its highest and lowest, where it comes there before the ground. Far out
 (`Flying::far`) or where a moon carries it, the path is round what holds it there, a star too (`ByMode::by`), as the stars see it.
@@ -51,8 +52,8 @@ hud"), in orbit mode too: the orbit itself, out in space till the world hides it
 marked on it with their signs and figures where it is highest, lowest and comes into the air. 360 places round, half of them near the jumper; brightest ahead. On the glass
 alone, off all that is told there.
 
-**The bodies' own orbits** (`hud_orbits.rs`; the owner, 2026-12-27: "projected bodies orbit lines (lines needs to be discreet) outside, the real trajectory the bodies follows … For moons, stars too when appropriate"), an
-option under the gear, off at first: in space, each planet's way round its star, each moon's round its planet, each star's round the others', by the sums that move them (`SkySystem::way_round`), laid through the body as it is seen: a
+**The bodies' own orbits** (`hud_orbits.rs`; the owner, 2026-12-27: "projected bodies orbit lines (lines needs to be discreet) outside, the real trajectory the bodies follows … For moons, stars too when appropriate"), an That of the body gone to is a little wider and brighter (`PICKED`; the owner, 2027-01-01).
+one of the ship's settings, off at first: in space, each planet's way round its star, each moon's round its planet, each star's round the others', by the sums that move them (`SkySystem::way_round`), laid through the body as it is seen: a
 thin pale line, 113 places of each, closest by one another where it is nearest the eye; none where a body or the world hides it, none of a way seen smaller than 16 points across.
 
 ## What is modular

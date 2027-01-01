@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use base::sums;
 
-use super::{CELLS, Lists, Planes, RIVERS_KEPT, SIDE, TILE, TileKey, TileNumbers, finest, level_size, make};
+use super::{CELLS, Planes, RIVERS_KEPT, SIDE, TILE, TileKey, TileNumbers, finest, level_size, make};
 use crate::map::crew::Crew;
 use crate::map::own::{self, Carved, Own};
 use crate::map::place::Finest;
@@ -125,7 +125,8 @@ impl<'a> Underfoot<'a> {
         self.crew.few(keys.len(), |k| self.one(keys[k]));
     }
     fn one(&self, key: TileKey) -> Arc<TileNumbers> {
-        self.planes.near.square(key, |out| make(self.plan, self.map, self.planes, key, &mut Lists::default(), out, self.held))
+        let near = &self.planes.near;
+        near.square(key, |out| near.lent(|lists| make(self.plan, self.map, self.planes, key, lists, out, self.held)))
     }
     /// A tile, made if it is not: where it is kept.
     fn tile(&mut self, key: TileKey) -> usize {

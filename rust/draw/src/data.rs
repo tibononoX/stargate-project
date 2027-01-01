@@ -57,7 +57,7 @@ impl Data {
             }
         }
     }
-    pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, g: &Given) -> Result<Data, String> {
+    pub fn new(device: &wgpu::Device, queue: &crate::writes::Queue, g: &Given) -> Result<Data, String> {
         let mut bytes = 0;
         let mut buffer = |label: &str, data: &[u8], usage| {
             let mut whole = data.to_vec();
@@ -136,18 +136,19 @@ impl Data {
             pictures.insert(name.to_string(), t.create_view(&wgpu::TextureViewDescriptor { dimension, ..Default::default() }));
         }
         // (The rocks' grain: a point each, till it is given, `Scene::grain`.)
-        for name in crate::strewn::GRAIN {
-            pictures.insert(name.to_string(), crate::strewn::block(device, queue, name, 1, &[&[0; 4]]));
-        }
-        // (The rings' pictures: a point each where no whole world has its own.)
-        for (k, name) in crate::rings::NAMES.iter().enumerate() {
-            let t = point(device, name, crate::rings::RINGS as u32, if k == 2 { crate::rings::MORE } else { crate::rings::FORMAT });
-            pictures.insert((*name).to_string(), t.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() }));
-        }
+        crate::strewn::no_grain(device, queue, &mut pictures);
+        no_rings(device, &mut pictures);
         Ok(Data { buffers, pictures, airs, dotted: dotted.layers, samplers: samplers(device), pieces, grid, index, walls, bytes })
     }
 }
 
+/// The rings' pictures: a point each where no whole world has its own.
+pub(crate) fn no_rings(device: &wgpu::Device, pictures: &mut HashMap<String, wgpu::TextureView>) {
+    for (k, name) in crate::rings::NAMES.iter().enumerate() {
+        let t = point(device, name, crate::rings::RINGS as u32, if k == 2 { crate::rings::MORE } else { crate::rings::FORMAT });
+        pictures.insert((*name).to_string(), t.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() }));
+    }
+}
 /// A picture of one point, in so many layers, till what it stands for is made.
 fn point(device: &wgpu::Device, name: &str, layers: u32, format: wgpu::TextureFormat) -> wgpu::Texture {
     device.create_texture(&wgpu::TextureDescriptor {
@@ -197,7 +198,7 @@ fn air(device: &wgpu::Device) -> (wgpu::TextureView, [wgpu::TextureView; 2]) {
     (texture.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() }), [layer(0), layer(1)])
 }
 
-fn picture(device: &wgpu::Device, queue: &wgpu::Queue, p: &Picture, format: wgpu::TextureFormat, each: u32) -> Result<(wgpu::TextureView, u64), String> {
+fn picture(device: &wgpu::Device, queue: &crate::writes::Queue, p: &Picture, format: wgpu::TextureFormat, each: u32) -> Result<(wgpu::TextureView, u64), String> {
     let dimension = shape_of(&p.name);
     let [width, height, layers] = if dimension == wgpu::TextureViewDimension::Cube { [p.size[0], p.size[1], 6] } else { p.size };
     let missing = p.levels.is_empty();
@@ -222,12 +223,7 @@ fn picture(device: &wgpu::Device, queue: &wgpu::Queue, p: &Picture, format: wgpu
             return Err(format!("{}, level {level}: {} bytes, not {wanted}", p.name, data.len()));
         }
         bytes += wanted as u64;
-        queue.write_texture(
-            wgpu::TexelCopyTextureInfo { texture: &texture, mip_level: level as u32, origin: wgpu::Origin3d::ZERO, aspect: wgpu::TextureAspect::All },
-            data,
-            wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(of.width * each), rows_per_image: Some(of.height) },
-            of,
-        );
+        queue.lay(wgpu::TexelCopyTextureInfo { mip_level: level as u32, ..texture.as_image_copy() }, data, of);
     }
     Ok((texture.create_view(&wgpu::TextureViewDescriptor { dimension: Some(dimension), ..Default::default() }), bytes))
 }
@@ -262,6 +258,8 @@ fn samplers(device: &wgpu::Device) -> HashMap<&'static str, wgpu::Sampler> {
         ("turned", one("turned", [Repeat, Repeat], Mip::Linear, None, 1)),
         // (The DHD's keys' symbols, seen at a slant: as today's, four times as sharp that way.)
         ("engraved", one("engraved", [Held, Held], Mip::Linear, None, 4)),
+        // (The picture of what a person wears: `person.rs`.)
+        ("tailored", one("tailored", [Held, Held], Mip::Linear, None, 8)),
         // (The event horizon's picture on its sheet: smooth, held at its edges, eight times as sharp at a slant, as today's.)
         ("surfaced", one("surfaced", [Held, Held], Mip::Linear, None, 8)),
         // (The tunnel's: its wall's clouds go round every way; its picture and the last view are held at their edges.)
@@ -309,7 +307,7 @@ impl Depths {
         Depths { pipeline }
     }
 
-    fn made(&self, device: &wgpu::Device, queue: &wgpu::Queue, p: &Picture) -> Result<(wgpu::TextureView, u64), String> {
+    fn made(&self, device: &wgpu::Device, queue: &crate::writes::Queue, p: &Picture) -> Result<(wgpu::TextureView, u64), String> {
         let [width, height, _] = p.size;
         let data = p.levels.first().filter(|d| d.len() == (width * height * 4) as usize).ok_or(format!("{}: not {width} x {height}", p.name))?;
         let texture = device.create_texture(&wgpu::TextureDescriptor {
@@ -348,7 +346,7 @@ impl Depths {
             pass.set_bind_group(0, &bound, &[]);
             pass.draw(0..3, 0..1);
         }
-        queue.submit([encoder.finish()]);
+        queue.send(encoder.finish());
         Ok((view, u64::from(width) * u64::from(height) * 4))
     }
 }

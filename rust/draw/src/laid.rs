@@ -54,8 +54,8 @@ static SHEET: [Laid; 1] = [laid(8, Vertex, &OUT_ROUND)];
 // (The kawoosh: a corner of its skin; each puff's ball and its way.)
 const PUFF: [Attribute; 2] = attributes![1 => Float32x4, 2 => Float32x4];
 // (The tunnel's tube: how far along, how far round.)
-// (A corner of the person: its place, its way out, its colours, its look, its joints and their shares: forms::person::model `BUFFER`.)
-const BODY: [Attribute; 7] = [
+// (A corner of the person: its place, its way out, its colours, its look, its joints and their shares, its place on the picture of what is worn: forms::person::model `BUFFER`.)
+const BODY: [Attribute; 8] = [
     Attribute { format: wgpu::VertexFormat::Float32x3, offset: 0, shader_location: 0 },
     Attribute { format: wgpu::VertexFormat::Snorm8x4, offset: 12, shader_location: 1 },
     Attribute { format: wgpu::VertexFormat::Unorm8x4, offset: 16, shader_location: 2 },
@@ -63,11 +63,12 @@ const BODY: [Attribute; 7] = [
     Attribute { format: wgpu::VertexFormat::Unorm8x2, offset: 24, shader_location: 4 },
     Attribute { format: wgpu::VertexFormat::Uint8x4, offset: 28, shader_location: 5 },
     Attribute { format: wgpu::VertexFormat::Unorm8x4, offset: 32, shader_location: 6 },
+    Attribute { format: wgpu::VertexFormat::Unorm16x2, offset: 36, shader_location: 7 },
 ];
 // (A corner of the jumper: its place, its way out, its colour, four numbers of its own, its material: forms::jumper::told.)
 const HULL: [Attribute; 5] = attributes![0 => Float32x3, 1 => Float32x3, 2 => Float32x3, 3 => Float32x4, 4 => Float32x3];
 static SHIP: [Laid; 1] = [laid(64, Vertex, &HULL)];
-static PERSON: [Laid; 1] = [laid(36, Vertex, &BODY)];
+static PERSON: [Laid; 1] = [laid(40, Vertex, &BODY)];
 static TRIP_TUBE: [Laid; 1] = [laid(8, Vertex, &OUT_ROUND)];
 static PUFFS: [Laid; 2] = [laid(8, Vertex, &OUT_ROUND), laid(32, Instance, &PUFF)];
 
@@ -95,14 +96,15 @@ static BALLS: [Laid; 1] = [laid(4, Instance, &BALL_WHICH)];
 const OPENED: [Attribute; 1] = attributes![5 => Uint32];
 static OPEN: [Laid; 2] = [laid(64, Vertex, &HULL), laid(4, Instance, &OPENED)];
 
-// (A corner of a cave's wall: its place, its way out, how much of the sky it sees and how much land is over it; then which cave: caves.rs.)
+// (A corner of a cave's wall: its place, its way out, that of all that meets there, how much of the sky it sees and how much land is over it; then which cave: caves.rs.)
+const WALL: [Attribute; 4] = attributes![0 => Float32x3, 1 => Snorm8x4, 4 => Snorm8x4, 2 => Float32x2];
 static LIDS: [Laid; 2] = [laid(12, Vertex, &SMALL), laid(4, Instance, &LIT_WHICH)];
-static CAVES: [Laid; 2] = [laid(32, Vertex, &KEYED), laid(4, Instance, &LIT_WHICH)];
+static CAVES: [Laid; 2] = [laid(28, Vertex, &WALL), laid(4, Instance, &LIT_WHICH)];
 
 /// What a program's corners are read from, by its name.
 pub(crate) fn of(base: &str) -> &'static [Laid] {
     match base {
-        "pack" | "pages" | "shade" | "water" => &PIECES,
+        "pack" | "cavePack" | "pages" | "shade" | "bed" => &PIECES,
         "trees" | "trees_early" | "shady" => &TREES,
         "bake" | "bake_twigs" => &TREES[..1],
         "afar" | "holocards" => &TREES[1..],

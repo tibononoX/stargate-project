@@ -84,6 +84,7 @@ impl Maker {
             let told = &mut |k, within| *step.lock().unwrap_or_else(PoisonError::into_inner) = (k, within);
             let (mut flown, scene) = Flown::new_told(&card, (*pool).borrow(), which, &from, window, trust, told)?;
             flown.others.ahead.kinds.ahead = true;
+            draw::cuts::ready(&card.device);
             Ok((flown, scene))
         };
         Ok(Maker { which, first: told.from.first.clone(), at, thread: begun(made)? })
@@ -131,7 +132,8 @@ impl Coming {
     }
     /// What it was made for; the world, its scene.
     pub fn taken(mut self) -> Result<(Begun, (Flown, Scene)), String> {
-        let made = self.maker.taken().inspect_err(|e| self.telemetry.stopped(e))?;
+        let short = |e| if self.screen.card.short() { crate::window::NONE_LEFT.into() } else { e };
+        let made = self.maker.taken().map_err(short).inspect_err(|e| self.telemetry.stopped(e))?;
         Ok(((self.window, self.screen, self.screened, self.telemetry), made))
     }
     /// Its window shut before it is there: how far it had come.
@@ -182,7 +184,7 @@ fn loading_frame(s: &Screen, screened: &mut Screened, l: Loading) {
     }));
     screened.loading(Some(l));
     let _ = screened.draw(&s.card, &mut encoder, &into, [s.config.width, s.config.height], s.config.format, None, (Vec::new(), &[]));
-    s.card.queue.submit([encoder.finish()]);
+    s.card.queue.send(encoder.finish());
     frame.shown(&s.card.queue);
 }
 

@@ -47,6 +47,11 @@ pub(crate) enum Left {
     Over(Box<Over>),
     Beside(Box<Others>),
     Held(Box<World>),
+    Ahead(Box<Ahead>),
+    /// The near ground's of the world one is far off from, on a small card.
+    Rings(Box<draw::rings::Rings>),
+    /// Its land's pages, nothing of it seen.
+    Pages(Box<draw::pages::Pages>),
 }
 #[derive(Default)]
 pub struct Others {
@@ -176,10 +181,13 @@ impl Flown {
             let need = if k == 0 { Need::UnderTheFeet } else { Need::Ahead };
             o.ahead.ask((h.id, h.world), place, (detail, need), pool);
         }
-        o.ahead.beat(card, pool, (size, self.screen), &self.trust, scene)?;
+        if let Some(a) = o.ahead.spare(&o.wanted.scenes, &o.stays) {
+            o.leaving.let_go(Left::Ahead(Box::new(a)));
+        }
+        o.ahead.beat(card, pool, (size, self.screen), &scene.trust, scene)?;
         // (The world one is on opened anew to be drawn beside that one, before its frame takes the jumper: not in the switch's own frame.)
         let nears = o.near.iter().any(|n| aloft && n.soon());
-        o.ahead.keeps(card, pool, nears.then_some((self.made.own(), &self.over)), ((size, self.screen), &self.trust), scene);
+        o.ahead.keeps(card, pool, nears.then_some((self.made.own(), &self.over)), ((size, self.screen), &scene.trust), scene);
         // Its land made whole as its frame nears the jumper flown: not in the switch's own frame.
         for n in o.near.iter().filter(|n| aloft && n.soon()) {
             if let Some(a) = o.ahead.get_mut(n.id) {
@@ -290,6 +298,13 @@ impl Flown {
             self.near_now(size, pool);
         }
     }
+    /// Drawn as the world left was told to be: its look from high up, its levels tinted or not; how far what is near reaches, the player's own (a world gone over
+    /// to had the usual, its woods and its ground another than at the start: ticket 263).
+    fn drawn_as(&mut self, left: &Over, card: &Card, scene: &Scene) {
+        self.look_from_high(left.light.sky.from_high, card, scene);
+        self.tint_levels(left.light.sky.tinted);
+        self.over.under.reach = left.under.reach;
+    }
     /// Over to the world made ahead (`to`, among the bodies of the sky left; none: one of another system, through a gate): its sky, its land and its scene this one's from now on.
     pub(crate) fn over_to(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, ahead: Ahead, to: Option<&space::Body>) -> Result<(), String> {
         let (began, left_on) = (Instant::now(), (self.over.place().mapped.facts.which, self.over.radius()));
@@ -301,9 +316,9 @@ impl Flown {
         let (axes, was) = (self.over.light.hour.heavens.axes, self.over.light.sky.system.me as u32);
         let from_below = to.and_then(|_| self.sent_up());
         let mut old = std::mem::replace(&mut self.over, over);
-        // (Each with the season its ground was painted by, another's and all its far land was baked again; and with its clouds, its scene's already.)
+        // (Each with the season its ground was painted by, another's and all its far land was baked again; and with its clouds, its scene's already.
+        // One made ahead for a gate or opened in place had never been told the switch: it had none.)
         let (season, clouded) = (std::mem::replace(&mut self.kept_season, season), std::mem::replace(&mut self.clouded, clouded));
-        // (One made ahead for a gate or opened in place had never been told the switch: it had none.)
         self.clouded.as_of(&clouded.own());
         // (The far air's shade: a scene's own picture, and both have another from now on, or none.)
         (old.air_shade, self.over.air_shade) = Default::default();
@@ -312,17 +327,15 @@ impl Flown {
         let mut was_drawn = std::mem::replace(scene, next);
         // (A ride's tunnel goes on over the new one from this very frame, the sun's maps are drawn in again.)
         scene.takes(&mut was_drawn);
-        self.look_from_high(old.light.sky.from_high, card, scene);
-        self.tint_levels(old.light.sky.tinted);
+        self.drawn_as(&old, card, scene);
         if to.is_some() {
             self.over.light.sky.grounds_from(&old.light.sky);
             self.over.light.eye_from(&old.light);
             // (What the cabin leaves seen of the sun, till this one's scene has read it: its rays would come on for those beats.)
             self.over.back.sun_seen = old.back.sun_seen;
         }
-        let galaxy = old.light.galaxy.clone();
         // (The world left stays held, the nearest way back.)
-        let left = self.made.enter(world);
+        let (left, galaxy) = (self.made.enter(world), old.light.galaxy.clone());
         self.others.held.retain(|h| h.id != id);
         if to.is_some() {
             self.gate_left();
@@ -331,7 +344,7 @@ impl Flown {
         if to.is_some() {
             self.others.held.push(Held::new(was, left));
             // (Its land drawn beside the new one's from the first frame, from its sky and its land as they were: no pop where its ball would be.)
-            self.others.ahead.keep(card, pool, (was, left, old), ((scene.size(), self.screen), &self.trust), &mut was_drawn)?;
+            self.others.ahead.keep(card, pool, (was, left, old), ((scene.size(), self.screen), &scene.trust), &mut was_drawn)?;
             if let Some(a) = self.others.ahead.get_mut(was) {
                 (a.season, a.clouded) = (season, clouded);
             }
@@ -343,7 +356,8 @@ impl Flown {
                 self.made.stars_of(seed, pool);
             }
             let mut was = std::mem::take(&mut self.others);
-            (self.others.gone, self.others.leaving, self.others.ahead.kinds) = (was.gone, std::mem::take(&mut was.leaving), std::mem::take(&mut was.ahead.kinds));
+            (self.others.gone, self.others.leaving) = (was.gone, std::mem::take(&mut was.leaving));
+            (self.others.ahead.kinds, self.others.ahead.thrift) = (std::mem::take(&mut was.ahead.kinds), was.ahead.thrift);
             for id in was.held.drain(..).map(|h| h.world).chain([left]) {
                 if let Some(world) = self.made.taken(id) {
                     self.others.leaving.let_go(Left::Held(Box::new(world)));
@@ -367,7 +381,7 @@ impl Flown {
         let (aboard, looked) = (self.left_it(left_on, goes), self.at);
         // (Its hour told as it is now, for where its sky's bodies are; then the jumper where it is from its middle.)
         let size = scene.size();
-        let view = View { walks: false, wide: self.wide(), tall: size[1] as f32 / size[0] as f32, across: size[0] };
+        let view = View { walks: false, wide: self.wide(), tall: size[1] as f32 / size[0] as f32, across: scene.drawn_size()[0] };
         self.at = At { up: [0.0, 1.0, 0.0], y: 10.0 * self.over.radius(), yaw: 0.0, pitch: 0.0, roll: 0.0 };
         let squares = self.made.squares().ok_or("no world")?;
         self.over.light.sky.rays = self.rays;

@@ -112,32 +112,9 @@ fn fallsBy_(up: vec3f, least: f32) -> vec2f {
   return sees.xy / max(-sees.z, least);
 }
 
-// The same at a pixel of the land, softened from one of its points to the next: each reading held to the ground's own plane there (n), and let off some of what that plane
-// falls away in a point. Three quarters of one off it were not enough under a sun lower than some 35 degrees: level land shaded itself a little, point by point, in small
-// squares all over smooth snow (ticket 202).
-fn landOpen(rel: vec3f, n: vec3f) -> f32 {
-  if (fr.u_landShaded <= 0.0) {
-    return 1.0;
-  }
-  let q: vec3f = (fr.u_landSee * vec4f(rel + n * hillOff_(), 1.0)).xyz * 0.5 + 0.5;
-  let inside: f32 = smoothstep(0.0, 0.05, min(min(q.x, q.y), min(1.0 - q.x, 1.0 - q.y)));
-  if (inside <= 0.0 || q.z >= 1.0) {
-    return 1.0;
-  }
-  let falls: vec2f = fallsBy_(n, 0.1);
-  let lets: f32 = 0.0002 + 0.3 * (abs(falls.x) + abs(falls.y)) / 2048.0;
-  var sum: f32 = 0.0;
-  for (var i: i32 = 0; i < 4; i++) {
-    let by: vec2f = (vec2f(f32(i & 1), f32(i >> 1u)) - 0.5) / 2048.0;
-    sum += 0.25 * shade_u_landMap(vec3f(q.xy + by, q.z + dot(falls, by) - lets));
-  }
-  return mix(1.0, sum, inside * fr.u_landShaded);
-}
-
-// The same on the sea, level all over: up, the way up there, in the eye's axes. A low sun's light runs so far along level ground from a point of its picture to
-// the next that three quarters of one were not enough: the sea lay in its own shade here and there, in triangles seen on its ice (ticket 91). Each reading is
-// held to the sea's own plane there instead, and let off as much as that plane falls away in the one point its smoothing reaches.
-fn seaOpen(rel: vec3f, up: vec3f) -> f32 {
+// The land's shadow on a plane (up: the way out of it, in the eye's axes), softened from one point of its picture to the next: each reading held to the plane, `least` of what it falls away at a
+// low light, let off `lets` of what it falls in a point.
+fn planeOpen_(rel: vec3f, up: vec3f, least: f32, lets: f32) -> f32 {
   if (fr.u_landShaded <= 0.0) {
     return 1.0;
   }
@@ -146,14 +123,37 @@ fn seaOpen(rel: vec3f, up: vec3f) -> f32 {
   if (inside <= 0.0 || q.z >= 1.0) {
     return 1.0;
   }
-  let falls: vec2f = fallsBy_(up, 0.02);
-  let lets: f32 = 0.0002 + (abs(falls.x) + abs(falls.y)) / 2048.0;
+  let falls: vec2f = fallsBy_(up, least);
+  let off: f32 = 0.0002 + lets * (abs(falls.x) + abs(falls.y)) / 2048.0;
   var sum: f32 = 0.0;
   for (var i: i32 = 0; i < 4; i++) {
     let by: vec2f = (vec2f(f32(i & 1), f32(i >> 1u)) - 0.5) / 2048.0;
-    sum += 0.25 * shade_u_landMap(vec3f(q.xy + by, q.z + dot(falls, by) - lets));
+    sum += 0.25 * shade_u_landMap(vec3f(q.xy + by, q.z + dot(falls, by) - off));
   }
   return mix(1.0, sum, inside * fr.u_landShaded);
+}
+
+// The same at a pixel of the land, softened from one of its points to the next: each reading held to the ground's own plane there (n), and let off some of what that plane
+// falls away in a point. Three quarters of one off it were not enough under a sun lower than some 35 degrees: level land shaded itself a little, point by point, in small
+// squares all over smooth snow (ticket 202).
+fn landOpen(rel: vec3f, n: vec3f) -> f32 { return planeOpen_(rel + n * hillOff_(), n, 0.1, 0.3); }
+
+// The same the way d from the planet's middle, n as the ground there has its axes: they lean from the eye's as far round the planet as it is off. Told as the
+// eye's, a wall some tens of kilometres off on a small moon was held to a plane a few degrees off its own, and a low sun combed it (ticket 299).
+fn landFaced_(rel: vec3f, n: vec3f, d: vec3f) -> f32 {
+  return landOpen(rel, normalize(carried(fr.u_origin * n, fr.u_origin[1], d) * fr.u_eyeFrame));
+}
+
+// The same on the sea, level all over: up, the way up there, in the eye's axes. A low sun's light runs so far along level ground from a point of its picture to
+// the next that three quarters of one were not enough: the sea lay in its own shade here and there, in triangles seen on its ice (ticket 91). Each reading is
+// held to the sea's own plane there instead, and let off as much as that plane falls away in the one point its smoothing reaches.
+fn seaOpen(rel: vec3f, up: vec3f) -> f32 { return planeOpen_(rel, up, 0.02, 1.0); }
+
+// The one or the other, by whether the sea stands there: what is read chosen, then read once. With each in a branch of its own the open sea's program took 1 ms more a frame from 200 m up (2560 by
+// 1440). rel, n, d: as `landFaced_` has them.
+fn landOrSea_(sea: bool, rel: vec3f, n: vec3f, d: vec3f) -> f32 {
+  let up: vec3f = normalize(select(carried(fr.u_origin * n, fr.u_origin[1], d), d, sea) * fr.u_eyeFrame);
+  return planeOpen_(rel + up * select(hillOff_(), 0.0, sea), up, select(0.1, 0.02, sea), select(0.3, 1.0, sea));
 }
 
 // What stands round the eye in the way of the light of a thing that is in those pictures itself, as it stood when they were drawn: asked from `out_` m on, where the

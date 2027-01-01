@@ -117,7 +117,7 @@ fn one_steps_through_the_gate_to_the_world_dialled() {
     let after = ended.saturating_duration_since(let_go).as_secs_f64();
     // (Its far trees' tiles are made on the jobs' threads: 5 to 22 s of it beside other sessions' work, the same code, 2026-12-29.)
     assert!(going > 1200 && after < 45.0, "it ended once let go of, not before: {going} frames, {after:.1} s after; it waited for {lately:.1?}");
-    assert!(waits(&f).is_empty(), "all of it in as one comes out: {:?}", waits(&f));
+    assert!(lately.last().is_none_or(|l| l.1.is_empty()), "all of it in as one comes out, but the far trees out of the view: {lately:.1?}");
     slowest(&mut frames);
     println!("there in {:.1} s, {after:.1} after let go of ({lately:.1?}); gone over to at frame {arrived:?} of {going}; a frame of the ride {:.1} ms at the half, {:.1} at 99 in 100, {:.1} at most", began.elapsed().as_secs_f64(), frames[frames.len() / 2].0, frames[frames.len() * 99 / 100].0, frames[frames.len() - 1].0);
     let arrived = white(&seen(&card, &mut scene, "there-0"));
@@ -150,4 +150,36 @@ fn one_steps_through_the_gate_to_the_world_dialled() {
     let [x, z] = f.over.under.chart.flat(f.at.up, f.over.radius());
     assert!((x + 0.4).abs() < 0.05 && (STEPS_OUT.stops..STEPS_OUT.stops + 0.4).contains(&z), "out of it by oneself, right in front: {x:.2}, {z:.2}");
     assert!(f.gated.as_ref().and_then(|g| g.dialled.as_ref()).is_some_and(|d| d.here == 2 && d.moves.is_some_and(|m| m.wormhole.is_some())), "the gate there is the wormhole's other end, open");
+}
+
+/// How long a ride takes, and its frames, one each 60th of a second as in play, nothing kept of any world: twice. The world is dialled as one stands before its gate, and
+/// walked into at once.
+#[test]
+#[ignore = "a timing: by itself, in a turn of --timing"]
+fn what_a_ride_takes() {
+    let Some(card) = common::card(false) else { return };
+    for _ in 0..2 {
+        let pool = Pool::for_this_computer();
+        let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
+        let from = From { hour: Some(14.0), now: Some(1_765_000_000_000.0), place: [0.4, 3.0, 1.7, 0.0, 0.0], dialled: Some(20_000.0), ..From::default() };
+        let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([1920, 1080], common::PLAIN), trust).expect("a world");
+        f.settled(&card, &pool, &mut scene).expect("settled");
+        let (began, mut frames) = (std::time::Instant::now(), Vec::new());
+        while f.trip.gone == 0 && began.elapsed().as_secs() < 180 {
+            let from = std::time::Instant::now();
+            f.step(&Asked { walks: true, foot: [0.0, -1.0], ..Asked::default() });
+            f.parts.clear();
+            f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
+            let took = from.elapsed();
+            if f.trip.going() {
+                frames.push((took.as_secs_f64() * 1000.0, frames.len() as i32, f.parts.iter().map(|p| (*p.0, p.2.as_secs_f64() * 1000.0)).filter(|p| p.1 > 8.0).collect::<Vec<_>>()));
+            }
+            std::thread::sleep(std::time::Duration::from_micros(16_667).saturating_sub(took));
+        }
+        assert_eq!(f.trip.gone, 1, "there in time");
+        let [whole, made, all] = f.trip.rode.expect("its ride");
+        slowest(&mut frames);
+        let (at, over) = (|q: f64| frames[((frames.len() - 1) as f64 * q) as usize].0, |ms: f64| frames.iter().filter(|f| f.0 > ms).count());
+        println!("a ride: {whole:.1} s, its world made {made:.1} s after the step in, all it shows in {all:.1} s later; {} frames: {:.1} ms at the half, {:.1} at 99 in 100, {:.1} at most; {} over 16.7 ms, {} over 33", frames.len(), at(0.5), at(0.99), at(1.0), over(16.7), over(33.3));
+    }
 }

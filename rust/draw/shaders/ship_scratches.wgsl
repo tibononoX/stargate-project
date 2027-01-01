@@ -1,4 +1,4 @@
-//! uses: noised
+//! uses: noised, soft
 
 // The scratches of a windshield (the owner, 2026-12-30: "Those scratches needs much improvements"), after photographs of worn plane windows and windscreens against the sun: hundreds of hairlines a hand
 // long, each a little bent, every way across each other, more where the glass was rubbed the most; of each only the stretch that runs square to the light shines, so that together they are a fine web
@@ -50,13 +50,18 @@ fn strand_(s: LineSet_, p: vec2f, h: vec2f, k: f32, share: f32, px: f32) -> OneL
   let tilt: f32 = s.leans * r.y;
   let bend: f32 = s.bent * (2.0 * m.y - 1.0);
   let wide: f32 = s.wide * (0.35 + 1.6 * m.z * m.z * m.z * m.z);
+  // (Beside it, not on it: most of what is looked at is.)
+  let aim: f32 = (across - i - 0.5 - 0.18 * row.y - tilt * t - bend * t * t) * s.apart;
+  let fades: f32 = 0.5 * wide + 0.36 * px;
+  if (abs(aim) > 0.35 * wide + 3.2 * fades) {
+    return none_;
+  }
   // Pressed harder here than there, and never quite straight.
   let b: f32 = along / s.press + 9.0 * row.z;
   let step_: f32 = floor(b);
   let f: f32 = smoothstep(0.0, 1.0, b - step_);
   let pressed: vec2f = mix(roundWay_(vec3i(i32(step_), i32(i), z + 800)).xy, roundWay_(vec3i(i32(step_) + 1, i32(i), z + 800)).xy, f);
-  let off: f32 = (across - i - 0.5 - 0.18 * row.y - tilt * t - bend * t * t) * s.apart + 0.35 * wide * pressed.y;
-  let far: f32 = off / (0.5 * wide + 0.36 * px);
+  let far: f32 = (aim + 0.35 * wide * pressed.y) / fades;
   let much: f32 = exp(-far * far) * min(1.0, wide / px) * min(1.0, 3.0 * (1.0 - t * t)) * (0.12 + 0.88 * smoothstep(-0.55, 0.75, pressed.x));
   // (Most are faint, a few cut deep.)
   let cut: f32 = fract(57.0 * m.y);
@@ -71,10 +76,13 @@ fn gritPits_(p: vec2f, apart: f32, share: f32, px: f32, own: i32) -> f32 {
   let cell: vec2f = floor(p / apart);
   let r: vec3f = roundWay_(vec3i(vec2i(cell), own));
   let off: vec2f = (p / apart - cell - 0.5 - 0.38 * r.xy) * apart;
+  if (r.z < 1.0 - 2.0 * share) {
+    return 0.0;
+  }
   let m: f32 = fract(23.7 * r.z + 7.0);
   let wide: f32 = 0.00012 + 0.0004 * m * m * m * m * m;
   let soft: f32 = 0.5 * wide + 0.5 * px;
-  return step(1.0 - 2.0 * share, r.z) * (0.1 + 0.9 * m * m * m) * exp(-dot(off, off) / (soft * soft)) * min(1.0, wide * wide / (px * px));
+  return (0.1 + 0.9 * m * m * m) * exp(-dot(off, off) / (soft * soft)) * min(1.0, wide * wide / (px * px));
 }
 // (Next to white: a scratch splits the light a little.)
 fn tinted_(t: f32) -> vec3f { return 1.0 + 0.16 * sin(6.2832 * t + vec3f(0.0, 2.1, 4.2)); }
@@ -87,15 +95,15 @@ const GOUGES_: LineSet_ = LineSet_(3.0, 0.11, 0.5, 0.0006, 0.031, 0.14, 0.16, 30
 // the glass is; `struck`: how many deep ones.
 fn scratched_(q: vec2f, h: vec2f, near: f32, worn: f32, struck: f32, px: f32) -> vec4f {
   // The glass as if pulled about: its lines bend together over a hand's breadth, and are a little crooked within a finger's.
-  let n1: vec4f = roundNoise_(vec3f(2.6 * q, 11.3));
-  let n2: vec4f = roundNoise_(vec3f(2.6 * q, 23.6));
-  let n3: vec4f = roundNoise_(vec3f(14.0 * q, 41.2));
+  let n1: vec4f = softNoise_(vec3f(2.6 * q, 11.3), 2.6 * px);
+  let n2: vec4f = softNoise_(vec3f(2.6 * q, 23.6), 2.6 * px);
+  let n3: vec4f = softNoise_(vec3f(14.0 * q, 41.2), 14.0 * px);
   let p: vec2f = q + 0.1 * (vec2f(n1.w, n2.w) - 0.5) + vec2f(0.009, -0.009) * (n3.w - 0.5);
   let gx: vec2f = vec2f(1.0, 0.0) + 0.26 * n1.xy + 0.126 * n3.xy;
   let gy: vec2f = vec2f(0.0, 1.0) + 0.26 * n2.xy - 0.126 * n3.xy;
   let g: vec2f = vec2f(gy.y * h.x - gy.x * h.y, gx.x * h.y - gx.y * h.x) / max(gx.x * gy.y - gx.y * gy.x, 0.2);
   // (Rubbed here, nearly clean there.)
-  let rub: f32 = 0.12 + 0.88 * smoothstep(-0.15, 0.22, 0.7 * (roundNoise_(vec3f(3.7 * q, 31.9)).w - 0.5) + 0.45 * (roundNoise_(vec3f(11.0 * q, 37.4)).w - 0.5));
+  let rub: f32 = 0.12 + 0.88 * smoothstep(-0.15, 0.22, 0.7 * (softNoise_(vec3f(3.7 * q, 31.9 + 1.1 * q.x), 3.7 * px).w - 0.5) + 0.45 * (softNoise_(vec3f(11.0 * q, 37.4 + 3.3 * q.x), 11.0 * px).w - 0.5));
   // (The way that can shine, as a share of half a turn.)
   let shines: f32 = fract(atan2(g.x, -g.y) / 3.14159265 + 1.0);
   var lit: vec3f = vec3f(0.0);

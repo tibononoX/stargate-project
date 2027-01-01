@@ -5,13 +5,13 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
-use std::sync::mpsc::Receiver;
+use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::Duration;
 
 use crate::brings::{self, Fault, Site, Way};
 use crate::folders::{self, Which};
 use crate::home::{Game, Here, Home, LAUNCHER, NEXT, OLD, patient};
-use crate::list::{Branch, Held, New, Release};
+use crate::list::{Branch, Held, Release, Version};
 use crate::{marks, runs, sums};
 
 /// How far it is, as the window shows it.
@@ -31,14 +31,18 @@ pub enum At {
     /// Nothing to play, and why.
     Stuck(String),
 }
+/// A release as the window tells it: its version, when it was made, its changelog.
+pub type Said = (String, i64, Vec<Version>);
 /// What the window shows.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct State {
     pub at: At,
     /// Which of the two games it is about.
     pub branch: Branch,
-    /// The release here, or the one that comes: its version, when it was made, what is new in it.
-    pub release: Option<(String, i64, Vec<New>)>,
+    /// The release here, or the one that comes.
+    pub release: Option<Said>,
+    /// Another is out, told the same way: it comes if the player asks for it, the one here is played meanwhile.
+    pub next: Option<Said>,
     /// A word beside: no network, a game that stopped.
     pub word: Option<String>,
     /// Where the game is, or will be; where the player's own files are.
@@ -54,6 +58,8 @@ pub enum Do {
     /// One of the two folders is another from now on.
     Move(Which, PathBuf),
     Look,
+    /// What is out brought, the launcher's own first.
+    Update,
     /// Of a seed: that world visited, the player's save left alone.
     Play(Option<u32>),
     /// Every file of the game looked at, and those that are wrong brought again.
@@ -61,11 +67,15 @@ pub enum Do {
 }
 /// What the window is told.
 #[derive(Clone, Debug, PartialEq)]
+#[allow(clippy::large_enum_variant, reason = "a few told a second, one at a time: nothing gained by a box")]
 pub enum Say {
     State(State),
-    /// Nothing more to do: another launcher took over, or the game ended as it should.
+    /// Nothing more to do: another launcher took over.
     Over,
 }
+
+/// Said where the game can never run: nothing more is asked of it then.
+pub const UNABLE: &str = "The game needs a processor with AVX2: most of those made since 2013.";
 
 pub struct Work {
     pub home: Home,
@@ -77,6 +87,8 @@ pub struct Work {
     pub marked: bool,
     /// The launcher this one was opened in place of already asked for this sum: never twice, or two would open each other without end.
     pub renewed: Option<String>,
+    /// Opened in the middle of an update the player asked for: it goes on with it.
+    pub updates: bool,
     /// What it was opened with, for the one that takes over: but its folder (`--home`), said anew.
     pub with: Vec<String>,
     pub way: Arc<Way>,
@@ -93,7 +105,7 @@ impl Work {
         say(Say::State(self.state.clone()));
     }
     fn of(&mut self, r: &Release) {
-        self.state.release = Some((r.version.clone(), r.at, r.news.clone()));
+        self.state.release = Some(said(r));
     }
 
     fn game(&self) -> Game {
@@ -102,23 +114,38 @@ impl Work {
 
     pub fn run(mut self, asked: &Receiver<Do>, say: &dyn Fn(Say)) {
         if !self.able {
-            return self.say(At::Stuck("The game needs a processor with AVX2: most of those made since 2013.".into()), say);
+            return self.say(At::Stuck(UNABLE.into()), say);
         }
         self.state.branch = self.home.branch();
         // (Of a game the launcher was not there to see the end of, or with no network then.)
         self.sends();
         self.state.places = Some([self.home.0.clone(), self.home.saved()]);
-        let mut next = if self.installed() { Some(Do::Look) } else { None };
+        let first = if self.updates { Do::Update } else { Do::Look };
+        let mut next = self.installed().then_some(first);
         if next.is_none() {
             self.say(At::New, say);
         }
-        while let Some(does) = next.take().or_else(|| asked.recv().ok()) {
+        loop {
+            let does = match next.take().map_or_else(|| asked.recv_timeout(HOUR), Ok) {
+                Ok(does) => does,
+                Err(RecvTimeoutError::Timeout) => {
+                    self.glances(say);
+                    continue;
+                }
+                Err(RecvTimeoutError::Disconnected) => return,
+            };
             let over = match does {
                 Do::Install { desktop, branch, places } => self.installs(desktop, branch, places, say),
                 Do::Turn(branch) => self.turns(branch, say),
                 Do::Move(which, to) => self.moves(which, &to, say),
-                Do::Look => self.looks(say),
-                Do::Play(seed) => self.plays(seed, say),
+                Do::Look => self.looks(false, say),
+                Do::Update => self.looks(true, say),
+                Do::Play(seed) => {
+                    let over = self.plays(seed, say);
+                    // (Pressed twice: the game that has just ended is not opened again.)
+                    asked.try_iter().for_each(drop);
+                    over
+                }
                 Do::Mend => self.mends(say),
             };
             if over || self.way.stop.load(Ordering::Relaxed) {
@@ -167,13 +194,14 @@ impl Work {
             return false;
         }
         (self.state.branch, self.state.release) = (branch, None);
-        self.looks(say)
+        self.looks(false, say)
     }
     /// One of the two folders changed. The game's: the launcher is there too, so the new one is opened, and this one is over.
     fn moves(&mut self, which: Which, to: &Path, say: &dyn Fn(Say)) -> bool {
         self.state.word = None;
         self.say(At::Moving, say);
         let done = match which {
+            _ if self.home.played() => Err(Fault::Disk("the game is open".into())),
             Which::Saved => folders::saved_to(&self.home, to, &self.way).map(Some),
             Which::Game => folders::game_to(&self.home, to, &self.way).and_then(|new| {
                 let opened = if self.marked { marks::set(&new, marks::desktop()) } else { Ok(()) };
@@ -210,8 +238,9 @@ impl Work {
         patient(|| fs::rename(next, &to)).inspect_err(|_| _ = patient(|| fs::rename(&old, &to)))
     }
 
-    fn looks(&mut self, say: &dyn Fn(Say)) -> bool {
-        self.state.word = None;
+    /// What the site has. Nothing here yet, it comes; another than the one here is told, and comes if the player asked for it (`update`).
+    fn looks(&mut self, update: bool, say: &dyn Fn(Say)) -> bool {
+        (self.state.word, self.state.next) = (None, None);
         for left in [OLD, NEXT] {
             fs::remove_file(self.home.0.join(left)).ok();
         }
@@ -224,6 +253,11 @@ impl Work {
         let new = brings::asked(self.site.as_ref(), game.branch, &self.key, here.as_ref().map_or(0, |h| h.held.ordered));
         let fault = match new {
             Ok((told, held)) => {
+                let other = here.as_ref().filter(|h| h.held.is != held.is);
+                if let Some(h) = other.filter(|_| !update) {
+                    self.offers(h, &held.is, say);
+                    return false;
+                }
                 if self.renews(&held, say) {
                     return true;
                 }
@@ -242,13 +276,42 @@ impl Work {
                         self.say(At::Ready, say);
                         return false;
                     }
-                    Err(e) => e,
+                    Err(e) => {
+                        self.state.next = other.map(|_| said(&held.is));
+                        e
+                    }
                 }
             }
             Err(e) => e,
         };
         self.fails(&fault, here.as_ref(), say);
         false
+    }
+    /// The player's to choose: the one here stays, what it lacks brought again, and `out` is told.
+    fn offers(&mut self, here: &Here, out: &Release, say: &dyn Fn(Say)) {
+        self.state.next = Some(said(out));
+        if !here.whole() {
+            self.say(At::Coming, say);
+            let (game, was) = (self.game(), [here.clone()]);
+            match brings::bring(self.site.as_ref(), &game, &here.told, &here.held, &was, &self.way, marks::free(&self.home.0)) {
+                Ok(()) => {}
+                // (The site keeps the last two alone.)
+                Err(Fault::None) => return self.say(At::Stuck("Files of the game are gone, and the site has them no more: update to play".into()), say),
+                Err(e) => return self.fails(&e, None, say),
+            }
+        }
+        self.say(At::Ready, say);
+    }
+    /// Asked now and then while the launcher stays open: another is out, or nothing is said.
+    pub fn glances(&mut self, say: &dyn Fn(Say)) {
+        let game = self.game();
+        let Some(here) = game.here(&self.key).filter(|_| self.state.at == At::Ready) else { return };
+        let Ok((_, held)) = brings::asked(self.site.as_ref(), game.branch, &self.key, here.held.ordered) else { return };
+        let next = (held.is != here.held.is).then(|| said(&held.is));
+        if next != self.state.next {
+            self.state.next = next;
+            self.say(At::Ready, say);
+        }
     }
     /// The one here is played on, if it is whole; and why there is none newer.
     fn fails(&mut self, fault: &Fault, here: Option<&Here>, say: &dyn Fn(Say)) {
@@ -270,7 +333,7 @@ impl Work {
         }
     }
 
-    /// The launcher itself brought up to date first, whatever the game's (never by one made before its own, of the other branch): the new one is opened, this one is over. It couldn't be: this one goes on.
+    /// The launcher itself brought up to date first, whatever the game's (never by one made before its own, of the other branch): the new one is opened and goes on with the update, this one is over. It couldn't be: this one goes on.
     fn renews(&mut self, held: &Held, say: &dyn Fn(Say)) -> bool {
         let Some(f) = held.is.parts.launcher.iter().find(|f| f.path == LAUNCHER) else { return false };
         if sums::of_file(&self.own).is_ok_and(|s| s == f.sum) {
@@ -290,7 +353,7 @@ impl Work {
             brings::came(self.site.as_ref(), self.state.branch, f, &packed, &self.way)?;
             brings::unpacked(&packed, &next, f)?;
             self.takes(&next)?;
-            if let Err(e) = self.opens(&self.home, &[format!("--renewed={}", f.sum)]) {
+            if let Err(e) = self.opens(&self.home, &[format!("--renewed={}", f.sum), UPDATE.into()]) {
                 let (to, old) = (self.home.launcher(), self.home.0.join(OLD));
                 fs::remove_file(&to).ok();
                 patient(|| fs::rename(&old, &to))?;
@@ -304,7 +367,7 @@ impl Work {
     fn mends(&mut self, say: &dyn Fn(Say)) -> bool {
         self.say(At::Looking, say);
         let wrong = self.game().here(&self.key).map_or(0, |h| brings::mended(&h));
-        let over = self.looks(say);
+        let over = self.looks(false, say);
         if self.state.at == At::Ready && self.state.word.is_none() {
             self.state.word = Some(match wrong {
                 0 => "Every file of the game is as it should be".into(),
@@ -324,7 +387,19 @@ impl Work {
     }
     fn plays(&mut self, seed: Option<u32>, say: &dyn Fn(Say)) -> bool {
         self.state.word = None;
-        let Some(here) = self.game().here(&self.key).filter(Here::whole) else { return self.looks(say) };
+        if self.home.playing(self.state.branch) {
+            self.state.word = Some("The game is open already".into());
+            self.say(At::Ready, say);
+            return false;
+        }
+        let Some(here) = self.game().here(&self.key).filter(Here::whole) else {
+            let over = self.looks(false, say);
+            if self.state.at == At::Ready && self.state.word.is_none() {
+                self.state.word = Some("A file of the game was gone, and was brought again. If it goes once more, an antivirus may be taking it".into());
+                self.say(At::Ready, say);
+            }
+            return over;
+        };
         // (Its disk taken away: the game would begin anew elsewhere, as if all was lost.)
         let saved = self.home.saved().join(self.state.branch.name());
         if fs::create_dir_all(&saved).is_err() {
@@ -343,13 +418,23 @@ impl Work {
             self.sends();
         }
         self.state.word = match ended {
-            Ok(how) if how.success() => return true,
+            // (Back on the launcher, as the owner has it, 2026-12-31; and told of what came out while they played.)
+            Ok(how) if how.success() => return self.looks(false, say),
             Ok(_) => Some("The game stopped by a fault. What it knew is kept beside your settings".into()),
             Err(e) => Some(format!("The game couldn't be started: {e}")),
         };
         self.say(At::Ready, say);
         false
     }
+}
+
+/// How long the launcher stays open before it asks again what is out.
+const HOUR: Duration = Duration::from_secs(3600);
+/// Said to the launcher that takes over in the middle of an update.
+pub const UPDATE: &str = "--update";
+fn said(r: &Release) -> Said {
+    let alone = || vec![Version { version: r.version.clone(), at: r.at, news: r.news.clone() }];
+    (r.version.clone(), r.at, if r.log.is_empty() { alone() } else { r.log.clone() })
 }
 
 /// What the game is told to begin at the gate of that world, its player's save neither read nor written (desk/src/told.rs).

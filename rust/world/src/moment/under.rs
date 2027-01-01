@@ -23,10 +23,12 @@ pub struct Reach {
     /// How far a tree 20 m across is a model before it is a picture, m.
     pub models: f64,
     pub parallax: f32,
+    /// Whether the water near the eye is simulated (`ran`).
+    pub surf: bool,
 }
 impl Default for Reach {
     fn default() -> Reach {
-        Reach { near: [130.0, 235.0], grass: 750.0, trees: 6500.0, models: 150.0, parallax: 10.0 }
+        Reach { near: [130.0, 235.0], grass: 750.0, trees: 6500.0, models: 150.0, parallax: 10.0, surf: true }
     }
 }
 /// Under so high over the ground, m (a world without water: the second), the textures are laid wherever a pixel is under so wide there; over it, a little past

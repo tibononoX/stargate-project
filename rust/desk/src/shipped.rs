@@ -50,6 +50,8 @@ pub struct Shipped {
     level: usize,
     /// The level it is asked to be drawn at, whatever its size (`posed.rs`).
     pub(crate) pinned: Option<usize>,
+    /// Drawn at each of its levels in turn till it had them all: for a test, whose frames then ask for nothing.
+    pub(crate) every: bool,
     room: Room,
     /// Where it stood when it was last drawn into the sun's near map, and the frame before; how surely it stands there now, 0 to 1.
     cast: Option<Parked>,
@@ -70,6 +72,7 @@ impl Default for Shipped {
             nooked: None,
             level: 3,
             pinned: None,
+            every: false,
             room: Room::new(),
             cast: None,
             before: None,
@@ -119,7 +122,7 @@ fn worked_out(craft: Craft, level: usize, had: bool) -> Made {
     let under = sole(craft, &ship);
     ((ship, under), meshes, (!had).then(|| with_smaller(&glyph_picture())))
 }
-fn laid(card: (&wgpu::Device, &wgpu::Queue), (ship, meshes, bytes): Made, had: Option<wgpu::TextureView>) -> Ready {
+fn laid(card: (&wgpu::Device, &draw::writes::Queue), (ship, meshes, bytes): Made, had: Option<wgpu::TextureView>) -> Ready {
     (Arc::new(ship), Given::made(card, &meshes, had.ok_or(bytes.as_deref().unwrap_or_default())))
 }
 /// The windshield's signs' picture (`told::GLYPH_BOX`), its rows as the outlines' places give them: each sign filled by the
@@ -183,6 +186,16 @@ fn see_of(s: &Seen) -> [f64; 16] {
 }
 
 impl Shipped {
+    /// One of a craft that will stand here, no ship's yet: how open the places by it are (`shade`) begun before it is seen, as its world's load begins (begun with its first frame, a load
+    /// waited for that alone, 4 to 30 s after all the rest, 2027-01-01).
+    pub(crate) fn ahead(craft: Craft, shade: Option<Asked<Nooks>>) -> Shipped {
+        Shipped { craft, nooks: (None, shade.map(Laying::Made)), ..Shipped::default() }
+    }
+    /// No ship's any more, in another world's scene: what is on the card of its craft is kept for the next.
+    pub(crate) fn free(&mut self) {
+        let was = std::mem::take(self);
+        *self = Shipped { craft: was.craft, ready: was.ready, coming: was.coming, nooks: was.nooks, ..Shipped::default() };
+    }
     /// Its model at a level this scene has, and which: the nearest to the one it is drawn at, or the least there is.
     pub(crate) fn on_card(&self, least: bool) -> Option<(usize, &Jumper)> {
         let there = (0..4).filter(|k| self.ready[*k].is_some() && self.given[*k]);
@@ -210,6 +223,14 @@ impl Shipped {
         (self.who, self.cast, self.before, self.still) = (Some(who), None, None, 0.0);
         self.shows(who.craft);
     }
+    /// Whether it is not all there as it is seen now: the level it is asked at, and how open the places by it are, by the jobs yet.
+    pub(crate) fn waits(&self) -> bool {
+        self.ready[self.level].is_none() || self.nooks.0.is_none() && self.craft.spec().nooks.is_some()
+    }
+    /// Whether it was drawn at each of its levels, all of it there.
+    pub(crate) fn had(&self) -> bool {
+        self.given.iter().all(|g| *g) && !self.waits()
+    }
     /// The levels another of its craft has on the card, had by this one too: there once, however many of a craft there are.
     pub(crate) fn shares(&mut self, of: &Shipped) {
         if self.nooks.0.is_none() && of.nooks.0.is_some() {
@@ -223,12 +244,14 @@ impl Shipped {
     }
     /// The levels the jobs are done with taken, the one asked for made: here if all is asked now, else by them.
     fn comes(&mut self, (card, pool, now): (&Card, &Pool, bool), glyphs: impl FnOnce() -> Option<wgpu::TextureView>) {
+        // (None of it there, it is not seen at all: before the trees, which are hundreds, worked out and put on the card too.)
+        let need = if self.ready.iter().any(Option::is_some) { Need::Ahead } else { Need::UnderTheFeet };
         for (coming, ready) in self.coming.iter_mut().zip(&mut self.ready) {
             match coming {
                 Some(Coming::Made(asked, had)) => match asked.take() {
                     State::Done(made) => {
                         let (device, queue, had) = (card.device.clone(), card.queue.clone(), had.take());
-                        *coming = Some(Coming::Laid(crate::laying::beside(pool, Need::Ahead, move || laid((&device, &queue), made, had))));
+                        *coming = Some(Coming::Laid(crate::laying::beside(pool, need, move || laid((&device, &queue), made, had))));
                     }
                     State::Failed => *coming = None,
                     State::Waiting => {}
@@ -251,20 +274,20 @@ impl Shipped {
         } else if self.coming[wanted].is_none() {
             let had = glyphs();
             let there = had.is_some();
-            self.coming[wanted] = Some(Coming::Made(pool.ask(Need::Ahead, move |_| worked_out(craft, wanted, there)), had));
+            self.coming[wanted] = Some(Coming::Made(pool.ask(need, move |_| worked_out(craft, wanted, there)), had));
         }
     }
     /// How open the places by it are, given this scene: whether it is there, or it has none.
     fn shaded(&mut self, (card, pool, now): (&Card, &Pool, bool), scene: &mut Scene) -> Result<bool, String> {
         let Some(made) = self.craft.spec().nooks else { return Ok(true) };
-        let lay = |device: &wgpu::Device, queue: &wgpu::Queue, n: Nooks| draw::ship::nooks((device, queue), n.size, &n.bytes);
+        let lay = |device: &wgpu::Device, queue: &draw::writes::Queue, n: Nooks| draw::ship::nooks((device, queue), n.size, &n.bytes);
         let (there, coming) = &mut self.nooks;
         if there.is_none() && now {
             (*there, *coming) = (Some(lay(&card.device, &card.queue, made())), None);
         }
         if there.is_none() {
-            let asked = coming.get_or_insert_with(|| Laying::Made(pool.ask(Need::Ahead, move |_| made())));
-            match asked.take((&card.device, &card.queue), Some(pool), lay) {
+            let asked = coming.get_or_insert_with(|| Laying::Made(pool.ask(Need::UnderTheFeet, move |_| made())));
+            match asked.take((&card.device, &card.queue), Some((pool, Need::UnderTheFeet)), lay) {
                 State::Done(v) => (*there, *coming) = (Some(v), None),
                 State::Failed => *coming = None,
                 State::Waiting => {}
@@ -293,6 +316,9 @@ impl Shipped {
         }
         if let Some(k) = self.pinned {
             self.level = k.min(3);
+        }
+        if let Some(k) = self.given.iter().position(|g| self.every && !g) {
+            self.level = k;
         }
         self.comes((card, pool, now), || scene.ship_glyphs());
         let shaded = self.shaded((card, pool, now), scene)?;

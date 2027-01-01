@@ -170,6 +170,8 @@ fn broughtTo_(w: Water_, h: f32, was: f32, from_: f32) -> f32 {
   var to: f32 = 0.0;
   var by: f32 = 0.0;
   var most: f32 = 0.0;
+  // (None raised out of water that stands there: a river's banks crossed a bay as a causeway, ticket 286.)
+  let raised: f32 = drawsUp_(w) * smoothstep(-1.0, 0.0, h + from_ - w.a.x);
   for (var i: i32 = 0; i < 4 + fr.u_zero; i++) {
     let r: vec4f = w.r[i];
     if (r.w <= 0.0) {
@@ -178,8 +180,8 @@ fn broughtTo_(w: Water_, h: f32, was: f32, from_: f32) -> f32 {
     let bank: f32 = bankBy(w, i, r.y);
     let top: f32 = r.z - from_ + bank;
     let off: f32 = abs(r.x) - bedOf(r.y, w.threads[i]) - bank / 0.35;
-    let far: f32 = max(abs(top - h), abs(top - was) * drawsUp_(w));
-    let k: f32 = heldBy_(i) * (1.0 - smoothstep(0.0, min(40.0 + 6.0 * far, reaches_()), off)) * select(1.0, drawsUp_(w), top > h);
+    let far: f32 = max(abs(top - h), abs(top - was) * raised);
+    let k: f32 = heldBy_(i) * (1.0 - smoothstep(0.0, min(40.0 + 6.0 * far, reaches_()), off)) * select(1.0, raised, top > h);
     let much: f32 = k * k * k * k / (1.0001 - k);
     to += much * top;
     by += much;

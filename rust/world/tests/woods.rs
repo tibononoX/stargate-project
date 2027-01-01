@@ -13,7 +13,7 @@ use world::worlds::{Facts, Ground, Mapped, Placed, Stand, Which};
 fn the_trees_near_a_gate_stand_on_its_ground() {
     let pool = Pool::for_this_computer();
     let p = Placed::new(Arc::new(Mapped::new(Arc::new(Facts::new(Which::gate(3000)).unwrap()), Crew(Some(&pool)))), Stand::Drawn, Crew(Some(&pool)));
-    let mut woods = Woods::new(p.mapped.map.size);
+    let mut woods = Woods::default();
     let up = [0.0, 1.0, 0.0];
     assert!(woods.hold(&p, up, 150.0, 9));
     let all: Vec<_> = woods.standing().copied().collect();
@@ -109,6 +109,7 @@ fn a_trunk_is_as_thick_as_its_kind_and_age() {
 
 /// The tiles round a place asked one at a time are those of its list, and the list is all whose nearest side is within reach: none missing, the nearest first.
 #[test]
+#[allow(clippy::approx_constant, reason = "a place halfway between two faces, as the test was written: moved, it asks other tiles")]
 fn a_tile_within_reach_is_one_of_the_list_s() {
     use world::patch::around::Around;
     use world::patch::trees::{Tile, What};

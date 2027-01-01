@@ -88,6 +88,11 @@ impl Walked {
             h.1 = left;
         }
     }
+    /// All of it on the disk.
+    pub fn ends(&mut self) {
+        self.writes();
+        self.waited();
+    }
     fn waited(&mut self) {
         if let Some(w) = self.writes.take() {
             let _ = w.join();
@@ -96,8 +101,7 @@ impl Walked {
 }
 impl Drop for Walked {
     fn drop(&mut self) {
-        self.writes();
-        self.waited();
+        self.ends();
     }
 }
 

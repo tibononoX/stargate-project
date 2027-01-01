@@ -26,7 +26,7 @@ fn a_desert_s_big_low_cacti_stand_some_tens_a_hectare() {
         let mut at = world::moment::At { up: p.globe.from_map(world::other_world::way_on_planet(66, latitude, longitude)), y: 0.0, yaw: 0.0, pitch: 0.0, roll: 0.0 };
         let mut chart = world::moment::Chart::default();
         chart.follow(&mut at, r);
-        let mut strewn = Strewn::new(p.mapped.map.size, What::Big);
+        let mut strewn = Strewn::new(What::Big);
         assert!(strewn.hold(&p, at.up, reach, 99));
         let middle = chart.flat(at.up, r);
         let near = |[x, z]: [f64; 2]| (x - middle[0]).hypot(z - middle[1]) < reach;
@@ -52,7 +52,7 @@ fn a_savanna_s_small_mounds_stand_in_groups() {
         let mut at = world::moment::At { up: p.globe.from_map(world::other_world::way_on_planet(27, latitude, longitude)), y: 0.0, yaw: 0.0, pitch: 0.0, roll: 0.0 };
         let mut chart = world::moment::Chart::default();
         chart.follow(&mut at, r);
-        let mut strewn = Strewn::new(p.mapped.map.size, What::Small);
+        let mut strewn = Strewn::new(What::Small);
         assert!(strewn.hold(&p, at.up, reach, 99));
         let middle = chart.flat(at.up, r);
         let near = |[x, z]: [f64; 2]| (x - middle[0]).hypot(z - middle[1]) < reach;
@@ -76,7 +76,7 @@ fn a_monsoon_s_bamboo_stands_in_tracts() {
     let mut chart = world::moment::Chart::default();
     chart.follow(&mut at, p.globe.radius);
     let middle = chart.flat(at.up, p.globe.radius);
-    let mut woods = Woods::new(p.mapped.map.size);
+    let mut woods = Woods::default();
     assert!(woods.hold(&p, at.up, 420.0, 99));
     // (Four times as many a hectare as in a square of 50 m.)
     let mut squares = [0f64; 256];

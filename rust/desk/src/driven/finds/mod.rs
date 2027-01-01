@@ -120,7 +120,7 @@ pub fn sought(place: &Arc<Placed>, s: &Sought, (from, season): (V3, f64), reads:
         What::Cover(Cover::FreshLava | Cover::OldLava) if !place.mapped.map.fires.is_empty() => FIRES,
         _ => ANY,
     };
-    let l = &mut Looks { place, reads, still, year: Year::of(place, season), from, began: Instant::now(), most };
+    let l = &mut Looks { place, reads, still, year: Year::now(place, season), from, began: Instant::now(), most };
     let mut found = match &s.what {
         What::Sight(kinds) => sights::sight(l, kinds, s),
         What::Cover(c) => land::cover(l, *c, s),

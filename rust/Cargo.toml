@@ -1,7 +1,7 @@
 # Stargate Galaxy in Rust (docs/RUST_PLAN.md). rust/docs/MAP.md first: what each crate is, and which may use which.
 [workspace]
 resolver = "3"
-members = ["base", "today", "rules", "make", "forms", "land_given", "land_places", "land_ground", "land_rest", "world", "packet", "sim", "draw", "ui", "sound", "desk", "site", "tools", "frames", "ascended", "overview", "painted", "launcher"]
+members = ["base", "today", "rules", "make", "forms", "land_given", "land_places", "land_ground", "land_rest", "world", "packet", "sim", "draw", "ui", "sound", "tailor", "desk", "site", "tools", "frames", "ascended", "overview", "painted", "launcher"]
 
 [workspace.package]
 edition = "2024"
@@ -22,6 +22,11 @@ chunks_exact_to_as_chunks = "allow"
 type_complexity = "allow"
 neg_cmp_op_on_partial_ord = "allow" # (What is no number is to fail too.)
 manual_clamp = "allow"
+needless_range_loop = "allow" # (An axis, a corner, a level: one number reads several lists at once, and goes in their sums.)
+wrong_self_convention = "allow" # (`from_under`, `to_play`: a place looked from, a state gone to; no conversion.)
+# (Clocks and chance, clippy.toml: refused in the crates that make the world alone, each at the top of its lib.rs.)
+disallowed_methods = "allow"
+disallowed_types = "allow"
 
 [profile.dev]
 opt-level = 1

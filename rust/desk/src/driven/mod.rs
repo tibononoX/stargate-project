@@ -5,10 +5,9 @@
 //! while it has none. For who works on the game: built with `driven`, in no player's build; in a page too, its orders by the
 //! browser's storage (`in_a_page.rs`).
 mod answer;
-mod be;
+mod apart;
 mod begins;
 pub mod by_gate;
-mod dial;
 #[cfg(not(target_arch = "wasm32"))]
 mod files;
 #[cfg(target_arch = "wasm32")]
@@ -25,6 +24,7 @@ mod looked;
 mod meets;
 pub mod orders;
 pub mod over;
+mod person;
 mod pictured;
 pub mod round;
 mod sat;
@@ -34,6 +34,7 @@ mod skies;
 #[cfg(test)]
 mod tests;
 mod things;
+mod typed;
 mod walk;
 mod way;
 mod what;
@@ -48,18 +49,20 @@ use winit::event::WindowEvent;
 use winit::keyboard::KeyCode;
 use winit::window::{WindowAttributes, WindowLevel};
 
+use crate::commands::{Command, NO_GROUND, be::up};
 use crate::flown::Flown;
 use answer::{Answer, CLOSED, Failed, told};
 use files::Files;
 use hand::{Hand, Held};
-pub use be::sat_at_once;
+pub use crate::commands::be::sat_at_once;
 pub use goals::{Goal, to_walk};
-pub use help::HELP;
+pub use help::{HELP, offered};
 pub use orders::{Button, Order};
 pub use over::Over;
 pub use pictured::{Picture, Shooting, of_card, written};
 pub use round::State;
 pub use sheet::lettered;
+pub use typed::Typed;
 
 /// With no order in hand, a frame each so long.
 const IDLE: Duration = Duration::from_millis(100);
@@ -183,7 +186,7 @@ impl Batch {
                 break;
             }
             lost |= order.moves_world();
-            if !self.stops && matches!(order, Order::Hour(_) | Order::Weather(_)) {
+            if !self.stops && matches!(order, Order::Does(Command::Hour(_)) | Order::Does(Command::Weather(_))) {
                 kept.push((line, order));
             } else {
                 left.push(line);
@@ -264,7 +267,7 @@ impl Driver {
             match orders_of(&text) {
                 Ok(orders) => self.batch = Some(Batch { name, many: orders.len(), left: orders.into(), hand: None, answer: Answer::default(), was: p.states(), stops: false, wrong: None, alone: false, lacks: false }),
                 Err(wrong) => {
-                    self.closes |= text.lines().filter_map(|l| orders::read(l).transpose()).last() == Some(Ok(Order::Close));
+                    self.closes |= text.lines().filter_map(|l| orders::read(l).transpose()).next_back() == Some(Ok(Order::Close));
                     return self.files.answer(&name, &format!("nothing done: not all of it is understood\n{wrong}{}", if self.closes { CLOSED } else { "" }), None);
                 }
             }
@@ -342,7 +345,7 @@ fn orders_of(text: &str) -> Result<Vec<(String, Order)>, String> {
 }
 
 /// `--reads=<file>`: a file of orders read, no more, for whoever is about to open a copy for them; each line that is not one said, with why. None: not asked;
-/// else whether all of it is understood; and, for the game, where it is to begin (`begins.rs`).
+/// else whether all of it is understood; and, for the game, where it is to begin (`begins.rs`), and what each order hangs on (`apart.rs`).
 pub fn reads(mut args: impl Iterator<Item = String>) -> Option<bool> {
     let file = args.find_map(|a| a.strip_prefix("--reads=").map(String::from))?;
     let read = std::fs::read_to_string(&file).map_err(|e| format!("{file}: {e}\n")).and_then(|t| orders_of(&t));
@@ -355,6 +358,7 @@ pub fn reads(mut args: impl Iterator<Item = String>) -> Option<bool> {
                     println!("begins done");
                 }
             }
+            all.iter().for_each(|(line, o)| println!("order {}", apart::told(line, o)));
         }
         Err(wrong) => print!("not all of it is understood\n{wrong}"),
     }

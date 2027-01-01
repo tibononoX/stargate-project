@@ -7,7 +7,7 @@
 //   ... --who=<name>                              its notes      ... --who=<name> --to=<name|all> --say="<a note>"
 //   ... --to=merging --say="..." --picture="<file>|<what it shows>"       with it, pictures of the piece, up to three (scripts/turnPictures.mjs)
 //   ... --who=<name> --wait                       waits for a note to that name, shows it and ends (in the background: it wakes an idle session)
-//   ... --who=<name> --unchecked -- <command>     without the look at its Rust code while it waits (scripts/turnCheck.mjs)
+//   ... --who=<name> --unchecked -- <command>     without the look at its Rust code while it waits (scripts/turnCheck.mjs), nor at whether it is ready before (scripts/turnReady.mjs, turnList.mjs)
 //   ... --play --until=<a program's number>       the owner's own game, for what starts it alone (rust/tools/launcher.ps1, rust/overview/src/opens.rs)
 // Nothing runs by itself: a turn is one call, and ends with it; one that leaves a copy of the game or of the editor open, once that is closed (`keep`). Every copy of this file keeps the same turns (beside the repository, never in it).
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
@@ -18,13 +18,17 @@ import { pathToFileURL } from 'node:url';
 import { LATELY_MS, MODES, cardRoomy, joined, lately, roomy, takes, watch } from './turnLoad.mjs';
 import { builds, textOf } from './turnCheck.mjs';
 import { clears, targets } from './turnClear.mjs';
+import { backAfterCut, freesPlace, keepsPlace } from './turnCut.mjs';
 import { handOver, pictures } from './turnPictures.mjs';
-import { renewed, renews } from './turnRenew.mjs';
+import { renewed, renews, waited } from './turnRenew.mjs';
 import { gone, plan, swept } from './turnSteps.mjs';
 import { sweeps } from './turnSweep.mjs';
-import { advice, asks, away, big, draws, free, gaveBack, goes, instead, knows, laptop, wasLost } from './laptop.mjs';
+import { asks, away, free, gaveBack, instead, laptop, later, offered, wasLost } from './laptop.mjs';
 import { holds, longest, stopped } from './turnHeld.mjs';
+import { toSee } from './turnList.mjs';
+import { folderFor, unready, usual } from './turnReady.mjs';
 import { asksFrames, counted, doorClosed, fits, lonely, refused, until, untimed } from './turnTimed.mjs';
+import { advice } from './laptopAdvice.mjs';
 import { first, follow, round, wanted } from './turnTests.mjs';
 import { NEVER, follows } from './turnShare.mjs';
 import { asked, brief, ended, lasts, long, what } from './turnTold.mjs';
@@ -287,6 +291,9 @@ function alive(t, now) {
   }
 }
 
+/** Whether a turn's file that cannot be read never will be: nobody has written it for two minutes (a power cut leaves them full of zeros: scripts/turnCut.mjs). */
+const blank = (file) => Date.now() - (statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? Date.now()) > 2 * 60_000;
+
 /** A turn's file, read. Each turn writes its own again every half minute, whoever looks: found half written, it is read again, a second at the most; undefined,
  *  it is gone. (On 2026-12-27 a running job was passed over so, and a fourth started beside three.) */
 function ticket(file) {
@@ -295,6 +302,7 @@ function ticket(file) {
       return { ...JSON.parse(readFileSync(file, 'utf8')), touched: statSync(file).mtimeMs };
     } catch (e) {
       if (e.code === 'ENOENT') return undefined;
+      if (blank(file)) return undefined;
       Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25);
     }
   }
@@ -310,7 +318,10 @@ export function read(dir, now, sweep = true) {
   for (const f of readdirSync(dir).filter((f) => f.endsWith('.ticket'))) {
     const file = path.join(dir, f);
     const t = ticket(file);
-    if (!t) continue;
+    if (!t) {
+      if (sweep && blank(file)) rmSync(file, { force: true });
+      continue;
+    }
     if (favours.includes(t.who)) t.fav = true;
     if (alive(t, now)) out.push(t);
     else if (sweep) rmSync(file, { force: true });
@@ -613,6 +624,17 @@ async function main() {
     console.error(`[turn] ${refused(frames)}`);
     return 1;
   }
+  const doing = textOf(t.command);
+  const lacks = t.play ? undefined : folderFor(doing, { known: () => usual(dir, t.who, root()) });
+  if (lacks?.folder) {
+    process.env.CARGO_TARGET_DIR = lacks.folder;
+    console.log(`[turn] no build folder was named: yours, ${lacks.folder}`);
+  }
+  const wrong = !t.play && !waited() && (lacks?.wrong ?? (!t.unchecked && (await unready(t.command, doing))));
+  if (wrong) {
+    console.error(`[turn] ${wrong}`);
+    return 1;
+  }
   if (!t.play && !tellsTime(t.purpose)) console.log('[turn] say last in --for how long it should take ("..., two minutes"): the owner sees by it when the next ones start');
   const me = { id: `${Date.now()}-${process.pid}`, who: t.who, timing: t.timing, play: t.play || undefined, kept: t.play ? [t.until] : undefined, first: t.first || undefined, kind: t.timing ? undefined : opens(t.command) ? 'open' : (t.kind ?? kindOf(t.purpose, t.command.join(' '))), pid: process.pid, what: t.command.join(' ').slice(0, 300), purpose: t.purpose, root: t.play ? undefined : root(), asked: Date.now() };
   const text = me.root && textOf(t.command);
@@ -622,6 +644,7 @@ async function main() {
   const starter = renewed(me);
   swept(dir, me.asked);
   const place = t.play || starter ? undefined : placed(dir, me, Date.now());
+  const back = !t.play && !starter && !place && backAfterCut(dir, me, Date.now());
   const file = path.join(dir, `${me.id}.ticket`);
   const write = () => {
     writeFileSync(file, JSON.stringify(me));
@@ -629,22 +652,27 @@ async function main() {
   const past = doneOf(dir);
   const tests = text && builder ? wanted(text) : undefined;
   const about = tests?.calls ? { ...round(past, t.who, plan(tests.rest)), later: !!plan(tests.after), rest: tests.rest } : undefined;
-  if (about) me.tested = first(tests, about, builder);
+  const beyond = about && { ...about, ...round(past, t.who, plan(tests.rest), true) };
+  const { tested, there: afar } = about ? first(tests, about, beyond, builder) : {};
+  me.tested = tested;
   // (Nothing heavy but tests, or a search, that need no more than their checkout: it may go to the laptop. docs/workflow/16-the-laptop.md)
-  const far = tests && !t.timing && !process.env.STARGATE_HERE && goes(tests) && knows(text) ? laptop(dir) : undefined;
-  me.far = far ? true : undefined;
-  me.big = (far && big(tests)) || undefined;
-  me.draws = (far && draws(tests)) || undefined;
+  const far = offered(dir, me, tests, text, past);
+  me.later = (far && Number(process.env.STARGATE_LATER)) || undefined;
   me.brief = brief(past, me);
   me.lasts = lasts(past, me);
   const off = asked(past, me);
   if (off) console.log(off);
-  const other = text && laptop(dir) && advice(me, text, tests);
+  const other = text && laptop(dir) && advice(me, text, tests, builder);
   if (other) console.log(other);
   // (The owner's game: its place goes with its window, not with this program.)
   let over = !t.play;
   process.on('exit', () => over && rmSync(file, { force: true }));
+  if (!t.play) {
+    keepsPlace(dir, me);
+    process.on('exit', () => freesPlace(dir, me.id));
+  }
   await locked(dir, write);
+  if (back) console.log('[turn] back in the place it had in line before the computer stopped');
   if (place) {
     rmSync(place, { force: true });
     console.log('[turn] back in the place it had in line');
@@ -690,10 +718,11 @@ async function main() {
       const all = here(every);
       const on = ways(me, all, now);
       me.away = (!on.stopped && answers() && free(every, me)) || undefined;
-      // (`STARGATE_THERE`: for a trial of the laptop, never here.)
       if (me.away || (!(far && process.env.STARGATE_THERE) && mayStart(all, me.id, now, on))) {
         me.until = me.away ? undefined : until(me, all.filter((o) => counted(o, MODES[on.how].timings, on.off)), now);
         me.started = now;
+        // (The laptop has its own times.)
+        if (me.away && afar) me.lasts = me.tested = afar;
         me.mode = on.how; // (The one it began in: what the turns do is compared by it.)
         me.slow = on.how === 'slow' || undefined;
         write();
@@ -736,7 +765,7 @@ async function main() {
   const held = !me.away && (await holds(dir, t.timing, { ticket: me.id, purpose: me.purpose, tested: most, share: share?.file }));
   Object.assign(env, share?.env(held));
   const beat = setInterval(write, 30_000);
-  const deaf = tests?.calls === 1 ? follow(dir, me, about, write) : undefined;
+  const deaf = tests?.calls === 1 ? follow(dir, me, me.away ? beyond : about, write) : undefined;
   const slows = setInterval(() => { me.slow ||= mode(dir) === 'slow' || undefined; share?.look(); }, BEAT_MS); // Not an animation: a script's own look.
   const seen = watch(() => ready(dir), me.id, t.timing);
   let code = await new Promise((done) => {
@@ -760,17 +789,20 @@ async function main() {
   }
   if (t.timing && me.slow) console.log('[turn] the owner put the turns in the mode Slower during this timing: its figures do not count. Ask for it again; it waits until that is over.');
   const load = me.away ? (seen(), undefined) : seen();
-  // (Cut off there, it goes back to the place it had, for this computer: what had passed is not run again.)
   const why = me.away && wasLost(dir, me.id);
   if (there) await there(why ? undefined : code);
   if (why) {
+    // (It goes back to the place it had, for this computer, or for either where the laptop was only short of memory, what had passed not run again; one asked for there alone, a trial of it, ends.)
     const { id, who, kind, asked } = me;
+    const again = later(why);
     gaveBack(dir, me, why);
-    writeFileSync(path.join(dir, `${id}.place`), JSON.stringify({ id, who, root: me.root, kind, asked, at: Date.now() }));
     rmSync(file, { force: true });
     gone(dir, id);
-    console.log(`[turn] the laptop did not do it (${why}): it waits for its turn here`);
-    process.env.STARGATE_HERE = '1';
+    console.log(`[turn] the laptop did not do it (${why}): ${process.env.STARGATE_THERE ? 'asked for there alone, it ends' : again ? 'it is back in line, and may go there again in five minutes' : 'it waits for its turn here'}`);
+    if (process.env.STARGATE_THERE) return code || 1;
+    writeFileSync(path.join(dir, `${id}.place`), JSON.stringify({ id, who, root: me.root, kind, asked, at: Date.now() }));
+    if (again) process.env.STARGATE_LATER = String(again);
+    else process.env.STARGATE_HERE = 'back';
     return main();
   }
   const kept = left(dir, me);
@@ -780,6 +812,8 @@ async function main() {
   }
   // (How long one that failed took says nothing of the next.)
   if (!kept.length && !t.play && code === 0) console.log(ended(me, Date.now()));
+  const see = t.play ? [] : toSee(doing);
+  if (see.length) console.log(`[turn] look at each picture for what it must show; one without it is a miss: say so, never take it for an answer\n${see.join('\n')}`);
   if (over) await ends(dir, me, code, load);
   else console.log('[turn] its copy stays open and keeps this turn until it is closed: close it as soon as you have done with it');
   await locked(dir, () => notes(dir, t.who));

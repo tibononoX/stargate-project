@@ -3,7 +3,7 @@
 use base::bytemuck;
 use draw::gate::{Cuts, DRAWN, Piece as Laid, Told};
 use draw::scene::Scene;
-use forms::gate::told::{Count, Counts, Foot, Footing, Lamps, Light, Now, Piece, Program, Room, Table, lit_sectors, told};
+use forms::gate::told::{Called, Count, Counts, Foot, Footing, Lamps, Light, Now, Piece, Program, Room, Signs, Table, lit_sectors, told};
 use forms::gate::{Mesh, signs};
 use rules::ring::GateSymbols;
 
@@ -38,6 +38,9 @@ pub struct Gated {
     meshes: [Mesh; 4],
     counts: Counts,
     lamps: Lamps,
+    /// Its ring's signs, a letter a slot, and those of the address one goes to on their way to lit.
+    slots: Vec<char>,
+    signs: Signs,
     pub doing: Doing,
     /// What it stands on: buried, but where a viewer shows it whole (`posed.rs`).
     pub(crate) footing: Footing,
@@ -79,17 +82,18 @@ impl Gated {
     pub fn triangles(&self) -> usize {
         self.meshes.iter().zip(ROUND).map(|(m, (_, many))| m.triangles.len() / 3 * many as usize).sum()
     }
-    /// Its pieces made: the gate of this address and point of origin's.
-    pub fn new(gate: GateSymbols) -> Gated {
-        let dhd = crate::dhded::Dhded::new(gate.address, gate.poo);
-        let meshes: [Mesh; 4] = [forms::gate::sector_mesh(), forms::gate::side_mesh(), forms::gate::ring_mesh(&signs::ring_signs(gate)), forms::gate::back_mesh()];
+    /// Its pieces made: the gate of this address and point of origin's, on the world of this seed.
+    pub fn new(gate: GateSymbols, world: u32) -> Gated {
+        let dhd = crate::dhded::Dhded::new(gate.address, gate.poo, world);
+        let slots = forms::gate::told::called::ring_letters(gate);
+        let meshes: [Mesh; 4] = [forms::gate::sector_mesh(), forms::gate::side_mesh(), forms::gate::ring_mesh(&signs::ring_signs(gate, world)), forms::gate::back_mesh()];
         let [sector, side, ring, back] = [0, 1, 2, 3].map(|k| Count::of(&meshes[k]));
-        Gated { meshes, counts: Counts { sector, ring, side, back }, lamps: Lamps::default(), doing: Doing::default(), footing: Footing::Buried, foot: Foot { foot: [0.36, 0.33, 0.24], high: 0.0, aged: [0.0; 3], moss: [0.3, 0.36, 0.18] }, ground: None, told: Box::new(bytemuck::Zeroable::zeroed()), room: Room::default(), dhd, dhd_high: None, along: None, dialled: None, horizon: Default::default(), kawoosh: Default::default(), hand: Default::default(), creepers: Default::default(), kept: None }
+        Gated { meshes, counts: Counts { sector, ring, side, back }, lamps: Lamps::default(), slots, signs: Signs::default(), doing: Doing::default(), footing: Footing::Buried, foot: Foot { foot: [0.36, 0.33, 0.24], high: 0.0, aged: [0.0; 3], moss: [0.3, 0.36, 0.18] }, ground: None, told: Box::new(bytemuck::Zeroable::zeroed()), room: Room::default(), dhd, dhd_high: None, along: None, dialled: None, horizon: Default::default(), kawoosh: Default::default(), hand: Default::default(), creepers: Default::default(), kept: None }
     }
     /// The gate of a seed's world: a canon world's has canon's address and point of origin, as the book has them (`dialling::World::of`).
     pub fn of_seed(seed: u32) -> Option<Gated> {
         let w = crate::dialling::World::of(seed);
-        (!w.address.is_empty()).then(|| Gated::new(GateSymbols { address: &w.address, poo: w.poo }))
+        (!w.address.is_empty()).then(|| Gated::new(GateSymbols { address: &w.address, poo: w.poo }, seed))
     }
     /// What it does, as the jumper's displays say it (`displays::go`): at `now`, its machine's clock, ms.
     pub fn dial(&self, now: f64) -> crate::displays::go::Dial {
@@ -99,7 +103,7 @@ impl Gated {
         crate::displays::go::Dial { lit: (self.doing.lit.max(0) as usize + usize::from(self.doing.lock_lit)).min(7), open, left, ring: self.doing.ring.to_radians() }
     }
     /// It and its DHD put on the card, on any thread, if they are not: given to a scene the first time that draws them.
-    pub(crate) fn kept_on(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue)) {
+    pub(crate) fn kept_on(&mut self, (device, queue): (&wgpu::Device, &draw::writes::Queue)) {
         if self.kept.is_none() {
             let lines: Vec<Vec<f32>> = self.meshes.iter().map(|m| forms::gate::joined(&m.lines)).collect();
             let pieces: Vec<Laid> = self.meshes.iter().zip(&lines).zip(ROUND).map(|((m, lines), (first, many))| Laid { corners: &m.corners, triangles: &m.triangles, lines, first, many }).collect();
@@ -116,7 +120,7 @@ impl Gated {
     /// What goes on from frame to frame as it is the first time: its lamps, lit or dark at once, its horizon's water and its kawoosh from their beginnings, whatever
     /// was seen of it before (a picture's: `views.rs`).
     pub(crate) fn afresh(&mut self) {
-        (self.lamps, self.horizon, self.kawoosh) = Default::default();
+        (self.lamps, self.signs, self.horizon, self.kawoosh) = Default::default();
         self.dhd.iter_mut().for_each(crate::dhded::Dhded::afresh);
     }
     /// How high its ring's middle is over its ground, m.
@@ -128,11 +132,20 @@ impl Gated {
         (self.dialled, self.doing, self.hand) = Default::default();
         self.afresh();
     }
+    /// The address that glows on its ring: where no DHD works alone, to dial by its ring. Beside one that works, "it kills the look" (the owner, 2026-12-31).
+    fn on_its_ring(&self) -> Option<Called> {
+        self.dialled.as_ref()?.called.filter(|_| !self.dhd.as_ref().is_some_and(|d| d.works))
+    }
     /// A frame: its lamps a step on (`beat`: the clock, ms), and it told to the scene as it is seen; none: it is not here. `in_view`: whether it
     /// is drawn (out of the view it still casts its shadow).
     pub fn beat(&mut self, card: &Card, scene: &mut Scene, beat: f64, seen: Option<&Seen>, in_view: bool) {
         let d = self.doing;
         let levels = self.lamps.step(lit_sectors(d.lit, d.lock_lit), beat);
+        let eye = seen.map(|s| [s.eye[0], s.eye[1] - self.middle(), s.eye[2]]);
+        let called = self.on_its_ring();
+        for (k, v) in self.signs.step(&self.slots, called.as_ref(), eye, beat).into_iter().enumerate() {
+            self.told.signs[k / 4][k % 4] = v as f32;
+        }
         let Some(s) = seen else { return scene.gate_told(&card.queue, None, false) };
         // (A scene that has not its pieces yet: another card's, or its world's come back to.)
         if !scene.gate_has() {
@@ -178,5 +191,27 @@ fn laid(told: &mut Told, cuts: &mut Cuts, program: Program, piece: Piece, table:
             Piece::Side(_) => cuts.side = true,
             Piece::Back(_) => cuts.back = true,
         },
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// An address set glows on the ring only where the DHD does not work, or there is none.
+    #[test]
+    fn the_ring_is_dark_beside_a_dhd_that_works() {
+        let mut g = Gated::of_seed(3000).expect("its gate");
+        let mut d = crate::dialled::Dialled::new(3000, None);
+        d.lights(Some(crate::dialling::HERE + 1));
+        let dhd = g.dhd.as_mut().expect("its DHD");
+        d.beat(&dhd.keys, 1000.0, &mut dhd.look);
+        assert!(d.called.is_some(), "an address set");
+        g.dialled = Some(d);
+        assert_eq!(g.on_its_ring(), None);
+        g.dhd.iter_mut().for_each(|d| d.works = false);
+        assert!(g.on_its_ring().is_some_and(|c| c.done == 0), "a DHD that does not");
+        g.dhd = None;
+        assert!(g.on_its_ring().is_some(), "none");
     }
 }

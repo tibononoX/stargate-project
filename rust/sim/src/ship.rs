@@ -596,10 +596,11 @@ pub fn flown(b: &Body, ask: &Ask, world: &World, dt: f64, f: &Flight) -> Body {
     let shape = b.shape();
     const INF: f64 = f64::INFINITY;
     let drive = if b.on { (b.drive + dt / f.power_up.max(0.05)).min(1.0) } else { 0.0 };
-    if b.asleep && !(b.on && ask.lift > 0.02) {
-        return Body { drive, ..*b };
-    }
     let pods = if drive > 0.0 { way_on(b.pods, if (b.flies || f.wings_out) && !b.held { 1.0 } else { 0.0 }, dt, shape.pods) } else { b.pods };
+    // (At rest, all but its pods: its engine stopped with them half out, they go in once it is on again.)
+    if b.asleep && !(b.on && ask.lift > 0.02) {
+        return Body { drive, pods, ..*b };
+    }
     let radio = world.radio.unwrap_or(world.ground);
     let clear = b.height_over(radio);
     let high = clear.max(0.0);
@@ -677,7 +678,8 @@ pub fn flown(b: &Body, ask: &Ask, world: &World, dt: f64, f: &Flight) -> Body {
         w: rest(now.w),
         on: b.on,
         drive,
-        asleep: still && (!b.on || b.asleep),
+        // (Set down in hover with its engine on too: awake, a jolt of its ground threw it up, and its hover held it there, tilted, nobody in it: ticket 261.)
+        asleep: still && (!b.on || b.asleep || !b.flies),
         touching,
         felt: Some(felt),
         drove,

@@ -46,25 +46,25 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 ## 4. The weather
 
 - **Wind that moves the plants**: trees, bushes, reeds and grass sway in it, and it is heard; it blows as each place's climate and season have it, the sea's waves too; on windy ridges and shores trees have grown leaning away from it
-- **Clouds, from the ground up to orbit**: a flat sheet high overhead for now, its shade over the land; each shower cloud near one grows, drifts and dies by itself, most after noon over warm land, more up a range than down its lee; from high up, great systems and bands combed by the wind, on the world below and on those in its sky, by each world's own weather; orange at a low sun, and the land under them lit so; they dim the sun and hide the stars
-- To come: deep clouds, rain, fog and storms (The weather)
+- **Clouds, from the ground up to orbit**: with a thickness, in three layers, storm towers through them: one flies through them, between them and over them; their shade over the land; each shower cloud near one grows, drifts and dies by itself, most after noon over warm land, more up a range than down its lee; from high up, great systems and bands combed by the wind, on the world below and on those in its sky, by each world's own weather; orange at a low sun, and the land under them lit so; they dim the sun and hide the stars
+- To come: rain, fog and storms (The weather)
 
 ## 5. The gate and its travellers
 
 - **Gates before a sight, worn by the world**: most look on mountains, a volcano, a lake or a great drop as one steps out, or stand in a valley, a jungle or a glade; the gate and its DHD green and mossy under their creepers, dusty in deserts, frosted and under snow in the cold; the signs stay clear. The ships that stand there too, each its own: flown elsewhere, one keeps its sand or its moss for hours, on its windshield too, while the new place lays its own on it; and each keeps for good the paint that fades, the edges that wear bare and the scratches of its own years, those on its glass seen towards the sun
-- **Dial the gate by hand on its DHD**: key by key, with the gate's own symbols; the ring turns, the nine chevrons lock; an address set, the compass tells where the gate is and how far
+- **Dial the gate by hand on its DHD**: key by key, with the gate's own symbols; the ring turns, the nine chevrons lock; an address set is ticked off in the corner as one dials it; the compass tells where the gate is and how far
 - **Step through the wormhole**: it bursts out, settles and closes in time with its sounds; the tunnel lasts as long as the world ahead takes to be ready
 - **A place behind the water**: bright and pale, where one may look round and step back out as long as one's body is not all through; a little further in, the wormhole draws one out into lines. One walks out of the water on the other side, one's outline closing in it
 - **P3W-451, the world one is stranded on**: its gate shuts at once behind whoever comes; dialled again, it opens for a fifth of a second and leads nowhere. On the star map, its sun's gas streams into the black hole beside it
 - **Walk, run and jump, in both views**: through one's own eyes, one's own body seen as one looks down, or from behind; one tires and breathes, steps aside and back, feet on the ground as it is; one plays a man or a woman
-- **A star map, from ground to galaxy**: the ground, the planet, its system and the galaxy; every star has its designation, by the constellation it is seen in from Earth, its planets numbered after it, their moons lettered; the gate, your ships and the sights of a world stand out on it, wherever they are; P marks the place under the pointer as your own, with a name and an icon, as many as you like; "Go there" on any of them, on this world or another, and the compass, the ship's glass and the DHD lead you, through the gate and on, kept
+- **A star map, from ground to galaxy**: the ground, the planet, its system and the galaxy; every star has its designation, by the constellation it is seen in from Earth, its planets numbered after it, their moons lettered; the gate, your ships and the sights of a world stand out on it, wherever they are; P, on foot too, marks the place under the pointer as your own, with a name and an icon, as many as you like; "Go there" on any of them, on this world or another, and the compass, the ship's glass and the DHD lead you, through the gate and on, kept
 - To come: other players (Playing together)
 
 ## 6. Spaceships
 
 - **Fly from the ground to other worlds**: hover, flight and space, with no cut; in space the mode key keeps its speed, and its orbit is shown on the glass and on the planet itself; flown into an open gate, the jumper comes out on the world dialled
 - **Get up and walk about in flight**: walk in, sit, get up; its floor holds as it flies; a thin line round the door or the seat one would use, one's view going down into the seat (the line, and one's own body, can be switched off)
-- **Fly to a star or another planet quickly and smoothly**, over lines that rush by beneath the ship; every star, planet and moon is in the list of places, nested, with a screen of details
+- **Fly to a star or another planet quickly and smoothly**, over lines that rush by beneath the ship; every star, planet and moon is in the list of places, nested, with a screen of details; point the ship at one and press R to go there, its orbit then a little brighter
 - **Any lever, pedal or stick can be bound as a button**
 - **Speed, height and places on the glass**: heading and a ladder of angles too, shown on the windshield, a thick pane whose edge one sees; the greatest canyons, peaks and volcanoes named; near a star, how high one is over it; night vision tints the land faintly and dims the cabin's white lights (a switch for it); under a hover, the ground below shown smooth with your real ship in it, and a landing mark of each ship's own shape
 - **Screens to choose where to go**: the jumper itself, the body that holds it (its star too), and marks of your own that are kept; under a gear, the jumper's options: ground avoidance, brightness, names over worlds, the bodies' orbits; and each ship's own screen: its power, headlight, groups of lights and doors, on a map of its real inside, with the air of each room: a door that would let it out warns first
@@ -98,6 +98,8 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 
 - **A world loads in a few seconds**: or is stepped into, the window answering all the while
 - **Keyboard, controller, stick or throttle**: each bound as one likes
-- **Options for picture, sound and controls**: game and interface too; edges smoothed over several frames, in each alone, or none
+- **Options for picture, sound and controls**: game and interface too; it starts full screen, at the screen's own size (F11: a window); the graphics in plain groups, a preset for all of them or each by itself; edges smoothed over several frames, in each alone, or none
+- **An encyclopedia of the show**: some 1,200 entries from the pause menu, each leading to the next, with a search, a timeline and a map of who is tied to whom
+- **A console to type commands in**: the key left of 1 opens it, Tab completes what one types: another world, the hour, the weather, the gate dialled, a seat; help lists them
 - **Crash reports kept on the computer**: written when the game stops
 - To come: more frames a second (Speed); a web version (In the browser); a launcher (A launcher for friends); DLSS (Smooth edges, DLSS, crash reports)

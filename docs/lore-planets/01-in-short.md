@@ -11,7 +11,8 @@ A part of [LORE_PLANETS.md](../LORE_PLANETS.md), its index.
 - **55 are flagged** (`problems`): partial, 8-chevron, other galaxies' glyphs, sources that disagree, the same
   address as another world, or an address the game's rules refuse (`checkAddress`).
 - **15 have a point of origin** that is one of the game's glyphs (Earth 1, Abydos 40, and 13 others).
-- **150 biomes are guesses** (marked \* below): GateWorld says nothing about those worlds' land.
+- **119 biomes are still guesses** (marked \* below): GateWorld says nothing about those worlds' land. There were 150, and
+  the game's own list still has them; the episodes have settled the others (†).
 - **Every glyph name maps**: none of the 38 constellations is missing. What can't map is other galaxies' glyph sets and
   the point-of-origin symbols unique to one gate (see below).
 - The game's built-in Earth (`bZEjKc`) and Abydos (`aGOfLd`) already have exactly their canon addresses, which confirms
@@ -72,13 +73,13 @@ Where the usual (Stargate Wiki) name differs from the game's `LABELS`, it is giv
 | Flag | Meaning | Worlds |
 |---|---|---|
 | `duplicate_address` | same address as another world | Abydos, Altair, Hanka, Juna, P3X-116, P4G-881, P5C-353 |
-| `partial` | some glyphs were never seen | Alpha Site, Heliopolis, P3S-114, P3X-234, P3X-584, P4M-523, P6G-452, PX3-595, Halla |
+| `partial` | some glyphs were never seen | Alpha Site, Heliopolis, P3S-114, P3X-234, P3X-584, P4M-523, P6G-452, PX3-595, Hala |
 | `repeated_glyph` | a glyph appears twice | BP6-3Q1, Khonsu's planet, Vorash |
 | `sources_disagree` | sources disagree | Cimmeria, Edora, Land of Light, P3X-888, Proclarush |
 | `exclusive_glyph` | uses Earth's or Abydos's glyph | Hathor's planet, M4C-862, Madrona, Orban, P9J-333, Vyus |
 | `poo_in_address` | its point of origin is also in the address | Pangar |
-| `other_galaxy` | another galaxy's glyphs | Asuras, Athos, Dagan, Eldred's planet, Ford's outpost, Genii homeworld, Hoff, Lantea, Lucius's planet, M1B-129, M4D-058, M4F-788, M4X-337, Olesia, Planet of the Cloister, Proculus, Sateda, Taranis, Wraith homeworld, Halla, Othalla, Cloverdale planet, Lime planet, Pulsar planet, Water planet |
-| `eight_chevrons` | 8 chevrons (another galaxy) | Lantea, Halla, Othalla |
+| `other_galaxy` | another galaxy's glyphs | Asuras, Athos, Dagan, Eldred's planet, Ford's outpost, Genii homeworld, Hoff, Lantea, Lucius's planet, M1B-129, M4D-058, M4F-788, M4X-337, Olesia, Planet of the Cloister, Proculus, Sateda, Taranis, Wraith homeworld, Hala, Othala, Cloverdale planet, Lime planet, Pulsar planet, Water planet |
+| `eight_chevrons` | 8 chevrons (another galaxy) | Lantea, Hala, Othala |
 
 Notes for the integration:
 - **Same address twice**: Abydos's address is also given to P4G-881 and P5C-353, Juna's to Altair, Hanka's to P3X-116:

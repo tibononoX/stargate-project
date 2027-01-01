@@ -28,12 +28,18 @@ impl Aside {
         }
     }
 }
-impl Drop for Aside {
-    fn drop(&mut self) {
+impl Aside {
+    /// All that was said is printed.
+    pub fn ends(&mut self) {
         self.lines = None;
         if let Some(prints) = self.prints.take() {
             let _ = prints.join();
         }
+    }
+}
+impl Drop for Aside {
+    fn drop(&mut self) {
+        self.ends();
     }
 }
 

@@ -30,3 +30,7 @@ node F:/devWeb/stargate-react/scripts/showRef.mjs --find="Gate, Glyphs"    those
 - **Referenced**: the page that says what you took from it (the plan, the look's rules) names its file or its tags, so that the next one finds it.
 - **Something missing** is asked of the owner there: `--ask="<the tag>" --about="<what to find, and why>"`, amber in the frame tiles until a picture has it.
 - Never by hand in the two lists: the script holds them for one session at a time. **Never any of it in the repository, which is public**: a doc names the file or the tags, never shows the picture.
+
+## What is said, and when
+
+Every episode's lines can be searched, each with its moment, so that a still is taken there at once (`--at`, above): [look something up in the show](../SHOW_LOOKUP.md).

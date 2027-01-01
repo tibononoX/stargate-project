@@ -51,6 +51,17 @@ fn fellBy_(told: vec2f, by: f32) -> f32 {
 // not at its very top. So little over it (0.2 of it, 2026-12-29), the edge was found anew from each of the land's points to the next, and sand ran down every wall in teeth.
 const WALL_TOLD_: f32 = 7.0 / 15.0;
 const FELL_TOLD_: f32 = 10.0 / 15.0;
+// Bare rock (slabs.wgsl): this low and, at once, from so high up to 1 by how much of it is rock, as nothing else is told. By each point alone, never by what lies between two.
+const SLAB_TOLD_: f32 = 7.0 / 15.0;
+const SLAB_FROM_: f32 = 10.0 / 15.0;
+// A shore's bare sand (shores.wgsl): the same, told so low.
+const SHORE_TOLD_: f32 = 8.0 / 15.0;
+fn shorePoint_(told: vec2f) -> f32 {
+  return step(abs(told.x - SHORE_TOLD_), 0.034) * clamp((told.y - SLAB_FROM_) / (1.0 - SLAB_FROM_), 0.0, 1.0);
+}
+fn slabPoint_(told: vec2f) -> f32 {
+  return step(abs(told.x - SLAB_TOLD_), 0.034) * clamp((told.y - SLAB_FROM_) / (1.0 - SLAB_FROM_), 0.0, 1.0);
+}
 
 fn stonyBy(up: f32, over: f32, ridge: f32, wide: f32) {
   stony_ = 0.0;

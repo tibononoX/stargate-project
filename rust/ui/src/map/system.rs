@@ -17,10 +17,9 @@ use super::bodies::{Look, Scene};
 use super::laid::{self, Laid};
 use super::looks;
 use super::marked::{Marked, Own, Places};
-use super::stands::Stood;
 use super::painted;
 use super::view::{self, Eased, Seen, V};
-use crate::look::{self, AMBER, CYAN, GREEN, SECOND, TEXT, UNIT};
+use crate::look::{self, AMBER, GREEN, SECOND, TEXT, UNIT};
 
 const LS_KM: f64 = 299_792.458;
 pub const LY_KM: f64 = 9.460_730_472_580_8e12;
@@ -100,7 +99,8 @@ pub struct Sys {
     pub hovered: Option<usize>,
     pub cam: Eased,
     /// Where its panels last were: no name is put under them.
-    held: Vec<Rect>,
+    pub(super) held: Vec<Rect>,
+    pub(super) named: super::named::Named,
     /// True scale asked, and how far it has eased to it.
     pub truth: (bool, f64),
     pub zone: bool,
@@ -143,6 +143,7 @@ impl Sys {
             hovered: None,
             cam: Eased::default(),
             held: Vec::new(),
+            named: super::named::Named::default(),
             truth: (false, 0.0),
             zone: false,
             list: false,
@@ -164,7 +165,7 @@ impl Sys {
         self.b.bodies.iter().position(|x| x.gate).unwrap_or(0)
     }
     /// Round a star, or round the middle.
-    fn of_a_star(&self, i: usize) -> bool {
+    pub(super) fn of_a_star(&self, i: usize) -> bool {
         self.up[i].is_none_or(|p| self.b.bodies[p].role == Role::Star)
     }
     /// How far out its planets go, on the map.
@@ -254,14 +255,18 @@ impl Sys {
         }
     }
 
+    /// How far it has eased to its true scale, or from it.
+    fn eased(&mut self, t: &Told) -> f64 {
+        let goal = if self.truth.0 { 1.0 } else { 0.0 };
+        self.truth.1 = if t.still { goal } else { self.truth.1 + (goal - self.truth.1).clamp(-t.dt, t.dt) };
+        smooth(self.truth.1)
+    }
     /// The map drawn in `r`, its tools over it. What is asked of the map.
     pub fn drawn(&mut self, ui: &mut Ui, (whole, r): (Rect, Rect), t: &Told, (own, marked): (&mut Own, &mut Marked), out: &mut Vec<Draw>) -> Option<Went> {
         let mut went = None;
         self.keyed(t);
         let moment = self.clock.step(t.now, t.dt);
-        let goal = if self.truth.0 { 1.0 } else { 0.0 };
-        self.truth.1 = if t.still { goal } else { self.truth.1 + (goal - self.truth.1).clamp(-t.dt, t.dt) };
-        let truth = smooth(self.truth.1);
+        let truth = self.eased(t);
         self.laid = laid::laid(&self.b, &self.up, moment, truth);
         if let Some(i) = self.picked {
             self.cam.to.at = view::add(self.laid.at[i], self.aside);
@@ -276,6 +281,7 @@ impl Sys {
         }
         // (The mouse.)
         let response = ui.interact(whole, egui::Id::NULL.with("system map"), Sense::click_and_drag());
+        super::covered(ui, &self.held);
         let by = response.drag_delta();
         if response.dragged_by(egui::PointerButton::Secondary) || (response.dragged_by(egui::PointerButton::Primary) && t.shift) {
             let before = self.cam.to.at;
@@ -304,8 +310,9 @@ impl Sys {
                 .filter_map(|i| shown[i].filter(|(p, _, px)| (*p - q).length() <= px.max(7.0)).map(|(_, a, _)| (i, a)))
                 .min_by(|a, b| a.1.total_cmp(&b.1))
                 .map(|(i, _)| i)
+                .or_else(|| self.named.under(q))
         });
-        if wheel != 0.0 && (response.hovered() || marked.over) {
+        if wheel != 0.0 && (response.hovered() || marked.over) && !super::over_cards(ui, &self.held) {
             let notches = f64::from(wheel) * if t.ctrl { 3.0 } else { 1.0 };
             self.cam.to.far /= 1.25f64.powf(notches);
             if wheel > 0.0
@@ -427,51 +434,6 @@ impl Sys {
             scale,
         };
         out.extend(scene.drawn());
-    }
-
-    fn names(&self, p: &egui::Painter, seen: &Seen, shown: &[Option<(Pos2, f64, f32)>], (t, places, stood): (&Told, &Places, &Stood)) -> Vec<Rect> {
-        let g = self.gate();
-        // (Their names, never over one another: the one picked, the one pointed at, the gate's world, those a ship is on, the stars; then, on a map big enough, the
-        // planets, and the moons of a body drawn big or picked.)
-        let mut names: Vec<usize> = [self.picked, self.hovered, Some(g)].into_iter().flatten().collect();
-        names.extend((0..self.b.bodies.len()).filter(|i| self.called[*i].as_deref().is_some_and(|b| t.stands.on(self.seed, b).next().is_some())));
-        let big = seen.r.width() > 700.0;
-        for i in 0..self.b.bodies.len() {
-            let x = &self.b.bodies[i];
-            let planet = big && self.of_a_star(i) && x.role != Role::Star;
-            let moon = self.up[i].is_some_and(|q| self.b.bodies[q].role != Role::Star && (self.picked == Some(q) || shown[q].is_some_and(|s| s.2 > 24.0)));
-            if planet || moon || x.role == Role::Star {
-                names.push(i);
-            }
-        }
-        // (Not under the tools, nor the panels as they last were.)
-        let mut taken: Vec<Rect> = vec![Rect::from_min_size(seen.r.min, vec2(seen.r.width() * 0.55, 7.5 * UNIT))];
-        taken.extend(&self.held);
-        let mut named = vec![false; self.b.bodies.len()];
-        for i in names {
-            if core::mem::replace(&mut named[i], true) {
-                continue;
-            }
-            let Some((at, _, px)) = shown[i] else { continue };
-            let x = &self.b.bodies[i];
-            let colour = if self.picked == Some(i) {
-                CYAN
-            } else if x.gate {
-                GREEN
-            } else if self.hovered == Some(i) {
-                TEXT
-            } else {
-                SECOND
-            };
-            let galley = p.layout_no_wrap(self.name(i, t.world), look::read(if x.gate { 0.95 } else { 0.85 }), colour);
-            let place = Rect::from_min_size(at + vec2(px + 5.0, -galley.size().y * 0.5), galley.size());
-            if taken.iter().any(|t| t.expand(2.0).intersects(place)) || !seen.r.intersects(place) {
-                continue;
-            }
-            p.galley(place.min, galley, colour);
-            taken.push(self.counted(p, place, (i, px), (t, places, stood)));
-        }
-        taken
     }
 
     /// The player's dot where they are, on their world's ball when it is drawn big enough, else by it; kept in at the view's edge with an arrow

@@ -30,7 +30,8 @@ fn corners(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
 
 @fragment
 fn pixels(@builtin(position) at: vec4f) -> @location(0) vec4f {
-  let d = textureLoad(deep, vec2i(at.xy), 0);
+  // (The world may be drawn at fewer points than its view has.)
+  let d = textureLoad(deep, vec2i(at.xy / b.size * vec2f(textureDimensions(deep))), 0);
   if (d > 0.0) {
     let way = mat3x3f(b.way[0].xyz, b.way[1].xyz, b.way[2].xyz);
     let p = way * vec3f(at.xy / b.size * 2.0 - 1.0, 1.0) * (NEAR / d);
@@ -92,7 +93,7 @@ impl Bounded {
     /// straight ahead of its eye.
     pub fn cut(
         &self,
-        (device, queue): (&wgpu::Device, &wgpu::Queue),
+        (device, queue): (&wgpu::Device, &draw::writes::Queue),
         encoder: &mut wgpu::CommandEncoder,
         scene: &draw::scene::Scene,
         (ahead, off, reach): (f64, [f64; 2], f64),

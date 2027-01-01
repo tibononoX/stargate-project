@@ -333,7 +333,7 @@ impl Seen {
             screen.input.larger = (READ / (ui::look::UNIT * ui::look::pixels_per_point([size.width, size.height]))).clamp(1.0, 2.0);
             let _ = screen.draw(card, &mut encoder, &into, [size.width, size.height], self.config.format, None, (Vec::new(), &[]));
         }
-        card.queue.submit([encoder.finish()]);
+        card.queue.send(encoder.finish());
         card.queue.present(frame);
         true
     }

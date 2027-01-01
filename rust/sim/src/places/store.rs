@@ -64,7 +64,7 @@ pub struct Mark {
     pub place: Place,
     pub name: Box<str>,
     pub icon: Icon,
-    /// Shown in the view, on foot.
+    /// On the compass, on foot.
     pub shown: bool,
     /// What was there, in the land's words; nothing: not said.
     pub fact: Box<str>,
@@ -92,6 +92,9 @@ impl Mark {
         let rest: String = self.rest.split('\t').filter(|p| !p.is_empty() && !p.starts_with("icon=")).flat_map(|p| ["\t", p]).collect();
         Mark { icon, rest: rest.into(), ..self }
     }
+    pub fn showing(self, shown: bool) -> Mark {
+        Mark { shown, ..self }
+    }
     /// Whether the land it is on was made by other rules than these when it was last looked at. (A place in space has none.)
     pub fn moved(&self, land: u32) -> bool {
         matches!(self.place.spot, Some(Spot::On { .. })) && self.land != land
@@ -118,11 +121,23 @@ impl Mark {
         let mut rest = String::new();
         for part in parts {
             let known = match part.split_once('=') {
-                Some(("name", v)) => Some(m.name = clean(v, usize::MAX)),
+                Some(("name", v)) => {
+                    m.name = clean(v, usize::MAX);
+                    Some(())
+                }
                 Some(("icon", v)) => Icon::read(v).map(|i| m.icon = i),
-                Some(("shown", v)) => Some(m.shown = v == "yes"),
-                Some(("fact", v)) => Some(m.fact = v.into()),
-                Some(("body", v)) => Some(m.body = v.into()),
+                Some(("shown", v)) => {
+                    m.shown = v == "yes";
+                    Some(())
+                }
+                Some(("fact", v)) => {
+                    m.fact = v.into();
+                    Some(())
+                }
+                Some(("body", v)) => {
+                    m.body = v.into();
+                    Some(())
+                }
                 Some(("made", v)) => v.parse().ok().filter(|v: &f64| v.is_finite()).map(|v| m.made = v),
                 Some(("land", v)) => v.parse().ok().map(|v| m.land = v),
                 _ => None,
@@ -183,6 +198,8 @@ pub struct Marks {
     /// Where one goes; none: nowhere set.
     pub to: Option<To>,
     within: BTreeMap<Key, Within>,
+    /// Those shown on foot, wherever they are: few, and asked for each frame.
+    shown: Vec<u64>,
     /// Lines that could not be read, as they are.
     others: Vec<Box<str>>,
     /// How many lines of changes were read or added since it was tidied.
@@ -250,6 +267,9 @@ impl Marks {
                     None => within.own.push(m.id),
                     Some(b) => within.bodies.entry(b.clone()).or_default().push((m.id, faced(&m.place))),
                 }
+                if m.shown {
+                    self.shown.push(m.id);
+                }
                 self.all.insert(m.id, m);
             }
             Change::Gone(id) => {
@@ -261,6 +281,7 @@ impl Marks {
     }
     fn out(&mut self, id: u64) {
         let Some(m) = self.all.remove(&id) else { return };
+        self.shown.retain(|i| *i != id);
         let key = m.place.system.key();
         let Some(within) = self.within.get_mut(&key) else { return };
         match &m.place.body {
@@ -295,6 +316,10 @@ impl Marks {
     /// Those on a body and in space beside it.
     pub fn on(&self, system: Key, body: &str) -> impl Iterator<Item = &Mark> {
         self.body(system, body).iter().filter_map(|(id, _)| self.all.get(id))
+    }
+    /// Those of a body that are shown on foot.
+    pub fn shown_on(&self, system: Key, body: &str) -> impl Iterator<Item = &Mark> {
+        self.shown.iter().filter_map(|id| self.all.get(id)).filter(move |m| m.place.system.key() == system && m.place.body.as_deref() == Some(body))
     }
     fn body(&self, system: Key, body: &str) -> &[(u64, [f32; 3])] {
         self.within.get(&system).and_then(|w| w.bodies.get(body)).map_or(&[], Vec::as_slice)
@@ -362,6 +387,23 @@ mod tests {
         m
     }
 
+    /// Those put on the compass are had by their body, till they are taken off it or off the map; it is written and read the same.
+    #[test]
+    fn marks_shown_on_foot_are_had_by_their_body() {
+        let mut m = of([spot(1, "3000", 1.0, 2.0).showing(true), spot(2, "3000", 3.0, 4.0), spot(3, "3000,1", 3.0, 4.0).showing(true)]);
+        let key = Place::world("3000").unwrap().system.key();
+        let on = |m: &Marks, body: &str| m.shown_on(key, body).map(|a| a.id).collect::<Vec<_>>();
+        let moon = Place::world("3000,1").unwrap().body.unwrap();
+        assert_eq!([on(&m, ""), on(&m, &moon)], [vec![1], vec![3]]);
+        assert_eq!(on(&Marks::read(&m.written()).unwrap(), ""), [1]);
+        let again = m.get(2).unwrap().clone().showing(true);
+        m.does(Change::Put(again));
+        let off = m.get(1).unwrap().clone().showing(false);
+        m.does(Change::Put(off));
+        assert_eq!(on(&m, ""), [2]);
+        m.does(Change::Gone(2));
+        assert!(on(&m, "").is_empty());
+    }
     /// Where one goes is a line of the same file, the last one's holding; the mark gone to taken off, it is let go.
     #[test]
     fn a_destination_goes_with_its_mark() {

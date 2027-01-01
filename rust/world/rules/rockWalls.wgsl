@@ -92,6 +92,12 @@ fn rockBlock_(at: vec3f, high: f32, wide_: f32, lean: f32, n: i32) -> RockBlock_
 fn rockBack_(b: RockBlock_, at: vec3f, most: f32) -> f32 {
   return clamp(most * b.back + dot(b.leans, at - b.mid) * min(1.0, 0.5 * most), 0.0, most);
 }
+// Whether what `rockWallMet_` met last is a ledge: a bed's top or its underside, come to from another bed.
+var<private> onLedge_: bool = false;
+// How much nearer its face one comes for each metre on, the face leaning as it does.
+fn rockNears_(b: RockBlock_, way: vec3f, into: f32, most: f32) -> f32 {
+  return max(into - dot(b.leans, way) * min(1.0, 0.5 * most), 0.1);
+}
 // On from a place `at` of a wall that faces `out_`, the way `way`, its blocks standing back so much of what its stone has (`much`). `px`: a pixel there, m. As iceWallMet_ tells it.
 fn rockWallMet_(at: vec3f, way: vec3f, out_: vec3f, much: f32, px: f32) -> Broke_ {
   let cut: vec4f = rockCut_();
@@ -99,15 +105,18 @@ fn rockWallMet_(at: vec3f, way: vec3f, out_: vec3f, much: f32, px: f32) -> Broke
   let most: f32 = much * cut.z * (1.0 - lost(px, min(cut.x, cut.y)));
   var t: f32 = 0.0;
   var n: vec3f = out_;
+  onLedge_ = false;
   if (most > 0.03) {
     var b: RockBlock_ = rockBlock_(at, cut.x, cut.y, cut.w, 7401);
     let step_: f32 = most / (5.0 * into);
     var was: vec3i = b.id;
+    var gaps: vec2f = vec2f(b.gap);
     n = normalize(out_ + b.leans);
     for (var i: i32 = 0; i < 6; i++) {
       let here: vec3f = at + way * t;
       if (i > 0) {
         b = rockBlock_(here, cut.x, cut.y, cut.w, 7401);
+        gaps = vec2f(gaps.y, b.gap);
       }
       let past: f32 = t * into - rockBack_(b, here, most);
       if (past >= 0.0) {
@@ -115,25 +124,36 @@ fn rockWallMet_(at: vec3f, way: vec3f, out_: vec3f, much: f32, px: f32) -> Broke
         if (i > 0 && any(b.id != was)) {
           // (In by its side: where that is, by halves; by whole steps the side was hatched in lines.)
           var lo: f32 = t - step_;
-          var hi: f32 = t;
+          let seen_: f32 = t;
+          var hi: f32 = seen_;
           for (var j: i32 = 0; j < 4; j++) {
             let half_: f32 = 0.5 * (lo + hi);
             let c: RockBlock_ = rockBlock_(at + way * half_, cut.x, cut.y, cut.w, 7401);
             if (any(c.id != b.id)) {
               lo = half_;
+              gaps.x = c.gap;
+              was = c.id;
             } else {
               hi = half_;
+              gaps.y = c.gap;
               b = c;
             }
           }
-          t = hi;
+          // (Then by how far off it either place is, and a few millimetres into its block: left at the last half, a sixteenth of a step, its paint was cut in slices two
+          // centimetres wide, each a little aside of the next, as combs all over steep slate: ticket 270.)
+          t = mix(lo, hi, gaps.x / max(gaps.x + gaps.y, 1e-5)) + 0.005;
           let deep: f32 = t * into - rockBack_(b, at + way * t, most);
+          onLedge_ = deep > 0.03 && was.y != b.id.y;
+          // (Come into its block before its face: it is its face that is met, farther on.)
+          if (deep < 0.0) {
+            t = min(t - deep / rockNears_(b, way, into, most), seen_);
+          }
           // (A ledge's top is rock too, too narrow for grass: never told as level ground.)
           // (A side that looks away is a corner's: the one towards the eye. Its paint, laid as on the face before it, was pulled long.)
           let side: vec3f = select(b.side, normalize(out_ - 1.5 * vec3f(way.x, 0.0, way.z)), dot(b.side, way) > -0.02);
           n = normalize(mix(n, side + select(0.0, 1.9, side.y > 0.5) * out_, smoothstep(0.01, 0.07, deep)));
         } else {
-          t = max(t - past / into, 0.0);
+          t = clamp(t - past / rockNears_(b, way, into, most), max(0.0, t - step_), t);
         }
         break;
       }
@@ -249,14 +269,16 @@ fn steepShown_(px: f32) -> f32 {
 }
 // How much of the pixel is a wall of rock, by how steep the face is that is drawn, not its land's big forms, by which its covers are told: a wall narrower than those was painted as
 // the meadow over it. Ragged, and from the slope at its foot on: by the steepness of each triangle alone it ended in a row of teeth.
-fn rockWall_(p: vec2f, px: f32) -> f32 {
+fn rockWall_(p: vec2f, px: f32, across: f32) -> f32 {
   if (iceFalls_ < 0.7) {
     return 0.0;
   }
   let ragged: f32 = 0.55 * (mix(same(p / 5.5, 7416), 0.5, lost(px, 5.5)) - 0.5) + 0.3 * (mix(same(p / 1.3, 7417), 0.5, lost(px, 1.3)) - 0.5);
   // (Only what stands steeper than some 57 degrees, a canyon's walls being told by its points; and lost by some 300 m: a low bank of sand had dark smudges on it, and its steepest
   // triangles, one in and the next out, made a comb of dark teeth from the air, 2026-12-29.)
-  return steepShown_(px) * smoothstep(1.48, 1.68, iceFalls_ + ragged * (1.0 - smoothstep(1.8, 2.4, iceFalls_)));
+  // (`across`: a pixel there straight across, as `rockMet_` goes by it, never as it lies on each block: one seen aslant was told as far too far, lost its rock, and stood pure white with
+  // snow beside its bare neighbours: ticket 283.)
+  return steepShown_(across) * smoothstep(1.48, 1.68, iceFalls_ + ragged * (1.0 - smoothstep(1.8, 2.4, iceFalls_)));
 }
 // Its stone's own colour, freshly broken (rules' `rock_colors`), and how much of it a wall shows: its land's, by which all other rock is told, is worn, and dusted by its ground, so
 // that a desert's basalt was as pale as granite. (Granite's is its land's.)
@@ -272,12 +294,12 @@ fn rockOwn_() -> vec4f {
 }
 // Its tone there, of its stone's colour: by its beds and its blocks, streaked down where water runs over it.
 var<private> rockTone_: vec3f = vec3f(1.0);
-fn rockTold_(p: vec2f, px: f32, n: vec3f) -> f32 {
+fn rockTold_(p: vec2f, px: f32, across: f32, n: vec3f) -> f32 {
   rockTone_ = vec3f(1.0);
   // (What fell from it is its stone too, its edge torn where the last blocks lie in the grass.)
   let both: vec2f = rockForm_(p, px);
   let ends: f32 = both.y;
-  let wall: f32 = max(max(rockWall_(p, px), both.x), ends);
+  let wall: f32 = max(max(rockWall_(p, px, across), both.x), ends);
   if (wall <= 0.0) {
     return wall;
   }

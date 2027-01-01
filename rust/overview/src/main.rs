@@ -18,6 +18,7 @@ use overview::pages::large::Large;
 use overview::pages::{Page, Shown};
 use overview::read::docs;
 use overview::read::issues::{self, Draft};
+use overview::read::mine;
 use overview::read::place::Place;
 use overview::reader::Reader;
 use overview::renew;
@@ -34,6 +35,7 @@ fn main() {
     let Some(place) = small.or_else(|| told("repo").map(|r| Place::of(r.as_ref()))).or_else(Place::found) else {
         return eprintln!("The repository was not found: --repo=<its folder>");
     };
+    let place = Place { game: mine::home().filter(|_| !place.own && !place.small), ..place };
     if args.iter().any(|a| a == "--tickets") {
         let mut git = overview::read::git::Reading::default();
         let made = issues::convert(&place.issues, &docs::bugs(&git.read(&place.repo).bugs), &told("who").unwrap_or_else(|| "overview".into()), now());
@@ -54,6 +56,8 @@ fn main() {
     }
     let Some(file) = told("shot") else { return window::run(place, shown, renew::stands(&args)) };
     let [point, held] = ["point", "held"].map(|k| told(k).and_then(|p| p.split_once(',').and_then(|(x, y)| Some((x.parse().ok()?, y.parse().ok()?)))));
+    // (What is looked at says what is read; which of our own runs is known once they are.)
+    shown.run = shown.run.or(told("run").map(|r| r.replace('_', " ")));
     let mut reader = Reader::default();
     reader.ask(shown.want(usize::MAX));
     let mut small = overview::reader::Small::default();
@@ -72,7 +76,7 @@ fn main() {
     shown.down = told("down").and_then(|d| d.parse().ok());
     if let Some(run) = told("run") {
         let of = view.runs.iter().flat_map(|r| &r.each).map(|r| r.run.path.to_string_lossy().into_owned()).find(|p| p.contains(&run));
-        shown.run = of.or(Some(run.replace('_', " ")));
+        shown.run = of.or(shown.run);
     }
     if let Some(k) = told("large").and_then(|k| k.parse().ok()) {
         let of = view.tickets.iter().find(|t| shown.issue == Some(Picked::Ticket(t.issue.n)));
@@ -80,6 +84,7 @@ fn main() {
     }
     if [Page::Turns, Page::Home].contains(&page) {
         shown.live = overview::live::a_while(told("watched").and_then(|n| n.parse().ok()).unwrap_or(5));
+        shown.live.far = overview::read::far::look(&place.turns, now());
     }
     let mut bytes = format!("P6 {} {} 255\n", size[0], size[1]).into_bytes();
     bytes.extend(overview::paint::rgb(&window::still(&view, &shown, size, point, held)));

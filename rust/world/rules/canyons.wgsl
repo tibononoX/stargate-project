@@ -195,7 +195,8 @@ fn canyonShape_(c: CanyonAt_, px: f32) -> f32 {
   let some: f32 = floor(15.0 * max(stone, heaped) + 0.5);
   let over_: f32 = wall * tall - heap;
   let less: f32 = max(15.0 * (FELL_TOLD_ - WALL_TOLD_) * max(clamp(over_ / 40.0, 0.0, 1.0), step(heaped + 0.01, past)), clamp(2.0 * over_, 0.0, 1.0));
-  canyonTold_ = vec2f(some, max(-floor(0.01 - FELL_TOLD_ * some) - less * some / 15.0, 0.0)) / 15.0;
+  // (Nor any of it told under two fifths as high as low: three of them low to one high was a washed bed's, and an orange ring lay round every wall and pit of a desert: ticket 236.)
+  canyonTold_ = vec2f(some, max(-floor(0.01 - FELL_TOLD_ * some) - less * some / 15.0, -floor(-0.4 * some))) / 15.0;
   let to: f32 = low_ * below * mix(0.55, 1.0, below) + max(wall, heap / tall) + (1.0 - lip) * above;
   return max(much * tall * (to - u), -0.6 * c.over);
 }

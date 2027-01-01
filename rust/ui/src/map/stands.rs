@@ -88,6 +88,7 @@ const SIZE: f32 = 23.0;
 const STEP: f32 = 29.0;
 /// The ships' own outlines from above, from the nose (-1, up) to the tail (1): how far along, how far out, in half lengths. Held to their models by `the_ships_outlines_are_their_models`.
 const JUMPER: &[[f32; 2]] = &[[-1.0, 0.37], [-0.9, 0.394], [0.7, 0.385], [0.82, 0.36], [0.93, 0.3], [1.0, 0.24]];
+#[allow(clippy::approx_constant, reason = "0.318 is a place, not one over pi")]
 const TELTAK: &[[f32; 2]] = &[
     [-1.0, 0.04],
     [-0.95, 0.1],
@@ -255,6 +256,8 @@ fn nearest(mut rows: Vec<Row>) -> Vec<Row> {
     rows
 }
 
+/// So many caves in it at the most.
+const CAVES: usize = 3;
 /// A row of their list: which, its name, how far it is (none: not told), m.
 pub(super) type Row<'a> = (What, &'a str, Option<f64>);
 /// The gate, the ships and so many of the sights, as they are listed: the sights the nearest first. `gate`: where it is, there is one; `here`: where one is on that ball, its radius in m.
@@ -269,6 +272,13 @@ pub(super) fn listed<'a>(stands: &'a Stands, ships: impl Iterator<Item = &'a Shi
     }
     if stood.shows(Sort::Sights) && sights > 0 {
         let mut near = nearest(stands.sights.iter().enumerate().map(|(k, s)| (What::Sight(k), s.what, far(Some(s.at)))).collect());
+        // (Some land is full of caves: the nearest few alone, or they would hide all else.)
+        let mut caves = 0;
+        near.retain(|r| {
+            let cave = matches!(r.0, What::Sight(k) if stands.sights[k].kind == sights::Kind::Cave);
+            caves += usize::from(cave);
+            !cave || caves <= CAVES
+        });
         near.truncate(sights);
         out.extend(near);
     }
@@ -358,7 +368,7 @@ pub(super) fn about(what: What, stands: &Stands, (world, place): (&str, Place), 
     Some(About { to: To::new(place, what, &name), name, rows })
 }
 /// Its card, from the top right corner of its place down.
-pub(super) fn card(ui: &mut Ui, top: Pos2, a: &About, (own, marked): (&mut Own, &mut Marked)) {
+pub(super) fn card(ui: &mut Ui, top: Pos2, a: &About, (own, marked): (&mut Own, &mut Marked)) -> Rect {
     let room = Rect::from_min_size(pos2(top.x - 20.0 * UNIT, top.y), vec2(20.0 * UNIT, 12.0 * UNIT));
     let behind = ui.painter().add(Shape::Noop);
     let mut shut = false;
@@ -381,6 +391,7 @@ pub(super) fn card(ui: &mut Ui, top: Pos2, a: &About, (own, marked): (&mut Own, 
     if shut {
         marked.pick(None);
     }
+    around
 }
 /// A body as a place has it: by its system's gate's seed, and its name there.
 pub(super) fn body_of(seed: u32, body: &str) -> Place {
@@ -468,5 +479,14 @@ mod tests {
         assert_eq!(of(&stood), [What::Gate, What::Ship(stands.ships[1].id), What::Ship(stands.ships[0].id), What::Sight(1), What::Sight(2)]);
         stood.off = [false, true, true, false];
         assert_eq!(of(&stood), [What::Gate]);
+    }
+    /// Of a land full of caves the nearest few are listed, and what lies past them.
+    #[test]
+    fn caves_hide_nothing_in_the_list() {
+        let sight = |kind, lat: f64| Sight { kind, what: "", fact: String::new(), at: [lat, 0.0] };
+        let sights = (1..9).map(|k| sight(sights::Kind::Cave, f64::from(k))).chain([sight(sights::Kind::Lake, 40.0)]).collect();
+        let stands = Stands { ships: Vec::new(), sights: Arc::new(sights) };
+        let rows = listed(&stands, stands.on(3000, ""), (None, 5), Some(([0.0, 0.0], 6.0e6)), &Stood::default());
+        assert_eq!(rows.iter().map(|r| r.0).collect::<Vec<_>>(), [0, 1, 2, 8].map(What::Sight));
     }
 }

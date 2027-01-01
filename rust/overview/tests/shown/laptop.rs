@@ -1,5 +1,5 @@
 //! The laptop's place, over the network (the owner, 2026-12-29: "show a separate "over network" turn slot, with its status"), and its own small overview.
-use overview::read::laptop::{Asking, Laptop, Link, Said, Takes::{self, *}, switch};
+use overview::read::laptop::{Asking, CARD, Laptop, Link, Said, Takes::{self, *}, switch};
 use overview::read::place::Place;
 use overview::read::turns::{Mode, Reading};
 use overview::reader::Small;
@@ -96,12 +96,15 @@ fn its_empty_places_are_free_or_locked() {
     assert!(matches!(stands(Link::Here, vec![], vec![of("n", None)], false), Empty::Free(w) if w.contains("nothing in line")));
     assert_eq!(stands(Link::Here, vec![], vec![of("n", Some(Whole))], false), Empty::Free("free"), "alone there, it may go");
     locked(stands(Link::Here, there(Little), vec![of("n", Some(Whole))], false), "needs all its memory");
-    locked(stands(Link::Here, there(Card), vec![of("n", Some(Card))], false), "draws, as the job there does");
-    assert_eq!(stands(Link::Here, there(Little), vec![of("n", Some(Card))], false), Empty::Free("free"));
-    assert_eq!(stands(Link::Here, there(Card), vec![of("n", Some(Card)), of("m", Some(Little))], false), Empty::Free("free"), "the one that does not draw may go");
+    locked(stands(Link::Here, there(Card(CARD)), vec![of("n", Some(Card(0)))], false), "its graphics card does not hold");
+    locked(stands(Link::Here, there(Card(1100)), vec![of("n", Some(Card(1901)))], false), "its graphics card does not hold");
+    assert_eq!(stands(Link::Here, there(Card(1100)), vec![of("n", Some(Card(1900)))], false), Empty::Free("free"), "two light ones go together");
+    assert_eq!(stands(Link::Here, there(Little), vec![of("n", Some(Card(CARD)))], false), Empty::Free("free"));
+    assert_eq!(stands(Link::Here, there(Card(CARD)), vec![of("n", Some(Card(CARD))), of("m", Some(Little))], false), Empty::Free("free"), "the one that does not draw may go");
     assert_eq!(stands(Link::Here, there(Little), vec![of("n", Some(Whole)), of("m", Some(Little))], false), Empty::Free("free"), "the second may go");
     assert_eq!(stands(Link::Here, there(Whole), light(), false), Empty::Locked(ALONE.into()));
     locked(stands(Link::Full, there(Little), light(), false), "Slower");
+    locked(stands(Link::Short, there(Little), light(), false), "memory");
     locked(stands(Link::Here, vec![], light(), true), "paused");
     for (link, why) in [(Link::Off, "no job"), (Link::Refuses, "paused"), (Link::Shut, "overview is not open"), (Link::Away(None), "out of reach")] {
         locked(stands(link, vec![], light(), false), why);
@@ -119,7 +122,7 @@ fn a_job_it_gave_back_is_among_those_done() {
     let mut all = All::made();
     (all.turns.back, all.turns.done) = (t.back, vec![Done { ticket: Ticket::default(), ended: NOW, good: true, load: None }]);
     let v = all.view(NOW);
-    assert_eq!(v.done.iter().map(|d| (d.laptop.is_some(), d.end.starts_with("given back"), d.whole.contains("it was cut off"))).collect::<Vec<_>>(), [(false, false, false), (true, true, true)]);
+    assert_eq!(v.done.iter().map(|d| (d.laptop.is_some(), d.end.starts_with("given back"), d.tip.words(NOW).contains("gave it back, it was cut off"))).collect::<Vec<_>>(), [(false, false, false), (true, true, true)]);
     std::fs::remove_dir_all(&dir).ok();
 }
 
@@ -177,13 +180,49 @@ fn it_is_switched_off_and_on_by_its_own_icon() {
     let begin = Shown { page: Page::Turns, ..Shown::default() };
     let asked = |v: &View| {
         let at = |x: f32| clicks(v, &begin, x, 28..48).into_iter().flat_map(|s| s.asked).find_map(|a| if let pages::Asked::Laptop(on) = a { Some(on) } else { None });
-        (20..70).map(|k| 10.0 * k as f32).find_map(at)
+        (3..70).map(|k| 10.0 * k as f32).find_map(at)
     };
     assert_eq!(asked(&all.view(NOW)), None);
     for (link, wants) in [(Link::Here, false), (Link::Away(None), false), (Link::Refuses, false), (Link::Shut, false), (Link::Off, true)] {
         all.turns.laptop = Some(Laptop { link, jobs: vec![] });
         assert_eq!(asked(&all.view(NOW)), Some(wants), "{link:?}");
     }
+}
+
+/// Its four figures stand in its card while it answers, a dash where it has not said; out of reach none does, whatever it said last (the owner, 2027-01-01: "live laptop stats").
+#[test]
+fn its_live_figures_stand_in_its_card() {
+    use overview::read::far::{Card as Its, Dials};
+    let mut all = All::made();
+    let live = Dials { processor: 0.43, memory: [6.0, 16.0], card: Some(Its { load: 0.07, memory: [3.9, 4.0], heat: 60.0, watts: 45.0 }), ..Dials::default() };
+    let mut seen = |link: Link, far: Option<Dials>| {
+        all.turns.laptop = Some(Laptop { link, jobs: vec![] });
+        let mut shown = Shown { page: Page::Turns, ..Shown::default() };
+        shown.live.far = far;
+        let all = texts(&all.view(NOW), &mut shown, [2000.0, 1100.0], None);
+        ["CPU", "RAM", "GPU", "VRAM", "43 %", "38 %", "7 %", "98 %"].map(|w| all.iter().any(|(t, _)| t == w))
+    };
+    assert_eq!(seen(Link::Here, Some(live.clone())), [true; 8]);
+    assert_eq!(seen(Link::Refuses, Some(live.clone())), [true; 8], "paused there, it is still seen");
+    assert_eq!(seen(Link::Here, None), [true, true, true, true, false, false, false, false]);
+    for link in [Link::Away(None), Link::Off, Link::Shut, Link::Asked] {
+        assert_eq!(seen(link, Some(live.clone())), [false; 8], "{link:?}");
+    }
+}
+
+/// Pointed at, it tells no heat of a graphics card that sleeps: that one says 0.
+#[test]
+fn a_card_asleep_tells_no_heat() {
+    use overview::read::far::{Card as Its, Dials};
+    let mut all = All::made();
+    all.turns.laptop = Some(Laptop { link: Link::Here, jobs: vec![] });
+    let v = all.view(NOW);
+    let words = |heat: f32| {
+        let live = Dials { card: Some(Its { load: 0.0, memory: [0.0, 4.0], heat, watts: 17.0 }), ..Dials::default() };
+        overview::view::tips::laptop(v.far.as_ref().expect("the laptop"), Some(&live), NOW).words(NOW)
+    };
+    assert!(words(0.0).contains("Graphics card: 0 %, 17 W"), "{}", words(0.0));
+    assert!(words(51.0).contains("Graphics card: 0 %, 51 °C, 17 W"), "{}", words(51.0));
 }
 
 /// The laptop's own overview: its job and those it did, by the files its side keeps as the turns are kept; nothing of the project's is looked for. Its page alone.
@@ -238,7 +277,7 @@ fn what_it_did_is_marked_among_those_done() {
     let mut all = All::made();
     let done = |away: bool| Done { ticket: Ticket { who: "plants".into(), away, started: Some(NOW - MINUTE), ..Ticket::default() }, ended: NOW, good: true, load: None };
     all.turns.done = vec![done(true), done(false)];
-    assert_eq!(all.view(NOW).done.iter().map(|d| (d.laptop.is_some(), d.whole.contains("laptop"))).collect::<Vec<_>>(), [(false, false), (true, true)]);
+    assert_eq!(all.view(NOW).done.iter().map(|d| (d.laptop.is_some(), d.tip.words(NOW).contains("Laptop: did it"))).collect::<Vec<_>>(), [(false, false), (true, true)]);
 }
 
 /// In line, those that may go there have its icon too, and only those; one that goes alone says so.
@@ -246,7 +285,7 @@ fn what_it_did_is_marked_among_those_done() {
 fn those_in_line_that_may_go_there_are_marked() {
     let mut all = All::made();
     let of = |id: &str, far: Option<Takes>| Ticket { id: id.into(), who: "sea".into(), asked: NOW, far, ..Ticket::default() };
-    all.turns.next = vec![of("a", Some(Little)), of("b", None), of("c", Some(Whole)), of("d", Some(Card))];
+    all.turns.next = vec![of("a", Some(Little)), of("b", None), of("c", Some(Whole)), of("d", Some(Card(CARD)))];
     let marks: Vec<_> = all.view(NOW).next.iter().map(|n| n.laptop).collect();
     assert!(matches!(marks[..], [Some(a), None, Some(c), Some(d)] if a != c && c.contains("all its memory") && d.contains("draw")), "{marks:?}");
 }
@@ -272,7 +311,7 @@ fn a_job_has_the_same_words_there_as_here() {
     all.turns.laptop = Some(Laptop { link: Link::Here, jobs: vec![job] });
     let here = all.view(now).far.expect("told").slots.remove(0);
     let one = &there.slots[0];
-    assert_eq!((&one.doing, one.usual, &one.about, one.heavy, one.job), (&here.doing, here.usual, &here.about, here.heavy, here.job));
+    assert_eq!((&one.doing, one.usual, &one.tip.what, one.heavy, one.job), (&here.doing, here.usual, &here.tip.what, here.heavy, here.job));
     assert_eq!((one.who.as_str(), there.done[0].who.as_str(), here.who), ("World - Plant generator", "World - Plant generator", title));
     std::fs::remove_dir_all(&home).ok();
 }

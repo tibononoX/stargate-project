@@ -121,6 +121,8 @@ pub(crate) struct Order {
     entry: &'static str,
     texts: Texts,
     layout: wgpu::PipelineLayout,
+    /// What its first group binds, where its groups are its own (`runner`), the next two holding nothing; none: those all share.
+    first: Option<Arc<[Bind]>>,
     own: Arc<[Bind]>,
     tile: Option<u32>,
     screen: wgpu::TextureFormat,
@@ -225,7 +227,7 @@ impl Programs {
     }
     /// Those to be made, in their order, each its place, how long it should take and what makes it; those another draws for meanwhile left for later, or
     /// among them (`all`).
-    fn orders(&mut self, device: &wgpu::Device, trust: &Trust, (texts, all): (Option<&dyn Fn(&str) -> Option<Texts>>, bool)) -> Vec<(usize, f64, Order)> {
+    pub(crate) fn orders(&mut self, device: &wgpu::Device, trust: &Trust, (texts, all): (Option<&dyn Fn(&str) -> Option<Texts>>, bool)) -> Vec<(usize, f64, Order)> {
         let (shared, own, binds, screen) = (&self.shared, &self.own, &self.binds, self.screen);
         let mut orders = Vec::new();
         for (k, s) in self.slots.iter_mut().enumerate() {
@@ -243,6 +245,7 @@ impl Programs {
                 entry: s.program.entry,
                 texts: s.texts.clone(),
                 layout,
+                first: None,
                 own: binds.get(s.base).cloned().unwrap_or_else(|| s.program.own.into()),
                 tile: s.tile,
                 screen,
@@ -354,11 +357,21 @@ const EARLY: [&str; 2] = ["@early_depth_test(less_equal)", "@early_depth_test(gr
 impl Order {
     /// One that no frame's list has (`alone.rs`): it paints a picture as the ground's own layers are painted.
     pub(crate) fn painter(device: &wgpu::Device, name: &'static str, texts: Texts, layout: wgpu::PipelineLayout, own: Arc<[Bind]>, trust: &Trust) -> Order {
-        Order { device: device.clone(), name, base: "paint", entry: "", texts, layout, own, tile: None, screen: crate::paint::FORMAT, trust: trust.clone() }
+        Order { device: device.clone(), name, base: "paint", entry: "", texts, layout, first: None, own, tile: None, screen: crate::paint::FORMAT, trust: trust.clone() }
     }
-    /// One that runs, of no frame's list either: its name and its entry. Its groups are its own, not those `dxil.rs` counts its registers by: compiled anew.
-    pub(crate) fn runner(device: &wgpu::Device, (name, entry): (&'static str, &'static str), texts: Texts, layout: wgpu::PipelineLayout, trust: &Trust) -> Order {
-        Order { device: device.clone(), name, base: name, entry, texts, layout, own: Arc::default(), tile: None, screen: crate::paint::FORMAT, trust: Trust { dxil: None, ..trust.clone() } }
+    /// One that runs, of no frame's list either, its groups its own: what its first binds and its fourth, by their numbers (the layout's order, by which its registers are
+    /// counted: `dxil.rs`), the two between them holding nothing.
+    pub(crate) fn runner(device: &wgpu::Device, of: &'static Program, (first, own): (&[Bind], &[Bind]), trust: &Trust) -> Order {
+        let nothing = groups::layout(device, "nothing", &[]);
+        let (a, d) = (groups::layout(device, of.name, first), groups::layout(device, of.name, own));
+        let layouts = [Some(&a), Some(&nothing), Some(&nothing), Some(&d)];
+        let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some(of.name), bind_group_layouts: &layouts, immediate_size: 0 });
+        let texts = Texts { corners: None, pixels: None, run: of.run.map(Arc::from) };
+        let (first, own) = (Some(first.into()), own.into());
+        Order { device: device.clone(), name: of.name, base: of.name, entry: of.entry, texts, layout, first, own, tile: None, screen: crate::paint::FORMAT, trust: trust.clone() }
+    }
+    pub(crate) fn name(&self) -> &'static str {
+        self.name
     }
     #[cfg(target_arch = "wasm32")]
     pub(crate) fn device(&self) -> &wgpu::Device {
@@ -390,17 +403,22 @@ impl Order {
     /// A text and its own constants made into a module: by the code kept for it if there is some, its constants then in it.
     fn module(&self, text: &str, stage: Stage, entry: &str, pixels: Option<&str>) -> Result<(wgpu::ShaderModule, Vec<(&'static str, f64)>), String> {
         let text: Cow<'_, str> = self.trust.salt.map_or(text.into(), |s| salted(text, s).into());
+        if let Some(of) = &self.trust.dxil {
+            let constants = self.constants(&text);
+            let shared = self.first.as_ref().map_or(made::SHARED, |f| [f, &[], &[]]);
+            let code = dxil::Text { text: &text, stage, entry, constants: &constants, pixels, shared, own: &self.own, unchecked: self.trust.unchecked }.code(&**of)?;
+            // (None: our compiler can't be run on this computer. wgpu's own, slower and kept nowhere, rather than no game.)
+            if let Some(code) = code {
+                return Ok((by_code(&self.device, self.name, entry, &code), Vec::new()));
+            }
+        }
         // (Pixels left out before they are painted where the card can: the same picture where it cannot.)
-        let text: Cow<'_, str> = if self.trust.dxil.is_none() && !self.device.features().contains(wgpu::Features::SHADER_EARLY_DEPTH_TEST) && EARLY.iter().any(|e| text.contains(e)) {
+        let text: Cow<'_, str> = if !self.device.features().contains(wgpu::Features::SHADER_EARLY_DEPTH_TEST) && EARLY.iter().any(|e| text.contains(e)) {
             EARLY.iter().fold(text.into_owned(), |t, e| t.replace(e, "")).into()
         } else {
             text
         };
         let constants = self.constants(&text);
-        if let Some(of) = &self.trust.dxil {
-            let code = dxil::Text { text: &text, stage, entry, constants: &constants, pixels, own: &self.own, unchecked: self.trust.unchecked }.code(&**of)?;
-            return Ok((by_code(&self.device, self.name, entry, &code), Vec::new()));
-        }
         // (A page's compiler refuses a derivative where pixels of a quad may part, which the others take as drawn: told to take it too.)
         #[cfg(target_arch = "wasm32")]
         let text: Cow<'_, str> = format!("diagnostic(off, derivative_uniformity);\n{text}").into();
@@ -438,6 +456,7 @@ impl Order {
         let of = self.screen;
         let mixed = |b| -> Vec<_> { targets(colours, of).into_iter().map(|t| t.map(|t| wgpu::ColorTargetState { blend: Some(b), ..t })).collect() };
         let targets = match self.base {
+            "heights" | "fine" | "slopes" => vec![Some(crate::ground::DRAWN)],
             "pages" => crate::pages::targets(),
             "aurora" => vec![Some(crate::aurora::FORMAT.into())],
             "glowFrom" | "glowDown" => vec![Some(crate::glow::FORMAT.into())],
@@ -470,7 +489,7 @@ impl Order {
         let (of_corners, a) = self.module(&corners, Stage::Corners, "corners", next)?;
         let of_pixels = next.map(|t| self.module(t, Stage::Pixels, "pixels", None)).transpose()?;
         let options = |constants| wgpu::PipelineCompilationOptions { constants, zero_initialize_workgroup_memory: true };
-        let strip = matches!(self.base, "mark" | "walls" | "wallsKept" | "sky" | "others" | "clouds" | "aurora" | "over" | "dots" | "sownFar" | "stoneFar" | "cards" | "under" | "gateLines" | "horizon" | "horizonPhase" | "foam" | "lay" | "sped" | "hud" | "solidWorld" | "imprint") || crate::horizon::strip(self.base);
+        let strip = matches!(self.base, "mark" | "walls" | "wallsKept" | "sky" | "others" | "clouds" | "cloudCast" | "cloudMarch" | "cloudKept" | "aurora" | "over" | "dots" | "sownFar" | "stoneFar" | "cards" | "under" | "gateLines" | "horizon" | "horizonPhase" | "foam" | "lay" | "sped" | "hud" | "solidWorld" | "imprint") || crate::horizon::strip(self.base);
         Ok(Made::Draws(self.device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some(self.name),
             layout: Some(&self.layout),
@@ -552,6 +571,7 @@ fn targets(colours: &[(Res, bool)], screen: wgpu::TextureFormat) -> Vec<Option<w
         Res::Screen => (screen, 1),
         Res::FarAir => (wgpu::TextureFormat::Rgba16Float, crate::data::AIR[2]),
         Res::Dotted => crate::data::DOTTED,
+        Res::Beds => (pictures::BEDS_AS, 1),
         _ => pictures::made(r).map_or((pictures::COLOUR, 1), |m| (m.format, m.layers)),
     };
     let one = |format| Some(wgpu::ColorTargetState { format, blend: None, write_mask: wgpu::ColorWrites::ALL });
@@ -577,7 +597,7 @@ fn before_the_land(base: &str) -> bool {
 
 /// Whether a program lights what another (`_early`) laid the depth of first.
 fn lit_after(base: &str) -> bool {
-    matches!(base, "trees" | "sown" | "gate" | "dhd" | "ship")
+    matches!(base, "trees" | "sown" | "gate" | "dhd" | "ship" | "water")
 }
 
 /// How each program meets the depth and the marks already there.
@@ -604,7 +624,9 @@ fn deep(base: &str, r: Res, d: Deep) -> wgpu::DepthStencilState {
         "person" | "ship_early" => marks(C::Always, S::Replace, 0, 0xff),
         // (The land over a cave's mouth, where it is the nearest; then that land gone: caves.rs.)
         "caveLid" => marks(C::Always, S::Replace, 0, 0xff),
-        "caveHole" => marks(C::Equal, S::Zero, 0xff, 0xff),
+        "caveHole" => marks(C::Equal, S::Zero, 0xff, 0x80),
+        // (Whatever of it is drawn there, its two lowest bits aside: nearer land over farther too.)
+        "cavePack" => marks(C::Equal, S::Replace, 0xfc, 0x01),
         "beyond" => marks(C::NotEqual, S::Keep, crate::frame::OF_HIM, 0),
         "beyondHim" => marks(C::Equal, S::Keep, crate::frame::OF_HIM, 0),
         // (Where it is the nearest, no land to work out under it.)
@@ -671,7 +693,7 @@ mod tests {
             let Into::Colours { depth: Some((r, d)), .. } = p.into else { panic!("{base}: no depth") };
             assert!(!matches!(base, "gateLines" | "shipGlass" | "shipGlow" | "onland" | "outlined" | "sped" | "hud" | "over") && crate::horizon::targets(base, &[]).is_none(), "{base} is laid over what is there");
             let of = deep(base, r, d);
-            let clears = of.stencil.front.pass_op == (if matches!(base, "gate_early" | "person" | "ship_early" | "caveLid") { wgpu::StencilOperation::Replace } else { wgpu::StencilOperation::Zero }) && of.stencil.write_mask == 0xff;
+            let clears = of.stencil.front.pass_op == (if matches!(base, "gate_early" | "person" | "ship_early") { wgpu::StencilOperation::Replace } else { wgpu::StencilOperation::Zero }) && of.stencil.write_mask == 0xff;
             // (Lit where their depth, drawn first, is the nearest: that one cleared it.)
             assert_eq!(clears, !lit_after(base), "{base}");
         }

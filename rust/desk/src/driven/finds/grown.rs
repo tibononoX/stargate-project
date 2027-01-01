@@ -1,5 +1,6 @@
 //! What grows and lies on the land sought (`finds`): a kind by the name its world has for it, where the world's own rules place it; the greatest near the places looked at.
 use world::numbers::covers::{Cover, covers_of};
+use world::numbers::names::Called;
 use world::numbers::trees::LOW_AT;
 use world::numbers::{bushes, fungi, stones};
 use world::patch::trees::What;
@@ -28,12 +29,12 @@ pub enum Kinds {
 pub fn kinds(p: &Placed) -> Vec<(String, Kinds)> {
     let mut all: Vec<(String, Kinds)> = Vec::new();
     let mut named = |name: &str, kind: Kinds| all.push((name.to_lowercase(), kind));
+    let names = p.mapped.names();
     if let Some(t) = p.mapped.trees() {
-        let own = forms::names::trees::names_of(&t.wholes.iter().collect::<Vec<_>>(), p.mapped.facts.seed);
-        for ((kind, s), name) in t.species.iter().zip(own) {
+        for (kind, s) in &t.species {
             let k = Kinds::Tree(*kind as usize, s.genes.tall);
             named(&apart(&format!("{kind:?}")), k);
-            named(&name.plain, k);
+            names.of(Called::Tree(*kind)).into_iter().for_each(|n| named(&n.plain, k));
         }
         for (i, c) in t.low.iter().enumerate() {
             named(c.name(), Kinds::Thing(LOW_AT + i));
@@ -44,6 +45,12 @@ pub fn kinds(p: &Placed) -> Vec<(String, Kinds)> {
     p.mapped.mushrooms().iter().zip(fungi::KINDS).for_each(|(m, k)| named(m.name(), Kinds::Thing(k)));
     p.mapped.remains().iter().for_each(|(k, r)| named(r.name(), Kinds::Thing(*k)));
     p.mapped.stones().iter().zip(stones::KINDS).for_each(|(s, k)| named(&s.name(), Kinds::Thing(k)));
+    // (By its own name too, as the scanning tells it.)
+    for (what, n) in &names.all {
+        if let Called::Thing(k) = what {
+            named(&n.plain, Kinds::Thing(*k));
+        }
+    }
     all
 }
 /// "BlackSpruce" as "black spruce".
@@ -87,18 +94,17 @@ struct Grows {
 }
 impl Grows {
     fn new(of: Vec<(String, Kinds)>, p: &Placed) -> Grows {
-        let size = p.mapped.map.size;
         let wall = |k: &Kinds| matches!(k, Kinds::Thing(k) if p.mapped.stones().iter().zip(stones::KINDS).any(|(s, n)| n == *k && s.way.stands()));
         let walls = of.iter().all(|(_, k)| wall(k));
         let has = |tree: bool| of.iter().any(|(_, k)| matches!(k, Kinds::Tree(..)) == tree);
         let strewn = if walls {
-            vec![Strewn::new(size, What::Big)]
+            vec![Strewn::new(What::Big)]
         } else if has(false) {
-            vec![Strewn::new(size, What::Big), Strewn::new(size, What::Small)]
+            vec![Strewn::new(What::Big), Strewn::new(What::Small)]
         } else {
             Vec::new()
         };
-        Grows { woods: has(true).then(|| Woods::new(size)), strewn, round: if walls { WALLS } else { THINGS }, of }
+        Grows { woods: has(true).then(Woods::default), strewn, round: if walls { WALLS } else { THINGS }, of }
     }
     /// The greatest of them there.
     fn greatest(&mut self, p: &Placed, d: V3) -> Option<Near> {

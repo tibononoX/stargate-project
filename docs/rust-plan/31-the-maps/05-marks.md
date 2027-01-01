@@ -30,7 +30,7 @@ A place may stop at any depth: a system bookmarked, a moon, a spot. **The height
 | **Its place** | As above |
 | **Its name** | The player's, 24 letters at the most; at first what is there and a number, "Lake 3" (today: a number and a word) |
 | **Its icon** | One of twelve of ours: a plain pin, water, a height, a wood, a ruin, a danger, a ship, a camp, a view, a find, a question, a star (the book's) |
-| **Shown in the view, on foot** | Yes or no; no at first. The destination always is ([part 4](04-one-destination.md)). **In a ship nothing changes**: its glass shows one's marks near it as today [C: `go.rs` `near`], whatever this switch says |
+| **On the compass, on foot** | Yes or no; no at first. The destination always is ([part 4](04-one-destination.md)). **In a ship nothing changes**: its glass shows one's marks near it as today [C: `go.rs` `near`], whatever this switch says |
 | **What was there** | One word of the land, as today [C: `Mark::fact`] |
 | **Made** | The real day, and the version of the land's rules it was made under |
 
@@ -40,7 +40,7 @@ Told by its icon and its name, never by a colour alone.
 
 - **In the map**, at any stop: the mark key on what is picked or under the pointer. On a ball, the spot under the pointer; in the galaxy, the system.
 - **In a ship**: as today, by its display; in space, where the ship is.
-- **On foot**: looking at a place, by the one way of using things of [the person's plan](../30-the-person/04-seeing-and-using.md); through the binoculars of its kit, far off.
+- **On foot**: looking at a place, by a key of its own (P, as on the map); through the binoculars of its kit, far off.
 - **Taken off** where it is: in the map by its card, in a ship as today (the key held 0.7 s [C: `go.rs` `TAKES`]). Named and given its icon on its card.
 
 ## Seen at every stop
@@ -51,7 +51,7 @@ Told by its icon and its name, never by a colour alone.
 | Star system | A count on its body |
 | World | Its icon on the ball; marks nearer each other than 28 px [G] gathered into one with their count, opening as one nears |
 | Region, Ground | Its icon at its place, its name near the pointer or when picked |
-| On foot | Those switched to "shown in the view": on the compass, and at their place when in sight |
+| On foot | Those put on the compass: there alone, nothing at their place in the view ("use the compass", the owner, 2026-12-29) |
 | In a ship | As today: those near on its glass, the nearest 24 in its list; and those of space beside the body it is by |
 
 In the map's list, sorted by how far (as today), by name or by day; filtered by icon. **No folders**: marks are already nested by where they are, and the trail and the list show that nesting. Icons do what folders would.

@@ -44,7 +44,12 @@ impl crate::flown::Flown {
     }
     /// Whom one plays from now on, once read: where the other stood, or sat; one's eyes as high as theirs are.
     pub(crate) fn person_comes(&mut self) {
-        let Some(higher) = self.walking.comes() else { return };
+        if let Some(higher) = self.walking.comes() {
+            self.stands_as_high(higher);
+        }
+    }
+    /// The eye so much higher, m, another person standing or sitting where one did.
+    pub(crate) fn stands_as_high(&mut self, higher: f64) {
         if let Some(s) = self.boarding.as_mut().and_then(|b| b.sitting.as_mut()) {
             // (Posed in it again, and the view from their eyes there.)
             (s.t, s.eye) = (s.t.min(1.0), None);
@@ -186,17 +191,15 @@ impl crate::flown::Flown {
         }
         // (Any of its places, as today's.)
         let asks = ships.and_then(|part| boarding.uses(part, &b));
-        if asks == Some(Asks::Starts)
-            && let Some(ship) = &mut self.ship
-        {
-            // (By hand as from its pilot's seat: its engine, whose sound that is, and its lamps with it.)
-            ship.flying.ship = b.running(!b.on);
-        }
         if let Some(Asks::Sits(k)) = asks {
             let own = self.walking.aboard(&parked_of(&b)).own;
             let seat = seat_of(&craft.seats()[k], &own, STANDS, 1.0, [0.0; 2]);
             let from = self.walking.stood_at().unwrap_or(Stood { at: seat.at, hold: seat.hold, feet: seat.feet });
             boarding.sitting = Some(Sitting { t: 0.0, from, seat, place: k, eye: None, heads: None });
+        }
+        if asks == Some(Asks::Starts) {
+            // (By hand as from its pilot's seat: its engine, whose sound that is, and its lamps with it.)
+            self.engine_other();
         }
         true
     }

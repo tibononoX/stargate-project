@@ -30,7 +30,7 @@ pub enum Go {
     Now,
     /// Where the owner last played.
     Played,
-    /// Where the build everybody can play ends.
+    /// Where the release the friends have ends.
     Live,
     /// So many points from the line's beginning, as it was in the window this one takes the place of.
     At(u32),
@@ -38,7 +38,7 @@ pub enum Go {
     Stay,
 }
 /// Where each card stands, points from the line's beginning; the days and how many came in each, from where to where; where the owner last played, and
-/// where what everybody can play ends.
+/// where what the friends have ends; where each release before it does.
 #[derive(Clone, Debug, Default)]
 pub struct Laid {
     of: u64,
@@ -47,6 +47,7 @@ pub struct Laid {
     days: Vec<(String, usize, [f32; 2])>,
     played: Option<f32>,
     live: Option<f32>,
+    before: Vec<(String, f32)>,
     wide: f32,
 }
 
@@ -81,8 +82,8 @@ fn high(p: &Painter, k: &Knot) -> f32 {
 }
 
 /// The cards one under the other, column by column, from the oldest: a day begins a column, and so does what came in since the owner last
-/// played, and what is not live yet, if it is known (`pushed`).
-fn lay(p: &Painter, all: &[(usize, &Knot)], pushed: bool, room: f32, of: u64) -> Laid {
+/// played, and what each release has first, and what is in none yet, if any is known (`out_yet`).
+fn lay(p: &Painter, all: &[(usize, &Knot)], out_yet: bool, room: f32, of: u64) -> Laid {
     let mut out = Laid { of, ..Laid::default() };
     let (mut x, mut y) = (0.0, 0.0);
     let mut last: Option<&Knot> = None;
@@ -90,8 +91,9 @@ fn lay(p: &Painter, all: &[(usize, &Knot)], pushed: bool, room: f32, of: u64) ->
         let high = high(p, knot).min(room);
         let day = last.is_none_or(|l| l.row.day != knot.row.day);
         let played = knot.fresh && last.is_none_or(|l| !l.fresh);
-        let to_come = pushed && !knot.live && last.is_none_or(|l| l.live);
-        if last.is_some() && (day || played || to_come || y + high > room) {
+        let to_come = out_yet && !knot.live && last.is_none_or(|l| l.live);
+        let older = last.filter(|l| knot.live && l.version != knot.version).map(|l| &l.version);
+        if last.is_some() && (day || played || to_come || older.is_some() || y + high > room) {
             x += (WIDE + if day { 2.0 * GAP } else { GAP }) * UNIT;
             y = 0.0;
         }
@@ -101,6 +103,10 @@ fn lay(p: &Painter, all: &[(usize, &Knot)], pushed: bool, room: f32, of: u64) ->
                 x += 1.2 * UNIT;
                 *line = Some(x - 0.6 * UNIT - if last.is_some() { 0.5 * GAP * UNIT } else { 0.0 });
             }
+        }
+        if let Some(version) = older {
+            x += 1.2 * UNIT;
+            out.before.push((version.clone(), x - (0.6 + 0.5 * GAP) * UNIT));
         }
         if day {
             out.days.push((knot.row.day.clone(), 0, [x, x]));
@@ -113,7 +119,7 @@ fn lay(p: &Painter, all: &[(usize, &Knot)], pushed: bool, room: f32, of: u64) ->
         last = Some(knot);
     }
     out.wide = x + WIDE * UNIT;
-    if pushed && last.is_some_and(|l| l.live) {
+    if out_yet && last.is_some_and(|l| l.live) {
         // (All of it is live: the line is after it.)
         out.live = Some(out.wide + 0.6 * UNIT);
         out.wide += 1.2 * UNIT;
@@ -126,11 +132,11 @@ fn still(old: &Laid, new: &Laid, at: f32) -> Option<f32> {
     seen.find_map(|c| new.cards.iter().find(|n| n.1 == c.1).map(|n| (at + n.2.left() - c.2.left()).max(0.0)))
 }
 /// What the places of the cards hang on.
-fn mark(all: &[(usize, &Knot)], pushed: bool, room: Vec2, ppp: f32) -> u64 {
+fn mark(all: &[(usize, &Knot)], out_yet: bool, room: Vec2, ppp: f32) -> u64 {
     let mut h = DefaultHasher::new();
-    (pushed, room.x.to_bits(), room.y.to_bits(), ppp.to_bits()).hash(&mut h);
+    (out_yet, room.x.to_bits(), room.y.to_bits(), ppp.to_bits()).hash(&mut h);
     for (k, knot) in all {
-        (k, &knot.id, &knot.row.day, knot.fresh, knot.live, knot.named, &knot.features, &knot.says).hash(&mut h);
+        (k, &knot.id, &knot.row.day, knot.fresh, knot.live, &knot.version, knot.named, &knot.features, &knot.says).hash(&mut h);
         knot.pictures.first().map(|p| p.size).hash(&mut h);
     }
     h.finish()
@@ -144,10 +150,10 @@ pub fn draw(ui: &mut Ui, r: Rect, t: &Tree, today: &str, shown: &mut Shown) {
         return;
     }
     let room = vec2(r.width(), r.height() - (TOP + 1.0) * UNIT);
-    let pushed = t.live.is_some();
-    let of = mark(&all, pushed, room, ui.ctx().pixels_per_point());
+    let out_yet = t.live.is_some();
+    let of = mark(&all, out_yet, room, ui.ctx().pixels_per_point());
     let old = shown.game.line.take();
-    let line = old.clone().filter(|l| l.of == of).unwrap_or_else(|| Arc::new(lay(ui.painter(), &all, pushed, room.y, of)));
+    let line = old.clone().filter(|l| l.of == of).unwrap_or_else(|| Arc::new(lay(ui.painter(), &all, out_yet, room.y, of)));
     let end = (line.wide - r.width()).max(0.0);
     let to = match std::mem::replace(&mut shown.game.go, Go::Stay) {
         Go::Now => Some(end),
@@ -200,8 +206,21 @@ fn time(ui: &Ui, r: Rect, line: &Laid, t: &Tree, today: &str) {
         say(p, pos2(x, r.top() + 0.4 * UNIT), name);
         say(p, pos2(after, r.top() + 0.6 * UNIT), came);
     }
+    // (A release before ends there: a thin line, its number alone, when it went out under the mouse.)
+    for (version, x) in &line.before {
+        let x = r.left() + x;
+        p.vline(x, y..=r.bottom(), Stroke::new(1.0, look::faded(look::GREEN, 0.55)));
+        let words = laid(p, version, look::strong(0.95), look::GREEN, 8.0 * UNIT, 1);
+        let at = Rect::from_center_size(pos2(x, y), words.size() + vec2(1.0, 0.3) * UNIT);
+        p.rect_filled(at, 0.0, look::GROUND);
+        p.rect_stroke(at, 0.0, Stroke::new(1.0, look::faded(look::GREEN, 0.55)), StrokeKind::Inside);
+        say(p, at.min + vec2(0.5, 0.15) * UNIT, words);
+        if let Some((_, told)) = t.live.iter().flat_map(|l| &l.all).find(|(o, _)| o.version == *version) {
+            ui.interact(at, ui.scope_id().with(("release", version)), Sense::hover()).on_hover_ui(|ui| tip(ui, &format!("What came out in {told}, ends here")));
+        }
+    }
     // (What is live ends there, so its words stand before its line; those of the other after its own, where the two are near one another.)
-    let live = line.live.zip(t.live.as_ref()).map(|(x, l)| (x, format!("Live, the build of {}", l.when), look::GREEN, 0.5));
+    let live = line.live.zip(t.live.as_ref()).map(|(x, l)| (x, format!("Live: {}", l.when), look::GREEN, 0.5));
     let near = line.live.zip(line.played).is_some_and(|(a, b)| (a - b).abs() < 20.0 * UNIT);
     let played = line.played.map(|x| (x, format!("You last played, {}", t.played), look::LIME, if near { -0.5 } else { 0.0 }));
     for (x, words, tone, before) in live.into_iter().chain(played) {
@@ -252,7 +271,7 @@ fn of(k: &Knot, t: &Tree) -> String {
     k.area.and_then(|a| t.areas.get(a)).map_or_else(|| kind.into(), |a| a.name.clone())
 }
 
-/// Whether everybody can play it already: said of what changes the game, once it is known.
+/// Whether the friends can play it already: said of what changes the game, once it is known.
 fn stands(k: &Knot, t: &Tree) -> Option<(&'static str, egui::Color32)> {
     (t.live.is_some() && k.front).then_some(if k.live { ("Live", look::GREEN) } else { ("To come", look::AMBER) })
 }
@@ -318,7 +337,8 @@ pub fn whole(ui: &mut Ui, r: Rect, k: &Knot, t: &Tree, shown: &mut Shown) {
     let day = laid(p, &day, look::read(1.0), if k.fresh { look::LIME } else { look::HEADING }, left.width(), 1);
     let after = left.left() + day.size().x + UNIT;
     if let Some((words, tone)) = stands(k, t) {
-        say(p, pos2(after, y), laid(p, words, look::strong(1.0), tone, left.right() - after, 1));
+        let words = if k.version.is_empty() { words.into() } else { format!("{words} since {}", k.version) };
+        say(p, pos2(after, y), laid(p, &words, look::strong(1.0), tone, left.right() - after, 1));
     }
     y += say(p, pos2(left.left(), y), day) + 0.5 * UNIT;
     let names = names(k);
@@ -417,6 +437,15 @@ mod tests {
         assert!(x > every.cards[4].2.right() && x < every.wide);
         let (x, none) = live(5);
         assert!(x > 0.0 && x < none.cards[0].2.left());
+        // Each release before ends in a line of its own, a day cut in two by it too; the live one's is no such line.
+        let out: Vec<Knot> = all.iter().cloned().zip(["", "a0.2.0", "a0.2.0", "a0.1.1", "a0.1.0"]).map(|(one, v)| Knot { live: !v.is_empty(), version: v.into(), ..one }).collect();
+        let mut cut = Laid::default();
+        let _ = ctx.run_ui(egui::RawInput::default(), |ui| cut = lay(ui.painter(), &out.iter().enumerate().collect::<Vec<_>>(), true, 60.0 * UNIT, 7));
+        assert_eq!(cut.before.iter().map(|b| b.0.as_str()).collect::<Vec<_>>(), ["a0.1.0", "a0.1.1"]);
+        for (k, (_, x)) in cut.before.iter().enumerate() {
+            assert!(*x > cut.cards[k].2.right() && *x < cut.cards[k + 1].2.left() && cut.cards[k + 1].2.top() == 0.0);
+        }
+        assert!(cut.live.expect("known") > cut.cards[3].2.right());
         // The oldest gone and one more come in, the first of those in sight stays where it was; and if that one is gone, the next.
         let mut later = line.clone();
         later.cards.remove(0);

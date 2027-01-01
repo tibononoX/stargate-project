@@ -1,0 +1,193 @@
+# Destiny: the ship, its people, whom it met
+
+Part of [the lore](../LORE.md), whose page tells the marks.
+
+## The ship
+
+- **Destiny** *(ship)*: Launched by the Ancients without a crew, about a million years ago, to follow a thing they had found in the first light of the world: signs of a mind older than the stars (Uni 1.02, 1.04, 2.07). Its makers meant to join it by the gate once it was far enough out, and had probably learned to ascend before that (Uni 1.02). It feeds on suns, by flying through them (Uni 1.05).
+  - *How it lives*: Its air was failing when its first crew came aboard (Uni 1.01). It stops of itself near worlds that may have what is wanting, and starts again when its clock runs out, whoever is still on the ground (Uni 1.03).
+  - *Into a sun*: With the shuttle good for so few, they drew lots for who might live, and recorded their last words; the ship was only feeding (Uni 1.05).
+  - *Its bridge*: Rush found it alone, and sat there with his dead wife and Jeremy Franklin, whom he alone could see: either he was losing his mind, he thought, or the ship spoke to him by them (Uni 2.02).
+  - *The long sleep*: To cross the reach of the drones they lay down in its cold beds for three years; eight beds had to be mended, and one could not be (Uni 2.20).
+  - *Its trial of Young*: Again and again in his sleep the ship made him fight, as if awake, a battle that could not be won, to see whether he was fit to lead (Uni 2.06).
+  - *Its dome*: A great domed hall, broken when they came, was mended by the repair robot to be a garden (Uni 2.06). In a blue star, of the hottest kind, every plant in it burnt and the dome burst; Lisa Park, shut in there, lived through it under the water of the tank (Uni 2.19).
+  - *Its repair robot*: It was found in a chest (Uni 1.13). Amanda Perry taught it to cut a ruined engine off the hull (Uni 1.16). A second one was taken from the other Destiny (Uni 2.12, 2.17).
+- **The other Destiny** *(ship)*: The same ship, thrown some twelve hours back in time by a flare as she called Earth from within a star (Uni 2.12).
+  - *Who was to stay*: Nicholas Rush and Everett Young asked for ten of the crew to stay aboard with them, and let the others go home (Uni 2.12).
+  - *Who was left*: Her own Rush alone was found on her, and ours did not believe all that he told (Uni 2.12).
+  - *Her end*: Our crew took from her whatever could serve while she fell into the star; her Rush sat down in the chair to learn what he could, and went with her (Uni 2.12).
+  - *The others*: Those who had gone through her gate came out on Novus, two thousand years ago (Uni 2.17).
+- **Destiny's shuttles** *(ships)*: Small ships that she carries, for the worlds where the gate cannot serve (Uni 1.13, 2.02).
+  - *Left and lost*: One was left to those who stayed on Eden, though it could no longer climb out of the air (Uni 1.13, 2.09). Another struck a mountain, with Hunter Riley aboard (Uni 2.02).
+  - *Given back*: That of Eden came back among the stars as good as new, and nobody aboard knew how (Uni 2.09).
+  - *Sent to its end*: One was flown without a crew into a great ship of the drones, and both blew up (Uni 2.20).
+- **The kinos** *(device; also flying eyes)*: Floating balls that film what they see; Eli Wallace found a rack full of them aboard, and named them (Uni 1.02).
+  - *Sent ahead*: One goes through the gate before anybody, to show what is there (Uni 2.19).
+  - *The film of the voyage*: He had the crew tell one of them who they were and what they thought, for a film of it all (Uni 1.04, 1.10).
+  - *From a day undone*: One lay on a jungle world with the film of their own deaths there; a flare had thrown it back in time (Uni 1.08).
+- **The seed ships** *(ships)*: Sent ahead with nobody aboard, they make gates and leave them on worlds as they pass (Uni 1.02).
+  - *What they tell*: Each sends back a record of the stars on the way; a star and a world that no record held had to be made since, by somebody (Uni 1.13). One that met Destiny joined itself to her and passed on what it knew (Uni 2.03).
+  - *Their strength*: The power left in one would have been enough to call Earth (Uni 2.03). One led Destiny through a star to shake off her hunters (Uni 2.10).
+- **The ninth chevron** *(address)*: The address of nine signs which Earth could not understand for long: it is no place, but a code for this one ship, Destiny (Uni 1.01).
+- **Icarus Base** *(base; also Icarus)*: Earth's secret base for dialling nine signs, on a world whose heart is naquadria, the only source strong enough; it was attacked, and blew up behind those who left (Uni 1.01). The Lucian Alliance found a second world of the kind and called the ship from it (Uni 1.18, 1.19). That one blew up too (Uni 1.19, 2.15). The only other one known, Langara, would not run the risk (Uni 2.15, 2.20).
+- **The countdown** *(rule)*: The ship stops near gates it knows of, for some hours, and leaves whether or not all are back (Uni 1.02, 1.05).
+- **The mission** *(quest)*: The task for which Destiny was sent out: there is a message in the noise of the beginning of the world, and the ship gathers its pieces (Uni 2.07). Nobody has read it (Uni 2.07).
+  - *What was found*: The oldest light there is holds a structure too well ordered to have come about by chance; its pieces are strewn over the whole universe (Uni 2.07).
+  - *What it does here*: Rush held that there was no going home from such a thing, and would have stayed with whoever was willing (Uni 2.12). On Earth some began to call it a sign from God, and a senator came to see (Uni 2.13).
+- **The bridge and the code** *(place)*: Whoever breaks the ship's master code holds all its systems; Rush did, went to the bridge nobody had seen, and hid both from all (Uni 2.02). He was found out when he had to bring Amanda Perry there to fetch him from a wreck (Uni 2.07).
+- **Destiny's chair** *(device; also the interface chair)*: A seat of the Ancients aboard Destiny, which pours what the ship holds into a mind, and may keep that mind (Uni 1.14, 1.16, 2.14).
+  - *Franklin*: He had sat in it on his own account, and since then neither spoke nor moved, until an attack, when he named the chair (Uni 1.10, 1.16).
+  - *Rush's dream*: He stayed in it by his own will, looking for the ship's key in a dream of his past, with Daniel Jackson and his dying wife Gloria; the others had to choose between him and those left behind on a world (Uni 1.14).
+  - *Other uses*: It was thought to have undone what the aliens had done to Chloe Armstrong, and had not (Uni 2.05). Rush proposed it to part Ginn and Amanda Perry from her and give them to the ship (Uni 2.14).
+- **The stones** *(device; also communication stones)*: The Ancients' communication stones, as the crew of Destiny use them: two people change bodies, one aboard and one on Earth, and so the ship can speak with home (Uni 1.02, 1.07); the device itself is told [among the devices](09-devices.md).
+- **The long sleep** *(event)*: To leave the drones' galaxy and cross the gap to the next in one leap, all are put in pods for three years, or for a thousand should the power fall short (Uni 2.20). One pod fails, and it is Eli who stays up (Uni 2.20).
+  - *The cold beds*: Room after room of them was found aboard, made for the leaps between galaxies (Uni 2.16). Adam Brody was shut up in one by accident, and Rush let him out from the bridge after a while (Uni 2.16).
+  - *What was wanting*: To mend them took a metal found only where many stones fall from the sky (Uni 2.20). Lisa Park had the thought of sending a shuttle off as a lure while it was fetched (Uni 2.20).
+
+## Its people
+
+- **Nicholas Rush** *(doctor)*: The scientist who sought the ninth chevron, and brought everybody aboard Destiny by it (Uni 1.01). He would give anything and anyone to know why the ship flies, and mourns his wife (Uni 1.01, 1.14).
+  - *His wife*: Gloria was dying, and wished to go home once more; he said that he could not leave his work (Uni 1.14).
+  - *How he came there*: With the base under fire, he pushed the man at the dialling aside and would not risk Earth; Eli had just seen that the address works as a code (Uni 1.01).
+  - *Against Young*: He let it be thought that Young had killed a man, and Young left him behind, hurt, on a dead world (Uni 1.10).
+  - *Taken*: The blue aliens held him, and put a thing beside his heart by which they could follow the ship (Uni 1.12).
+  - *Amanda Perry*: She came by the stones to help him with the engines (Uni 1.16). When he was stuck aboard a wreck he sent for her again, the only one he could trust (Uni 2.07). She was killed on the ship in the body of Ginn, and both of them died of it (Uni 2.07, 2.08).
+  - *A play against Telford*: When Telford came to call Earth from inside a star, Rush let him believe that the ship was about to burst, and he fled back to his own body (Uni 1.07).
+  - *A false hope*: He told the crew of a world rich in naquadria a year ahead, from where they could go home; Eli Wallace found that he had made it up (Uni 1.09).
+- **Everett Young** *(colonel)*: The colonel who commands the crew of Destiny, against his will; he left Rush to die on a rock once, and owned to it (Uni 1.10, 1.11).
+  - *At home*: His wife had asked him to choose her over his work (Uni 1.01). He goes to see her in another man's body (Uni 1.07).
+  - *Mutiny*: Rush and Wray took the ship from him while he was out in the shuttle (Uni 1.12).
+  - *What broke him*: A man of his, pinned down and dying, asked him to end it; he did it with his hands (Uni 2.02, 2.06). He took to drink, and told Scott why (Uni 2.06).
+  - *His marriage*: He had been unfaithful to his wife with TJ, who was under his orders (Uni 1.13, 1.18). His wife left him, and in the end he blamed nobody but himself (Uni 1.18, 2.20).
+  - *The first choice*: Jack O'Neill had asked him before anybody else to lead the voyage, and he had said that he no longer had it in him (Uni 1.07).
+- **Eli Wallace** *(student)*: A young man who had left his studies, and who solved a proof of the Ancients hidden in a game; he was beamed up for it, and so came aboard Destiny (Uni 1.01).
+  - *Before*: He had left his great school, had last worked at a counter selling burgers, and worried how to pay for his mother's care; that is what they offered him (Uni 1.01).
+  - *What he does*: The flying eyes are his; he sends them ahead through the gate and keeps what they have seen (Uni 1.03, 1.08).
+  - *Ginn*: The girl of the Alliance with whom he had just fallen in love lent her body to somebody else for a day, and was killed by it (Uni 2.07).
+  - *The long sleep*: The plan was his (Uni 2.20). Eight beds were mended, one of them died at the last trial, and he is the one who stays awake to mend it (Uni 2.20).
+  - *His mother*: Maryann, ill and alone, would not believe that the stranger at her bedside was her son until she was brought aboard by the stones (Uni 2.04). He told her before the long sleep that it would be three years at the least (Uni 2.20).
+- **Matthew Scott** *(lieutenant)*: A young lieutenant of Destiny's crew, who leads its teams on other worlds (Uni 1.03, 2.02). When the ship's air was failing he followed a whirl of dust through a desert, found the lime that could mend it, and ran back with it to the gate (Uni 1.03).
+  - *His youth*: A priest had brought him up, whom he still sees when he is at the end of his strength, and who tells him to go on (Uni 1.03).
+  - *A son*: He went to find a girl he had known, and a boy of eight looked out at him from her window (Uni 1.09).
+  - *Left alone*: His parents died on the road when he was four, and the priest drank himself to death when he was sixteen (Uni 1.03).
+- **Chloe Armstrong** *(the senator's daughter)*: The daughter of a senator, cast away aboard Destiny with the crew; her father died to close a door that was losing the ship's air (Uni 1.02). The blue aliens began to make her one of theirs (Uni 1.11, 2.04, 2.06, 2.11).
+  - *On the aliens' ship*: She woke under water behind glass, with a thing on her brow through which they looked at her memories (Uni 1.11, 1.12).
+  - *Changing*: She was kept behind a locked door while she became something else, and Rush brought her sums to do, for she had grown better at them than he (Uni 2.04, 2.06). She called the aliens down on the ship herself, holding that it was the only chance, then went aboard theirs, and came back healed (Uni 2.11).
+  - *Fetching Rush*: While she was still changing she worked the ship better than anybody, and brought it back for Rush, left on a desert world (Uni 2.08).
+  - *What stayed with her*: Healed, she reckons the leaps by which the ship comes out beside her enemies (Uni 2.20).
+- **Alan Armstrong** *(senator)*: The search for the ninth chevron was paid for with money he had found, more than a thousand million dollars, and he had staked his career on it (Uni 1.01, 1.02). Hurt and dying, he shut himself up at gunpoint in the shuttle that was losing the ship's air, and closed its door from within (Uni 1.02).
+- **Ronald Greer** *(sergeant)*: The best soldier of Destiny's crew, hard, loyal, and afraid of very little (Uni 1.01, 1.15, 1.17). He gave Dale Volker one of his kidneys (Uni 2.14).
+  - *In a cell*: The crew's best soldier was locked up when the base was attacked; Young dropped the charges and gave him a gun (Uni 1.01).
+  - *His father*: He was shut in the dark as a child; later he dragged his mother out of their burning house while his father slept on (Uni 1.15).
+  - *The bomb in Washington*: In the body of a scientist, beside Camile Wray in that of a senator, he worked at a bomb which nobody else could reach, in rays that were killing those two bodies (Uni 2.13). Their owners came back into them to finish it (Uni 2.13).
+- **Tamara Johansen** *(medic; also TJ)*: The medic of Destiny's crew, and all the medicine that they have (Uni 1.01). She lost the child she was carrying when she was shot; it may live on a world that somebody made for them, or not (Uni 2.01, 2.09).
+  - *Against her will*: Her time was over two weeks before, and she should have been at a school in Seattle (Uni 1.02).
+  - *Her child*: After she was shot she woke in a cabin among snowy woods, with a girl in a cradle and an old friend who had stayed on that world (Uni 2.01). He showed her a cloud of light over the lake; back aboard, she saw the same cloud through the window (Uni 2.01).
+  - *Her own death*: From the films of Novus she learnt of what the other Tamara had died, and that it waits for her: a disease that takes the limbs first and leaves the mind, and our medicine has no answer to it (Uni 2.18, 2.20).
+  - *On Eden*: With child, she wished to stay there sooner than bring it up aboard, and Young talked her into coming back (Uni 1.13).
+- **Camile Wray** *(of the IOA)*: A woman of the Oversight Advisory, who aboard Destiny speaks for those who are no soldiers (Uni 1.12).
+  - *Taking the ship*: She and Rush seized half of it, and asked the soldiers to give up their arms and obey a civil authority (Uni 1.12). She said that Young had left her no choice (Uni 1.12).
+  - *Before that*: At the inquest on a death aboard she took the clear suspect to be Greer (Uni 1.10).
+  - *Sharon*: Her companion waits for her on Earth; they have an evening together whenever the stones allow it (Uni 1.09, 2.04). Once she came home in the body of Amanda Perry, who cannot move (Uni 1.16).
+  - *On Novus*: The other Camile wrote the law of the settlers, was twice chosen to lead them, and outlived them all (Uni 2.18).
+- **Adam Brody, Dale Volker and Lisa Park** *(scientists; also Brody, Volker, Park)*: Three scientists of Destiny's crew: Brody makes spirits for the rest, Volker lives by a kidney of Greer's, and Park loses her sight to a sun (Uni 1.16, 2.14, 2.19).
+- **Vanessa James** *(lieutenant)*: A lieutenant of Destiny's crew, one of the steady ones on every watch (Uni 1.01, 2.19). It was thought that one of the blue aliens had come aboard in her body, by the stones, and broken an engine (Uni 1.16).
+  - *What the tick showed her*: Matthew Scott dead by her own hand, while he stood before her (Uni 1.17).
+  - *A drone*: She called one to herself with her radio, so that Varro could shoot it from the dark (Uni 2.19).
+- **Hunter Riley** *(sergeant)*: The sergeant who worked the gate, first at Icarus Base and then aboard Destiny (Uni 1.01, 1.02). When the shuttle struck a mountain he was crushed under its wreck and could not be freed (Uni 2.02). Dying, he asked Everett Young to end it, and Young did (Uni 2.02, 2.06).
+- **Jeremy Franklin** *(scientist)*: A scientist of Destiny's crew, who sat down twice in the chair that joins a mind to the ship (Uni 1.10, 1.16). The first time left him without speech or movement (Uni 1.10). The second time frost covered the room, the ship flew on, and he was not there any more (Uni 1.16).
+- **Spencer** *(sergeant)*: A sergeant of Destiny's crew, who slept by means of pills; they ran out, and he shot himself (Uni 1.09, 1.10).
+  - *Before that*: He said aloud that he had never asked for this, and that all he wanted was to be off the ship (Uni 1.04).
+  - *His gun*: Rush took it away and hid it in the quarters of Everett Young, to have him suspected (Uni 1.10).
+  - *The truth*: Rush had wiped the film of it, but Eli Wallace keeps a copy of the last two days (Uni 1.10).
+- **Robert Caine** *(doctor)*: A man of faith, who stayed on Eden with a few others (Uni 1.13, 2.09).
+  - *Who wished to stay*: Eleven at first; Young spoke to his soldiers of their duty to those aboard, and had them back (Uni 1.13).
+  - *Their winter*: Cold killed them, most of them in the shuttle that they used as a shelter (Uni 2.09).
+  - *Brought back*: They came to Destiny knowing nothing of it, and each died again within days as he had died there (Uni 2.09). He remembered it at last, asked to see the stars once more, and Tamara Johansen sat with him (Uni 2.09).
+- **The soldiers of Destiny** *(soldiers; also Becker, Dunning, Gorman, Marsden, Reynolds)*: Those who stand guard, carry and cook aboard (Uni 1.02, 1.20, 2.02).
+  - *Becker*: Cook at the base, and cook on the ship, where he shares out what little there is (Uni 1.02, 1.04, 2.02).
+  - *Gorman*: He shot at the whirl of dust in a corridor, and it tore his face (Uni 1.06).
+  - *Dunning*: He would have given the prisoners no food, and was shot by Simeon at the door of the armoury, and lived (Uni 2.02, 2.08).
+  - *Reynolds*: Carried off by the beast of the wood with Tamara Johansen, he came back hurt but alive (Uni 2.16).
+  - *Marsden*: A corporal on many a first look at a world, dragged off by the beasts of the wood with Tasia (Uni 1.08, 1.09, 2.16).
+- **Curtis and Palmer** *(soldier and scientist; also Curtis, Palmer)*: Tired of the desert, they went through the gate to a world that the ship had locked out (Uni 1.03).
+  - *Who held the third*: Greer shot at the ramp, and Jeremy Franklin stayed (Uni 1.03).
+  - *What became of them*: Eli Wallace called them by radio, and nobody answered (Uni 1.03).
+- **Amanda Perry** *(doctor)*: A scientist of Earth, unable to move since childhood, who walks in the bodies lent to her: for a moment that of Vanessa James, then that of Camile Wray, at last that of Ginn (Uni 1.16, 2.07). She lives on in the ship (Uni 2.14, 2.15).
+  - *Lent a body*: The stones let her feed herself for the first time since she was nine, and walk beside Rush, who calls her Mandy (Uni 1.16).
+  - *Working from afar*: While he was stuck aboard a strange ship, he held up his sums to a camera and she did them for him, in the body of Ginn (Uni 2.07).
+  - *In the ship*: She made a dream in which she and Rush could touch each other, and could not find the way to let him out of it (Uni 2.15). Eli Wallace had to shut her away (Uni 2.15).
+- **Ginn** *(of the Lucian Alliance)*: A girl of the Lucian Alliance who came over to Destiny's crew, and whom Eli Wallace loved (Uni 2.01, 2.07). It was she who shot Dannic, and gave the ship back (Uni 2.01). She was killed while Amanda Perry had her body, and is kept in the ship with her (Uni 2.07, 2.08, 2.14, 2.15).
+  - *What she brought*: She had studied the Ancients' machines for over a year before the attack, and showed Eli Wallace what he had left out of his sums (Uni 2.06).
+  - *What it cost her*: People of her own world were planning to strike at Earth, and she agreed to be questioned there by the stones (Uni 2.07). Simeon killed her while her mind was away (Uni 2.08, 2.14).
+  - *Afterwards*: She awoke in Chloe Armstrong, not knowing that she was dead (Uni 2.14). To save Rush she told Eli to shut her away with Amanda Perry, where he could not reach her again (Uni 2.15).
+  - *How they took her*: The warlords burnt the farms of her world; two years before, they took her at gunpoint, and would have killed her family had she refused (Uni 2.02).
+- **David Telford** *(colonel)*: A colonel of Earth who wished to have Everett Young's place aboard Destiny, and had been turned by the Lucian Alliance (Uni 1.07, 1.18).
+  - *In Young's body*: He came aboard by the stones to carry out a rescue that Rush held to be a gamble with their lives (Uni 1.07). Back on Earth he went to Young's wife, to tell her things about her husband (Uni 1.09).
+  - *How he was turned*: The Alliance had the Goa'uld's art of turning a mind, and he had been its victim (Uni 1.18, 1.19). Rush saw his treason in a dream, from the time they had changed places (Uni 1.18). Young had the air drawn out of the room where he sat in Rush's body until he no longer breathed, then brought him back, and the hold on him was broken (Uni 1.19).
+  - *On the seed ship*: Left behind aboard one, he made friends of the Ursini, and came back flying it to Destiny's help (Uni 2.10).
+  - *Two of him*: When all tried to go home by the gate he alone arrived on Earth (Uni 2.12, 2.13). That one was the other Destiny's; ours died on her wreck, when that ship's Rush pushed him in anger against a live panel (Uni 2.12, 2.13).
+- **Varro** *(of the Lucian Alliance)*: A soldier of the Lucian Alliance, the best of those whom Destiny's crew took prisoner (Uni 1.20, 2.01). He stood up against his own side for them, and won their trust (Uni 2.01, 2.12).
+  - *Against his own*: He held Dannic back from killing the prisoners, and helped to give Young his ship again (Uni 2.01, 2.03).
+  - *Under guard*: He asked pardon for his people, and was told that they would be left on the first world fit to live on (Uni 2.02).
+  - *The hunter*: He had hunted with his brother as a boy, and offered to lead the search for those the beast had taken (Uni 2.16).
+  - *And TJ*: He helps her in the infirmary, and she laughs with him (Uni 2.13). Hers is the last face he sees before the long sleep (Uni 2.20).
+  - *His wife*: Anthian was killed three years before, when the shelter where she waited for the rain to stop fell in; she had never liked his being in the Alliance (Uni 2.03).
+  - *The bomb*: He drew for Camile Wray and Greer how his people build theirs, and how to undo it (Uni 2.13).
+- **Kiva, Simeon and Dannic** *(of the Lucian Alliance; also Kiva, Simeon, Dannic)*: Three of the Lucian Alliance who came to take Destiny from its crew, and died of it (Uni 1.19, 1.20, 2.01, 2.08).
+  - *Kiva*: She led them, and shot a prisoner named Rivers because she had been surprised in a corridor (Uni 1.20). She and David Telford drew on each other at the same instant, and she died of it (Uni 1.20, 2.01).
+  - *Dannic*: He took the command after her, would sooner lose the ship than give it up, and was shot from behind by Ginn (Uni 2.01).
+  - *Simeon*: He killed a guard and shot down others as he fled, and hid on a desert world (Uni 2.08). Rush drove a herd over him, then shot him, though he offered to tell what he knew (Uni 2.08).
+- **The Lucian Alliance aboard** *(people; also Koz, Tasia)*: The soldiers who came through from the second Icarus and took a part of the ship (Uni 1.19, 1.20).
+  - *What they wanted*: An old tale among them said that the nine signs lead to a power like that of gods (Uni 2.02).
+  - *Guarded*: Beaten, they were kept in a hold, and asked what they had to do to be free (Uni 2.02, 2.03).
+  - *Trusted*: When the crew was asked who would stay, two of them stepped forward with Varro (Uni 2.12). One named Tasia read the tracks of the beast in the wood, until others of its kind dragged her off (Uni 2.16).
+
+## Whom it met
+
+- **The blue aliens** *(people; also the Nakai)*: Thin and blue, they hunted Destiny long before we came aboard, and cannot get in (Uni 1.11, 1.12). They read minds in tanks of water (Uni 1.11). Nobody ever says their name (Uni 1.11, 2.06).
+  - *What they want*: The ship; they sent one word, in our own tongue, asking for surrender (Uni 1.11).
+  - *How they look within*: With a thing on the brow, through which the one who is looked at sees them too (Uni 1.11, 1.12).
+  - *A way in*: The stones were left unwatched after Vanessa James had used one, and it was thought that one of them had come aboard in her and broken the engine (Uni 1.16).
+  - *Against the drones*: Three of their ships came at the call of Chloe Armstrong, and many of the drones turned upon them (Uni 2.11).
+- **Ursini** *(people; also the small aliens of the seed ship)*: Small and wary, woken from sleep in a seed ship; their worlds are lost to the drones (Uni 2.03, 2.10, 2.11).
+  - *Their mistake*: They had woken the drones years before, as we did after them, and had fought them ever since (Uni 2.10).
+  - *With Telford*: He was afraid of them until he shared the dreams of their sleepers; from then on they trusted one another (Uni 2.10).
+  - *The colony*: With the drones quiet they called home at last, and the answer came in the drones' own tongue (Uni 2.11).
+  - *Their end*: The last of them drove the seed ship at the great ship of the drones, which gave Destiny time, and sent word that they were sorry (Uni 2.11).
+- **The drones** *(machines; also Berserker drones)*: Small ships led by one great one, which fly at whatever is not their own (Uni 2.10, 2.11, 2.19). A people long dead made them, with one order: to find the machines of others and destroy them (Uni 2.11).
+  - *Who met them*: Another people had been at war with them, and hid some of their own in a seed ship to learn how to win; nobody came back for those (Uni 2.10).
+  - *How they hunt*: A gate at work draws them, wherever it is (Uni 2.19). Little can reach the great ship that commands them, which keeps its distance (Uni 2.11).
+  - *Set on each other*: Eli Wallace and Rush taught one of them to take the newcomers for the enemy, and it taught the others (Uni 2.11).
+  - *A city*: On a world settled long ago from Novus, a newspaper told how they had come from the sky and gone for the machines first (Uni 2.19).
+  - *Their watch*: Once their great ships could be followed from afar, one was seen near every gate ahead (Uni 2.20).
+- **The makers of Eden** *(beings; also the obelisk)*: Beings whom nobody has seen, who are thought to have made a young sun and its world where none should be, and to have set up a great pillar there (Uni 1.13). Those of the crew who stayed came back months later in a shuttle like new, died one after the other, and could not say by whom they had been sent (Uni 2.09).
+  - *What they made*: Rush held that the sun and its world had been set there after the seed ships had gone by (Uni 1.13).
+  - *The pillar*: It stands higher than the mountains about it, and sent a beam of light into space (Uni 1.13).
+  - *The last film*: Robert Caine, dying, called for help to a kino, and a great light took him (Uni 2.09).
+- **The whirl of dust** *(being)*: A living thing of a desert world, like a whirl of dust, which led Matthew Scott to the lime that the ship needed, and took water as its price (Uni 1.03).
+  - *Aboard*: Some followed Scott home and bred in the water tank; shot at, they cut like blades (Uni 1.06).
+  - *Sent home*: Tamara Johansen, who had killed none of them, lured them into a barrel of water and had it put through the gate (Uni 1.06). Before they left they made a face, and bowed it to Scott (Uni 1.06).
+- **Novus** *(world)*: A world peopled by the crew themselves, those of them whom a sun had thrown two thousand years back (Uni 2.17, 2.18). A black hole came near and tore it open, and its people left by ship (Uni 2.17, 2.18).
+  - *How it began*: The ones who were thrown back built shelters, looked for food and had children; Young, who had led them, lay dying very old with Chloe Armstrong and his grown son Steven beside him (Uni 2.18).
+  - *Two nations*: Some followed one of the first men to another land and called it Futura, and the two became enemies (Uni 2.17, 2.18).
+  - *What they left*: A hall deep under the ground with all that they had learnt in two thousand years, and the films of the first ones (Uni 2.18).
+  - *How they met us*: They know the crew's names and faces as those of their ancestors (Uni 2.17).
+  - *The settlers' ends*: Dale Volker was the first they buried, and Camile Wray the last alive (Uni 2.18).
+  - *The great ships*: Before the end the two nations built them together; they cannot outrun light, and need some two hundred years to reach the next world (Uni 2.18).
+  - *Cut off*: Some who had gone to look for another world lived there for thirty years with no news of home, and it was they whom Destiny found first (Uni 2.17).
+- **Tenera and Futura** *(nations; also Tenera, Tenara, Futura)*: The children's children of the thrown back, at odds over who was to blame for it (Uni 2.17). Tenera goes by the Testament, a book that some of the first ones are said to have written (Uni 2.17). Futura held it to be the fault of Eli, and waited for Rush to come with the ship and save them (Uni 2.17). Brody had given Futura its name (Uni 2.17).
+- **The beasts of the ruins** *(beasts)*: A maze of tunnels under dead stone buildings, with spiders in it a yard wide, their jaws full of teeth (Uni 1.14). Greer shot at one, and the roof came down between the four of them and the way out (Uni 1.14).
+- **The plants that heal and the ones that sting** *(plants)*: On Eden Tamara Johansen found some that take away pain (Uni 1.13). One growth, mostly under the ground, stings whoever comes near and spreads in the flesh, to burst at last into spores (Uni 2.05). Scott dreamt a whole life in a small town while it had him, and Chloe Armstrong's changed blood saved him (Uni 2.05).
+- **The creature in the wood** *(beast)*: A great hunter, as clever as those who track it: it drags two of the crew off alive to its den, and Greer goes after them (Uni 2.16). One of its kind died on a mine laid by Varro's people (Uni 2.16). It stopped before the fire that Tamara Johansen had lit in the den, and she took it that it knew a mind when it saw one; when Greer lowered his gun it let them go (Uni 2.16).
+
+- **The ticks** *(beasts)*: They fasten to the back of the neck, and whoever carries one sees what is not there (Uni 1.17).
+  - *Whom they took*: Those who had been on the last world: Scott talked with the son he had never met (Uni 1.17).
+  - *How they came off*: Pulled at, they strike their bearer down; a drop of venom from the beasts of the night jungle puts them to sleep (Uni 1.17).
+- **Worlds on Destiny's way** *(worlds)*: Those where she stopped without finding anybody (Uni 1.06, 1.08).
+  - *The ice*: Under a poison air Young and Scott cut water from a frozen fall (Uni 1.06). Scott slid into a crack, and Young would not leave him (Uni 1.06).
+  - *The night jungle*: Beasts like snakes come out after dark and bore through the body; a little of their venom heals the sickness that was in the water of the ice (Uni 1.08).
+  - *The crashed ship*: It lay in a dry valley, where Young struck Rush down and left him (Uni 1.10).
+  - *The tall beast*: It stands twenty feet high on two legs, and hunted Scott, Chloe and Eli to the gate (Uni 1.15).
+  - *The storm*: The Alliance put the crew off on a bare world as lightning came, and Varro after them for having spoken up for them (Uni 2.01).
+  - *The field of wrecks*: Ships without number, all that was left of a battle with the drones (Uni 2.10).

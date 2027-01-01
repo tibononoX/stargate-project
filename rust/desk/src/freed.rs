@@ -3,7 +3,9 @@
 //! one, stays where it was left.
 use base::sums::length;
 use sim::beat::{Asked, BEAT};
-use sim::freed::{self, Goes, Skies};
+use sim::drive::grows_in;
+use sim::freed::{self, Camera, Goes, Push, Skies};
+use sim::ship::FLIGHT;
 use sim::space::{Body, Which};
 use sim::views::eye_turn;
 use world::moment::{At, Chart};
@@ -27,6 +29,13 @@ pub struct Freed {
     stays: bool,
     /// Asked to stand where there is no ground, when.
     refused: Option<Instant>,
+    /// Which camera it is, and when it was last changed.
+    camera: Camera,
+    changed: Option<Instant>,
+    /// How fast it goes, tied or not; how the wheel was set at the last beat, and when it last changed that.
+    pace: freed::Pace,
+    share: f64,
+    wheeled: Option<Instant>,
 }
 /// A body looked at out there: its place on the system's map, how far its ground is, m, how far right and up of the middle of the view it is (1 at
 /// the view's side) and how large.
@@ -37,12 +46,29 @@ pub struct Pointed {
     pub on: [f64; 2],
     pub large: f64,
 }
-/// So long it is told that there is no ground to stand on, s.
+/// So long it is told that there is no ground to stand on, s; and its speed, once the wheel is turned.
 const TOLD: f64 = 4.0;
+const WHEELED: f64 = 1.5;
+/// The wheel not touched (`Fly::over`): as fast as a ship.
+const SHARE: f64 = 0.5;
+/// Shift: so many times as fast.
+const FAST: f64 = 5.0;
 impl Freed {
     /// The sky's bodies as it was last told them; none before.
     pub(crate) fn bodies(&self) -> Option<&[Body]> {
         self.told.map(|_| &self.bodies[..])
+    }
+    /// On foot, in a seat, or as a run starts again: flying once more, it sets off from rest, where it looks.
+    pub(crate) fn rests(&mut self) {
+        self.pace.rests();
+        (self.camera, self.changed) = (Camera::Fly, None);
+    }
+    /// What the wheel asks, told as it changes.
+    fn asked(&mut self, share: f64) {
+        if self.share != 0.0 && share != self.share {
+            self.wheeled = Some(Instant::now());
+        }
+        self.share = share;
     }
 }
 
@@ -97,17 +123,66 @@ impl Flown {
         let (map, seed) = (&self.over.light.sky.system.map, self.over.place().mapped.facts.which.seed);
         ((id as usize) < map.bodies.len()).then(|| rules::names::body(map, &rules::names::star_of(seed), id as usize, &rules::names::gate_world(seed)))
     }
+    /// Another of its cameras: flying where it looks, over a body as over its ground, round one.
+    pub fn next_camera(&mut self) {
+        if !self.flies_free() || self.posed.is_some() || self.freed.stays {
+            return;
+        }
+        self.freed_told();
+        let axes = self.over.light.hour.heavens.axes;
+        let sky = Skies { bodies: &self.freed.bodies, axes: &axes };
+        let (at, looks) = place_of(&self.at, &self.over.under.chart, self.over.radius());
+        self.freed.camera = self.freed.camera.next(&sky, at, self.freed.out.is_some().then(|| looks[2].map(|c| -c)));
+        self.freed.changed = Some(Instant::now());
+    }
+    /// The wheel turned by so many notches: round a body, nearer to it; false: not that camera's.
+    pub fn camera_wheel(&mut self, by: f64) -> bool {
+        let free = self.flies_free();
+        match &mut self.freed.camera {
+            Camera::Round(r) if free => r.wheeled(by),
+            _ => return false,
+        }
+        true
+    }
+    /// Which camera it is, in a word: none, not flying freely.
+    pub fn camera(&self) -> Option<&'static str> {
+        (self.flies_free() && self.posed.is_none()).then_some(match self.freed.camera {
+            Camera::Fly => "Fly",
+            Camera::Over(_) => "Reference",
+            Camera::Round(_) => "Orbit",
+        })
+    }
+    /// The same and the body it goes by, as the screen says them: as long as there is one; else for a moment, once changed.
+    pub fn camera_shown(&self) -> Option<(&'static str, Option<u32>)> {
+        let (of, new) = (self.freed.camera.of(), self.freed.changed.is_some_and(|t| t.elapsed().as_secs_f64() < WHEELED));
+        self.camera().filter(|_| of.is_some() || new).map(|c| (c, of))
+    }
+    /// How far off the ground of that body it is, m.
+    pub fn camera_far(&self) -> Option<f64> {
+        let b = self.freed.camera.of().and_then(|id| self.freed.bodies.iter().find(|b| b.id == Some(id)))?;
+        let r = self.over.radius() + self.at.y;
+        Some(if b.key == Which::Home { self.high() } else { length([0, 1, 2].map(|k| self.at.up[k] * r - b.at[k])) - b.radius })
+    }
     /// The body the free camera points at, out in space: what it goes to, straight ahead.
+    /// (Not the one its camera goes by, which is told low in the view.)
     pub fn pointed(&self) -> Option<Pointed> {
         let (out, _) = self.freed.out.as_ref().filter(|_| self.is_out())?;
         let axes = self.over.light.hour.heavens.axes;
         let (at, looks) = out.eye(&Skies { bodies: &self.freed.bodies, axes: &axes });
         // (Not the world it is by: that is all there is under it.)
         let b = freed::pointed(&self.freed.bodies, at, looks[2].map(|c| -c)).filter(|b| length([0, 1, 2].map(|k| b.at[k] - at[k])) > 2.0 * b.radius)?;
+        if b.id == self.freed.camera.of() {
+            return None;
+        }
         let to = [0, 1, 2].map(|k| b.at[k] - at[k]);
         let [x, y, z] = looks.map(|w| w[0] * to[0] + w[1] * to[1] + w[2] * to[2]);
         let (far, wide) = (length(to), f64::from(self.wide()));
         Some(Pointed { id: b.id?, far: far - b.radius, on: [x / -z / wide, y / -z / wide], large: b.radius / far / wide })
+    }
+    /// How fast the free camera goes, m/s, and how many times as fast as a ship the wheel has it: as it goes or as the wheel is turned; else none.
+    pub fn free_speed(&self) -> Option<(f64, f64)> {
+        let (v, wheeled) = (self.freed.pace.now(), self.freed.wheeled.is_some_and(|t| t.elapsed().as_secs_f64() < WHEELED));
+        (self.camera().is_some() && (v > 0.0 || wheeled)).then_some((v, self.freed.share / SHARE))
     }
     /// Whether it may stand where it is: not out in space, where there is no ground (told so then).
     pub(crate) fn has_ground(&mut self) -> bool {
@@ -137,9 +212,19 @@ impl Flown {
     /// A beat of the free camera, `turn` how far it is turned left and down: true where it is out in space, all of it done here.
     pub(crate) fn goes_freely(&mut self, a: &Asked, turn: [f64; 2]) -> bool {
         self.freed_told();
+        self.freed.asked(a.speed);
         let r = self.over.radius();
-        if self.posed.is_some() || self.freed.stays || !freed::is_out(self.at.y, r, self.freed.out.is_some()) {
+        // (Its body gone from the sky, as another star's is come to: flying again.)
+        if self.freed.camera.of().is_some_and(|id| !self.freed.bodies.iter().any(|b| b.id == Some(id))) {
+            self.freed.camera = Camera::Fly;
+        }
+        let round = matches!(self.freed.camera, Camera::Round(_));
+        if self.posed.is_some() || self.freed.stays || !round && !freed::is_out(self.at.y, r, self.freed.out.is_some()) {
             (self.freed.out, self.freed.aims) = (None, None);
+            // (Low over a ground, it is that ground it flies over.)
+            if let (Camera::Over(id), Some(own)) = (&mut self.freed.camera, self.freed.bodies.iter().find(|b| b.key == Which::Home).and_then(|b| b.id)) {
+                *id = own;
+            }
             // (Come down leaning, looking straight at the ground: level again as it is moved.)
             if self.at.roll != 0.0 && self.posed.is_none() && (a.go != [0.0; 3] || turn != [0.0; 2]) {
                 self.at.roll = if self.at.roll.abs() < 1e-3 { 0.0 } else { self.at.roll * (1.0 - 3.0 * BEAT) };
@@ -148,33 +233,50 @@ impl Flown {
         }
         let (chart, axes) = (self.over.under.chart, self.over.light.hour.heavens.axes);
         let sky = Skies { bodies: &self.freed.bodies, axes: &axes };
-        let mut out = self.freed.out.filter(|(_, was)| *was == self.at).map_or_else(
-            || {
-                let (p, looks) = place_of(&self.at, &chart, r);
-                freed::Freed::new(p, looks, &sky)
-            },
-            |(out, _)| out,
-        );
-        if a.go[2] > 0.0 {
+        let kept = self.freed.out.filter(|(_, was)| *was == self.at).map(|(out, _)| out);
+        let mut out = kept.unwrap_or_else(|| {
+            let (p, looks) = place_of(&self.at, &chart, r);
+            // (Put elsewhere, it is as far off the body it goes round as it is now.)
+            if let (Camera::Round(was), true) = (&self.freed.camera, self.freed.out.is_some()) {
+                let b = self.freed.bodies.iter().find(|b| b.id == Some(was.of));
+                self.freed.camera = b.and_then(|b| freed::Round::new(b, p)).map_or(Camera::Fly, Camera::Round);
+            }
+            freed::Freed::new(p, looks, &sky)
+        });
+        if round {
+            self.freed.aims = self.freed.camera.of();
+        } else if a.go[2] > 0.0 {
             let (at, looks) = out.eye(&sky);
             self.freed.aims = freed::pointed(sky.bodies, at, looks[2].map(|c| -c)).map_or(self.freed.aims, |b| b.id);
         }
-        out.step(&Goes { go: a.go, turn, share: a.speed * if a.fast { 5.0 } else { 1.0 } }, &sky, BEAT);
+        let times = if a.fast { FAST } else { 1.0 } * if round { 1.0 } else { a.speed / SHARE };
+        out.step(&Goes { go: a.go, turn, times }, &sky, (BEAT, &mut self.freed.pace), &mut self.freed.camera);
         let (p, looks) = out.eye(&sky);
         self.at = eye_of(p, looks, &chart, r);
         self.over.follow(&mut self.at);
         self.freed.out = Some((out, self.at));
         true
     }
-    /// A beat of it tied to its world: by how high over the ground it is.
+    /// A beat of it tied to its world: as fast as a ship so high over its ground, gone along the land.
     pub(crate) fn goes_tied(&mut self, a: &Asked) {
-        if a.go == [0.0; 3] {
+        let much = length(a.go);
+        if much == 0.0 && self.freed.pace.now() == 0.0 {
             return;
         }
-        // (How far up it goes: ahead where it looks, and its own up.)
-        let (rises, whole) = (-self.at.pitch.sin() * a.go[2] + self.at.pitch.cos() * a.go[1], length(a.go).max(1.0));
-        let by = a.speed * if a.fast { 5.0 } else { 1.0 } * self.high().max(20.0) * freed::climbs(self.high(), rises / whole) * BEAT;
-        self.at = self.at.flown(&self.over.under.chart, a.go.map(|v| v * by), self.over.radius());
+        let (chart, axes, r) = (self.over.under.chart, self.over.light.hour.heavens.axes, self.over.radius());
+        let frame = chart.frame(self.at.up);
+        let sky = Skies { bodies: &self.freed.bodies, axes: &axes };
+        let (look, [s, c]) = (self.at.in_sky(), [self.at.yaw.sin(), self.at.yaw.cos()]);
+        let [right, up, ahead] = a.go;
+        let on = [look[0] * ahead + c * right, look[1] * ahead + up, -look[2] * ahead - s * right];
+        let far = length(on);
+        let way = if far > 0.0 { sky.to_stars([0, 1, 2].map(|i| (0..3).map(|k| frame[k][i] * on[k]).sum::<f64>() / far)) } else { self.freed.pace.way() };
+        let p = self.at.up.map(|v| v * (r + self.at.y));
+        let [most, left] = freed::allows(sky.bodies, p, sky.to_land(way), Some(self.high()));
+        let times = a.speed / SHARE * if a.fast { FAST } else { 1.0 };
+        let v = self.freed.pace.on(&Push { way, much, most, left, grows: grows_in(sky.bodies, p, &FLIGHT), times }, BEAT);
+        let v = sky.to_land(v);
+        self.at = self.at.gone(&chart, frame.map(|f| (f[0] * v[0] + f[1] * v[1] + f[2] * v[2]) * BEAT), r);
     }
     /// Another world of its system is the one flown over from now on, its hour told: the eye where it was among the stars.
     pub(crate) fn freed_over(&mut self) {

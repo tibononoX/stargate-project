@@ -26,7 +26,7 @@ A planet's map [C: `world/src/map/mod.rs` `GlobeMap`; D: `rust/docs/systems/a-pl
 | How much its woods hide the ground | From afar's pages | the Planet Viewer's step "its woods' cover" |
 | What glows by night | Per world | `numbers/glows.rs` |
 | The weather now: clouds, rain, wind | On the card, whole and finer round the eye | [the weather's map](../../../rust/docs/systems/the-weathers-map.md) |
-| Its sights: fifteen kinds, the greatest few of each | A list | `world/src/tiles/sights.rs` |
+| Its sights: fifteen kinds, the greatest few of each, and a few caves | A list | `world/src/tiles/sights.rs` |
 | What would harm a person there | Per world | `SurvivalProblem`, read by `map/place.rs` |
 
 **The kind of rock is one for a whole world**, not by place: the geology layer names it at the head of its key, and shows by place what the game does know there: its crust, its age, and how its ground was laid.

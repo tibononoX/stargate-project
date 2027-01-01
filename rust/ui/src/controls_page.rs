@@ -78,7 +78,7 @@ fn search(ui: &mut Ui, pick: &mut Pick) {
             (pick.find, pick.slot) = (!pick.find, None);
         }
         if let Some(f) = &pick.found {
-            ui.label(egui::RichText::new(format!("What {} does", controls::bound_name(f))).font(look::read(1.0)).color(AMBER));
+            ui.label(egui::RichText::new(format!("What {} does", controls::bound_name(f, &pick.caps))).font(look::read(1.0)).color(AMBER));
         }
         if (pick.found.is_some() || !pick.search.is_empty()) && look::button(ui, "Clear", true, false).clicked() {
             (pick.found, pick.search) = (None, String::new());
@@ -171,7 +171,7 @@ fn key_row(ui: &mut Ui, c: &Controls, pick: &mut Pick, seek: &Seek, (name, help)
         let (r, _) = ui.allocate_exact_size(vec2(NAME, 2.25 * UNIT), Sense::hover());
         ui.painter().text(pos2(r.left() + 0.6 * UNIT, r.center().y), egui::Align2::LEFT_CENTER, name, look::read(1.0), if lit { CYAN } else { TEXT });
         let waits = pick.slot == Some(slot);
-        let text = if waits { "Press a key...".into() } else { bound.first().map_or("+".into(), controls::bound_name) };
+        let text = if waits { "Press a key...".into() } else { bound.first().map_or("+".into(), |b| controls::bound_name(b, &pick.caps)) };
         if line(ui, KEY, &text, None, waits).clicked() {
             ask(pick, slot);
         }
@@ -181,17 +181,19 @@ fn key_row(ui: &mut Ui, c: &Controls, pick: &mut Pick, seek: &Seek, (name, help)
 
 /// What a key does, said for each of the game's own (`OWN`) and on foot.
 const KEY_HELP: &str = "Its key: click it, then press another. Esc keeps the one it has.";
-const OWN_HELP: [&str; 5] = [
+const OWN_HELP: [&str; 7] = [
     "What is in front of you: the gate's ring, the DHD, the jumper's seat and ramp. At the jumper's controls, held: the cursor, to pick a row of its displays or mark a place of the land. Its key: click it, then press another.",
     "The next way of seeing: from behind, near or far, or through one's own eyes. On a controller, View tapped. Its key: click it, then press another.",
     "The star map: the ground round you, the system, the galaxy. On a controller, View held; pressed again, it shuts. Its key: click it, then press another.",
     "The address book: the worlds and their addresses. At the jumper's controls, its power up, a key that is also its displays' is theirs. Its key: click it, then press another.",
     "Your flashlight on or off, anywhere: a lamp on your vest, its beam where you look, or where you face seen from behind. At the jumper's controls, if the headlight has the same key, that key is the headlight's. Its key: click it, then press another.",
+    "On foot, a mark on the place in the middle of your view, near or far; in a cave, where you stand. Its card on the star map names it, and puts it on the compass. Its key: click it, then press another.",
+    "A line to type commands in: another world, the hour, the gate dialled. What can be typed is told over it. At first the key left of 1. Its key: click it, then press another.",
 ];
 
 /// On foot (today's "On foot"): a key each, the game's own keys after them (the view's is the camera's); all back to the game's.
 fn on_foot(ui: &mut Ui, c: &mut Controls, pick: &mut Pick, seek: &Seek) -> bool {
-    let own = [0, 2, 3, 4];
+    let own = [0, 2, 3, 4, 5, 6];
     let key = |s: Slot| controls::get(c, s).into_iter().collect::<Vec<_>>();
     let any = FOOT.iter().enumerate().any(|(i, n)| seek.hit(n, &key(Slot::Foot(i)))) || own.iter().any(|i| seek.hit(OWN[*i], &key(Slot::Own(*i))));
     if !part(ui, pick, seek, 0, "On foot", any) {
@@ -397,7 +399,7 @@ fn displays(ui: &mut Ui, c: &mut Controls, pick: &mut Pick, seek: &Seek) -> bool
 }
 
 /// What each of the jumper's buttons does (today's), then its displays'.
-const BUTTON_HELP: [&str; 28] = [
+const BUTTON_HELP: [&str; 29] = [
     "In either pilot's seat: its engine on, or off; the rest of it stays powered. Off in the air, it falls as it was going until it is on again; off in space, it keeps the speed it had and drifts on, round the planet, the moon or the sun that holds it. On again, it is in the mode it had, hover or flight; in hover if it came to rest on the ground.",
     "In either pilot's seat, its engine on: hover, its pods in, its speeds low near the ground; or flight, its pods out, on ahead at its least speed by itself, faster with its throttle: up to 500 m/s low over the land, more the higher it climbs. In space, out of flight it goes to orbit: its pods in, it keeps the speed it had, and its ways push it gently, to fine-tune its path.",
     "A throttle with its full range one way (tune it, Full range): ahead, or back, each press, in hover. Bind a key, a button or an axis (pressed from half its way on): none by default.",
@@ -409,27 +411,28 @@ const BUTTON_HELP: [&str; 28] = [
     "In the display the keys are for: the row above. While a display is out, a key or a button that is also one of the jumper's is the display's; one that flies the jumper stays the flight's.",
     "In the display the keys are for: the row below. The mouse's wheel does both; in Reference Body, it brings it nearer or farther.",
     "In the display the keys are for: what is under the jumper, back along the way ahead, or the clear place before.",
-    "In the display the keys are for: what is under the jumper, on along the way ahead, or the next clear place; where to go, the details of the place in hand shown, or put away. On the ship's own screen (Where to go, the gear, Ship), both ways: less or more of the lights in hand, held on; a door shut or open.",
+    "In the display the keys are for: what is under the jumper, on along the way ahead, or the next clear place; where to go, the details of the place in hand shown, or put away. On the ship's display, its systems and its settings, both ways: less or more of the lights or the setting in hand; a door shut or open.",
     "In the display the keys are for: go to the place in hand, or no more (held on a mark of yours, the mark is taken off); turn the part of the jumper in hand on or off; mark the place under you, or be shown the way down to the clear place in hand. On the ship's own screen: open or close the list in hand, put lights out or back as they were, open or shut a door.",
-    "Where to go, called or put away by itself: every star, planet and moon, and on the world you are close to its gate, your marks and its places. Bind a key, a button or an axis: none by default.",
+    "Where to go, called or put away by itself: one list of every star, planet and moon, and on the world you are close to its gate, your marks and its places. Its filter, the funnel over it, takes any type out. Bind a key, a button or an axis: none by default.",
     "The jumper's own display, called or put away by itself: its power, its lights, its ramp. Bind a key, a button or an axis: none by default.",
     "Called or put away by itself. Near the ground: the land ahead, or the ground to land on. In space: the body whose pull holds you, a world, a moon or its star, how high you are over it and whether you stay up, come down or leave. Bind a key, a button or an axis: none by default.",
-    "In either pilot's seat, seeing the jumper from outside (V): its HUD there, on or off. It stays as you leave it; Where to go has it too, under the gear.",
+    "In either pilot's seat, seeing the jumper from outside (V): its HUD there, on or off. It stays as you leave it; the ship's display has it too, in its settings.",
     "In either pilot's seat, from outside (V), held: the mouse, the right stick or the arrows turn the view round the ship, which flies on as it was. Let go, it comes back behind; tapped, it stays till the next tap. The mouse's wheel brings it nearer or farther. A controller's button for it is clicked, on till the next click.",
-    "In either pilot's seat, its HUD on: what it lays on the ground itself. Each press: all of it (where the jumper may set down, the ring sent out as Reference Body is called, what is written along rivers and ranges from high up); its landing outline alone; none. It stays as you leave it; Where to go has it too, under the gear.",
+    "In either pilot's seat, its HUD on: what it lays on the ground itself. Each press: all of it (where the jumper may set down, the ring sent out as Reference Body is called, what is written along rivers and ranges from high up); its landing outline alone; none. It stays as you leave it; the ship's display has it too, in its settings.",
     "In a display: the one the keys are for put away; on the ship's own screen, first out of the list one is in.",
-    "Which places are listed in Where to go, the options' pages, the map's levels: the one to the left. While that display is out, a key or a button that also flies the jumper is this one's.",
+    "Where to go's pages (its list; its filter, which says what types are listed), the ship's (how it stands, its systems, its settings), the options' pages, the map's levels: the one to the left. While one of those displays is out, a key or a button that also flies the jumper is this one's.",
     "The same, the one to the right.",
-    "In either pilot's seat: whether the jumper keeps itself off the ground in flight mode, 7 m over the land and the treetops at least. Off, it goes where you point it, into the ground too; its mode is then amber on its HUD. It stays as you leave it; Where to go has it too, under the gear.",
+    "In either pilot's seat: whether the jumper keeps itself off the ground in flight mode, 7 m over the land and the treetops at least. Off, it goes where you point it, into the ground too; its mode is then amber on its HUD. It stays as you leave it; the ship's display has it too, in its settings.",
     "In either pilot's seat, Reference Body out: the land ahead, the ground to land on or the body you go round, seen from nearer, a step each press. The mouse's wheel does it too while the keys are for that display.",
     "The same, seen from farther, a step each press.",
     "In either pilot's seat, in space mode: the throttle gentler, or as it was. On, the jumper gains and loses speed a little at a time, the less the throttle is open the finer, to come to an orbit as you mean it; the HUD then says PRECISION in place of SPACE. It is off again once you leave space.",
-    "In either pilot's seat, its HUD on: in the dark, the edges of hills and woods drawn over the land, in the ship's own colours. Nothing of it shows by day or in space. It stays as you leave it; Where to go has it too, under the gear.",
+    "In either pilot's seat, its HUD on: in the dark, the edges of hills and woods drawn over the land, in the ship's own colours. Nothing of it shows by day or in space. It stays as you leave it; the ship's display has it too, in its settings.",
     "In either pilot's seat of the Tel'tak, hovering: its landing gear in, or out, its skids and the panels of both its sides together, whatever its wings do. It is in in flight mode, and comes out by itself near the ground. Its hatch opens only once the gear is out, and is shut before the gear goes in.",
+    "In either pilot's seat, its HUD on: where to go is what the ship's nose points at, a planet, a moon, a star, the gate, a mark of yours or a place of the land, the nearest to it. Pressed again on the same one: no more. A controller's A does it while no display is out.",
 ];
 
-fn named(p: &Option<sim::binds::Press>) -> String {
-    p.clone().map_or("-".into(), |p| controls::bound_name(&Bound::Press(p)))
+fn named(p: &Option<sim::binds::Press>, caps: &controls::Caps) -> String {
+    p.clone().map_or("-".into(), |p| controls::bound_name(&Bound::Press(p), caps))
 }
 
 /// A flight axis's binds: a line each (a pair of keys pressed to bind both again; a stick opened to tune it), its cross; then + Axis, + Keys.
@@ -444,14 +447,14 @@ fn axis_binds(ui: &mut Ui, c: &mut Controls, pick: &mut Pick, axis: usize) -> bo
                 AxisBind::Keys(minus, plus) => {
                     let ways = [false, true].map(|plus| Slot::AxisKey { axis, bind, plus });
                     let waits = ways.iter().position(|s| pick.slot == Some(*s));
-                    let text = waits.map_or_else(|| format!("{} / {}", named(minus), named(plus)), |w| format!("{}: press a key, a button or an axis...", WAYS[axis][w]));
+                    let text = waits.map_or_else(|| format!("{} / {}", named(minus, &pick.caps), named(plus, &pick.caps)), |w| format!("{}: press a key, a button or an axis...", WAYS[axis][w]));
                     if line(ui, wide, &text, None, waits.is_some()).clicked() {
                         pick.slot = if waits.is_some() { None } else { Some(ways[0]) };
                     }
                 }
                 AxisBind::Axis(source, _) => {
                     let open = pick.open == Some(Open::Bind(axis, bind));
-                    if line(ui, wide, &controls::bound_name(&Bound::Source(source.clone())), Some(open), false).clicked() {
+                    if line(ui, wide, &controls::bound_name(&Bound::Source(source.clone()), &pick.caps), Some(open), false).clicked() {
                         pick.open = if open { None } else { Some(Open::Bind(axis, bind)) };
                     }
                 }
@@ -496,7 +499,7 @@ fn button_binds(ui: &mut Ui, c: &mut Controls, pick: &mut Pick, button: usize) -
         let slot = Slot::Button { button, index };
         ui.horizontal(|ui| {
             let waits = pick.slot == Some(slot);
-            let text = if waits { "Press a key, a button or an axis...".into() } else { controls::get(c, slot).map_or("-".into(), |b| controls::bound_name(&b)) };
+            let text = if waits { "Press a key, a button or an axis...".into() } else { controls::get(c, slot).map_or("-".into(), |b| controls::bound_name(&b, &pick.caps)) };
             if line(ui, ui.available_width() - 2.6 * UNIT, &text, None, waits).clicked() {
                 ask(pick, slot);
             }

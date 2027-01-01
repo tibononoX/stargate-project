@@ -29,7 +29,7 @@ impl crate::flown::Flown {
             // (Gone over to by ship, so high over its land that none of it would be seen: made on a job's thread, there long before it is.)
             if self.far_over() {
                 let ago = self.dialled;
-                let asked = self.others.gate_made.get_or_insert_with(|| crate::gate_ahead::made(card, pool, which.seed, Some(ago)));
+                let asked = self.others.gate_made.get_or_insert_with(|| crate::gate_ahead::made(card, pool, which.seed, Some((ago, self.own))));
                 match asked.take() {
                     State::Waiting => return scene.gate_told(&card.queue, None, false),
                     State::Done(g) => (*gated, self.others.gate_made) = (g, None),
@@ -48,7 +48,7 @@ impl crate::flown::Flown {
         let f = &self.moment.frame;
         let three = |v: base::num::V3<f32>| [f64::from(v.x), f64::from(v.y), f64::from(v.z)];
         let light = Light { from: three(f.u_sunTo), direct: three(f.u_direct), ambient: three(f.u_ambient) };
-        let size = scene.size();
+        let size = scene.drawn_size();
         let now = self.when.played;
         let Some(gated) = gated else { return };
         gated.footing = self.posed.unwrap_or_default().footing();
@@ -70,7 +70,7 @@ impl crate::flown::Flown {
         }
         let here = chart.at_gate.then(|| Seen { eye, axes: crate::dhd_hand::view_axes(&self.at), px: focal, size: (f64::from(size[0]), f64::from(size[1])), light, foot: gated.foot });
         // (Its machine, a frame on: what the gate and its DHD show of it.)
-        let dialled = gated.dialled.get_or_insert_with(|| crate::dialled::Dialled::new(which.seed, self.dialled));
+        let dialled = gated.dialled.get_or_insert_with(|| crate::dialled::Dialled::of(crate::dialling::Dialling::with(which.seed, self.own), self.dialled));
         if let Some(dhd) = &mut gated.dhd {
             // (Used by hand on foot: `dhd_hand.rs`.)
             if let (true, Some(high), true) = (chart.at_gate, gated.dhd_high, self.walks && !self.seated) {

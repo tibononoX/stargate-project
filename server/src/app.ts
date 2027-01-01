@@ -11,6 +11,7 @@ import type { Config } from './config.js';
 import type { Repositories } from './db/repositories.js';
 import { downloadPages } from './download.js';
 import { FRIENDS_PATH, friendsPage, noFriends } from './friends.js';
+import { LORE_PATH, lorePage } from './lore.js';
 import { errorHandler, HttpError } from './http.js';
 import { consoleMailer, smtpMailer, type Mailer } from './mail/mailer.js';
 import { givePage, publicKey, releases, RELEASES_PATH, type Branch, type Releases } from './releases.js';
@@ -67,6 +68,7 @@ export function createApp(config: Config, deps: AppDeps) {
   if (config.releasesKey) app.use(`${RELEASES_PATH}/dev`, line('dev', 'releases-dev', config.releasesKey).router);
   const sent = config.releasesKey ? line('live', 'releases', config.releasesKey) : null;
   if (sent) app.use(RELEASES_PATH, sent.router, downloadPages({ sent }));
+  app.use(LORE_PATH, lorePage());
   app.use(express.json({ limit: '16kb' }));
 
   app.use(

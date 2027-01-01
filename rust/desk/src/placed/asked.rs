@@ -16,6 +16,7 @@ impl Flown {
     /// Its frame, one's own places round the eye.
     pub(crate) fn placed_beat(&mut self, pool: &Pool) {
         self.placed.beat((!self.whole).then_some(pool), &self.over.under.place, self.at.up);
+        self.marks_looked_at();
         self.sights_beat(pool);
         self.destined_beat(self.when.since);
     }
@@ -27,6 +28,7 @@ impl Flown {
         let (places, system) = (&mut self.hud.modes.places, &self.over.light.sky.system);
         (places.since, places.me) = (self.when.since, system.me);
         places.of(self.over.place(), (!self.whole).then_some(pool), &system.map);
+        places.caves_met(&self.caved, self.at.up);
     }
     /// The jumper's displays: what they asked of the marks done; those there are now told to them.
     pub(crate) fn marks_beat(&mut self) {
@@ -36,6 +38,7 @@ impl Flown {
             match a {
                 Asks::Off(id) => self.placed.does(Change::Gone(id)),
                 Asks::Go(of) => self.list_goes(of),
+                Asks::Ahead => self.goes_ahead(),
                 Asks::Came => self.come_there(),
                 Asks::Made(at, fact) => {
                     let [lat, lon] = lat_lon(place, at);
@@ -61,10 +64,11 @@ impl Flown {
             go.marks_are(told, order.iter().filter_map(|o| mark(o.1)), |id| p.marks.get(id).is_some());
         }
         self.list_told();
+        self.ahead_told();
     }
     /// What the screens are lent of them for a frame: held longer, a change to them would copy them all.
     pub fn places_lent(&self) -> ui::Places {
-        ui::Places { marks: Some(self.placed.marks.clone()), land: land(), made: self.placed.last, going: self.placed.going.told(self) }
+        ui::Places { marks: Some(self.placed.marks.clone()), land: land(), made: self.placed.last, going: self.placed.going.told(self), said: self.placed.said }
     }
     /// What the screens asked of one's own places done; the systems bookmarked in the settings of before put in the store. Whether those settings changed.
     pub fn places_asked(&mut self, asked: Vec<ui::Placing>, stars: &mut Vec<u32>, size: [u32; 2]) -> bool {

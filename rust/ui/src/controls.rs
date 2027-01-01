@@ -2,15 +2,17 @@
 //! game's own keys beside them; each place a key or a stick is bound to is a `Slot`, read and set the same way, named as the player says it.
 use sim::binds::{AxisBind, Binds, DEAD, Key, Looks, Press, Source, TUNING, Tuning, Way};
 
-/// The game's own keys, beside the binds: what uses what one stands by, the next way of seeing, the star map, the address book.
-pub const OWN: [&str; 5] = ["Use", "Change the view", "Star map", "Address book", "Flashlight"];
+/// The game's own keys, beside the binds: what uses what one stands by, the next way of seeing, the star map, the address book, his flashlight, a place marked by looking at it, the console.
+pub const OWN: [&str; 7] = ["Use", "Change the view", "Star map", "Address book", "Flashlight", "Mark a place", "Console"];
+/// The console's among them.
+pub const CONSOLE: usize = 6;
 /// Their keys at first: today's game's.
-pub const OWN_KEYS: [&str; 5] = ["KeyF", "KeyV", "KeyM", "KeyH", "KeyT"];
+pub const OWN_KEYS: [&str; 7] = ["KeyF", "KeyV", "KeyM", "KeyH", "KeyT", "KeyP", "Backquote"];
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Controls {
     pub binds: Binds,
-    pub own: [Key; 5],
+    pub own: [Key; 7],
     /// How fast the mouse turns one's head, beside the game's own (1).
     pub look: f32,
     /// Looking round with the arrows and the sticks, and the mouse's up and down.
@@ -65,7 +67,7 @@ pub const FOOT: [&str; 8] = ["Forward", "Back", "Left", "Right", "Sprint (held)"
 pub const AXES: [&str; 8] = ["Forward / back", "Left / right", "Up / down", "Yaw (nose left / right)", "Pitch (nose down / up)", "Roll (left / right)", "Turn the view left / right", "Turn the view down / up"];
 /// Each pair's two ways, as they are said: the minus, the plus.
 pub const WAYS: [[&str; 2]; 8] = [["Back", "Forward"], ["Left", "Right"], ["Down", "Up"], ["Left", "Right"], ["Down", "Up"], ["Left", "Right"], ["Left", "Right"], ["Down", "Up"]];
-pub const BUTTONS: [&str; 28] = [
+pub const BUTTONS: [&str; 29] = [
     "Engine on / off",
     "Hover / flight mode",
     "Throttle reverse",
@@ -94,10 +96,11 @@ pub const BUTTONS: [&str; 28] = [
     "Precision mode, on / off",
     "Night vision, on / off",
     "Landing gear in / out",
+    "Select what's ahead",
 ];
 
 /// Those of the ship itself, that are told with its first ones.
-pub const IN_FLIGHT: [usize; 4] = [sim::binds::GEAR, sim::binds::ORBIT, sim::binds::AVOIDS, sim::binds::PRECISION];
+pub const IN_FLIGHT: [usize; 5] = [sim::binds::AHEAD, sim::binds::GEAR, sim::binds::ORBIT, sim::binds::AVOIDS, sim::binds::PRECISION];
 
 /// The rows of the list, in the order it shows them.
 pub fn rows(c: &Controls) -> Vec<Row> {
@@ -201,9 +204,21 @@ pub fn set(c: &mut Controls, s: Slot, b: Option<Bound>) {
     }
 }
 
-/// A key's name as it is written on it: `KeyW` W, `ShiftLeft` Left Shift.
-pub fn key_name(k: &Key) -> String {
+/// The places told so: the others' names are the same on every keyboard.
+pub const CAPPED: [&str; 37] = [
+    "KeyA", "KeyB", "KeyC", "KeyD", "KeyE", "KeyF", "KeyG", "KeyH", "KeyI", "KeyJ", "KeyK", "KeyL", "KeyM", "KeyN", "KeyO", "KeyP", "KeyQ", "KeyR", "KeyS", "KeyT", "KeyU", "KeyV", "KeyW",
+    "KeyX", "KeyY", "KeyZ", "Comma", "Period", "Semicolon", "Quote", "Slash", "Backslash", "BracketLeft", "BracketRight", "Minus", "Equal", "Backquote",
+];
+/// What is written on the letters' and the signs' keys of the player's own keyboard, by the keys' places: told by the window; none told, an American one's.
+#[derive(Clone, Debug, Default)]
+pub struct Caps(pub Vec<(&'static str, char)>);
+
+/// A key's name as it is written on it: `KeyW` W (Z on a French keyboard), `ShiftLeft` Left Shift.
+pub fn key_name(k: &Key, caps: &Caps) -> String {
     let code = k.code();
+    if let Some((_, c)) = caps.0.iter().find(|(at, _)| *at == code) {
+        return c.to_uppercase().collect();
+    }
     if let Some(l) = code.strip_prefix("Key").or(code.strip_prefix("Digit")) {
         return l.into();
     }
@@ -277,10 +292,10 @@ pub fn way_name(standard: bool, i: usize, way: Way) -> String {
     }
 }
 
-pub fn bound_name(b: &Bound) -> String {
+pub fn bound_name(b: &Bound, caps: &Caps) -> String {
     let device = |d: &Option<std::sync::Arc<str>>| d.as_ref().map_or(String::new(), |n| format!("{n}: "));
     match b {
-        Bound::Press(Press::Key(k)) => key_name(k),
+        Bound::Press(Press::Key(k)) => key_name(k, caps),
         Bound::Press(Press::Button(d, i)) => format!("{}{}", device(d), button_name(d.is_none(), *i)),
         Bound::Press(Press::Axis(d, i, way)) => format!("{}{}", device(d), way_name(d.is_none(), *i, *way)),
         Bound::Source(Source::MouseX) => "Mouse across".into(),

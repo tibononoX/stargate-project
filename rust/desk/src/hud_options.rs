@@ -1,10 +1,10 @@
-//! What the jumper's options are, as its HUD goes by them (rust/docs/systems/the-jumpers-hud-displays.md): those its list shows (`displays/go/options.rs`), read from what
+//! What the jumper's options are, as its HUD goes by them (rust/docs/systems/the-jumpers-hud-displays.md): those its display shows (`displays/ship/options.rs`), read from what
 //! each sets and put back there; kept with the player's settings (`screened.rs`).
 use core::cell::Cell;
 
 use ui::settings::{Game, HUD_LIGHTS, OnLand, WorldNames};
 
-use crate::displays::go::options::{AVOIDS, BRINGS, DIMS, LIGHT, MANY, NAMES, NIGHT, ON_LAND, ORBITS, OUTSIDE, SCREENS, SHIP, Set};
+use crate::displays::ship::options::{AVOIDS, BRINGS, DIMS, LIGHT, MANY, NAMES, NIGHT, ON_LAND, ORBITS, OUTSIDE, SCREENS, Set};
 use crate::hud::Hud;
 
 /// How bright the HUD is, of 1; whether an option was turned from the list since the screens last looked, which keep it.
@@ -30,8 +30,8 @@ fn lit(light: f32) -> u8 {
 }
 
 impl Hud {
-    /// As it is at first, its displays put away, nowhere picked; kept: the options as they are, its small pictures on the card.
-    pub(crate) fn anew(&mut self, binds: &sim::binds::Binds) {
+    /// As it is at first, its displays put away, nowhere picked; kept: the options as they are, its small pictures on the card, its keys' names.
+    pub(crate) fn anew(&mut self) {
         let was = std::mem::take(self);
         let mut own = Game::default();
         was.options.turned.set(true);
@@ -39,15 +39,17 @@ impl Hud {
         self.kept(&own);
         // (One turned a moment ago is in the settings yet.)
         self.options.turned.set(true);
-        self.displays.small = was.displays.small;
-        self.displays.named(binds);
+        (self.displays.small, self.displays.keys) = (was.displays.small, was.displays.keys);
     }
     /// Before its list is laid: what was turned in it put to work, and each told it as it is now.
     pub(crate) fn options_told(&mut self) {
-        if let Some(one) = self.displays.go.turned.take() {
+        if let Some(one) = self.displays.ship.set.turned.take() {
             self.put(one);
         }
-        self.displays.go.set = self.set();
+        if core::mem::take(&mut self.displays.go.sifted) {
+            self.options.turned.set(true);
+        }
+        self.displays.ship.set.now = self.set();
     }
     /// Each option as it is now.
     pub(crate) fn set(&self) -> Set {
@@ -77,14 +79,13 @@ impl Hud {
             ORBITS => self.modes.orbits = on,
             ON_LAND => self.onland.much = LANDS[n],
             SCREENS => self.displays.tablet.parted = on,
-            // (A page, not a choice: `displays/deck.rs`.)
-            SHIP => return,
             _ => self.outside.on = on,
         }
         self.options.turned.set(true);
     }
     /// What the player's settings have of them, put to work.
     pub(crate) fn kept(&mut self, g: &Game) {
+        self.displays.go.sifts(g.unlisted);
         self.modes.arriving.bringing.off = !g.brings;
         (self.outside.on, self.onland.much, self.avoids.each) = (g.hud_outside, g.on_land, [g.avoids, g.avoids_teltak]);
         (self.options.light, self.modes.places.worlds, self.modes.orbits) = (g.hud_light, g.world_names, g.orbit_lines);
@@ -98,6 +99,7 @@ impl Hud {
             (g.on_land, [g.avoids, g.avoids_teltak]) = (self.onland.much, self.avoids.each);
             (g.hud_light, g.world_names, g.orbit_lines) = (self.options.light, self.modes.places.worlds, self.modes.orbits);
             (g.hud_sides, g.night_vision, g.night_dims) = (self.displays.tablet.parted, self.onland.night, self.onland.whites);
+            g.unlisted = self.displays.go.off;
         }
         any
     }
@@ -106,7 +108,7 @@ impl Hud {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::displays::go::options::{ALL, next};
+    use crate::displays::ship::options::{ALL, next};
     use ui::settings::Settings;
 
     /// Begun again, it is as at first but for the options, which are as they were, and still to be kept if one was just turned.
@@ -117,7 +119,10 @@ mod tests {
         (0..MANY).for_each(|k| h.put((k, next(k, h.set()[k]))));
         let set = h.set();
         (h.precise, h.hid) = (true, true);
-        h.anew(&sim::binds::Binds::default());
+        h.displays.named(&sim::binds::Binds::default(), &Default::default());
+        let keys = h.displays.keys;
+        h.anew();
+        assert!(h.displays.keys.iter().zip(&keys).all(|(a, b)| a.as_str() == b.as_str() && !a.as_str().is_empty()));
         assert!(h.set() == set && !h.precise && !h.hid);
         assert!(h.keep(&mut s.game));
         let mut again = Hud::default();
@@ -141,6 +146,21 @@ mod tests {
         assert!(h.avoids.loose() && h.keep(&mut s.game) && !s.game.avoids && !s.game.avoids_teltak);
     }
 
+    /// A type unticked on the list's filter is kept in the player's file, and put back at the next start and as all begins again.
+    #[test]
+    fn what_is_left_out_of_the_list_is_kept() {
+        let (mut h, mut s) = (Hud::default(), Settings::default());
+        h.kept(&s.game);
+        (h.displays.go.off, h.displays.go.sifted) = (1 << 15, true);
+        h.options_told();
+        assert!(h.keep(&mut s.game) && !h.keep(&mut s.game));
+        let mut again = Hud::default();
+        again.kept(&Settings::read(&s.written()).game);
+        assert_eq!(again.displays.go.off, 1 << 15);
+        again.anew();
+        assert_eq!(again.displays.go.off, 1 << 15);
+    }
+
     /// Each option turned through all it may be in the list is so in the game, and is kept in the player's file, which puts it back at the next start.
     #[test]
     fn each_option_is_put_to_work_and_kept() {
@@ -148,8 +168,7 @@ mod tests {
         let mut s = Settings::default();
         h.kept(&s.game);
         assert!(!h.keep(&mut s.game), "nothing turned");
-        // (The first opens the ship's own screen: nothing of it is kept here.)
-        for k in (0..MANY).filter(|k| *k != SHIP) {
+        for k in 0..MANY {
             for _ in ALL[k].of {
                 let to = next(k, h.set()[k]);
                 h.put((k, to));

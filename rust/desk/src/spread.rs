@@ -11,6 +11,7 @@ use world::patch::around::Around;
 use world::patch::trees::{CELL, TILE, Tile, What};
 use world::worlds::Placed;
 
+use crate::fallen::Fallen;
 use crate::sight::Sight;
 
 /// How far round its place on the ground an eye `above` m over all the land there sees what is drawn to `reach` m; none: nothing of it.
@@ -70,15 +71,17 @@ pub struct Spread {
     around: Option<Around>,
     /// The tiles within reach, the nearest first.
     round: Vec<Tile>,
-    /// Which of them the one view waited for (`Haste::OneView`) cannot hold: neither asked for nor waited for. None: all are.
+    /// Which of them the one view waited for (`Sight::alone`) cannot hold: neither asked for nor waited for. None: all are.
     aside: Vec<bool>,
+    /// Those whose job fell once.
+    fallen: Fallen<Tile>,
     /// Those that are there or being made.
     known: base::quick::QuickSet<Tile>,
 }
 impl Spread {
     /// Room for so many tiles, there or being made: none is asked for in a beat.
     pub fn with_room(many: usize) -> Spread {
-        Spread { chart: None, laid: 0, around: None, round: Vec::with_capacity(2 * many), aside: Vec::new(), known: base::quick::QuickSet::with_capacity_and_hasher(2 * many, Default::default()) }
+        Spread { chart: None, laid: 0, around: None, round: Vec::with_capacity(2 * many), aside: Vec::new(), fallen: Fallen::default(), known: base::quick::QuickSet::with_capacity_and_hasher(2 * many, Default::default()) }
     }
     /// The chart is this one from now on.
     pub fn onto(&mut self, chart: &Chart) {
@@ -112,6 +115,14 @@ impl Spread {
     pub fn round(&self) -> &[Tile] {
         &self.round
     }
+    /// How many of them are waited for: all, or those alone that the one view may hold.
+    pub fn awaited(&self) -> usize {
+        self.round.len() - self.aside.iter().filter(|aside| **aside).count()
+    }
+    /// How many of them are neither there nor being made, waited for or not.
+    pub fn unknown(&self) -> usize {
+        self.round.iter().filter(|t| !self.known.contains(t)).count()
+    }
     pub fn holds(&self, t: Tile) -> bool {
         self.around.as_ref().is_some_and(|a| a.holds(t))
     }
@@ -126,7 +137,14 @@ impl Spread {
     pub fn forgets(&mut self, t: Tile) {
         self.known.remove(&t);
     }
+    /// One whose job fell: asked for once more; fallen again, left bare, and no more waited for.
+    pub fn fell(&mut self, t: Tile) {
+        if self.fallen.again(t) {
+            self.forgets(t);
+        }
+    }
     pub fn forgets_all(&mut self) {
+        self.fallen.clear();
         self.known.clear();
     }
     /// A tile made, laid on `laid`, its ball there: where it stands on the chart now.
