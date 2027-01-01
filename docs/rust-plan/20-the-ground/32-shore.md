@@ -100,6 +100,8 @@ Part of [the ground](../20-the-ground.md). Researched on 2026-12-26 by Doc - Res
 
 ## How it goes in the game
 
+**Stopped here** (the owner, 2027-01-01: "Don't bother too muhc with beaches or coastlines, we're looking into redoing it fully"): the sand and its mends stay in the game as they are; the salt marsh (step 5), rock shores (6) and what is left below wait for the coasts' own plan. The marsh's first version, built and never looked at, is kept on the branch `claude/rust-game-marsh` (`marshes.wgsl`, `marshesSeen.wgsl`), to take from or to throw away.
+
 Begun on 2026-12-30, after bare rock; paused that evening, **gone on with since 2026-12-31** (the owner). The sand was handed over on 2027-01-01, looked at on coasts of worlds 8, 20 and 3000; **its cost is not measured** (`shores.wgsl` its shape, `shoresSeen.wgsl` its pixels, `world/tests/sands.rs` its slope on seven real coasts). About half of the coasts are sand, in stretches of some km; no tidal flat where there is sand (`shallowsOver`), so the marsh of step 5 goes on the other half. Where to see one: world 20, 35.94503N 33.14741W (its dune, its gaps) and 57.30590S 24.96581E. Before it, a beach was whatever stands under 1 m over the sea (`cw16_`, `made/cover.wgsl` `coverWeights`), heaped 0.8 m high within a step of the water (`shored`, `made/relief.wgsl`).
 
 **Whose is what**: the beach's own shapes and the sand the sea has wetted are the ground's; waves, foam, bars of surf, how far the water runs up and the tide are [the water's](../28-water/06-who-and-choices.md) (WA7, WA10). No shoreline moves: every shape starts at the sea's level, where the land meets it today.
