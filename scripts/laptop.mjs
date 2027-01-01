@@ -153,7 +153,7 @@ export const beside = (dir, id) => readdirSync(dir).filter((f) => f.endsWith('.t
  *  were asked for. One that must wait for what is there holds back nobody. */
 export function free(all, me) {
   const there = all.filter((t) => t.started && t.away);
-  const may = (t) => t?.far && !t.started && !t.mends && there.length < PLACES && !there.some((o) => o.big || t.big || !fit(o, t));
+  const may = (t) => t?.far && !(t.later > Date.now()) && !t.started && !t.mends && there.length < PLACES && !there.some((o) => o.big || t.big || !fit(o, t));
   const mine = all.find((t) => t.id === me.id);
   if (!may(mine)) return false;
   const put = (t) => t.put ?? 1e9;
@@ -219,6 +219,11 @@ export function gaveBack(dir, me, why) {
   const { who, purpose, kind, root, asked, started } = me;
   appendFileSync(path.join(dir, 'laptop-back.jsonl'), `${JSON.stringify({ who, purpose, kind, root, asked, started, ended: Date.now(), away: true, why })}\n`);
 }
+
+/** How long a job that came back as the laptop had too little memory just then is not sent again; till when, for one that came back with `why`. Any other reason keeps it here. (2027-01-01: two were kept here for good,
+ *  the laptop idle beside them two minutes later.) */
+const LATER_MS = 5 * 60_000;
+export const later = (why, now = Date.now()) => (/GB of memory free/.test(why) ? now + LATER_MS : undefined);
 
 const lost = (dir, id) => path.join(dir, `${id}.lost`);
 /** Said by the tests' script where the job was cut off there: its turn does it here instead. */
