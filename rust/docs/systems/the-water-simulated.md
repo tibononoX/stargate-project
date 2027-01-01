@@ -50,4 +50,4 @@ A hard line between the two waters was the plan's largest risk. Handed over this
 
 ## State
 
-The try, in the game since 2027-01-01 on the owner's word, to be judged by them: one beach and its reef looked at from 1.7, 8 and 40 m, a calm shore, a lake. Waves reach the sand 0.60 m high for 0.64, and run up it some 60 % as far as measured ones. Nothing that stands or moves in it presses it yet: no legs, no stone, no jumper.
+How deep it is seen goes over to the ruled water's little by little too (`pass/water.wgsl`): told apart at a point, a saw's teeth stood along its end. The try, in the game since 2027-01-01 on the owner's word, to be judged by them: one beach and its reef looked at from 1.7, 8 and 40 m, a calm shore, a lake. Waves reach the sand 0.60 m high for 0.64, and run up it some 60 % as far as measured ones. Nothing that stands or moves in it presses it yet: no legs, no stone, no jumper.

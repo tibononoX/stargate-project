@@ -109,9 +109,13 @@ fn pixels(in: Topped) -> @location(0) vec4f {
   // (Nothing drawn behind it: as deep as its own bed there.)
   var seen: Under_ = Under_(true, sunk_ * min(here, LOST_IN_), here);
   if (ahead > 0.0) { seen = under_(p, (ahead - top) * falls); }
-  if (land_(p) && ran.keep < 1.0) {
-    seen = Under_((ahead - top) * falls > -0.6, sunk_ * min(here, LOST_IN_), here);
-  } else if (land_(p) && seen.is_) { seen = Under_(true, max(seen.deep + lift, 0.0), max(seen.whole + lift, 0.0)); }
+  // (As deep as its bed is where one sees it, and by what stands over its still level there. In the last metre where it is simulated, by that alone: its edge is that's. From one to the
+  // other little by little, or a line stood where the simulated water ends.)
+  if (land_(p) && seen.is_) {
+    let more: f32 = here - bed_.here;
+    let by: f32 = max(ran.keep, smoothstep(0.3, 1.0, min(here, bed_.here)));
+    seen = Under_(true, mix(sunk_ * min(here, LOST_IN_), max(seen.deep + more, 0.0), by), mix(here, max(seen.whole + more, 0.0), by));
+  } else if (land_(p) && ran.keep < 1.0) { seen = Under_((ahead - top) * falls > -0.6, sunk_ * min(here, LOST_IN_), here); }
   if (!seen.is_) { discard; }
   // (No deeper than its own bed right under it: past the edge of a reef the way there runs on over the drop to a bed far off, and the slope between showed as deep sea.
   // Within 0.3 m what is seen there says it alone, or the water's edge moved with how fine its mesh is.)
