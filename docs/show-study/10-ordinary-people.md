@@ -20,6 +20,11 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 - Keep a tavern, load a wagon for the river, mind a library nobody asks for (10.10, 10.14). Guard a museum at night for ten years and dream of a great day (10.16).
 - Shut the tavern's doors at dusk and count who is missing; drinks are free for whoever will hunt the beast (Atl 2.07). Bring half the harvest in carts to soldiers who find it too little (Atl 2.15). Lay an old woman who died of old age in a ring of stones, the gate's
   likeness, and sing: it is so rare there that it is a feast (Atl 2.13).
+- Drink tea for a dead father on his day: never alone, another pours (Atl 3.14). Wear one's hair as the oracle liked it, ride bicycles with one great wheel, watch pictures turn in a drum (Atl 3.15).
+- Wait at the gate for a bride nobody has seen yet (Atl 4.03). Send a child ten days alone into the woods, to come back grown (Atl 4.07). Give a pendant to someone one thinks well of (Atl 4.18). Paint the queen's great deed for the throne room, with the queen alone as its
+  hero (Atl 4.14). Bet on whether the strangers will get out of the hole, and tell no grown-up, since one is not allowed to play there (Atl 4.16).
+- Keep an inn where the same guest finds the same friend two years later (Atl 5.03). Cook for the whole village, in the open, a stew of something like a goat (Atl 5.12). Carry an old father for a day to a shrine, and eat a last meal there with everyone who loves him (Atl 5.06).
+  Carve a doll for a child who has nobody (Atl 5.09).
 
 ## What they need and fear
 
@@ -69,6 +74,15 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 | Farmers under a lord | That the hunters do not come | The lord's light from the sky, a marriage of blood that fails | Atl 2.15 |
 | A village paid to give up its guests | Money; to be let alone | Those who watch in the inn | Atl 2.17 |
 | People of a land that is about to burn | To be believed, or not: some walk off towards the river rather than board a stranger's ship | That the strangers want their own ship | Atl 2.19 |
+| Villagers with a hero | To be saved each time | That he leaves. They wait for him with the raiders before them | Atl 3.13 |
+| Two lands with a river between | Coal; wood for beans | The other one; a basket of fruit was taken for an insult | Atl 3.15 |
+| People kept asleep for centuries | Their families, who did not get there | To learn it | Atl 3.16 |
+| Those who live in ships | A new ship; room for children | To have to leave some behind on the ground, as they once did | Atl 4.05 |
+| Miners on shaking ground | Air for their lungs; what was taken from them | That the next strangers use them too | Atl 4.16 |
+| Villages that fall ill, with no road between them | To know why. It was put in their water, to starve those who feed on them | Strangers; each other | Atl 4.18 |
+| A village with the flu | A healer, who goes from house to house | Whoever is hunted: most will have nothing to do with him | Atl 5.09 |
+| Those whom others are hunted for | To stay. "They eat at my table", says one; "outsiders", says another | To be walked to the gate by their neighbours, at night, with pitchforks | Atl 5.12 |
+| A hundred generations in ships | A town on the ground | To lose it, as they did | Atl 5.11 |
 
 ## What they ask of a stranger
 
@@ -95,6 +109,11 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 - **Spies for one people live on many worlds**, and a trader's radio passes on what a guest let slip (Atl 1.10, 1.16).
 - **Pictures with a reward**, in a dozen tongues, on as many worlds. The maid of the inn runs after one: "you left this behind", and it is a bag with one's own face in it (Atl 2.17).
 - **In the tavern**: weapons stay at the door, an old comrade tells stories upstairs, a dealer asks what one has to trade, and one's own stolen goods are on the table (Atl 2.06, 2.10).
+- By the jewels of the missing, on a stall: the seller had them from a dealer, who had them from the place where the dead are thrown (Atl 4.18). By rumour: a hunted man seven feet tall, a people who live in the city of the Ancients (Atl 4.03). By one's clothes: they are known
+  everywhere now as those who do good and would hurt no one, and a rogue counts on it (Atl 4.18).
+- In some taverns nobody sells news, and they say so (Atl 4.19).
+- **A bad name goes from world to world**: a magistrate asks his trading partners elsewhere about the thief in his cell, and hears of five murders; the league sends such a name to all its worlds (Atl 5.18). A good one too (Atl 5.09).
+- "Word is": an old friend in a tavern is asked to listen, and some days later sends the name of one empty world among two hundred (Atl 5.03).
 
 ## How trust is won
 
@@ -135,6 +154,13 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 | A doctor who comes unarmed to a hunted man, and cuts | Atl 2.03 |
 | Healing the sick of those who hold one's friends | Atl 2.17 |
 | Coming back for everyone, when one could have left with the ship | Atl 2.19 |
+| Two prisoners who cannot see each other, talking through a wall | Atl 3.07 |
+| Showing two rulers their war's end on the table, so that they feel it | Atl 3.15 |
+| Walking beside a girl of thirteen whom no one else believes, and letting her have the glory | Atl 4.14 |
+| Taking the copy of a dead friend for the friend he remembers being | Atl 4.19 |
+| Healing one village: a hunted man hears of it, and goes to three worlds to find the healer | Atl 5.09 |
+| Coming to answer, when one could have stayed away | Atl 5.13 |
+| Bringing back the sword of the one who stayed behind | Atl 5.03 |
 
 ## How it is lost
 
@@ -153,3 +179,4 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 - A machine that fails in the middle of the feast. Half the village then wants to give the helpers away; its leader will not have a guest killed (10.12).
 - By not saying at once that one woke the hunters (Atl 1.07, 1.08); by taking the treasure out of the house "for a test" (Atl 1.06).
 - By offering to take people away from a danger they cannot see, when they own something one wants (Atl 2.19); by using a bargain as cover for an old revenge (Atl 2.06).
+- By being the one who was there before the hunters came: they shoot as they see his face (Atl 3.04). By telling a village the truth of its hero (Atl 3.13).

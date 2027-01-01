@@ -607,7 +607,8 @@ fn lost_near_a_moon(first: desk::card::Card, pool: &Pool, mut f: Flown, mut scen
     let was = near(&mut f, &first, &mut scene);
     first.lose();
     assert!(first.lost() && f.drawn_beside());
-    let next = common::card(false).expect("the card again");
+    // (By Vulkan, as the game has it where Direct3D gives none any more: the moon's scene too is then made by Vulkan's programs, ticket 309.)
+    let next = common::card(true).or_else(|| common::card(false)).expect("the card again");
     let mut scene = f.again(&next, pool, ([320, 180], common::PLAIN), trust(&next)).expect("all made again");
     let now = near(&mut f, &next, &mut scene);
     let lit = was.chunks(4).filter(|p| p[..3].iter().map(|&c| u32::from(c)).sum::<u32>() > 3 * 16).count();

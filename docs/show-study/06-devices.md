@@ -94,6 +94,20 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Weapons: [05](05-ships-and-
 | The sleepers' dream | Hundreds live on together aboard the ship as it was | Lie down in an empty cell | To leave it one must want to; one of the crew may be an enemy | Atl 2.09 |
 | The map of lost ships | Shows where the Ancients' ships are, and calls them home | Wakes when the city has power | Those it calls may have company | Atl 2.09 |
 | The unfinished source | Power without end, in theory | By a genius | It cannot be mastered, and takes a system with it | Atl 2.06 |
+| The box of sleepers | Keeps a thousand people as patterns, for centuries | Put its lamps on and it lets one out | They show on no instrument; some lose memories | Atl 3.16 |
+| The table of lands | Maps of living worlds, and orders one types | By hand, as a game; two friends played it for two years | People far away carry out what one typed | Atl 3.15 |
+| The machine that hastens one | Hears thoughts, moves things, heals by hand | A light from the ceiling, when one steps on a plate | One rises in days, or dies. Undone, one no longer understands what one wrote | Atl 3.14 |
+| The love drink | Whoever is near the one who drank it adores him | A herb from one world only | A few days; then the village is ill without it | Atl 3.03 |
+| The badge for the deadly rays | Beeps when a room is not safe | Worn on the sleeve | One walks by it, and turns back | Atl 4.05 |
+| The machine for sharing a dream | Puts a friend into the sleeper's dream | Two beds side by side | What hurts there hurts here | Atl 4.04 |
+| The map of every enemy ship | Each one a point that moves, over the whole galaxy | It is read, in the city | They change their signal once they know | Atl 4.10, 4.11 |
+| The ball that stuns | Rolled through a gate, it fells everyone in a whole base | It opens by itself | They wake after a time | Atl 4.17 |
+| The pendant of a queen | Lights up for the right one; laid in its place it stops the guard | Worn | Only in its ruin | Atl 4.14 |
+| The armband that carries one a few steps away | One is there, and then over there | Worn; a green light says when it is ready again, later if one took somebody along | It has grown into the arm | Atl 5.09 |
+| The disc that goes through floors | Laid in pieces on the ground, it sinks storey by storey with those who stand on it, and rises again to their ship | It is put together by hand | | Atl 5.10 |
+| The empty suit | It closes round whoever steps in | One walks past the others as one of them | They may speak to one | Atl 5.11 |
+| The table of stones | Puts one in the body of whoever last touched a stone at its other end, and the other in one's own | A stone laid in its place | It has no switch: it is shot at. If the body dies, so does the guest | Atl 5.18 |
+| The seed of a dead people | Holds their story and what life is made of, one of fifty sent out. It speaks to one person at a time, as somebody only they see | Its book is opened | To read it is to kill the seed | Atl 5.15 |
 
 ## What they have in common
 
@@ -102,3 +116,4 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Weapons: [05](05-ships-and-
 - **It is worked by a hand, a touch, an order of signs**, never by a keyboard. Ours have keyboards.
 - **It works alone**, long after its makers: nobody is there to explain, so it is understood by what it does.
 - **It has one price**, told late.
+- **A flying ball with an eye** (Universe): thrown through the gate first, it goes where one cannot, pulls a sled, keeps a film of each day, and gets lost (Uni 1.02, 1.06, 1.14).

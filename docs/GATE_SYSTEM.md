@@ -61,6 +61,7 @@ gate that is there answers.
   time. The show agrees: on Earth, while the Russians' gate was joined to its DHD the SGC's could do nothing: the one with a DHD rules (4.07), and a
   wormhole hit by too much energy came out of the Antarctic gate, the next closest ("Solitudes"). There, dialling Earth from Earth's
   other gate gives a busy signal: the chevrons light, the ground shakes, the seventh does not hold, and the first gate trembles too (1.18).
+  Of a Milky Way gate and a Pegasus one, the Pegasus one takes the calls: one brought near in a ship shuts a whole world in (Atlantis 5.20).
 
 ## 2. Where the Ancients put them
 

@@ -76,6 +76,20 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 | The cloister | The Ancients | A refuge where a life lasts an afternoon | Their followers' last children lived there, afraid, until that day | The door, open to whoever wishes it | Atl 2.12 |
 | The tower in the forest | The Ancients: a city like Atlantis | Landed, or fell; not told | Buried; a family that could work its chair made itself lords of it | Halls with candles, catacombs that cave in, hundreds of weapons | Atl 2.15 |
 | The hall on the volcano | The Ancients | The ground's heat for a shield, and a yard for a great ship | Found again through a tunnel under the village | Nothing: the eruption | Atl 2.19 |
+| The cities of Sateda | Two hundred years of building since the last culling | They had begun to shoot back | Those in favour left by the gate, the others were told to fight | Uniforms on bones, a full armoury | Atl 3.04 |
+| The oracle's hall | The Ancients | To study how two peoples grow | It fell silent for thousands of years, then spoke again: two friends at a game | A stone hall, a table, a balcony | Atl 3.15 |
+| The hollow moon | A people with the machines of our 1960s | To keep a thousand when the rest were dead | The second shuttle, with the families, never left | It burned up | Atl 3.16 |
+| The drill on the sea's floor | The Ancients | The ground's heat | Left; its lamps come on as one nears | Whole, until the city tore its power out | Atl 3.18, 3.20 |
+| The tunnels under New Taranas | A people who hid | To hide | Gone before the newcomers; then somebody else used them | A maze, air shafts, a hatch in the ground | Atl 3.19 |
+| The works under the rock | The Wraith | To make soldiers by thousands, with stolen power | Forgotten; one still sleeps there | Halls of pods, miles across, until a ship fell on them | Atl 4.12 |
+| The lost warship | The Ancients | On patrol, ten thousand years ago | Its engine cracked: no one could live in it | It goes round a small star once in two hundred years, and still works | Atl 4.05 |
+| The ruin of the crown | The Ancients | To train those of their blood | It became a holy place where a queen must go alone | A pedestal, a guard of small darts | Atl 4.14 |
+| The mine on legs | The Genii | Ore | They left, twenty years ago | A room that hangs, galleries, a door to the open | Atl 4.16 |
+| The station between the galaxies | The people of Earth | To change from one string of gates to the other | Taken by storm | Nothing | Atl 4.17 |
+| The secret room of Atlantis | One of the Ancients, for himself | To work where no one would ask | Shut ten thousand years | His diaries in cipher, his riddles, and a light that begins to blink somewhere else | Atl 5.10 |
+| The works under the ice | The same man | To break every enemy ship that jumps | Left, for what it did to the gates | It still works | Atl 5.10 |
+| The works under the village | One who made creatures | Out of sight, in caves | He did not come back; the sleepers were let out by a man who looked for his wife | Pods, a second room, a gallery to the well | Atl 5.07 |
+| The shrine of Talus | Not known | Where the stone is | The old were brought there from many worlds | The cave, the waterfall before it | Atl 5.06 |
 
 ## What makes them good
 
