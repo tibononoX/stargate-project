@@ -57,10 +57,10 @@ impl Person {
         }
     }
     pub(crate) fn draw(&self, p: &mut wgpu::RenderPass<'_>) {
-        let all = [0..self.count];
+        let all = 0..self.count;
         let seen = match self.shows {
             Shows::Not => return,
-            Shows::Whole => &all[..],
+            Shows::Whole => core::slice::from_ref(&all),
             Shows::OwnEyes => &self.own[..],
         };
         p.set_stencil_reference(crate::frame::OF_HIM);

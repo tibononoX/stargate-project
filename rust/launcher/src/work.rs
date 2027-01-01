@@ -67,6 +67,7 @@ pub enum Do {
 }
 /// What the window is told.
 #[derive(Clone, Debug, PartialEq)]
+#[allow(clippy::large_enum_variant, reason = "a few told a second, one at a time: nothing gained by a box")]
 pub enum Say {
     State(State),
     /// Nothing more to do: another launcher took over.

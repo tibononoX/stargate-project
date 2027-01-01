@@ -104,7 +104,7 @@ impl Grows {
         } else {
             Vec::new()
         };
-        Grows { woods: has(true).then(|| Woods::default()), strewn, round: if walls { WALLS } else { THINGS }, of }
+        Grows { woods: has(true).then(Woods::default), strewn, round: if walls { WALLS } else { THINGS }, of }
     }
     /// The greatest of them there.
     fn greatest(&mut self, p: &Placed, d: V3) -> Option<Near> {

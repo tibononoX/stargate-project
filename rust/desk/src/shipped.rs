@@ -186,6 +186,16 @@ fn see_of(s: &Seen) -> [f64; 16] {
 }
 
 impl Shipped {
+    /// One of a craft that will stand here, no ship's yet: how open the places by it are (`shade`) begun before it is seen, as its world's load begins (begun with its first frame, a load
+    /// waited for that alone, 4 to 30 s after all the rest, 2027-01-01).
+    pub(crate) fn ahead(craft: Craft, shade: Option<Asked<Nooks>>) -> Shipped {
+        Shipped { craft, nooks: (None, shade.map(Laying::Made)), ..Shipped::default() }
+    }
+    /// No ship's any more, in another world's scene: what is on the card of its craft is kept for the next.
+    pub(crate) fn free(&mut self) {
+        let was = std::mem::take(self);
+        *self = Shipped { craft: was.craft, ready: was.ready, coming: was.coming, nooks: was.nooks, ..Shipped::default() };
+    }
     /// Its model at a level this scene has, and which: the nearest to the one it is drawn at, or the least there is.
     pub(crate) fn on_card(&self, least: bool) -> Option<(usize, &Jumper)> {
         let there = (0..4).filter(|k| self.ready[*k].is_some() && self.given[*k]);
@@ -234,12 +244,14 @@ impl Shipped {
     }
     /// The levels the jobs are done with taken, the one asked for made: here if all is asked now, else by them.
     fn comes(&mut self, (card, pool, now): (&Card, &Pool, bool), glyphs: impl FnOnce() -> Option<wgpu::TextureView>) {
+        // (None of it there, it is not seen at all: before the trees, which are hundreds, worked out and put on the card too.)
+        let need = if self.ready.iter().any(Option::is_some) { Need::Ahead } else { Need::UnderTheFeet };
         for (coming, ready) in self.coming.iter_mut().zip(&mut self.ready) {
             match coming {
                 Some(Coming::Made(asked, had)) => match asked.take() {
                     State::Done(made) => {
                         let (device, queue, had) = (card.device.clone(), card.queue.clone(), had.take());
-                        *coming = Some(Coming::Laid(crate::laying::beside(pool, Need::Ahead, move || laid((&device, &queue), made, had))));
+                        *coming = Some(Coming::Laid(crate::laying::beside(pool, need, move || laid((&device, &queue), made, had))));
                     }
                     State::Failed => *coming = None,
                     State::Waiting => {}
@@ -262,8 +274,6 @@ impl Shipped {
         } else if self.coming[wanted].is_none() {
             let had = glyphs();
             let there = had.is_some();
-            // (None of it there, it is not seen at all: before the trees, which are hundreds.)
-            let need = if self.ready.iter().any(Option::is_some) { Need::Ahead } else { Need::UnderTheFeet };
             self.coming[wanted] = Some(Coming::Made(pool.ask(need, move |_| worked_out(craft, wanted, there)), had));
         }
     }
@@ -276,8 +286,8 @@ impl Shipped {
             (*there, *coming) = (Some(lay(&card.device, &card.queue, made())), None);
         }
         if there.is_none() {
-            let asked = coming.get_or_insert_with(|| Laying::Made(pool.ask(Need::Ahead, move |_| made())));
-            match asked.take((&card.device, &card.queue), Some(pool), lay) {
+            let asked = coming.get_or_insert_with(|| Laying::Made(pool.ask(Need::UnderTheFeet, move |_| made())));
+            match asked.take((&card.device, &card.queue), Some((pool, Need::UnderTheFeet)), lay) {
                 State::Done(v) => (*there, *coming) = (Some(v), None),
                 State::Failed => *coming = None,
                 State::Waiting => {}

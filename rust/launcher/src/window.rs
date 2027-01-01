@@ -135,7 +135,7 @@ pub fn run(work: Work, web: Arc<Web>, address: &str) -> Result<bool, String> {
         answer.keep(&own).ok();
     }
     // (Beside what is brought: neither waits for the other.)
-    std::thread::spawn(move || tells.send_event(Heard::Offered(offered(site.as_ref(), &home, &key))));
+    std::thread::spawn(move || _ = tells.send_event(Heard::Offered(offered(site.as_ref(), &home, &key))));
     let worker = std::thread::spawn(move || work.run(&asked, &|s| _ = says.send_event(Heard::Work(s))));
     let now = Instant::now();
     let shown = Shown { installed, runs: Runs::of(&answer, runs::any(&own), asks), ..Shown::default() };
@@ -266,7 +266,7 @@ impl Program {
                 // (Beside it: Windows' own window holds the thread it is opened by.)
                 std::thread::spawn(move || {
                     let title = if which == Which::Game { "Where the game goes" } else { "Where your own files are kept" };
-                    send.send_event(Heard::Picked(which, marks::picked(title, &now, over)))
+                    _ = send.send_event(Heard::Picked(which, marks::picked(title, &now, over)));
                 });
             }
             Asked::Remove => {
@@ -296,7 +296,7 @@ impl Program {
             }
             Asked::Forget => {
                 let (web, home, send) = (self.web.clone(), self.home.clone(), self.send.clone());
-                std::thread::spawn(move || send.send_event(Heard::Forgotten(runs::forget(&home, web.as_ref()))));
+                std::thread::spawn(move || _ = send.send_event(Heard::Forgotten(runs::forget(&home, web.as_ref()))));
             }
             Asked::Sent => {
                 let folder = runs::folder(&self.home, self.shown.branch);

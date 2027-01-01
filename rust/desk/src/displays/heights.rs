@@ -227,7 +227,7 @@ mod tests {
     /// The heights kept fit in the solids' list, after the land ahead's own.
     #[test]
     fn the_rounds_fit_in_the_list() {
-        assert!(FIRST + KEPT * SIDE * SIDE <= draw::solids::HIGHS_MOST);
+        const { assert!(FIRST + KEPT * SIDE * SIDE <= draw::solids::HIGHS_MOST) };
         assert!(HALF + 0.02 * HALF + 1.0 < 0.5 * (SIDE as f64 - 1.0));
     }
 }

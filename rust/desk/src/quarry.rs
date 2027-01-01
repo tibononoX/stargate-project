@@ -178,7 +178,7 @@ impl Quarry {
     /// Its stones, once made, onto the card, with their grain (`played`: on the pool's threads).
     pub fn taken(&mut self, card: &Card, scene: &mut Scene, played: Option<&Pool>) {
         let Some(asked) = &mut self.asked else { return };
-        match asked.take((&card.device, &card.queue), played, laid) {
+        match asked.take((&card.device, &card.queue), played.map(|p| (p, Need::Ahead)), laid) {
             State::Waiting => {}
             State::Failed => self.asked = None,
             State::Done(q) => {

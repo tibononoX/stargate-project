@@ -130,7 +130,7 @@ impl Flies {
     pub fn beat(&mut self, p: &mut impl Drives, held: &mut Held, now: f64) -> Poll<Result<String, String>> {
         let went = self.goes(p, held, now);
         if went.is_ready() {
-            let _ = self.holds(p, held, &[]);
+            self.holds(p, held, &[]);
             if let Ok(f) = p.world() {
                 f.hud.modes.arriving.bringing.off |= self.off;
                 if matches!(self.fly, Fly::To(..)) {
