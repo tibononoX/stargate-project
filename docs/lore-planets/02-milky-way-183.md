@@ -18,7 +18,7 @@ A part of [LORE_PLANETS.md](../LORE_PLANETS.md), its index.
 | [Arkad's planet](https://www.gateworld.net/wiki/Arkad's_planet) |  |  |  | forest\* |  | Base of the Jaffa warlord Arkad. |
 | [Arkhan's planet](https://www.gateworld.net/wiki/Arkhan's_planet) | `damiUP` |  | 30-27-39-35-21-16 | plains |  | A village whose region was threatened by a flood; Ancient ruins nearby; Maybourne became its king. |
 | [Baal's outpost](https://www.gateworld.net/wiki/Baal's_outpost) |  |  |  | rocky\* |  | A fortress of Baal said to be impregnable. |
-| [BP6-3Q1](https://www.gateworld.net/wiki/BP6-3Q1) | `cdmJcf` |  | 29-30-39-10-29-32 | forest\* | `repeated_glyph` | An advanced people wiped out; giant stinging insects fly its skies. |
+| [BP6-3Q1](https://www.gateworld.net/wiki/BP6-3Q1) | `cdmJcf` |  | 29-30-39-10-29-32 | forest\* | `repeated_glyph` | † The gate stands in the square of an empty modern town: an advanced people wiped out by giant stinging insects. |
 | [Burrock's homeworld](https://www.gateworld.net/wiki/Burrock's_homeworld) | `HUMPDY` |  | 08-21-13-16-04-25 | forest |  | Rainy, with silt hills; the gate is in thick woods cut by streams, some 3 km from the town. |
 | [Cal Mah](https://www.gateworld.net/wiki/Cal_Mah) |  |  |  | forest\* |  | "Sanctuary": a refuge for rebel Jaffa, later bombarded from orbit by Yu. |
 | [Cartego](https://www.gateworld.net/wiki/Cartego) |  |  |  | forest † |  | P3X-1279, said Cartago. The gate stands in the village itself; the Byrsa flee it through the woods to caves and tunnels when the Goa'uld come. |
@@ -82,14 +82,14 @@ A part of [LORE_PLANETS.md](../LORE_PLANETS.md), its index.
 | [P2X-887](https://www.gateworld.net/wiki/P2X-887) |  |  |  | forest\* |  | Anubis's outpost, an underground complex. |
 | [P3C-117](https://www.gateworld.net/wiki/P3C-117) |  |  |  | plains\* |  | A routine SG-5 survey. |
 | [P3C-249](https://www.gateworld.net/wiki/P3C-249) |  |  |  | plains\* |  | A rebel Jaffa world. |
-| [P3C-599](https://www.gateworld.net/wiki/P3C-599) |  |  |  | forest\* |  | Once listed as P3W-924: where Ma'chello slept among his inventions. |
+| [P3C-599](https://www.gateworld.net/wiki/P3C-599) |  |  |  | forest\* |  | † The gate stands in a closed hall, where Ma'chello slept among his inventions. Once listed as P3W-924. |
 | [P3K-447](https://www.gateworld.net/wiki/P3K-447) |  |  |  | rocky\* |  | Primitive cave dwellers. |
 | [P3L-997](https://www.gateworld.net/wiki/P3L-997) |  |  |  | beach |  | A decaying orbit: quakes, rogue waves and wild weather; the gate's city ended up under water. |
 | [P3R-112](https://www.gateworld.net/wiki/P3R-112) | `faeibd` |  | 32-27-31-35-28-30 | plains\* |  | Where Baal's clones were found poisoned. |
 | [P3R-118](https://www.gateworld.net/wiki/P3R-118) |  |  |  | ice |  | Ice and snow everywhere, with killing windstorms; its people live in a bio-dome and underground. |
 | [P3R-233](https://www.gateworld.net/wiki/P3R-233) |  | 21 |  | rocky (hostile) |  | Once advanced, wiped out by the Goa'uld; a radioactive surface; home of the quantum mirror. |
 | [P3R-272](https://www.gateworld.net/wiki/P3R-272) |  |  |  | rocky\* |  | The gate stands in a dark, windowless Ancient room holding a repository of knowledge. |
-| [P3R-636](https://www.gateworld.net/wiki/P3R-636) |  |  |  | desert\* |  | Naquadah mines worked by freed slaves; a pyramid ship. |
+| [P3R-636](https://www.gateworld.net/wiki/P3R-636) |  |  |  | plains † |  | Cliffs, a road between trees, a palace; naquadah mines worked in chains, then by free people; a pyramid ship on the ground. |
 | [P3S-114](https://www.gateworld.net/wiki/P3S-114) |  |  | ?-?-?-15-12-? | plains\* | `partial` | Baal's world, run for him by a Tok'ra spy; poisoned by the Trust. |
 | [P3S-452](https://www.gateworld.net/wiki/P3S-452) |  |  |  | rocky\* |  | A Goa'uld stronghold with refined naquadah. |
 | [P3W-451](https://www.gateworld.net/wiki/P3W-451) | `SHDkZP` |  | 19-08-04-37-26-16 | rocky (hostile) |  | At the edge of a black hole; time runs slow there. |
@@ -107,7 +107,7 @@ A part of [LORE_PLANETS.md](../LORE_PLANETS.md), its index.
 | [P3X-584](https://www.gateworld.net/wiki/P3X-584) |  |  | 14-?-?-?-?-? | rocky\* | `partial` | Anubis's underground lab by the gate; its DHD demands a code or diverts travellers. |
 | [P3X-595](https://www.gateworld.net/wiki/P3X-595) |  |  |  | plains\* |  | Visited in SG-1's first month (a memorable local drink). |
 | [P3X-666](https://www.gateworld.net/wiki/P3X-666) | `PRKWNS` |  | 16-18-11-23-14-19 | plains\* |  | Relics of a long-dead Ancient city. |
-| [P3X-775](https://www.gateworld.net/wiki/P3X-775) |  |  |  | beach |  | Island states ruled by the Taldur; Linea's plague killed half the people. |
+| [P3X-775](https://www.gateworld.net/wiki/P3X-775) |  |  |  | forest † |  | A rain forest round the gate, old ground nobody may enter; island states beyond, ruled by the Taldur; Linea's plague killed half the people. |
 | [P3X-888](https://www.gateworld.net/wiki/P3X-888) | `TRKmJf` |  | 20-18-11-39-10-32 | forest | `sources_disagree` | A lush deciduous world, thought to be where the Goa'uld and the Unas evolved; larval Goa'uld still swim its waters. Sources differ: Stargate Wiki 20-18-11-39-10-32; RD Anderson 20-18-11-38-10-32. Kept 20-18-11-39-10-32. |
 | [P3Y-229](https://www.gateworld.net/wiki/P3Y-229) |  |  |  | rocky (hostile) |  | Collapsed into a singularity to power the second Ori Supergate. Destroyed. |
 | [P3Y-294](https://www.gateworld.net/wiki/P3Y-294) |  |  |  | plains\* |  | Its people own a beam weapon; they cut ties with Earth. |

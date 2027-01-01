@@ -1,6 +1,6 @@
 # The show, read whole: the gate in trouble, and the tricks
 
-A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Read so far: season 1. The gate at work: [01](01-the-gate.md).
+A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The gate at work: [01](01-the-gate.md).
 
 ## How the way home closes
 
@@ -16,6 +16,10 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Read so far: season 1. The 
 | Someone outside keeps calling | The base cannot dial out | A short gap when they let go | 1.20 |
 | An illness that must not travel | The base forbids people, but not objects | Help sent in boxes, talk by video | 1.09 |
 | The ground or the sea takes it | The seventh chevron will not hold any more | Never | 1.11, 1.17 |
+| A DHD seized in the middle of an address | The symbols stay lit, and turning the ring by hand fails too: it holds the gate | Its makers' way of repair, drawn and sent through by radio and paper | 2.15 |
+| A world whose gate is only a door in | No DHD; food falls through once a day at the same hour | A power grown on the spot, and a friend's timetable remembered | 2.03 |
+| The world beyond is at a black hole's edge | The code arrives hundreds of times too slow; the picture is red and stands still | A shaped bomb makes the wormhole jump to another world; then it shuts | 2.16 |
+| The sun flares as one passes near it | One comes out at home, thirty years too early | The next flare, whose hour must be known; a few seconds early throws one far ahead | 2.21 |
 
 ## Buried, shut and destroyed
 
@@ -23,6 +27,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Read so far: season 1. The 
 - To bury it also tells a visitor that someone is there, so those who hide leave theirs as it is (1.08).
 - **Nobody answers** and **it is gone** look the same from the base: the seventh symbol does not hold (1.11, 1.22).
 - It can be destroyed by the right bomb carried through it: a peace envoy once was one (1.15).
+- **A promise kept**: Abydos dug its gate out a year later, to the day (2.09). **A promise broken**: the Salish shut theirs for good after our people dug in secret (2.13).
+- Buried or not, its address may be lost: two thieves went through, the DHD's lights went out, and nobody had read the symbols (2.14).
 
 ## The iris, and the base's door
 
@@ -31,6 +37,11 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Read so far: season 1. The 
 - A team early, late or not expected brings the same alarm, soldiers with weapons raised, then a doctor (1.07, 1.13, 1.18).
 - A stronger people simply makes it fail (1.17).
 - Last resort: the base destroys itself; two senior people can stop it (1.03).
+- **It can be burnt through**: a beam of tiny particles passes where matter cannot, for 38 minutes at a time, again and again. The iris glows red, the room goes from 54 to over 90 °C; cooled with liquid nitrogen. A face appeared on the
+  glowing metal, and spoke (2.18). The way out is to dial first in the second between two calls.
+- **Small things get past it in time**: a large insect flew in before it shut, others burst on it (2.10). An arrow came through, and through the window (2.13).
+- **Whoever watches long enough can open it**: an unseen guest learnt the keys by looking; a lock for the hand's print followed (2.20).
+- Closed on the base's own opening, it holds back a black hole's pull for a while, then bends inward (2.16). The new one has trinium in it.
 
 ## Tricks with a gate
 
@@ -40,11 +51,18 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Read so far: season 1. The 
 - Use its opening as an alarm: a village flees to its caves at the first lit chevron (1.16).
 - Hang something in the empty ring: the Goa'uld put a sphere there that shows a face from far away (1.22).
 - A device that finds the gate again, for those who lose it (1.08). The team's own was in the bags it left at the gate.
+- **Gas and a flash first**, then the team in masks (2.08, 2.01 with a metal ball that blinds).
+- **Something with a known trace thrown in first**: a box whose metal the friends recognise means "it is us", or "come" (2.06, 2.12, 2.18).
+- **Two gates at home**: the second opened in the same instant as the first, by night, hides in its noise for months (2.14).
+- **A gate lying flat in a crate**: it opens upward, and thieves jump down into it (2.14).
+- **The guest dials**, so that the host never learns where they live (2.12, 2.18).
+- The vortex is a weapon at close quarters: a guard pushed into it (2.09); prisoners stand in it hoping to leave, and only their feet are found (2.03).
 
 ## Where the episodes disagree
 
 - **What it is made of**: like quartz (1.01), then a metal of its own that conducts without loss (1.11), which is kept afterwards.
 - **Why worlds have moved**: the whole universe growing (1.01). Stars turning round the galaxy is the sound reason, and ours ([GATE_SYSTEM](../GATE_SYSTEM.md)).
 - **How long it stays open**: 38 minutes from outside, half an hour from the base (1.20). Most openings last well under a minute (*worked out*).
-- **How rough the ride is**: frost and sickness in 1.01, nothing in most others.
+- **How rough the ride is**: frost and sickness in 1.01, nothing in most others; thrown hard from another galaxy (2.15).
+- **How long it stays open**, again: a black hole at the far end undoes the 38 minutes (2.16).
 - **Names**: the same worlds are called by two or three numbers in one episode (1.03, 1.19, 1.21).

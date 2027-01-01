@@ -1,0 +1,40 @@
+# The show, read whole: addresses, found and lost
+
+A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Every way an address is found, given, stolen, worked out or lost, for [the RPG direction](../STARGATE_RPG.md).
+
+## Found, given, worked out
+
+| The way | Episode |
+|---|---|
+| A hall of carved addresses, thousands, in groups joined by lines, sand-worn in places | 1.01 |
+| A wounded man saw the symbols lit as the enemy left | 1.01 |
+| Ten people each remember the end of one; three symbols and the map leave a single world | 1.05 |
+| A radio message of six numbers: count the symbols from the origin, which one must see on that world's gate | 1.20 |
+| Old film of an experiment from 1945 | 1.11 |
+| One's own notebook: finding the page takes longer than dialling | 1.01 |
+| Every child of a people is taught one, so as never to dial it | 1.10 |
+| A friend's timetable: one knows on which world a team of ours will be that day, and goes there to borrow a code | 2.03 |
+| A dream: the memory of someone who once lived in one's head | 2.11 |
+| A mind filled by the Ancients writes them by the hundred, worlds the Goa'uld never knew | 2.15 |
+| A message on our own radio gives a meeting place; it was not from whom we thought | 2.18 |
+| A defector shows it, through a child | 2.20 |
+| A probe thrown after the thieves says where their gate is | 2.14 |
+| A signal caught by a probe on a world crossed for another reason | 2.07 |
+
+## Stolen, hidden, lost
+
+| The way | Episode |
+|---|---|
+| A guest with an hour at the computer copies them all, wipes her tracks and leaves a word of thanks | 2.03 |
+| The hosts let nobody leave who knows where they live, until they have moved | 2.12 |
+| The guest dials, and the host looks away | 2.12, 2.18 |
+| The DHD's lights go out before anyone has read them | 2.14 |
+| The people at the other end bury or shut their gate | 1.01, 2.13 |
+| Everyone who hunts us knows ours | 2.18 |
+
+## What it means
+
+- **An address is a secret one keeps for someone**, more often than a prize one finds: whoever holds the Tok'ra's holds their lives (2.12).
+- **It spoils**: a world moves, a people leaves, a gate is buried.
+- **Knowing is not enough**: a code to be let in, a power to dial, a reason to be welcome.
+- The base counts possible addresses in millions; searching them at random for two lost people would take some ten years (1.18).

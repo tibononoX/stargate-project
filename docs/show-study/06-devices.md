@@ -1,6 +1,6 @@
 # The show, read whole: devices
 
-A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Read so far: season 1. Weapons: [05](05-ships-and-weapons.md).
+A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Weapons: [05](05-ships-and-weapons.md).
 
 | Device | What it does | How it is worked | Its limits | Episode |
 |---|---|---|---|---|
@@ -23,6 +23,15 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Read so far: season 1. Weap
 | The scanning ball | Rolled through a gate first, it glows, looks round, looks a person over | Thrown | | 1.01 |
 | The caretaker's bodies | A copy of a person, stronger, quicker at sums | A machine that took hours | Only near its power: some hours away from it, then weakness; two minds in one body go mad | 1.19 |
 | The bomb in a child | Grows from two harmless things | Woken by being near a gate | It sleeps again away from it, and melts | 1.15 |
+| The dreamers' chairs | Seize whoever comes near, and give all sleepers one dream | One sits; a keeper runs it | The same scene again and again; the door out was never locked | 2.04 |
+| The light that arrests | Comes down from above with a hum; one stands in a dark court, before voices | By those who judge | One sentence for every fault | 2.03 |
+| The hall under the stone | A red gem in an obelisk takes one below: a beam over a pit, then a riddle in drawings (a circle and its half-width), then a true talk with the Asgard | A touch; thinking | Made for a people once it is old enough | 2.06 |
+| The weather stone | Rings turned in a given order: rain, sun, wind for a whole planet | By hand, in a statue's palm | Away from its place it upsets the weather wherever it is | 2.14 |
+| The library that grips | Comes out of a wall, holds the head, pours in all the Ancients knew | One steps in the ring and looks | Too much for a mind: one forgets one's own words | 2.15 |
+| Tunnel crystals | Planted, they grow rooms and passages in minutes; others make them vanish | By hand | Whoever is behind when they vanish is lost | 2.11, 2.12 |
+| The exchange of bodies | Two people, two handles each: each wakes as the other | Both hold at once | Never back between the same two: one goes round by others | 2.17 |
+| The memory disc | What one remembers stands in the air as moving pictures | Pressed on the temple | It starts by itself, and it hurts | 2.22 |
+| The far-speaking ball | Talks over any distance | The size of a palm | Found on a spy | 2.08, 2.12 |
 
 ## What they have in common
 
