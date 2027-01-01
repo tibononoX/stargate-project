@@ -1,7 +1,8 @@
 // The Rust game's tests, but those that would only say again what they said (the owner, 2026-12-28; docs/workflow/15-tests-not-run-twice.md). A test program is left out
 // when nothing it is built from or reads has changed since it last passed, whichever session ran it, in whatever folder. From the folder of the branch, in a turn:
 //   node scripts/rustTests.mjs desk:rings,sea world forms:cacti desk:lib     (a crate whole, or its programs named)
-//   node scripts/rustTests.mjs long                                          (the long ones of a merge)
+//   node scripts/rustTests.mjs quick                                         (the quick ones, as a piece is handed over: some four minutes)
+//   node scripts/rustTests.mjs long                                          (every one of the game's and the editor's: the night's round)
 //   node scripts/rustTests.mjs --again desk:hud                              (after a mend: what of the last run here failed or had not run, and what is named with it)
 //   ... --all: every one, passed or not; --list: what would run and how long, no turn needed; --foretell: the same in figures, for the turns (scripts/turnTests.mjs)
 import { execFileSync, spawn } from 'node:child_process';
@@ -16,8 +17,12 @@ import { tells } from './laptopThere.mjs';
 import { folder } from './turn.mjs';
 import { tell as tellTurn } from './turnTests.mjs';
 
-/** The long tests of a merge (docs/workflow/3-one-session-merges.md). */
-export const LONG = ['forms', 'world', 'ascended:textures', 'desk:lib,light,hud,screens,person,sea,suns,opening,rings,ball,whole,memory,jumper,seamless,by_the_gate'];
+/** The night's round, by `merging` alone: whole crates, for a hand-over leaves to it all that is not its own (the owner, 2027-01-01; docs/workflow/15-tests-not-run-twice.md). */
+export const LONG = ['rules', 'sim', 'ui', 'sound', 'forms', 'world', 'draw', 'frames', 'ascended', 'desk'];
+/** The quick ones a piece is handed over with, beside its own. */
+export const QUICK = ['rules', 'sim', 'ui', 'draw:lib', 'desk:lib'];
+/** The words asked for, "long" and "quick" by what they are. */
+export const spelled = (words) => words.flatMap((w) => (w === 'long' ? LONG : w === 'quick' ? QUICK : [w]));
 /** Those that draw or open whole worlds: one test at a time, or eight worlds fill the card. */
 const ALONE = new Set(['desk', 'ascended', 'draw', 'frames']);
 /** A pass is trusted so long, days: the driver, the system and what is in no file of ours change too. */
@@ -140,7 +145,7 @@ export function print(files, tree, tool) {
 /** What was asked for: `[crate, unit]` each. */
 export function asked(words, crates) {
   const out = [];
-  for (const w of words.flatMap((x) => (x === 'long' ? LONG : [x]))) {
+  for (const w of spelled(words)) {
     const [name, some] = w.split(':');
     if (!crates[name]) throw new Error(`no crate ${name}: ${Object.keys(crates).join(', ')}`);
     for (const u of some ? some.split(',') : crates[name].units) {
@@ -246,7 +251,7 @@ async function main(args) {
   const words = args.filter((a) => !a.startsWith('--'));
   const odd = args.find((a) => a.startsWith('--') && !['--all', '--list', '--foretell', '--again'].includes(a));
   const mended = args.includes('--again');
-  if ((!words.length && !mended) || odd) throw new Error(`${odd ? `${odd}? ` : ''}what to test: long, or crates and their programs (desk:rings,sea world); --again, --all, --list`);
+  if ((!words.length && !mended) || odd) throw new Error(`${odd ? `${odd}? ` : ''}what to test: quick, long, or crates and their programs (desk:rings,sea world); --again, --all, --list`);
   const foretell = args.includes('--foretell');
   const list = args.includes('--list') || foretell;
   if (!list && !process.env.STARGATE_TURN) throw new Error('tests take a turn: node F:/devWeb/stargate-react/scripts/turn.mjs --who=<you> --kind=tests --for="..." -- node scripts/rustTests.mjs ... (--list needs none)');

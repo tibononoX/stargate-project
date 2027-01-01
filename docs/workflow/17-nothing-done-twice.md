@@ -58,7 +58,7 @@ a row (840 a day). What has not moved by a quarter goes, or is thought again.
 
 ## Looked at, and left
 
-- **Shorter tests at the hand-over.** 208 such turns, 31 hours, and 43 of them found something: one in five. They earn their time.
+- **Shorter tests at the hand-over.** 208 such turns, 31 hours, and 43 of them found something: one in five. They earn their time. **Changed on 2027-01-01**: the owner asked "Are we overly cautious with tests?" and, told of 211 such jobs and 35 hours in a day, of the same tests run again by session after session, and that a fault may then show only the next morning: "Yes, make it the rule". Now once a night for all ([15](15-tests-not-run-twice.md)).
 - **Compiled shaders shared by the sessions**: done already, each checkout takes them from the others; so are the tests' steady names, for the graphics driver's own copy. The 12 hours the shaders are still waited for are of programs that changed.
 - **Fewer or smaller pictures**: 950 a day, some $40, 5 % [sum]. They are how the work is checked.
 - **Jobs that fail within two minutes**: 158, after 28 hours in line. Their code is looked at while they wait already ([1](1-a-turn.md)), and letting them go first gained nothing when played ([11](11-where-the-waiting-goes.md)).

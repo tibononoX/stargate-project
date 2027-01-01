@@ -34,6 +34,7 @@ The owner, 2026-12-29: "I have a laptop I could use, it's less powerful than thi
   Beside another each asks for half of its threads.
 - **When**: as soon as a place is free there and it answers, the first in line of those that may go: it is looked at before the turns here, so that these are left to the rest; busy, they run here as ever, none waits for it (the
   owner, the same day: "testing jobs should get to the laptop in priority", "they can still run on the desktop, but will prefer the laptop if a slot gets free"). It takes no place here: beside three jobs, a timing or the owner's own game too. Paused, nothing starts there either;
+  nor while it has under 4 GB of memory free: it says so, and none is sent. One that comes back for its memory alone may go there again five minutes later, or begin here; any other that comes back stays here (the owner, 2027-01-01: "Laptop's idle again");
   nor while the owner has paused it on the laptop itself, by its own overview.
 - **Only while its own overview is open** (the owner: "it shouldn't connect or do jobs if the overviewer is not running"): closed, what it does is stopped within some 15 s and comes back in line here.
 - **How**: what changed of your folder is sent (53 MB the first time, then what you changed), with files not committed yet; cargo builds and tests it there, in a folder for each checkout. The first job of a
@@ -54,6 +55,9 @@ In the laptop's own `turns`, written by its overview alone: `laptop-off.json`, i
 processor the jobs may take ("add the same "Slower, Slow, Normal" modes on the laptop too"): half, and one job at a time; three quarters; all. In both overviews a place that can take nothing has its padlock and why. What runs is held to it at once, by the `turnCap.ps1` of the turns here;
 `overview-open.json`, written every four seconds while it is open: older than 15 s, it is closed; `desktop-called.json`, written there at each call from here: older than 90 s, its header says "Not connected"; `desktop-says.json`, the jobs spoken of in those calls, every 20 s while one runs:
 one not spoken of for three minutes is stopped (a power cut here, 2026-12-29: two went on for nobody, their results lost). `names.json`, here, the sessions' titles, by the overview: its cards there say the same as here. 
+
+**What its processor, its graphics card and their memories are at** comes over that same line (the owner, 2027-01-01: "live laptop stats display on the desktop"): its own overview writes `overview-live.json` there every second or two,
+even with its window put away, `joined` sends each once, and the overview here keeps it in `laptop-live.json` (`rust/overview/src/read/far.rs`); more than ten seconds old, no figure is shown.
 
 **One line is held open** between the two overviews (the owner, 2026-12-31: "right now it's showing 2 jobs on the laptop and only one in desktop [...] I think it could be almost real-time at very little cost"):
 `there.mjs joined`, by ssh, from the overview here (`rust/overview/src/read/joined.rs`). A line each way as anything changes, and every five seconds: the jobs it has there and whether the turns are paused; whether it takes one.
