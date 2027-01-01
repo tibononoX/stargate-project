@@ -7,6 +7,7 @@ use draw::specks::{Paints, Room};
 use draw::strewn::{Grain, Model};
 use forms::rocks::grain::{SIDE, grain_blocks, smaller};
 use forms::rocks::whole::Form;
+use forms::soft;
 use world::worlds::Placed;
 
 use crate::card::Card;
@@ -35,7 +36,7 @@ fn laid(device: &wgpu::Device, queue: &draw::writes::Queue, q: Quarried) -> Laid
     let mut models = crate::stones::modelled(device, &stones, &forms);
     models.extend(crate::sown::modelled(device, sown.0.iter().map(|k| k.0), &sown.1));
     let sizes = |k: usize| -> Vec<&[u8]> { q.grain[k].iter().map(Vec::as_slice).collect() };
-    let grain = Grain::of(device, queue, SIDE as u32, [&sizes(0), &sizes(1)]);
+    let grain = Grain::of(device, queue, SIDE as u32, [&sizes(0), &sizes(1)], (soft::SIDE as u32, &soft::blocks().iter().map(Vec::as_slice).collect::<Vec<_>>()));
     Laid { stones: crate::stones::kept(stones, forms), sown, models, grain }
 }
 pub struct Quarry {
@@ -60,6 +61,8 @@ impl Quarry {
     pub fn new(p: &Placed, pool: &Pool) -> Quarry {
         let (seed, mapped) = (p.mapped.facts.seed, p.mapped.clone());
         let asked = pool.ask(Need::Ahead, move |_| {
+            // (Worked out here, on a job's thread, for `laid`.)
+            soft::blocks();
             let grain = grain_blocks().map(|block| {
                 let mut sizes = vec![block];
                 let mut side = SIDE;

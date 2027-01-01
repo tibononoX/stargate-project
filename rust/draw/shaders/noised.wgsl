@@ -40,8 +40,8 @@ fn roundWay_(p: vec3i) -> vec3f {
   h = h ^ (h >> 16u);
   return vec3f(vec3u(h, h >> 10u, h >> 20u) & vec3u(1023u)) / 511.5 - 1.0;
 }
-// The same for the four corners of a cell's nearer face (`z` its own) or its farther one, side by side in x, then in y: each corner's three numbers, a row of each. (One by one, eight corners multiplied the
-// same six numbers twenty-four times: of what a ship's wear costs, most was that; 2027-01-01.)
+// The same for the four corners of a cell's nearer face (`z` its own) or its farther one, side by side in x, then in y: each corner's three numbers, a row of each.
+// (Its finer sizes are read from a block where it was worked out once: soft.wgsl.)
 struct FourWays_ {
   x: vec4f,
   y: vec4f,

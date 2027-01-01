@@ -1,4 +1,4 @@
-//! uses: falls/ship, made/flora, noised, ship, ship_scratches
+//! uses: falls/ship, made/flora, noised, ship, ship_scratches, soft
 
 // The marks a ship keeps for good (the owner, 2026-12-29: "see it as wear & tear, so ships carry marks of their time"): `u_scars`, its paint faded, its edges rubbed bare, the stains water left, the
 // scratches of what it struck, each 0 to 1 (world/src/moment/ship_aged.rs).
@@ -118,11 +118,11 @@ fn scarred_(c: vec3f, n: vec3f, hollow: f32, big: vec4f, small: vec3f, runs: f32
   var d: vec3f = mix(c, vec3f(1.03, 1.0, 0.94) * (1.22 * light + 0.03), 0.6 * faded);
   // Stained: brown and dark in its seams, down from them in many thin runs, along its foot.
   var thin: f32 = 0.5;
-  // (Only where some of it would show.)
+  // (Only where some of it would show; read on a slant to the hull, or the same runs come back along it.)
   let foot: f32 = 0.4 * low * smoothstep(0.35, 0.8, big.z);
   if (s.z > 0.0 && px < 0.02 && runs + foot > 0.0) {
-    let finer: f32 = roundNoise_(vec3f(27.0 * v_at.x, 0.5 * v_at.y, 27.0 * v_at.z)).w;
-    let finest: f32 = roundNoise_(vec3f(88.0 * v_at.z, 1.1 * v_at.y + 7.0, 88.0 * v_at.x)).w;
+    let finer: f32 = softNoise_(vec3f(25.6 * v_at.x - 8.5 * v_at.z, 0.5 * v_at.y, 25.6 * v_at.z + 8.5 * v_at.x), 27.0 * px).w;
+    let finest: f32 = softNoise_(vec3f(83.0 * v_at.z - 29.0 * v_at.x, 1.1 * v_at.y + 7.0, 83.0 * v_at.x + 29.0 * v_at.z), 88.0 * px).w;
     thin = mix(0.55 * smoothstep(0.42, 0.7, finer) + mix(0.25, 0.6 * smoothstep(0.48, 0.74, finest), smoothstep(0.006, 0.002, px)), 0.5, smoothstep(0.008, 0.02, px));
   }
   let stain: f32 = s.z * clamp(1.5 * runs * thin * (1.0 - abs(n.y)) + 0.55 * hollow * (0.6 + 0.8 * small.x) + foot * (0.4 + 1.2 * thin), 0.0, 1.0);

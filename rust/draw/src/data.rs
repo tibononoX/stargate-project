@@ -139,6 +139,7 @@ impl Data {
         for name in crate::strewn::GRAIN {
             pictures.insert(name.to_string(), crate::strewn::block(device, queue, name, 1, &[&[0; 4]]));
         }
+        pictures.insert(crate::strewn::SOFT.to_string(), crate::strewn::block(device, queue, crate::strewn::SOFT, 1, &[&crate::strewn::LEVEL]));
         // (The rings' pictures: a point each where no whole world has its own.)
         for (k, name) in crate::rings::NAMES.iter().enumerate() {
             let t = point(device, name, crate::rings::RINGS as u32, if k == 2 { crate::rings::MORE } else { crate::rings::FORMAT });

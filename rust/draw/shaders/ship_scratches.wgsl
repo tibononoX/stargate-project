@@ -1,4 +1,4 @@
-//! uses: noised
+//! uses: noised, soft
 
 // The scratches of a windshield (the owner, 2026-12-30: "Those scratches needs much improvements"), after photographs of worn plane windows and windscreens against the sun: hundreds of hairlines a hand
 // long, each a little bent, every way across each other, more where the glass was rubbed the most; of each only the stretch that runs square to the light shines, so that together they are a fine web
@@ -95,15 +95,15 @@ const GOUGES_: LineSet_ = LineSet_(3.0, 0.11, 0.5, 0.0006, 0.031, 0.14, 0.16, 30
 // the glass is; `struck`: how many deep ones.
 fn scratched_(q: vec2f, h: vec2f, near: f32, worn: f32, struck: f32, px: f32) -> vec4f {
   // The glass as if pulled about: its lines bend together over a hand's breadth, and are a little crooked within a finger's.
-  let n1: vec4f = roundNoise_(vec3f(2.6 * q, 11.3));
-  let n2: vec4f = roundNoise_(vec3f(2.6 * q, 23.6));
-  let n3: vec4f = roundNoise_(vec3f(14.0 * q, 41.2));
+  let n1: vec4f = softNoise_(vec3f(2.6 * q, 11.3), 2.6 * px);
+  let n2: vec4f = softNoise_(vec3f(2.6 * q, 23.6), 2.6 * px);
+  let n3: vec4f = softNoise_(vec3f(14.0 * q, 41.2), 14.0 * px);
   let p: vec2f = q + 0.1 * (vec2f(n1.w, n2.w) - 0.5) + vec2f(0.009, -0.009) * (n3.w - 0.5);
   let gx: vec2f = vec2f(1.0, 0.0) + 0.26 * n1.xy + 0.126 * n3.xy;
   let gy: vec2f = vec2f(0.0, 1.0) + 0.26 * n2.xy - 0.126 * n3.xy;
   let g: vec2f = vec2f(gy.y * h.x - gy.x * h.y, gx.x * h.y - gx.y * h.x) / max(gx.x * gy.y - gx.y * gy.x, 0.2);
   // (Rubbed here, nearly clean there.)
-  let rub: f32 = 0.12 + 0.88 * smoothstep(-0.15, 0.22, 0.7 * (roundNoise_(vec3f(3.7 * q, 31.9)).w - 0.5) + 0.45 * (roundNoise_(vec3f(11.0 * q, 37.4)).w - 0.5));
+  let rub: f32 = 0.12 + 0.88 * smoothstep(-0.15, 0.22, 0.7 * (softNoise_(vec3f(3.7 * q, 31.9 + 1.1 * q.x), 3.7 * px).w - 0.5) + 0.45 * (softNoise_(vec3f(11.0 * q, 37.4 + 3.3 * q.x), 11.0 * px).w - 0.5));
   // (The way that can shine, as a share of half a turn.)
   let shines: f32 = fract(atan2(g.x, -g.y) / 3.14159265 + 1.0);
   var lit: vec3f = vec3f(0.0);

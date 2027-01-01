@@ -1,4 +1,4 @@
-//! uses: falls/ship, made/flora, metal, noised, ship, ship_scratches, wear
+//! uses: falls/ship, made/flora, metal, noised, ship, ship_scratches, soft, wear
 
 // What lies on a ship's windshield of the places it stood in (the owner, 2026-12-29: "glass should have SOME of the effect, not strong enough to bother the player [...] on the rim and edges of the
 // windshields, with some little marks in the middle, but not bothering or big enough to obstruct your view"): a thin veil over all of it, more along its rim.
@@ -118,13 +118,13 @@ fn onGlass_(p: vec3f, look: vec3f, px: f32) -> OnGlass_ {
   var g: vec4f = none_;
   var h: vec4f = none_;
   if (px < 0.012) {
-    e = mix(roundNoise_(noiseTurned_(p3) * 83.0 + 0.6 * d.xyz), none_, smoothstep(0.004, 0.012, px));
+    e = mix(softNoise_(noiseTurned_(p3) * 83.0 + 0.6 * d.xyz, 83.0 * px), none_, smoothstep(0.004, 0.012, px));
   }
   if (px < 0.0032) {
-    g = mix(roundNoise_(p2 * 290.0 + 0.5 * e.xyz), none_, smoothstep(0.0011, 0.0032, px));
+    g = mix(softNoise_(p2 * 290.0 + 0.5 * e.xyz, 290.0 * px), none_, smoothstep(0.0011, 0.0032, px));
   }
   if (px < 0.0012) {
-    h = mix(roundNoise_(p3 * 760.0 + 0.5 * g.xyz), none_, smoothstep(0.0005, 0.0012, px));
+    h = mix(softNoise_(p3 * 760.0 + 0.5 * g.xyz, 760.0 * px), none_, smoothstep(0.0005, 0.0012, px));
   }
   let big: vec4f = wearSpread_(vec4f(b.w, c.w, d.w, e.w));
   let grit: f32 = clamp(0.5 + 0.9 * (e.w - 0.5) + 1.6 * (g.w - 0.5) + 1.6 * (h.w - 0.5), 0.0, 1.0);
@@ -133,7 +133,7 @@ fn onGlass_(p: vec3f, look: vec3f, px: f32) -> OnGlass_ {
   let run: vec2f = vec2f(flat_.x + 0.012 * c.x + 0.004 * d.x, flat_.y);
   var washed: f32 = smoothstep(0.25, 0.7, 0.6 * big.x + 0.4 * big.y);
   if (washed > 0.0) {
-    washed *= smoothstep(0.5, 0.68, 0.6 * roundNoise_(vec3f(23.0 * run.x, 1.1 * run.y, 3.7)).w + 0.4 * roundNoise_(vec3f(57.0 * run.x, 2.3 * run.y, 9.1)).w);
+    washed *= smoothstep(0.5, 0.68, 0.6 * softNoise_(vec3f(23.0 * run.x, 1.1 * run.y, 3.7 + 7.1 * run.x), 23.0 * px).w + 0.4 * softNoise_(vec3f(57.0 * run.x, 2.3 * run.y, 9.1 + 17.3 * run.x), 57.0 * px).w);
   }
   // The veil, about 0.6 of all there may be; more at its foot.
   let lies: f32 = 0.28 + 0.72 * smoothstep(0.1, 0.85, 0.35 * big.x + 0.4 * big.y + 0.25 * big.z);

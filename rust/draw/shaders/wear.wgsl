@@ -1,4 +1,4 @@
-//! uses: noised
+//! uses: noised, soft
 
 // What a place lays on what stands there: a green film, moss, dust or sand, rime, snow. One paint for the gate and its DHD (worn.wgsl) and for the ships (ship_worn.wgsl).
 struct Lies_ {
@@ -136,15 +136,15 @@ fn wearGrains_(at: vec3f, look: vec3f, px: f32, runs_: bool) -> WearGrains_ {
   }
   if (px < 0.022) {
     let p4: vec3f = noiseTurned_(p3);
-    e = mix(roundNoise_(p4 * 31.0 + 0.6 * d.xyz), mean_, smoothstep(0.009, 0.022, px));
+    e = mix(softNoise_(p4 * 31.0 + 0.6 * d.xyz, 31.0 * px), mean_, smoothstep(0.009, 0.022, px));
     if (px < 0.007) {
       let p5: vec3f = noiseTurned_(p4);
-      f = mix(roundNoise_(p5 * 104.0 + 0.55 * e.xyz), mean_, smoothstep(0.003, 0.007, px));
+      f = mix(softNoise_(p5 * 104.0 + 0.55 * e.xyz, 104.0 * px), mean_, smoothstep(0.003, 0.007, px));
       if (px < 0.0024) {
         let p6: vec3f = noiseTurned_(p5);
-        g = roundNoise_(p6 * 340.0 + 0.5 * f.xyz);
+        g = softNoise_(p6 * 340.0 + 0.5 * f.xyz, 340.0 * px);
         if (px < 0.0009) {
-          g = mix(g, 0.45 * g + 0.55 * roundNoise_(p6.yzx * 930.0 + 5.0).zxyw, smoothstep(0.0009, 0.0004, px));
+          g = mix(g, 0.45 * g + 0.55 * softNoise_(p6.yzx * 930.0 + 5.0, 930.0 * px).zxyw, smoothstep(0.0009, 0.0004, px));
         }
         g = mix(g, mean_, smoothstep(0.0009, 0.0024, px));
       }
@@ -166,7 +166,7 @@ fn wearGrains_(at: vec3f, look: vec3f, px: f32, runs_: bool) -> WearGrains_ {
       runs *= smoothstep(0.47, 0.72, roundNoise_(vec3f(3.7 * q.x + 1.3 * q.z, 0.29 * q.y, 3.7 * q.z - 1.3 * q.x)).w);
     }
     if (runs > 0.0) {
-      let thin: f32 = mix(roundNoise_(vec3f(13.1 * q.x - 4.3 * q.z, 0.71 * q.y + 3.0, 13.1 * q.z + 4.3 * q.x)).w, 0.5, smoothstep(0.02, 0.05, px));
+      let thin: f32 = mix(softNoise_(vec3f(13.1 * q.x - 4.3 * q.z, 0.71 * q.y + 3.0, 13.1 * q.z + 4.3 * q.x), 13.8 * px).w, 0.5, smoothstep(0.02, 0.05, px));
       runs *= clamp(0.5 + 2.6 * (thin - 0.5), 0.0, 1.0);
     }
   }

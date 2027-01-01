@@ -21,18 +21,25 @@ pub(crate) fn block(device: &wgpu::Device, queue: &crate::writes::Queue, label: 
     crate::pictures::laid(device, queue, &d, &bytes).create_view(&Default::default())
 }
 
-/// The rocks' grain on the card, made on any thread that has it: each block with its smaller ones, the first `side` a side.
-pub struct Grain([wgpu::TextureView; 2]);
+/// The soft noise what lies on metal goes by (`forms::soft`, `noised.wgsl`): its name in the shaders; till it is given, one point of it, level.
+pub const SOFT: &str = "u_soft";
+pub(crate) const LEVEL: [u8; 4] = [128; 4];
+
+/// The rocks' grain on the card, made on any thread that has it: each block with its smaller ones, the first `side` a side; and the soft noise, as the same.
+pub struct Grain([wgpu::TextureView; 2], wgpu::TextureView);
 impl Grain {
-    pub fn of(device: &wgpu::Device, queue: &crate::writes::Queue, side: u32, blocks: [&[&[u8]]; 2]) -> Grain {
-        Grain([0, 1].map(|k| block(device, queue, GRAIN[k], side, blocks[k])))
+    pub fn of(device: &wgpu::Device, queue: &crate::writes::Queue, side: u32, blocks: [&[&[u8]]; 2], soft: (u32, &[&[u8]])) -> Grain {
+        Grain([0, 1].map(|k| block(device, queue, GRAIN[k], side, blocks[k])), block(device, queue, SOFT, soft.0, soft.1))
     }
 }
 impl crate::scene::Scene {
-    /// The rocks' grain given: from then on it is what the things' shaders read.
+    /// The rocks' grain given: from then on it is what the things' shaders read; the soft noise with it, but where it came with a ship from another world (`carried`).
     pub fn grain(&mut self, device: &wgpu::Device, grain: Grain) -> Result<(), String> {
         for (name, block) in GRAIN.iter().zip(grain.0) {
             self.data.pictures.insert((*name).to_string(), block);
+        }
+        if self.data.pictures.get(SOFT).is_none_or(|v| v.texture().width() == 1) {
+            self.data.pictures.insert(SOFT.to_string(), grain.1);
         }
         self.regroup(device)
     }
