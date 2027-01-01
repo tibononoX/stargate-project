@@ -15,6 +15,7 @@ Marked: **[owner]** their words or their yes; [proposed] ours, waiting for their
 - **[owner] A galaxy that lives by itself**: "a proper Background Simulation for the galaxy's power etc and tbh that's a feature we'll need, inspired from Elite Dangerous, which players can interact with".
 - **[owner] The main story is personal**: "more like a "personal thing", maybe able to be player in coop or not, or just a solo mode altogether. Remember online play will be an option". So the game is whole with no server.
 - **[owner] Some 4X**: "to a limited and lore friendly level ofc".
+- **[owner] An encyclopedia in the game**: "probably with discoverable entries as the player explores and interact with the world/lore". Its text is [the lore](LORE.md); how it fills: [35, part 8](rust-plan/35-the-first-loop/08-the-encyclopedia.md).
 
 ## What we propose, for each
 
@@ -66,7 +67,7 @@ put right on 2027-01-01 by the three shows read whole ([SHOW_STUDY](SHOW_STUDY.m
 - **Atlantis is the larger**: a second living galaxy, a city to draw (which can fly, and moves to another world). Its gate alone dials the Earth; a ship takes some 18 days. After the Milky Way's works, by the same code with other rules.
 - **The dates**: the show reaches Atlantis in 2004 and Destiny in 2009 [M: the episodes do not say]. Since our galaxy goes its own way from its beginning, whoever finds the address first goes first.
 
-**What we have for it**: land, weather, suns, volcanoes (planned) that follow rules; who ruled which worlds, in seven eras ([LORE_FACTIONS](LORE_FACTIONS.md), as data, unused); 126 ideas and fifteen rules for a story
+**What we have for it**: land, weather, suns, volcanoes (planned) that follow rules; who ruled which worlds, in seven eras ([LORE_FACTIONS](LORE_FACTIONS.md), as data, unused); what came before them, with its dates ([LORE_TIMELINE](LORE_TIMELINE.md)); 126 ideas and fifteen rules for a story
 ([SCENARIOS](SCENARIOS.md), [STORY_STUDY](STORY_STUDY.md)); spoken voices looked at ([the sound, 13](rust-plan/21-the-sound/13-spoken-voices.md)); playing together, agreed. **What we have not**: buildings, people who live
 somewhere, things to carry ([the person](rust-plan/30-the-person.md)), harm (put off by the owner, 2026-12-28), anything that keeps what a player did.
 

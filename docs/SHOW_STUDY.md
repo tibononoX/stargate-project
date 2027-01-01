@@ -3,12 +3,12 @@
 What Stargate tells of its gate, its worlds, its ships and devices, its peoples and its missions, gathered by subject. Asked for by the owner on 2027-01-01: "analyze the show's transcripts (we already have some of it done from long
 ago, but I want to go further)". The earlier readings asked other things: what happens in the side stories ([SCENARIOS](SCENARIOS.md)) and how they are written ([STORY_STUDY](STORY_STUDY.md)). **What our game lacks of all this, for the owner to choose from: [MISSING_FEATURES](MISSING_FEATURES.md).** Nothing here is planned or started.
 
-**How far it is**: the whole of SG-1 (its ten seasons, 214 episodes), of Atlantis (its five seasons, 100 episodes) and of Universe (its two seasons, 40 episodes), 2027-01-01 (the owner, that day: "Include Atlantis and Universe as well"). Each season is added to the same pages as it is read.
+**How far it is**: the whole of SG-1 (its ten seasons, 214 episodes), of Atlantis (its five seasons, 100 episodes) and of Universe (its two seasons, 40 episodes), 2027-01-01 (the owner, that day: "Include Atlantis and Universe as well"). Then the three films, read whole too (the owner, the same day: "read the movies too?"): Stargate, 1994 ("Film 1994"), The Ark of Truth ("Ark") and Continuum ("Continuum"). Each season is added to the same pages as it is read.
 Three things more are noted, for [the RPG direction](STARGATE_RPG.md): each kind of place (who made it, why there, what happened, what is left), what ordinary people do and ask, and every way an address is found or lost.
 For these, season 1 of SG-1 was gone through a second time, by its scenes away from the base.
 
-**What the wiki holds**: a transcript for every episode of SG-1 (214), Atlantis (100) and Universe (40), two-part openings on one page at times, and for three films, which nobody asked for yet. Looked at by title and length on
-2027-01-01; whether each is whole is seen as it is read, and one that is not is named here.
+**What the wiki holds**: a transcript for every episode of SG-1 (214), Atlantis (100) and Universe (40), two-part openings on one page at times, and for the three films; for the short series Origins, none (looked for by its title). Looked at by title and length on
+2027-01-01; whether each is whole is seen as it is read, and one that is not is named here. The three films are whole.
 
 **How it is read**: each transcript on the [Stargate Wiki](https://stargate.fandom.com/wiki/Category:SG-1_episode_transcripts), from first line to last, by one reader. They are fans' work: what is said, and a short account of
 what is seen; not the picture, the music or the light. Everything is in our own words, and no transcript is kept here: they are copyrighted.
@@ -52,3 +52,4 @@ what is seen; not the picture, the music or the light. Everything is in our own 
 | [GATE_SYSTEM](GATE_SYSTEM.md) | What the show says of drift, of the origin, of two gates at one address and of a gate that moves, with the episodes | 1.01, 1.11, 1.18, 1.20, 1.22 |
 | [SCENARIOS](SCENARIOS.md), [season 1](scenarios/02-seasons-1-to-3.md) | An idea for 1.03, which had none | 1.03 |
 | [LORE_FACTIONS](LORE_FACTIONS.md) | Nothing wrong in SG-1 | |
+| [The Milky Way](lore-planets/02-milky-way-183.md), [the worlds without a gate](lore-planets/03-pegasus-47.md) | The Tok'ra's own world is in our history, not in the other one: a city like crystals and a stone pyramid. Celestis has a high wooded plateau, snowy mountains and a muddy plain | Continuum, Ark |

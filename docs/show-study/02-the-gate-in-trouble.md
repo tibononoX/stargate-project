@@ -47,6 +47,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The gate at work: [01](01-t
 - **Under melted rock**: an address tried two years before, without an answer. The star had swollen and the land run like water; one goes by ship (7.22).
 - **Lost in lava**: the ground opens before it, it falls forward and sinks, red, with a queue of people running back. From the other side it cannot be called any more; what was coming through strikes the raised shield (Atl 2.19).
 - **Dug out by hand**: a gate under a crater is found because one stands on it; the remote shows no address while it is buried. When somebody dials it, the ring shakes off the last stones, and the address comes up (Uni 2.02).
+- **Under a cover stone at Giza**, raised by dozens of men with ropes in 1928, two guards turned to stone beneath it (Film 1994).
+- **Lost at sea**: the ship that carried it drifted north, and froze in. Seventy years later the hold is at -20 °C, and the gate goes down with the ship; another, found on a sea's bed, was named after what it looked like, the Anchor (Continuum).
 
 ## The iris, and the base's door
 
@@ -133,6 +135,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The gate at work: [01](01-t
 - **The opening burst as a weapon**: dialled over and over, three people lying flat under it, while it cuts the roots that come for them (Uni 2.05).
 - **A broken gate still speaks.** Its faint signal, put off and on by hand in short and long, is read aboard the ship (Uni 2.17).
 - **An open gate is heard from far**, by machines that come for it. So one does not dial; or one plays a gate's call elsewhere, to draw them off (Uni 2.17, 2.20).
+- **Opened from outside while it travels in a crate**, in a cargo ship's hold: it eats the ship's side, and a plank pushed through makes the bridge (Continuum).
+- **Whoever is inside it is spared** when the past is changed: the world they left vanishes behind them, and they come out of the gate where that new past has left it (Continuum).
+- **Flares chosen at will**: hundreds of small watchers round as many suns tell one machine which will flare. One takes the date on offer, ten years early if need be, and has under twenty seconds to go through (Continuum).
 
 ## Where the episodes disagree
 
@@ -142,3 +147,6 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The gate at work: [01](01-t
 - **How rough the ride is**: frost and sickness in 1.01, nothing in most others; thrown hard from another galaxy (2.15).
 - **How long it stays open**, again: a black hole at the far end undoes the 38 minutes (2.16).
 - **Names**: the same worlds are called by two or three numbers in one episode (1.03, 1.19, 1.21).
+- **Where Abydos is**: at the other side of the known universe (Film 1994); in the series the nearest world of all (1.01).
+- **When the gate was buried**: the scholar says 5,000 years ago, the tests on its cover stones 10,000 (Film 1994).
+- **When the base began**: 1994, says one who was there (Continuum); the series opens a year after the first journey (1.01).

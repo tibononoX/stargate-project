@@ -557,6 +557,7 @@ impl Land {
     fn place(&mut self, p: &Placed, eye: V3, now: f64) {
         let r = p.globe.radius;
         let deep = (0..LEAF).take_while(|d| spacing_of(d + 1, r) > BIG_FORMS).count();
+        #[allow(clippy::unnecessary_operation, reason = "four emptied as one thing")]
         (self.sorted.clear(), self.quarters.clear(), self.placed.clear(), self.order.clear());
         let (high, mut clear) = (long(eye), if self.drawn.is_empty() { f64::NEG_INFINITY } else { f64::INFINITY });
         for d in &self.drawn {

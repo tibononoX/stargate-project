@@ -56,7 +56,8 @@ struct Mowing {
 }
 type Spot = (usize, (i32, i32));
 fn mown(room: &mut Mowing, wanted: &Wanted<'_>) {
-    (room.made.clear(), room.cards.clear());
+    room.made.clear();
+    room.cards.clear();
     let Some((p, chart)) = &room.of else { return };
     let turf = room.turf.get_or_insert_with(|| Turf::new(p.mapped.map.size));
     for (r, at) in room.asks.iter().take_while(|_| wanted.still()) {
@@ -166,7 +167,7 @@ impl Meadowed {
     /// Its pictures given to the card once they are painted (`played`: on the pool's threads).
     fn painted(&mut self, card: &Card, scene: &mut Scene, played: Option<&Pool>) {
         let Some(asked) = &mut self.pictures else { return };
-        match asked.take((&card.device, &card.queue), played, laid) {
+        match asked.take((&card.device, &card.queue), played.map(|p| (p, Need::Ahead)), laid) {
             State::Waiting => {}
             State::Failed => self.pictures = None,
             State::Done(Laid { pictures, seen, grass }) => {

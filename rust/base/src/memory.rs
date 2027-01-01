@@ -278,7 +278,7 @@ mod tests {
                         // SAFETY: each piece is written within its size, let go once, by its own layout.
                         unsafe {
                             let mut p = if turn % 3 == 0 { Memory.alloc_zeroed(l) } else { Memory.alloc(l) };
-                            assert!(p as usize % l.align() == 0);
+                            assert!((p as usize).is_multiple_of(l.align()));
                             if turn % 3 == 0 {
                                 check(p, l, 0);
                             }

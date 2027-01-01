@@ -10,6 +10,7 @@ The unstable vortex bursting out of the opening gate, on the card: drawn apart a
 - `draw/src/kawoosh.rs`
 - `draw/shaders/pass/puffs_corners.wgsl`
 - `draw/shaders/pass/puffs.wgsl`
+- `draw/shaders/puffs_told.wgsl`, `draw/shaders/puffs_lit.wgsl`: which of its two passes a program is made for
 - `draw/shaders/pass/unit_corners.wgsl`
 - `draw/shaders/pass/lay.wgsl`
 - `desk/src/kawooshed.rs`

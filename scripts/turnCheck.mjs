@@ -22,7 +22,8 @@ const LONG_MS = 8 * 60_000;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)); // Not an animation: a script's own wait.
 
 /** A shell's script as it will run: of a `case` on one of its arguments, the part asked for; and a command kept under a name (`R="node .../rustTests.mjs"`, then `$R desk:sea`) where it is called. (2026-12-29: a hand-over's tests
- *  in seven parts, one script for all, were neither foretold rightly nor sent to the laptop.) */
+ *  in seven parts, one script for all, were neither foretold rightly nor sent to the laptop.) What it is given (`"$@"`, `$1`) is put in its place, but in one with parts or arguments moved of its own. (2027-01-01: four jobs
+ *  of tests whose script hands on what it is told.) */
 export function told(text, args = []) {
   let out = text.replace(/\bcase\s+"?\$(\d)"?\s+in\b([\s\S]*?)\besac\b/g, (whole, n, arms) => {
     const arg = args[n - 1];
@@ -33,6 +34,7 @@ export function told(text, args = []) {
   for (const [all, name, , command] of out.matchAll(/^[ \t]*(?:export[ \t]+)?(\w+)=(["'])((?:node|cargo)\s[^"'$`\n]*)\2/gm)) {
     if (out.match(new RegExp(`\\b${name}=`, 'g')).length === 1) out = out.replace(all, `${name}=`).replace(new RegExp(`\\$(?:${name}\\b|\\{${name}\\})`, 'g'), () => command);
   }
+  if (args.length && !/\w\s*\(\)\s*\{|\b(?:shift|set)\b/.test(out)) out = out.replace(/"\$[@*]"|\$[@*]/g, () => args.join(' ')).replace(/\$([1-9])\b/g, (v, n) => args[n - 1] ?? v);
   return out;
 }
 
@@ -55,7 +57,7 @@ export function textOf(command, cwd = process.cwd()) {
 }
 /** The checkout whose Rust code a job builds; undefined, it builds none, or it is not known which. */
 export function builds(text, root) {
-  if (!/\bcargo(\.exe)?\s+(\+\S+\s+)?(b|build|c|check|t|test|clippy|r|run|bench)\b|\brustTests\.mjs["']?[ \t]+\w|\bdrive\.mjs\b[^\n]*\s--build\b/.test(text)) return undefined;
+  if (!/\bcargo(\.exe)?\s+(\+\S+\s+)?(b|build|c|check|t|test|clippy|r|run|bench)\b|\brustTests\.mjs["']?[ \t]+(?:--(?!list\b)[\w=-]+[ \t]+)*["']?\w|\bdrive\.mjs\b[^\n]*\s--build\b/.test(text)) return undefined;
   // (A script may go to a folder of its own first.)
   const to = [...text.matchAll(/(?:^|[\s;&(])cd\s+["']?((?:[A-Za-z]:|\/[A-Za-z])\/[^\s"';&|)]+)/g)].map((m) => m[1].replace(/^\/([A-Za-z])\//, '$1:/'));
   let at = to.length ? path.resolve(to[0]) : root;
