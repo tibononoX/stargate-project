@@ -43,25 +43,25 @@ const LIMESTONE: Rock = Rock {
     gone: [0.08, 0.25],
     far: FAR,
 };
-/// A tube's lining, in panels between the cracks it cooled by; where one fell, the rough rock behind. One joint runs along its walls, as they fall: a level one that met its
-/// roof met it for metres, all rags.
+/// A flow's, one over another as they ran, in blocks between the cracks it cooled by.
 const LAVA: Rock = Rock {
-    thick: [[0.0; 2]; 2],
+    thick: [[0.55, 1.4], [0.7, 2.0]],
     dips: 0.0,
-    went: 0.0,
-    joint: [[0.0, 0.2], [0.05, 0.25]],
-    crack: [[0.03, 0.25], [0.09, 0.3]],
-    swells: 0.05,
-    apart: [1.4, 3.8],
-    gone: [0.13, 0.13],
-    far: STEP,
+    went: 0.16,
+    joint: [[0.02, 0.2], [0.1, 0.3]],
+    crack: [[0.08, 0.34], [0.2, 0.34]],
+    swells: 0.1,
+    apart: [1.1, 3.0],
+    gone: [0.1, 0.18],
+    far: FAR,
 };
 /// The most a bed went back that begins lower over the floor than one's head, m, where one touches it; none of its blocks fell.
 const LOW: f64 = 0.6;
 const HEAD: f64 = 2.2;
-/// How high a tube's one joint runs along its walls, of its height; its next is so much farther up, m, in no cave.
-const JOINED: f64 = 0.45;
-const ALONE: f64 = 100.0;
+/// A tube's roof lies in the middle of this bed of its rock: a joint that met it met it for metres, all rags.
+const CROWN: i32 = 32;
+/// So much of a tube's walls, of its height, is never fallen from.
+const STANDS: f64 = 0.35;
 
 /// Planes one after another, uneven steps apart: where each begins, and what it is like.
 #[derive(Clone, Debug, PartialEq)]
@@ -78,10 +78,6 @@ impl Planes {
             ends[k + 1] = ends[k] + mix(apart[0], apart[1], t * t);
         }
         Planes { ends, of: core::array::from_fn(|_| of(r)) }
-    }
-    /// All as far apart.
-    fn even(apart: f64) -> Planes {
-        Planes { ends: core::array::from_fn(|k| k as f64 * apart), of: [1.0; MANY] }
     }
     /// Between which two a place lies: the first of them counted from 0 on, and how far past it, and before the next, it is.
     fn at(&self, x: f64) -> (i32, [f64; 2]) {
@@ -146,8 +142,9 @@ impl Build {
         let way: [f64; 2] = core::array::from_fn(|k| b.0[k] - a.0[k]);
         let falls = (a.1 - b.1) / (way[0] * way[0] + way[1] * way[1]).max(1.0);
         let dips = way.map(|w| w * falls);
-        let from = a.1 + a.0[0] * dips[0] + a.0[1] * dips[1] + JOINED * high;
-        Build { dips, from, head: HEAD.min((JOINED - 0.2) * high), beds: Planes::even(ALONE), ..Build::of(&LAVA, seed) }
+        let build = Build::of(&LAVA, seed);
+        let from = a.1 + a.0[0] * dips[0] + a.0[1] * dips[1] + high - f64::midpoint(build.beds.end(CROWN), build.beds.end(CROWN + 1));
+        Build { dips, from, head: HEAD.min(STANDS * high), ..build }
     }
     fn of(rock: &'static Rock, seed: u32) -> Build {
         let r = &mut Stream::new(seed, SALT);
