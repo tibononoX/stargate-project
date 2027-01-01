@@ -40,13 +40,42 @@ pub fn place_of(family: Family, world: u32) -> String {
     let mut r = Stream::new(world.wrapping_add(1).wrapping_mul(7919), Named::Stones.streams() + PLACE + kin);
     format!("{}{}", stem(Named::Stones, kin, world, 0), PLACES[((r.share() * PLACES.len() as f64) as usize).min(PLACES.len() - 1)])
 }
+/// A rock's colour as geologists write it: greys by how dark they are, else its tint, a dull one; no flower's word (Rock-Color Chart's: buff, not peach).
+fn colour_of(c: [f64; 3]) -> &'static str {
+    let (most, least) = (c[0].max(c[1]).max(c[2]), c[0].min(c[1]).min(c[2]));
+    let (strong, warm) = (if most > 0.0 { (most - least) / most } else { 0.0 }, c[0] >= c[2]);
+    if strong < if warm { 0.16 } else { 0.07 } {
+        return match most {
+            m if m > 0.78 => "White",
+            m if m > 0.56 => "Pale grey",
+            m if m > 0.34 => "Grey",
+            m if m > 0.18 => "Dark grey",
+            _ => "Black",
+        };
+    }
+    match hue_of(c).latin {
+        "rosea" => "Pink",
+        "coccinea" | "atrorubens" => "Red",
+        "persicina" | "cervina" => "Buff",
+        "ochroleuca" => "Cream",
+        "aurantiaca" => "Rust-red",
+        "aurea" | "lutea" => "Yellow",
+        "olivacea" => "Olive",
+        "viridis" | "thalassina" => "Green",
+        "azurea" | "caerulea" => "Blue-grey",
+        "violacea" | "lilacina" | "purpurea" => "Purple",
+        "nigra" => "Black",
+        _ => "Brown",
+    }
+}
 /// A word with its first letter a capital.
 fn capital(w: &str) -> String {
     format!("{}{}", w[..1].to_uppercase(), &w[1..])
 }
-/// One's names. Ice is one mineral on every world: its crystals' own name (ice Ih, the ice of snow and glaciers).
-pub fn name_of(k: &Stone, world: u32) -> Name {
-    let (rock, hue) = (k.family.name(), hue_of(k.paint.colour).plain);
+/// One's names; `bedrock`: its world's bedrock's colour, which its own stones have. Ice is one mineral on every world: its crystals' own name (ice Ih, the ice of snow and glaciers).
+pub fn name_of(k: &Stone, bedrock: [f64; 3], world: u32) -> Name {
+    let own = if k.paint.of_world { bedrock } else { [1.0; 3] };
+    let (rock, hue) = (k.family.name(), colour_of(core::array::from_fn(|i| k.paint.colour[i] * own[i])));
     if k.family == Family::Ice {
         let plain = match k.way {
             Way::Tower | Way::Blade | Way::Block => capital(lies(k.way)),

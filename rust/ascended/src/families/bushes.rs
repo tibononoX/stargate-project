@@ -105,7 +105,7 @@ impl Family for Bushes {
         let most = |of: fn(&forms::flora::Plant) -> usize| plants.iter().map(of).max().unwrap_or(0) / (3 * STRIDE);
         [most(|p| p.full.len()), most(|p| p.mid.len())]
     }
-    fn named(kinds: &[&Shrub], world: u32) -> Vec<Option<Name>> {
+    fn named(kinds: &[&Shrub], _: &Read, world: u32) -> Vec<Option<Name>> {
         forms::names::bushes::names_of(kinds, world).into_iter().map(Some).collect()
     }
     fn facts(k: &Shrub) -> Vec<(&'static str, String)> {

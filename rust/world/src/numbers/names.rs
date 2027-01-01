@@ -71,7 +71,8 @@ pub fn names_of(map: &GlobeMap, world: &Whose) -> Names {
             all.extend(part_of(&all, wood, what).map(|n| (Called::Thing(kind), n)));
         }
     }
-    all.extend(super::stones::KINDS.iter().zip(super::stones::of_map(map, world)).map(|(k, s)| (Called::Thing(*k), stones::name_of(&s, seed))));
+    let bedrock = crate::sky::rock_of(world.env, seed);
+    all.extend(super::stones::KINDS.iter().zip(super::stones::of_map(map, world)).map(|(k, s)| (Called::Thing(*k), stones::name_of(&s, bedrock, seed))));
     Names { all }
 }
 /// A part of a tree as it is called: its tree's Latin, what it is.

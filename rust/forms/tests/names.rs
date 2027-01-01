@@ -39,7 +39,7 @@ fn a_name_stays_whatever_is_put_before_it() {
     turned.reverse();
     assert_eq!(names, turned);
     // (One more, of a kin of its own: none of the others changes.)
-    let more: Vec<Told> = std::iter::once(Told { own: 1, ..told(9, &[("alba", "White")]) }).chain(all).collect();
+    let more: Vec<Told> = std::iter::once(Told { own: 1, noun: "reed", ..told(9, &[("alba", "White")]) }).chain(all).collect();
     assert_eq!(named(Family::Bushes, &more, 3000)[1..], names[..]);
 }
 
@@ -80,10 +80,10 @@ fn a_rock_has_one_name_a_world() {
     use forms::rocks::families::Family as Rock;
     use forms::rocks::kinds::{Place, Stone, Way};
     let place = Place { mean: 10.0, half: 8.0, wets: 0.6, share: 0.2 };
-    let one = |way| name_of(&Stone::of(5, (Rock::Plutonic, way), &place, (true, true)), 3000);
+    let one = |way| name_of(&Stone::of(5, (Rock::Plutonic, way), &place, (true, true)), [0.72, 0.52, 0.52], 3000);
     let (river, fallen) = (one(Way::River), one(Way::Fallen));
     assert!(river.latin == fallen.latin && river.latin.ends_with(" Granite"), "{river:?}");
-    assert!(river.plain.ends_with("granite river stone") && fallen.plain.ends_with("granite scree"), "{river:?} {fallen:?}");
+    assert!(river.plain == "Pink granite river stone" && fallen.plain == "Pink granite scree", "{river:?} {fallen:?}");
     let words = [[0.95, 0.83, 0.16], [0.93, 0.92, 0.88], [0.25, 0.38, 0.85], [0.8, 0.14, 0.12], [0.1, 0.1, 0.1], [0.42, 0.27, 0.16]].map(|c| hue_of(c).plain);
     assert_eq!(words, ["Yellow", "White", "Blue", "Scarlet", "Black", "Brown"]);
 }

@@ -106,7 +106,7 @@ pub fn traits_of(k: &Herb) -> Vec<Trait> {
         when(leafy && within(g.slim, k.slim) < 0.15, "angustifolia", "Narrowleaf", 0.57),
         when(leafy && within(g.slim, k.slim) > 0.85, "latifolia", "Broadleaf", 0.58),
         when(leafy && within(g.leaves, f64::from(k.leaves)) > 0.85, "foliosa", "Leafy", 0.5),
-        when(g.droop > 0.5, "cernua", "Nodding", 0.45),
+        when(g.droop > 0.5, "cernua", "Nodding", 0.06),
         when(within(g.many, f64::from(k.many)) > 0.85, "gregaria", "Crowded", 0.48),
         when(within(g.wide, k.wide) > 0.85, "effusa", "Spreading", 0.47),
     ];

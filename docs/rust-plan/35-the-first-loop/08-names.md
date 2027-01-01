@@ -32,12 +32,12 @@ Trees alone had names, since the web's tree maker ([seeded trees, 03](../../seed
 
 - **What has no name of its own bears its tree's**: breathing roots, aerial roots, a stump, driftwood, an uprooted foot. "Breathing roots", and under it the mangrove's Latin: true, and a thing to understand.
 - **Termites' mounds have none**: what built them is an animal, and the game has no animals yet.
-- **The traits are those one sees**: a flower's colour and its markings, berries, spines, a leaf's cut, a blade's width, a giant or a dwarf among its form. Said only past a mark that shows [M]. A colour is one of 21 words, by how strong it is, how bright, and its place round the wheel.
+- **The traits are those one sees**: a flower's colour and its markings, berries, spines, a leaf's cut, a blade's width, a giant or a dwarf among its form. Said only past a mark that shows [M]. A colour is one of 21 words, by how strong it is, how bright, and its place round the wheel. A rock's are geologists' (grey, buff, rust-red: no flower's word), its world's own rock by the colour its ground is painted in. What a form always has (a droop, a strap of a leaf) is said last: it tells none from another.
 - **Two of a kind of stone alike in colour, rock and how they came have one name**: they are one find.
 
 ## What must hold
 
-- **A name read stays.** None hangs on a place in a list: who takes a name first goes by its own seed (`a_name_stays_whatever_is_put_before_it`). No family can touch another's: each has its own endings and its own nouns (`no_family_takes_anothers_names`). Two trees that share a genus and a trait: the one of the lower seed keeps it, the other takes its next trait.
+- **A name read stays.** None hangs on a place in a list: who takes a name first goes by its own seed (`a_name_stays_whatever_is_put_before_it`). No family can touch another's: each has its own endings and its own nouns (`no_family_takes_anothers_names`). Two trees that share a genus and a trait: the one of the lower seed keeps it, the other takes its next trait. So a tree put in whose seed is the lower can take a name from its like: trees share plain nouns, the other families' forms do not.
 - What can still change one: its maker (another colour, another leaf) or a word of these lists. While the game is in development, that is free; **from the first reader in players' hands, a word is only ever added**, and the catalogue keeps what was read, as read.
 - No genus is a real one: 71 endings with 88 stems, 6,248 of them, each asked of the index of the world's genera (GBIF's backbone, 2027-01-01). Five were: *Ulvella*, *Cormacantha*, *Ulvopteris*, *Silvorchis*, and "Umbrella" [1st]. Never drawn (`names::REAL`). **A new ending is asked of it too.**
 - The stems were read for rude words in some twelve languages (2026-12-16). The Latin is by rule and by well-known plants' second names: no Latinist has read it.

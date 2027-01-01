@@ -30,10 +30,10 @@ fn all_that_grows_and_lies_is_named() {
     let all = Crew(Some(&pool)).few(seeds.len(), |i| {
         names(seeds[i], |map, whose, n| {
             let seed = whose.seed;
-            let things = (bushes::KINDS.iter().take(bushes::of_map(map, whose).len()).copied())
-                .chain(herbs::of_map(map, whose).iter().map(|k| k.0))
-                .chain(fungi::KINDS.iter().take(fungi::of_map(map, whose).len()).copied())
-                .chain(stones::KINDS.iter().take(stones::of_map(map, whose).len()).copied());
+            let mut things: Vec<usize> = herbs::of_map(map, whose).iter().map(|k| k.0).collect();
+            things.extend(&bushes::KINDS[..bushes::of_map(map, whose).len()]);
+            things.extend(&fungi::KINDS[..fungi::of_map(map, whose).len()]);
+            things.extend(&stones::KINDS[..stones::of_map(map, whose).len()]);
             for k in things {
                 assert!(n.of(Called::Thing(k)).is_some(), "World {seed}: thing {k} has no name");
             }

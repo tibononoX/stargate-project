@@ -32,12 +32,13 @@ pub fn traits_of(c: &Climber) -> Vec<Trait> {
     let leafy = matches!(c.form, Form::Liana | Form::Twiner | Form::Ivy | Form::Shingles | Form::Nest);
     let leaf = |is: Leaf, how: f64| if leafy && c.leaf == is { how } else { 0.0 };
     let (girth, long, high) = (within(g.girth, c.girth), within(g.long, c.long), within(g.high, c.high));
+    // (A leaf a form always has comes last: it tells none from another.)
     let all = [
         ("lobata", "Lobed", leaf(Leaf::Lobed, if c.form == Form::Ivy { 0.4 } else { 0.75 })),
         ("cordata", "Heartleaf", leaf(Leaf::Heart, 0.74)),
         ("ovata", "Ovalleaf", leaf(Leaf::Oval, 0.66)),
-        ("velaris", "Sailleaf", leaf(Leaf::Sail, 0.78)),
-        ("loriformis", "Strapleaf", leaf(Leaf::Strap, 0.76)),
+        ("velaris", "Sailleaf", leaf(Leaf::Sail, 0.4)),
+        ("loriformis", "Strapleaf", leaf(Leaf::Strap, 0.4)),
         when(c.form == Form::Liana && c.section == Section::Ribbon, "taeniata", "Ribbon", 0.9),
         when(c.form == Form::Liana && c.section == Section::Cable, "funalis", "Cable", 0.88),
         when(c.falls && leafy, "decidua", "Shedding", 0.6),

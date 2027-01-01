@@ -53,7 +53,7 @@ pub trait Family: 'static {
     /// One of a form by its seed, where it would grow on the world.
     fn made(read: &Self::Read, table: &Self::Table, which: Which, seed: u32) -> Self::Kind;
     /// What a world's own are called, each in its place; none for one that has no name of its own.
-    fn named(kinds: &[&Self::Kind], world: u32) -> Vec<Option<Name>>;
+    fn named(kinds: &[&Self::Kind], read: &Self::Read, world: u32) -> Vec<Option<Name>>;
     /// What is told of one, in words; its triangles in full and at its middle level, its model made for them (on the pool).
     fn facts(kind: &Self::Kind) -> Vec<(&'static str, String)>;
     fn triangles(kind: &Self::Kind) -> [usize; 2];
@@ -91,7 +91,7 @@ pub fn made<F: Family>(read: &F::Read, table: &F::Table, asked: Option<Which>, (
         .collect();
     // (The world's own as it is called beside the others of its world; one made here, as it would be alone.)
     let at = own.iter().position(|k| *k == kinds[0]);
-    let name = at.map_or_else(|| F::named(&[&kinds[0]], world).pop(), |i| F::named(&own.iter().collect::<Vec<_>>(), world).into_iter().nth(i)).flatten();
+    let name = at.map_or_else(|| F::named(&[&kinds[0]], read, world).pop(), |i| F::named(&own.iter().collect::<Vec<_>>(), read, world).into_iter().nth(i)).flatten();
     let facts = names_facts(name.as_ref()).into_iter().chain(F::facts(&kinds[0])).collect();
     let triangles = F::triangles(&kinds[0]);
     Made { own, which, kinds, facts, triangles }

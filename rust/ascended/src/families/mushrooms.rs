@@ -79,7 +79,7 @@ impl Family for Mushrooms {
         let p = k.made();
         [&p.full, &p.mid].map(|l| l.len() / (3 * STRIDE))
     }
-    fn named(kinds: &[&Mushroom], world: u32) -> Vec<Option<Name>> {
+    fn named(kinds: &[&Mushroom], _: &Read, world: u32) -> Vec<Option<Name>> {
         forms::names::fungi::names_of(kinds, world).into_iter().map(Some).collect()
     }
     fn facts(k: &Mushroom) -> Vec<(&'static str, String)> {

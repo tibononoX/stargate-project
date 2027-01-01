@@ -100,7 +100,7 @@ impl Family for SmallPlants {
         let p = k.made();
         [&p.full, &p.mid].map(|l| l.len() / (3 * STRIDE))
     }
-    fn named(kinds: &[&Herb], world: u32) -> Vec<Option<Name>> {
+    fn named(kinds: &[&Herb], _: &Read, world: u32) -> Vec<Option<Name>> {
         forms::names::herbs::names_of(kinds, world)
     }
     fn facts(k: &Herb) -> Vec<(&'static str, String)> {
