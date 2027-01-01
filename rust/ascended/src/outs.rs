@@ -29,8 +29,9 @@ pub struct Win {
     shaped: desk::shaped::Shaped,
     pub focused: bool,
     next: Option<Instant>,
-    /// Given orders, not used by hand: never moved nor sized by its owner's mouse, its fields typed in all the same.
+    /// Given orders, not used by hand: never moved nor sized by them, its fields typed in all the same; its owner's hand on its frame.
     driven: bool,
+    hand: crate::by_hand::ByHand,
 }
 
 #[derive(Default)]
@@ -60,6 +61,7 @@ impl Outs {
                     focused: false,
                     next: None,
                     driven,
+                    hand: Default::default(),
                 });
             }
         }
@@ -279,8 +281,14 @@ impl Win {
         painter.draw(&card.device, &card.queue, &mut encoder, &into, [self.config.width, self.config.height], shapes);
         card.queue.submit([encoder.finish()]);
         card.queue.present(frame);
-        self.window.set_cursor(desk::caught::looks(self.edge.map_or(cursor, ui::chrome::sizing)));
+        self.window.set_cursor(desk::caught::looks(self.edge.or(self.hand.edge()).map_or(cursor, ui::chrome::sizing)));
         self.next = again(delay).map(|d| Instant::now() + d);
+    }
+
+    /// Given orders, its owner's hand on it: its frame alone hears that.
+    pub fn by_hand(&mut self, e: &WindowEvent, interface: f32, layout: &mut Layout) {
+        let asked = self.hand.hears(e, &self.window, crate::host::scale(&self.window) * interface);
+        self.asked(asked, layout);
     }
 
     /// What its frame was asked for done to its window: shut, its tab back in the dock.

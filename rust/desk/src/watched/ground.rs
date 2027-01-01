@@ -47,7 +47,13 @@ fn read(r: &mut Room, wanted: &Wanted<'_>) {
 }
 
 pub fn metres(v: f64) -> String {
-    if v.abs() < 10_000.0 { format!("{v:.1} m") } else { format!("{:.2} km", v / 1000.0) }
+    let km = v / 1000.0;
+    match v.abs() {
+        far if far < 10_000.0 => format!("{v:.1} m"),
+        far if far < 1e6 => format!("{km:.2} km"),
+        far if far < 1e9 => format!("{} {:03} km", km as i64 / 1000, km.abs() as i64 % 1000),
+        _ => format!("{:.2} million km", km / 1e6),
+    }
 }
 /// The ground there in few words: its cover, how steep, whether under water.
 fn ground_said(g: &Here) -> String {

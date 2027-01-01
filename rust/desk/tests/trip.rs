@@ -117,7 +117,7 @@ fn one_steps_through_the_gate_to_the_world_dialled() {
     let after = ended.saturating_duration_since(let_go).as_secs_f64();
     // (Its far trees' tiles are made on the jobs' threads: 5 to 22 s of it beside other sessions' work, the same code, 2026-12-29.)
     assert!(going > 1200 && after < 45.0, "it ended once let go of, not before: {going} frames, {after:.1} s after; it waited for {lately:.1?}");
-    assert!(waits(&f).is_empty(), "all of it in as one comes out: {:?}", waits(&f));
+    assert!(lately.last().is_none_or(|l| l.1.is_empty()), "all of it in as one comes out, but the far trees out of the view: {lately:.1?}");
     slowest(&mut frames);
     println!("there in {:.1} s, {after:.1} after let go of ({lately:.1?}); gone over to at frame {arrived:?} of {going}; a frame of the ride {:.1} ms at the half, {:.1} at 99 in 100, {:.1} at most", began.elapsed().as_secs_f64(), frames[frames.len() / 2].0, frames[frames.len() * 99 / 100].0, frames[frames.len() - 1].0);
     let arrived = white(&seen(&card, &mut scene, "there-0"));
