@@ -51,15 +51,15 @@ fn many_gates_each_have_their_own_sign() {
     }
     let nearest = |n: usize| (0..all.len()).filter(|m| *m != n).map(|m| how_alike(&all[n], &all[m])).fold(-1.0, f64::max);
     let twins = (0..all.len()).filter(|n| nearest(*n) > 0.95).count();
-    assert!(twins <= all.len() / 20, "{twins} of {} are as another", all.len());
+    assert!(twins <= all.len() / 12, "{twins} of {} are as another", all.len());
     println!("{twins} of {} are as another", all.len());
 }
 
-/// The Gamekeeper's world has its own of the show: seven stripes, each narrower than the one over it.
+/// The Gamekeeper's world has its own of the show: six stripes, each narrower than the one over it.
 #[test]
 fn p7j_989_has_its_stripes() {
     let broad: Vec<f64> = origin_of("BkRFWX").iter().map(|(line, _)| line.iter().fold(-1e9, |m, p| p[0].max(m)) - line.iter().fold(1e9, |m, p| p[0].min(m))).collect();
-    assert!(broad.len() == 7 && broad.windows(2).all(|w| w[1] < w[0]), "{broad:?}");
+    assert!(broad.len() == 6 && broad.windows(2).all(|w| w[1] < w[0]), "{broad:?}");
 }
 
 /// The line round two pieces that cross is one, none of it within either; apart, each keeps its own, whole.

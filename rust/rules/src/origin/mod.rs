@@ -150,6 +150,10 @@ pub fn origin_of(address: &str) -> Vec<OriginShape> {
         if !clean::is_clean(&shapes) {
             continue;
         }
+        // (The show's own is as it is: softened to be compared, its stripes run together.)
+        if matches!(of, Of::Stripes) {
+            return shapes;
+        }
         let look = seen::seen(&shapes);
         let too_like = seen::most_like(&look, &known.glyphs, TOO_LIKE_UPRIGHT) > TOO_LIKE_UPRIGHT;
         if too_like || seen::bent_cross(known, &look) || seen::like_as(known, &shapes, TOO_LIKE_ANY, &look).1 > TOO_LIKE_ANY {

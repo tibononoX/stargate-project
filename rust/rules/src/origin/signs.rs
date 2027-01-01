@@ -161,10 +161,11 @@ pub(super) fn stack(b: &mut Pen, r: &mut Chance) {
     let (step, slant) = (if of == "bars" { 84.0 / n } else { 23.0 }, r.pick(&[0.0, 0.0, 5.0, 9.0]));
     let post = of == "bars" && n < 5.0 && r.under(0.4);
     let (side, k) = (r.one(), step * 0.29);
+    let (wide, less) = (r.between(25.0, 43.0), r.between(0.45, 0.8));
     for i in 0..n as u32 {
         let t = f64::from(i) / (n - 1.0);
         let s = match kind {
-            "cone" => 1.0 - 0.78 * t,
+            "cone" => 1.0 - less * t,
             "spindle" => 0.38 + 0.62 * sin(PI * t),
             "waist" => 1.0 - 0.62 * sin(PI * t),
             "steps" => 0.62,
@@ -176,7 +177,7 @@ pub(super) fn stack(b: &mut Pen, r: &mut Chance) {
                 }
             }
         };
-        let (y, h) = (50.0 + (f64::from(i) - (n - 1.0) / 2.0) * step, f64::max(10.0, 36.0 * s));
+        let (y, h) = (50.0 + (f64::from(i) - (n - 1.0) / 2.0) * step, f64::max(10.0, wide * s));
         let x = 50.0 + if kind == "steps" { side * (t - 0.5) * 34.0 } else { 0.0 };
         match of {
             "bars" => b.area(&[[x - h, y - k + slant], [x + h, y - k - slant], [x + h * 0.93, y + k - slant], [x - h * 0.93, y + k + slant]]),
@@ -475,10 +476,11 @@ fn full(b: &mut Pen, which: usize, c: P, s: f64, r: &mut Chance) {
 
 /// P7J-989's, as the show has it: a leaning cone of slanted stripes, broad at its top.
 pub(super) fn stripes(b: &mut Pen) {
-    for i in 0..7 {
-        let t = f64::from(i) / 6.0;
-        let (y, h, x) = (8.0 + 84.0 * t, 33.0 - 25.0 * t, 46.0 + 10.0 * t);
-        b.area(&[[x - h, y + 1.0], [x + h, y - 7.0], [x + h * 0.93, y], [x - h * 0.93, y + 8.0]]);
+    for i in 0..6 {
+        let t = f64::from(i) / 5.0;
+        let (y, h, x) = (8.0 + 84.0 * t, 34.0 - 25.0 * t, 46.0 + 10.0 * t);
+        let rise = h * 0.14;
+        b.area(&[[x - h, y - 4.9 + rise], [x + h, y - 4.9 - rise], [x + h * 0.93, y + 4.9 - rise], [x - h * 0.93, y + 4.9 + rise]]);
     }
     b.lean = Some(10.0);
 }

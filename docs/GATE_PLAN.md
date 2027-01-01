@@ -121,13 +121,20 @@ To know when judging it: the top chevron hides most of the symbol under it, as o
 
 Later: other gate types (docs/BACKLOG.md).
 
-## Each gate's own point of origin (done 2026-12-17, for the owner to try)
+## Each gate's own point of origin (done 2026-12-17; the Rust game's drawn anew 2027-01-01)
 
 - **Every gate has one of its own**, as in the show, in both games: drawn from its address (shared `origin.ts`), never stored, under 2 ms the first time. To the rules and the
   database all are one glyph, 41 (`OWN_ORIGIN`), that no address holds: so every such gate reaches every other, both ways. Migration 8 gave it to the gates already there; no address
   changed. **Only the worlds whose the show tells keep theirs** (the owner; `lore.ts` `poo`, `originGlyph`): Earth, Abydos, Tollan, Chulak and nine more. Where that is one of
   the 38 shared glyphs, the addresses that hold it stay out of reach from there, one way back: 1.6 % of the pairs of the address book's worlds.
-- **In the glyphs' own style** (the owner: "most of them are simple, without an accent or detached shape"): of the 40, 27 are one piece. A few stars joined up, lopsided, uneven, in twelve
+- **The Rust game's are pictures of things** since 2027-01-01 (the owner: "see if we can improve it, for more varied and better unique symbols"): the ones before were mostly one bent
+  line or a lopsided box of one breadth, a picture only one in twenty-five. Now, as cut in stone long ago: 44 figures (a body over the horizon, a bird, a gate, a beast, nails of cuneiform,
+  plates, a stack, a sign of strokes with a solid one), each drawn in many ways, leant, drawn a little askew as by hand, its strokes from fine to broad, now and then with something small
+  beside it; one in sixteen still a few stars joined up. Which figure is the address's alone. Held as before unlike the 40, unlike a bent cross and fit to be cut; and no two pieces nearly
+  touching. Left out because they read as of today: Wi-Fi, a map pin, a bolt, an anchor, a crown, a smiling face, a peace sign, a lampstand. P7J-989 has the show's own: a leaning cone of six
+  stripes. In `rules::origin` (`figures` and its four files, `pen`, `crowd`, `stars`); on a sheet, as they are cut: `cargo run --profile live -p forms --example origins 224 16 > sheet.svg`.
+  The address book draws the line round the whole sign, its pieces that meet as one, and keeps it. The web game's stay as they were, as the next point has them.
+- **In the glyphs' own style** (the web game's; the owner: "most of them are simple, without an accent or detached shape"): of the 40, 27 are one piece. A few stars joined up, lopsided, uneven, in twelve
   families; one in six with a small piece apart, one in twenty-five a rarer picture. Drawn again while like one of the 40 (0.7 as it stands, 0.85 any way round, as on the ring: they are up to
   0.83 to one another), like a cross with bent arms, or where an outline would fold over itself once cut in stone. How it was settled: docs/point-of-origin/ (draft.html, a page to open).
 - **Anywhere among the others** (the owner: "randomly on the ring and the DHD, not always at the same place"; "Rotate the ring [...] to make sure the POO is always the one on top"): shared

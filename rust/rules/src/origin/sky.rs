@@ -19,6 +19,9 @@ pub(super) fn horizon(b: &mut Pen, r: &mut Chance) {
     let ground = r.pick(&["flat", "flat", "hill", "dip", "double", "wave", "broken", "heavy"]);
     let big = r.between(12.0, 24.0);
     let body = r.pick(&["disc", "ring", "half", "moon", "dot ring", "two", "three", "gem", "rays"]);
+    // (Not always over the middle, where the ground is flat.)
+    let by = r.pick(&[0.0, 0.0, -20.0, 20.0]);
+    let x = if ["hill", "dip", "wave"].contains(&ground) { 50.0 } else { 50.0 + by };
     let top = match ground {
         "flat" => {
             b.line(&[[6.0, y], [94.0, y]]);
@@ -63,7 +66,7 @@ pub(super) fn horizon(b: &mut Pen, r: &mut Chance) {
             b.half([50.0, top], 16.0, true);
             [-150.0, -115.0, -65.0, -30.0].iter().for_each(|a| b.ray([50.0, top], 25.0, 40.0, *a));
         }
-        "half" => b.half([50.0, top], big + 4.0, true),
+        "half" => b.half([x, top], big + 4.0, true),
         _ => {
             let mark = match body {
                 "disc" => Mark::Disc,
@@ -72,7 +75,7 @@ pub(super) fn horizon(b: &mut Pen, r: &mut Chance) {
                 "gem" => Mark::Gem,
                 _ => Mark::DotRing,
             };
-            b.mark(mark, [50.0, top - big], big / 9.0);
+            b.mark(mark, [x, top - big], big / 9.0);
         }
     }
     if ground != "double" && r.under(0.4) {
