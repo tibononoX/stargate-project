@@ -185,7 +185,8 @@ pub fn laptop(f: &Far, live: Option<&Dials>, now: i64) -> Tip {
         facts.push(plain(Mark::Processor, "Processor", warm(d.processor, d.heat, d.watts)));
         facts.push(plain(Mark::Memory, "Memory", of(d.memory)));
         if let Some(c) = &d.card {
-            facts.push(plain(Mark::Card, "Graphics card", warm(c.load, Some(c.heat), Some(c.watts))));
+            // (Asleep, it tells no heat: 0.)
+            facts.push(plain(Mark::Card, "Graphics card", warm(c.load, Some(c.heat).filter(|h| *h > 0.0), Some(c.watts))));
             facts.push(plain(Mark::Memory, "Its memory", of(c.memory)));
         }
     }

@@ -18,6 +18,7 @@ import { pathToFileURL } from 'node:url';
 import { LATELY_MS, MODES, cardRoomy, joined, lately, roomy, takes, watch } from './turnLoad.mjs';
 import { builds, textOf } from './turnCheck.mjs';
 import { clears, targets } from './turnClear.mjs';
+import { backAfterCut, freesPlace, keepsPlace } from './turnCut.mjs';
 import { handOver, pictures } from './turnPictures.mjs';
 import { renewed, renews, waited } from './turnRenew.mjs';
 import { gone, plan, swept } from './turnSteps.mjs';
@@ -290,6 +291,9 @@ function alive(t, now) {
   }
 }
 
+/** Whether a turn's file that cannot be read never will be: nobody has written it for two minutes (a power cut leaves them full of zeros: scripts/turnCut.mjs). */
+const blank = (file) => Date.now() - (statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? Date.now()) > 2 * 60_000;
+
 /** A turn's file, read. Each turn writes its own again every half minute, whoever looks: found half written, it is read again, a second at the most; undefined,
  *  it is gone. (On 2026-12-27 a running job was passed over so, and a fourth started beside three.) */
 function ticket(file) {
@@ -298,6 +302,7 @@ function ticket(file) {
       return { ...JSON.parse(readFileSync(file, 'utf8')), touched: statSync(file).mtimeMs };
     } catch (e) {
       if (e.code === 'ENOENT') return undefined;
+      if (blank(file)) return undefined;
       Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25);
     }
   }
@@ -313,7 +318,10 @@ export function read(dir, now, sweep = true) {
   for (const f of readdirSync(dir).filter((f) => f.endsWith('.ticket'))) {
     const file = path.join(dir, f);
     const t = ticket(file);
-    if (!t) continue;
+    if (!t) {
+      if (sweep && blank(file)) rmSync(file, { force: true });
+      continue;
+    }
     if (favours.includes(t.who)) t.fav = true;
     if (alive(t, now)) out.push(t);
     else if (sweep) rmSync(file, { force: true });
@@ -636,6 +644,7 @@ async function main() {
   const starter = renewed(me);
   swept(dir, me.asked);
   const place = t.play || starter ? undefined : placed(dir, me, Date.now());
+  const back = !t.play && !starter && !place && backAfterCut(dir, me, Date.now());
   const file = path.join(dir, `${me.id}.ticket`);
   const write = () => {
     writeFileSync(file, JSON.stringify(me));
@@ -656,7 +665,12 @@ async function main() {
   // (The owner's game: its place goes with its window, not with this program.)
   let over = !t.play;
   process.on('exit', () => over && rmSync(file, { force: true }));
+  if (!t.play) {
+    keepsPlace(dir, me);
+    process.on('exit', () => freesPlace(dir, me.id));
+  }
   await locked(dir, write);
+  if (back) console.log('[turn] back in the place it had in line before the computer stopped');
   if (place) {
     rmSync(place, { force: true });
     console.log('[turn] back in the place it had in line');
