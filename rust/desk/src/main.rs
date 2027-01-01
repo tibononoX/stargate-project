@@ -1,6 +1,6 @@
 // (The game as a player has it opens no console beside its window: `desk::away`.)
 #![cfg_attr(not(feature = "watch"), windows_subsystem = "windows")]
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use web_time::Instant;
 
