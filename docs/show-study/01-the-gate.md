@@ -1,0 +1,62 @@
+# The show, read whole: the gate at work
+
+A part of [SHOW_STUDY](../SHOW_STUDY.md), its index (how it was read, the marks). Read so far: season 1. How it fails and how it is used: [02](02-the-gate-in-trouble.md).
+
+## What one sees and feels
+
+- **It tells before it opens.** The ground and the ramp tremble, a cover over it billows, water jumps in a glass, coffee slops out of a cup, all before the first chevron is seen (1.01, 1.07, 1.18). The
+  base's own dampers hide most of it; a gate without them shakes enough to be found by earthquake instruments across the planet (1.18).
+- **The opening throws outward** and destroys what stands there: in a cave of ice it bored a tunnel (1.18). With the gate laid flat on the ground it stands up as a tower (1.06).
+- **The surface ripples to a touch**, and one can put an arm in and take it back. A wreath is held a moment in the surface, then goes (1.13). Blue light moves over the whole room (1.13).
+- **The ride** is rough at first: people come out tumbling, sick, covered in frost (1.01). Later the team walks out as through a door. Told as the body being pressed hard in the instant it is put together again (1.01).
+- **Coming back too fast** is a sign of trouble: people are thrown across the room (1.18).
+- **It closes by itself** soon after the last one is through. What is half in when it closes is cut clean (1.03).
+
+## How one dials
+
+- **Six symbols for the place, a seventh for where one is.** The seventh is the only one that differs from gate to gate, so an unknown symbol on a DHD is the origin (1.18, 1.20).
+- **By hand on the DHD**: the symbols, then the centre. A trained person does it under fire in some seconds (1.15).
+- **The base has no DHD** and never had: a computer turns the ring, symbol by symbol, called aloud. Building that took 15 years (1.01). An engineer in a hurry takes only some five seconds off it (1.20).
+- **Worlds have moved** since the addresses were written down, so only the nearest pair, Earth and Abydos, worked without correction; the base works out two or three addresses a month (1.01). A world near Abydos could
+  also be reached uncorrected (1.11).
+- **The address is the place, not the gate**: a gate on a ship answers while the ship is at that world, and no more once it has left; nor can one dial out from it on the way (1.22).
+- **Two gates on one world share the address.** From one, dialling one's own world gives a busy signal: the chevrons light, the ground shakes, the seventh does not hold (1.18).
+
+## How one finds an address
+
+| The way | Episode |
+|---|---|
+| A hall of carved addresses, thousands, in groups joined by lines, sand-worn in places | 1.01 |
+| A wounded man saw the symbols lit as the enemy left | 1.01 |
+| Ten people each remember the end of one; three symbols and the map leave a single world | 1.05 |
+| A radio message of six numbers: count the symbols from the origin, which one must see on that world's gate | 1.20 |
+| Old film of an experiment from 1945 | 1.11 |
+| One's own notebook: finding the page takes longer than dialling | 1.01 |
+| Every child of a people is taught one, so as never to dial it | 1.10 |
+
+The base counts possible addresses in millions; searching them at random for two lost people would take some ten years (1.18).
+
+## Times told
+
+| What | How long | Episode |
+|---|---|---|
+| From one gate to the other, for a probe or a drone | 3 to 5 s, counted down aloud | 1.01, 1.17, 1.18, 1.22 |
+| The longest a gate can be held open from outside | 38 min | 1.20 |
+| The longest the base can hold its own, at full power | about half an hour | 1.20 |
+| Between two attempts of an enemy who keeps dialling | about 2 h | 1.03 |
+| To mend the base's gate after an overload | 24 h, and no less | 1.18 |
+| A gate unused | a year (Abydos), fifty years, a thousand | 1.01, 1.11, 1.07 |
+
+## What it is made of, and its power
+
+- **It drinks energy of any kind**, heat, sun, static, lightning, nuclear, and stores it. Its ring is locked without enough, and turns freely by hand once charged (1.11). It stood up to a nuclear bomb (1.01).
+- **Without a DHD**: wires led straight into the ring, then the symbols set by hand. Direct current works, alternating current shakes the building and burns the generator (1.11).
+- **A stroke of lightning is worth one opening**, seconds long and unsteady (1.11). A staff weapon's charge is far too little (1.11).
+- **The Goa'uld did not build it**: a working gate stands on a world their own map leaves out (1.11); said again in 1.18.
+- **Its metal, naquadah**, makes an explosion much bigger (1.15, 1.22), and a trace of it is left in the blood (1.15).
+
+## Who can dial whom
+
+- A call from outside blocks the base's own; the first to lock its seventh symbol wins, even if the other has begun (1.20).
+- Radio, pictures, a probe's figures and objects cross while it is open (1.09, 1.11, 1.18). People cross one way only, from the one who dialled (*worked out* from all of season 1; said of the matter's flow in 1.18).
+- The Nox open it from afar with nobody at the DHD (1.08, 1.17).

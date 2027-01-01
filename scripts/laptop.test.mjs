@@ -505,6 +505,9 @@ test('the laptop keeps its jobs as the turns are kept: a lost one put away by th
   over(base, 'd', 0, 25_000);
   over(base, 'b', 0, 30_000);
   over(base, 'b', 0, 31_000);
+  // (Its card written once more by what waited for it, and put away again: told once.)
+  writeFileSync(path.join(turns, 'b.ticket'), JSON.stringify({ id: 'b', who: 'sea', started: 20_000 }));
+  over(base, 'b', 1, 32_000, { lost: true });
   expect(readdirSync(turns)).toEqual(['done.jsonl']);
   const done = readFileSync(path.join(turns, 'done.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
   expect(done.map((d) => [d.id, d.code, d.lost, d.ended])).toEqual([['a', 1, true, 15_000], ['c', 0, undefined, 16_000], ['d', 0, undefined, 25_000], ['b', 0, undefined, 30_000]]);

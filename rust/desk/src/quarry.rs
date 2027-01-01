@@ -7,6 +7,7 @@ use draw::specks::{Paints, Room};
 use draw::strewn::{Grain, Model};
 use forms::rocks::grain::{SIDE, grain_blocks, smaller};
 use forms::rocks::whole::Form;
+use forms::soft;
 use world::worlds::Placed;
 
 use crate::card::Card;
@@ -21,6 +22,8 @@ pub const LAYERS: usize = draw::sown::MANY;
 struct Quarried {
     stones: (Vec<(usize, Stone)>, Vec<Vec<Form>>),
     grain: [Vec<Vec<u8>>; 2],
+    /// The noise of what lies on metal, with its smaller blocks.
+    soft: Vec<Vec<u8>>,
     sown: (Vec<(usize, Own)>, Vec<crate::sown::Made>),
 }
 /// The same with all that goes on the card there: its models, each by the number it is given as, its grain.
@@ -35,7 +38,7 @@ fn laid(device: &wgpu::Device, queue: &draw::writes::Queue, q: Quarried) -> Laid
     let mut models = crate::stones::modelled(device, &stones, &forms);
     models.extend(crate::sown::modelled(device, sown.0.iter().map(|k| k.0), &sown.1));
     let sizes = |k: usize| -> Vec<&[u8]> { q.grain[k].iter().map(Vec::as_slice).collect() };
-    let grain = Grain::of(device, queue, SIDE as u32, [&sizes(0), &sizes(1)]);
+    let grain = Grain::of(device, queue, SIDE as u32, [&sizes(0), &sizes(1)], (soft::SIDE as u32, &q.soft.iter().map(Vec::as_slice).collect::<Vec<_>>()));
     Laid { stones: crate::stones::kept(stones, forms), sown, models, grain }
 }
 pub struct Quarry {
@@ -79,7 +82,7 @@ impl Quarry {
             }
             let stones = crate::stones::of_world(mapped.stones());
             let forms = crate::stones::made(stones.iter().map(|k| &k.1));
-            Quarried { stones: (stones, forms), grain, sown: (own, sown) }
+            Quarried { stones: (stones, forms), grain, soft: soft::blocks(), sown: (own, sown) }
         });
         let sown = crate::sown::Sown::new(world::numbers::own_forms::blooms_of(seed));
         Quarry { asked: Some(Laying::Made(asked)), room: None, wears: None, sown, stones: crate::stones::Stones::new(crate::dress::Dress::of(&p.mapped.facts).hollow(world::caves::limestone(&p.mapped))), unpainted: Vec::new(), closing: Closing::default(), dressing: false, window: None }
