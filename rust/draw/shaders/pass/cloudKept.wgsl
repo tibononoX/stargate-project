@@ -49,6 +49,7 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> Kept_ {
   let ends: f32 = min(w.land * world_.R_ * 0.001, 60000.0);
   // (The rays round it that went as far, each by how near it is.)
   let mid: vec2i = at / 2;
+  let framed: bool = smoothing.mode > 1.5 && smoothing.mode < 2.5;
   var sum: vec4f = vec4f(0.0);
   var far: vec2f = vec2f(0.0);
   var all_: f32 = 0.0;
@@ -60,7 +61,9 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> Kept_ {
     let away: vec2f = textureLoad(u_cloudMarchedFar, q, 0).xy;
     let off: vec2f = vec2f(2 * q + turn - at);
     let like: f32 = exp(-4.0 * abs(log2(max(away.y, 1e-3) / max(ends, 1e-3)))) + 1e-4;
-    let by: f32 = like * exp(-0.55 * dot(off, off));
+    // (Nothing put together over the frames: each from the four rays round it, evenly, or a ray's point is seen as a square.)
+    let tent: vec2f = max(1.0 - 0.5 * abs(off), vec2f(0.0));
+    let by: f32 = like * select(tent.x * tent.y + 1e-5, exp(-0.55 * dot(off, off)), framed);
     sum += by * its;
     if (away.x > 0.0) { far += by * (1.0 - its.w) * vec2f(away.x, 1.0); }
     all_ += by;
