@@ -9,16 +9,17 @@ const TELTAK_POST_: vec4f = vec4f(0.94473, -0.28134, -0.16831, 2.58772);
 const TELTAK_FOOT_: vec4f = vec4f(-0.08150, 0.52315, -0.84833, 6.97422);
 const TELTAK_OUT_: vec4f = vec4f(-0.92882, 0.37053, 0.00302, -0.58503);
 const TELTAK_HEAD_: vec4f = vec4f(0.59397, -0.56766, 0.57005, -3.13403);
-// How far a place is from a line, its two ends told one after the other.
+// How far a place is from a line, its two ends told one after the other: that by itself.
 fn besideLine_(q: vec2f, l: vec4f) -> f32 {
   let a: vec2f = q - l.xy;
   let way: vec2f = l.zw - l.xy;
-  return length(a - way * clamp(dot(a, way) / dot(way, way), 0.0, 1.0));
+  let to: vec2f = a - way * clamp(dot(a, way) / dot(way, way), 0.0, 1.0);
+  return dot(to, to);
 }
 // The jumper's opening on its face's plane, across and up that from the lip, m, line by line (`glass()`, forms/src/jumper/windshield.rs), every step of its foot and its head (the owner, 2026-12-29: "make
 // sure it correctly follows the outlines of the windshields, on the jumper some parts are ignored"): how far in from it. Its lower half looks for the lower lines alone, its upper for the upper.
 fn jumperIn_(q: vec2f) -> f32 {
-  var far: f32 = 0.7;
+  var far: f32 = 0.49;
   if (q.y < 2.6) {
     far = min(far, besideLine_(q, vec4f(-1.100, 2.730, -1.110, 2.450)));
     far = min(far, besideLine_(q, vec4f(-1.110, 2.450, -1.110, 1.975)));
@@ -53,7 +54,7 @@ fn jumperIn_(q: vec2f) -> f32 {
     far = min(far, besideLine_(q, vec4f(-1.060, 2.950, -1.100, 2.730)));
     far = min(far, besideLine_(q, vec4f(-1.100, 2.730, -1.110, 2.450)));
   }
-  return far;
+  return sqrt(far);
 }
 // How far in from the rim a place of the glass is, how far over its foot, m.
 fn glassIn_(p: vec3f) -> vec2f {
@@ -72,13 +73,16 @@ fn glassIn_(p: vec3f) -> vec2f {
 fn specksOf_(at: vec2f, apart: f32, share: f32, ragged: f32, px: f32) -> f32 {
   let cell: vec2f = floor(at / apart);
   let own: vec3f = roundWay_(vec3i(vec2i(cell), i32(1.0 / apart)));
+  if (own.z < 1.0 - 2.0 * share) {
+    return 0.0;
+  }
   let size: f32 = 0.5 + 0.5 * fract(7.0 * own.z);
   let off: vec2f = (at / apart - cell - 0.5 - 0.3 * own.xy) * vec2f(1.0, 0.8 + 0.2 * own.x);
   let far: f32 = length(off) + 0.06 * ragged;
   // (A drop that dried: its edge the darker.)
   let r: f32 = 0.12 * size;
   let soft: f32 = 0.012 + 0.7 * px / apart;
-  return step(1.0 - 2.0 * share, own.z) * smoothstep(r + soft, r - soft, far) * mix(0.5, 1.0, smoothstep(0.45 * r, 0.95 * r, far));
+  return smoothstep(r + soft, r - soft, far) * mix(0.5, 1.0, smoothstep(0.45 * r, 0.95 * r, far));
 }
 // Over a colour and how much of it covers, another.
 fn overIt_(was: vec4f, c: vec3f, much: f32) -> vec4f {
@@ -109,16 +113,28 @@ fn onGlass_(p: vec3f, look: vec3f, px: f32) -> OnGlass_ {
   let b: vec4f = roundNoise_(p1 * 1.7);
   let c: vec4f = roundNoise_(p2 * 5.9 + 0.7 * b.xyz);
   let d: vec4f = roundNoise_(p3 * 21.0 + 0.7 * c.xyz);
-  let e: vec4f = mix(roundNoise_(noiseTurned_(p3) * 83.0 + 0.6 * d.xyz), none_, smoothstep(0.004, 0.012, px));
-  let g: vec4f = mix(roundNoise_(p2 * 290.0 + 0.5 * e.xyz), none_, smoothstep(0.0011, 0.0032, px));
+  // (What is too fine to be told from here is not worked out.)
+  var e: vec4f = none_;
+  var g: vec4f = none_;
+  var h: vec4f = none_;
+  if (px < 0.012) {
+    e = mix(roundNoise_(noiseTurned_(p3) * 83.0 + 0.6 * d.xyz), none_, smoothstep(0.004, 0.012, px));
+  }
+  if (px < 0.0032) {
+    g = mix(roundNoise_(p2 * 290.0 + 0.5 * e.xyz), none_, smoothstep(0.0011, 0.0032, px));
+  }
+  if (px < 0.0012) {
+    h = mix(roundNoise_(p3 * 760.0 + 0.5 * g.xyz), none_, smoothstep(0.0005, 0.0012, px));
+  }
   let big: vec4f = wearSpread_(vec4f(b.w, c.w, d.w, e.w));
-  let h: vec4f = mix(roundNoise_(p3 * 760.0 + 0.5 * g.xyz), none_, smoothstep(0.0005, 0.0012, px));
   let grit: f32 = clamp(0.5 + 0.9 * (e.w - 0.5) + 1.6 * (g.w - 0.5) + 1.6 * (h.w - 0.5), 0.0, 1.0);
   let flat_: vec2f = vec2f(at.x, dot(at, UP_GLASS_));
   // Tracks the rain washed down it, wavering, in some places of it.
   let run: vec2f = vec2f(flat_.x + 0.012 * c.x + 0.004 * d.x, flat_.y);
-  let tracks: f32 = 0.6 * roundNoise_(vec3f(23.0 * run.x, 1.1 * run.y, 3.7)).w + 0.4 * roundNoise_(vec3f(57.0 * run.x, 2.3 * run.y, 9.1)).w;
-  let washed: f32 = smoothstep(0.5, 0.68, tracks) * smoothstep(0.25, 0.7, 0.6 * big.x + 0.4 * big.y);
+  var washed: f32 = smoothstep(0.25, 0.7, 0.6 * big.x + 0.4 * big.y);
+  if (washed > 0.0) {
+    washed *= smoothstep(0.5, 0.68, 0.6 * roundNoise_(vec3f(23.0 * run.x, 1.1 * run.y, 3.7)).w + 0.4 * roundNoise_(vec3f(57.0 * run.x, 2.3 * run.y, 9.1)).w);
+  }
   // The veil, about 0.6 of all there may be; more at its foot.
   let lies: f32 = 0.28 + 0.72 * smoothstep(0.1, 0.85, 0.35 * big.x + 0.4 * big.y + 0.25 * big.z);
   let even: f32 = lies * (0.5 + grit) * (1.0 + 0.6 * smoothstep(0.5, 0.0, in_.y));

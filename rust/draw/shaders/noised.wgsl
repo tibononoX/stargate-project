@@ -40,27 +40,41 @@ fn roundWay_(p: vec3i) -> vec3f {
   h = h ^ (h >> 16u);
   return vec3f(vec3u(h, h >> 10u, h >> 20u) & vec3u(1023u)) / 511.5 - 1.0;
 }
+// The same for the four corners of a cell's nearer face (`z` its own) or its farther one, side by side in x, then in y: each corner's three numbers, a row of each. (One by one, eight corners multiplied the
+// same six numbers twenty-four times: of what a ship's wear costs, most was that; 2027-01-01.)
+struct FourWays_ {
+  x: vec4f,
+  y: vec4f,
+  z: vec4f,
+}
+fn fourWays_(i: vec3i) -> FourWays_ {
+  let q: vec3u = vec3u(i) * vec3u(1597334677u, 3812015801u, 2798796415u);
+  let r: vec2u = q.xy + vec2u(1597334677u, 3812015801u);
+  var h: vec4u = vec4u(q.x ^ q.y, r.x ^ q.y, q.x ^ r.y, r.x ^ r.y) ^ vec4u(q.z);
+  h = (h ^ (h >> vec4u(15u))) * 2654435769u;
+  h = (h ^ (h >> vec4u(13u))) * 3266489917u;
+  h = h ^ (h >> vec4u(16u));
+  let all: vec4u = vec4u(1023u);
+  return FourWays_(vec4f(h & all) / 511.5 - 1.0, vec4f((h >> vec4u(10u)) & all) / 511.5 - 1.0, vec4f((h >> vec4u(20u)) & all) / 511.5 - 1.0);
+}
 // 0 to 1 about 0.5 (w), and how it slopes (xyz).
 fn roundNoise_(p: vec3f) -> vec4f {
   let i: vec3i = vec3i(floor(p));
   let f: vec3f = fract(p);
   let u: vec3f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
   let d: vec3f = 30.0 * f * f * (f * (f - 2.0) + 1.0);
-  let ga: vec3f = roundWay_(i);
-  let gb: vec3f = roundWay_(i + vec3i(1, 0, 0));
-  let gc: vec3f = roundWay_(i + vec3i(0, 1, 0));
-  let gd: vec3f = roundWay_(i + vec3i(1, 1, 0));
-  let ge: vec3f = roundWay_(i + vec3i(0, 0, 1));
-  let gf: vec3f = roundWay_(i + vec3i(1, 0, 1));
-  let gg: vec3f = roundWay_(i + vec3i(0, 1, 1));
-  let gh: vec3f = roundWay_(i + vec3i(1, 1, 1));
-  let near_: vec4f = vec4f(dot(ga, f), dot(gb, f - vec3f(1.0, 0.0, 0.0)), dot(gc, f - vec3f(0.0, 1.0, 0.0)), dot(gd, f - vec3f(1.0, 1.0, 0.0)));
-  let far_: vec4f = vec4f(dot(ge, f - vec3f(0.0, 0.0, 1.0)), dot(gf, f - vec3f(1.0, 0.0, 1.0)), dot(gg, f - vec3f(0.0, 1.0, 1.0)), dot(gh, f - vec3f(1.0, 1.0, 1.0)));
+  let a: FourWays_ = fourWays_(i);
+  let b: FourWays_ = fourWays_(i + vec3i(0, 0, 1));
+  let fx: vec4f = vec4f(f.x, f.x - 1.0, f.x, f.x - 1.0);
+  let fy: vec4f = vec4f(f.y, f.y, f.y - 1.0, f.y - 1.0);
+  let near_: vec4f = a.x * fx + a.y * fy + a.z * f.z;
+  let far_: vec4f = b.x * fx + b.y * fy + b.z * (f.z - 1.0);
   let both: vec4f = mix(near_, far_, u.z);
-  let rows: vec2f = mix(both.xz, both.yw, u.x);
-  let way: vec3f = mix(mix(mix(ga, gb, u.x), mix(gc, gd, u.x), u.y), mix(mix(ge, gf, u.x), mix(gg, gh, u.x), u.y), u.z)
-    + d * vec3f(mix(both.y - both.x, both.w - both.z, u.y), rows.y - rows.x, mix(mix(far_.x - near_.x, far_.y - near_.y, u.x), mix(far_.z - near_.z, far_.w - near_.w, u.x), u.y));
-  return vec4f(0.75 * way, clamp(0.5 + 0.75 * mix(rows.x, rows.y, u.y), 0.0, 1.0));
+  // (What each corner of the face weighs.)
+  let w: vec4f = vec4f((1.0 - u.x) * (1.0 - u.y), u.x * (1.0 - u.y), (1.0 - u.x) * u.y, u.x * u.y);
+  let way: vec3f = vec3f(dot(mix(a.x, b.x, u.z), w), dot(mix(a.y, b.y, u.z), w), dot(mix(a.z, b.z, u.z), w))
+    + d * vec3f(mix(both.y - both.x, both.w - both.z, u.y), mix(both.z - both.x, both.w - both.y, u.x), dot(far_ - near_, w));
+  return vec4f(0.75 * way, clamp(0.5 + 0.75 * dot(both, w), 0.0, 1.0));
 }
 
 // A turn that lays no axis along another: each size of a noise by it once more than the one before, or their grids show together. `noiseBack_`: back.

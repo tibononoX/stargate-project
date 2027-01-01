@@ -50,13 +50,18 @@ fn strand_(s: LineSet_, p: vec2f, h: vec2f, k: f32, share: f32, px: f32) -> OneL
   let tilt: f32 = s.leans * r.y;
   let bend: f32 = s.bent * (2.0 * m.y - 1.0);
   let wide: f32 = s.wide * (0.35 + 1.6 * m.z * m.z * m.z * m.z);
+  // (Beside it, not on it: most of what is looked at is.)
+  let aim: f32 = (across - i - 0.5 - 0.18 * row.y - tilt * t - bend * t * t) * s.apart;
+  let fades: f32 = 0.5 * wide + 0.36 * px;
+  if (abs(aim) > 0.35 * wide + 3.2 * fades) {
+    return none_;
+  }
   // Pressed harder here than there, and never quite straight.
   let b: f32 = along / s.press + 9.0 * row.z;
   let step_: f32 = floor(b);
   let f: f32 = smoothstep(0.0, 1.0, b - step_);
   let pressed: vec2f = mix(roundWay_(vec3i(i32(step_), i32(i), z + 800)).xy, roundWay_(vec3i(i32(step_) + 1, i32(i), z + 800)).xy, f);
-  let off: f32 = (across - i - 0.5 - 0.18 * row.y - tilt * t - bend * t * t) * s.apart + 0.35 * wide * pressed.y;
-  let far: f32 = off / (0.5 * wide + 0.36 * px);
+  let far: f32 = (aim + 0.35 * wide * pressed.y) / fades;
   let much: f32 = exp(-far * far) * min(1.0, wide / px) * min(1.0, 3.0 * (1.0 - t * t)) * (0.12 + 0.88 * smoothstep(-0.55, 0.75, pressed.x));
   // (Most are faint, a few cut deep.)
   let cut: f32 = fract(57.0 * m.y);
@@ -71,10 +76,13 @@ fn gritPits_(p: vec2f, apart: f32, share: f32, px: f32, own: i32) -> f32 {
   let cell: vec2f = floor(p / apart);
   let r: vec3f = roundWay_(vec3i(vec2i(cell), own));
   let off: vec2f = (p / apart - cell - 0.5 - 0.38 * r.xy) * apart;
+  if (r.z < 1.0 - 2.0 * share) {
+    return 0.0;
+  }
   let m: f32 = fract(23.7 * r.z + 7.0);
   let wide: f32 = 0.00012 + 0.0004 * m * m * m * m * m;
   let soft: f32 = 0.5 * wide + 0.5 * px;
-  return step(1.0 - 2.0 * share, r.z) * (0.1 + 0.9 * m * m * m) * exp(-dot(off, off) / (soft * soft)) * min(1.0, wide * wide / (px * px));
+  return (0.1 + 0.9 * m * m * m) * exp(-dot(off, off) / (soft * soft)) * min(1.0, wide * wide / (px * px));
 }
 // (Next to white: a scratch splits the light a little.)
 fn tinted_(t: f32) -> vec3f { return 1.0 + 0.16 * sin(6.2832 * t + vec3f(0.0, 2.1, 4.2)); }
