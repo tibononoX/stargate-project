@@ -42,6 +42,8 @@ All worked out already, none read by the shore today but the first two [C]:
 
 ## So, before any measure
 
+What the code says. The measure then showed that the land by the sea is not the same everywhere: [part 2](02-ours-measured.md).
+
 | The owner asked for | We have |
 |---|---|
 | Different kinds of beach | One: sand of one tone with its dune, on half of coasts. Its slope goes by a grain; nothing else does |

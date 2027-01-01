@@ -16,7 +16,7 @@ Part of [the coasts' plan](../36-coasts.md), **a proposal, nothing built**.
 ## For Doc - Research and plans
 
 - **Who builds it.** The sand shore was Game - Rust conversion's and it has stopped there; cliffs are the ground's (part 41); caves are World - Better land's; the sea is World - Water's. Three of the first six steps (CO2, CO3, CO4) are one session's work on the land's rules; CO5 and CO6 lean on the caves' code. Advised: one session for CO1 to CO4 and CO7 on, World - Better land for CO5 and CO6 with its C9.
-- **A yes to fetch real coasts' heights** was asked on 2027-01-01 (eight square degrees of the Copernicus model at 30 m, one at a time, deleted once read): with it [part 2](02-ours-measured.md) sets ours beside real ones by one sum, as the mountains were. Not fetched; the plan stands without.
+- **A yes to fetch real coasts' heights** was asked on 2027-01-01 (eight square degrees of the Copernicus model at 30 m, one at a time, deleted once read): with it [part 2](02-ours-measured.md) would set ours beside real ones by one sum, as the mountains were. Not fetched: part 2 sets ours beside figures read.
 - **The measure's scripts** are outside the repository (`F:/devWeb/stargate-build/high-intensity/coasts/`). If the plan is agreed they go in as `scripts/coasts/`, beside the mountains', in CO1.
 
 ## Risks
@@ -33,6 +33,7 @@ Part of [the coasts' plan](../36-coasts.md), **a proposal, nothing built**.
 | **8** | **A sight nobody finds.** One arch in 30 km of one coast | Choice 3; the gates' plan; from the air they show at 3 km |
 | **9** | **Hours.** Thirteen steps are a month and more of one session | The first six are the owner's words (beaches, cliffs, Étretat, caves); the rest can wait, each is whole without the next |
 | **10** | **A figure taken for a rule.** Retreat rates are measured over decades on today's cliffs; ours are used over thousands of years | They set only how far the sea has cut: a length of tens of metres to kilometres, checked against real cliffs' heights in [part 9](09-the-design.md) |
+| **11** | **Cliffs too low.** Measured, our land stands 25 m at 1 km from the water: the cut alone gives chalk 25 to 40 m | CO2's first day tries the hills kept up to the line and the years counted again; if neither gives 60 m and more, the land near such coasts is raised by the map (a tableland), said then |
 
 ## Marks
 

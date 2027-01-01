@@ -64,7 +64,7 @@ So along one headland, from the land out: cave, arch, stack, stump. The older li
 | **Where** | Headlands, where waves bend in from both sides. Coasts with their bands across the shore cut headlands through; with their bands along it, an arch stands where the hard outer band is breached [R: Sea cave, Durdle Door] |
 | **Sizes** | Stacks 30 m, 50 m, 67 m, 137 m, 148 m; the tallest 562 m, a volcano's core [R: Stack; Rp: The Needles, Twelve Apostles]. A sea arch 30 m wide [Rp: Durdle Door]; the greatest arch of any kind spans 122 m [Rp: Natural arch] |
 | **How long they last** | Nine stacks became seven in four years at one place; one of 37 m fell in 1764; a stump's pillar in 1509; a stack was cut off from its cliff in 1393; arches fell in 1990, 2017, 2021 [Rp: Twelve Apostles, The Needles, Natural arch; R: Old Harry Rocks, Stack]. **Centuries, not ages** [sum]: at any moment a coast has few, and each is young |
-| **How many** | In 130 km of Normandy's chalk, one place with three arches and a needle; in Dorset's 150 km, one arch, one set of stacks and a stump, and a cove or two [sum, from the pages above]. **One such place in 30 to 100 km of exposed bedded cliff, several forms together there** [M] |
+| **How many** | In 130 km of Normandy's chalk, one place with three arches and a needle; along Dorset's coast (some 150 km [M]), one arch, one set of stacks and a stump, and a cove or two [sum, from the pages above]. **One such place in 30 to 100 km of exposed bedded cliff, several forms together there** [M] |
 
 ## In the show
 

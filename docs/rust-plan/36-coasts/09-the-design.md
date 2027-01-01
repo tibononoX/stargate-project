@@ -44,6 +44,8 @@ And one the land has already: **how fast the ground climbs**, its small relief l
 
 **Checked against real ones** [sum]: boulder clay cut 5 km since Roman times stands in banks of some tens of metres on a plain; chalk at 20 cm a year stands 30 to 105 m on a gently sloping tableland; granite makes no cut cliff. The rule gives each.
 
+**On our land as measured** [sum, [part 2](02-ours-measured.md)]: it stands some 12 m at 500 m from the water, 25 m at 1 km and 38 m at 2 km at the median place, twice that at the high ones. The cut alone would give chalk 25 to 40 m and sandstone 7 to 12 m: low. Two things raise it, both tried in CO2's first day. The land behind the line keeps its hills, which today fade toward the sea. And a sea that comes back to one level after each ice age takes up its old cliff again, so its years count several times: first number, three [M].
+
 **The line.** Take the ground with its small relief left out: it rises smoothly from the sea. The cut's line is where that smooth ground stands as high as `climb × cut`. It is a smooth line, some way in from the old shore, going in where the rock is soft and out where it is hard.
 
 - **Landward of it** the land is as it is, with all its relief (today's fading of the hills toward the sea is not done there).
@@ -92,4 +94,4 @@ A barrier is a ridge of sand where the waves break on a gentle bed. **Rule**: on
 
 ## 8. The line on the map
 
-What the land's points cannot do is the coast's shape from 1 km to 100: inlets that branch, belts of islands. That is the map's (`world/src/map/`), and step CO10's: a drowned valley's branches kept as far up as the sea reaches; before a coast the ice cut, a belt of low rock knobs to the sea's level and a little under. **How much of it is wanted is what [the measure](02-ours-measured.md) says.**
+What the land's points cannot do is the coast's shape from 1 km to 100: inlets that branch, belts of islands. That is the map's (`world/src/map/`), and step CO10's: a drowned valley's branches kept as far up as the sea reaches; before a coast the ice cut, a belt of low rock knobs to the sea's level and a little under. **[The measure](02-ours-measured.md) says the figure is there already**: by rulers of 2.5 to 80 km our lines are as crooked as real ones, on world 3000 more. The step is for these shapes themselves, and can wait.
