@@ -26,6 +26,11 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 - **The cargo ship**: small, hides itself from sight, its door opens to a spoken word. Aboard: a cell with a lock of six signs, a hold, escape pods, an end of its own in three crystals (3.07). Another drops **one-man pods** onto a moon where no ship can land (3.12).
 - **Guns that shoot great ships down from the ground**: the Tollan have them, and one their friends keep out of sight (3.15).
 - **An Asgard ship** lifts people, things and a whole gate off a planet by light. It ended as a fire over an ocean (3.22). A walk outside it: a suit, a rail, air running down (3.22).
+- **Two gliders rebuilt as one of ours**, and the master's order still inside: it turned and flew off by itself towards his world, hundreds of years away, radio fainter each hour (4.12).
+- **Two men in the void were caught by the rings** of a ship that passed close enough (4.12).
+- **A bomber between the two sizes**, that hides; empty gliders sent out as bait; a fleet that waits behind a sun (4.14, 4.22).
+- **A jump hit by a bursting sun** threw a ship out of the galaxy, 4 million light years off: 125 years from home (4.22).
+- **The finest new ship was the bait**: sent off, followed, and blown up in its jump, where no shield holds (4.01).
 
 ## Weapons
 
@@ -43,6 +48,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 | The rod against the unseen | A beam that shows them, and kills | One must already guess where | 2.20 |
 | The training weapon | Looks like any other; a red crystal instead of the true charge: one falls asleep | Nobody can tell which kind is aimed at them | 3.09 |
 | The guns that watch by themselves | Shoot at warmth | A burning flare draws them | 3.07 |
+| Fighters flown by thought | One lies in a chair and sees from the sky | It burns out who flies too long | 4.02 |
+| The field of mines | Hundreds of thousands, adrift round a dead people's world; any charged weapon draws them | So it is where enemies meet | 4.14 |
 
 - The Tollan carry no weapon and say so (1.17). The Nox make weapons vanish out of people's hands (1.17).
 - Our side's: rifles, mines along a ridge ten metres apart (1.01), charges on a clock (1.22), sleep darts (1.05, 1.08, 1.14), smoke (1.22). Darts solve what guns make worse.

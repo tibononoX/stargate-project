@@ -27,6 +27,13 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 | A dig against a rock | Two young diggers | They followed an old story | They were right, and it is a crime | A ring half out of the stone | 3.19 |
 | A temple far from the gate | Those who passed here | A valley nobody crosses by chance | A light stayed to keep it | Writing on a wall, candles, boots by the door | 3.20 |
 | A cavern in a pyramid | Not told | At the end of a road over nothing | Its skull was taken; a twin was found on Earth in 1971 | A bridge, a stone table, what lives in the dark | 3.21 |
+| An altar among pillars | The Ancients, dying of a sickness | To go back to before it | It never worked; the last of them wrote that down | Pillars in an arc, a table with stones, a text to be read whole | 4.06 |
+| Stones on a sea floor | Not told | | The sea is somebody | Fallen columns, a gate that lights the water | 4.07 |
+| The first hosts' caves | Their own | By the rivers they fear | Their cousins were taken; they stayed | Paintings that tell it, bones, arrows | 4.08 |
+| A works under a dome | The town above | Heat | Volunteers were not enough | A steel ceiling with a window nobody may open | 4.10 |
+| A pod under a clearing | Deserters | Where nobody digs | One forgot; the others kept it from them | A rim one trips on | 4.11 |
+| A palace by the sea | A lord, for pleasure | The finest beach | His guests stopped eating; empty for centuries | A room with a light, graves on the sand | 4.18 |
+| A pyramid by a village | One lord, then his rival | Rings at its tip | Freed, then punished for it | A line of stones, closed faces | 4.21 |
 
 ## What makes them good
 

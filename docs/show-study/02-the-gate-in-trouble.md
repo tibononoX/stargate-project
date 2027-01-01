@@ -24,6 +24,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The gate at work: [01](01-t
 | A wall nobody sees closes round the gate; towers rise out of the ground | It flares blue, or red, where something hits it, for kilometres, and under the ground too | Someone at home asks for help from the other side of the lord's own world | 3.01, 3.07 |
 | A stone from the sky strikes near it | Dust, then a silence of weeks: it lies flat, under a skin of melted ground | Dug from both ends: a beam from the base, hands from above, with four hours of air | 3.17 |
 | The gate stands in the land of those who deny it exists | Lights in the night, small craft, a field round the camp | A young digger of the same people | 3.19 |
+| The last symbol will not hold | It fails at the seventh, for any address | Somewhere on the same world another gate is open; or the world one calls is caught in its own time | 4.06, 4.07 |
+| A gate that will not shut | Past its 38 minutes, for days. Something at the far side feeds it: a beam sent by a probe's own radio, or a world on fire | The far side is given what it wants; or the fire burns out | 4.07, 4.15 |
 
 ## Buried, shut and destroyed
 
@@ -50,6 +52,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The gate at work: [01](01-t
 - Closed on the base's own opening, it holds back a black hole's pull for a while, then bends inward (2.16). The new one has trinium in it.
 - **The code is no proof of who carries it**: strangers came home with the faces of a team, and had the base by evening. Since then a certain tone is played at every return, and their address is locked (3.14).
 - A cat walked through it, shut, and people after her (3.15).
+- Three of those who called for help died on it, before they thought of calling by radio first (4.02).
+- Lit by a burning world behind the gate, it reddens and begins to give way (4.15).
 
 ## Tricks with a gate
 
@@ -68,6 +72,10 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The gate at work: [01](01-t
 - **An old glider flown through it**, its wings nearly as wide as the ring (3.01).
 - **Goods left under a stone near the DHD**, for someone who passes later (3.18).
 - **A gate taken away by a beam** from under its own roof, and the spare one brought out of its store (3.22).
+- **A gate thrown into a star**, open to the world of the black hole: the star loses its hold on itself and bursts (4.22). It had to be thrown by a ship, and nobody will use it again.
+- **A small submarine sent through** to a world that is all sea. The open surface holds the water back (4.07).
+- **A note thrown through at the hour of a flare**, to oneself, years before: one line and a stain of blood (4.16).
+- **The day that begins again**: a machine ties fourteen gates together and turns ten hours round and round. Outside, three months go by (4.06).
 
 ## Where the episodes disagree
 

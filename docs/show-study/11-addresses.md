@@ -26,6 +26,11 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Every way an address is fou
 | A legend of the temple guards says what the land looked like, and which worlds were its neighbours | 3.20 |
 | A dream given by one who is dying: a name, without the address | 3.10 |
 | An old find in a museum, and where its twin must be | 3.21 |
+| Sent along with a call for help | 4.02 |
+| In the head of one who has forgotten, by flashes: a drawing, a number that comes back | 4.11 |
+| A great list left by the Ancients, tried one by one | 4.07, 4.20 |
+| From a ship that has looked at millions of worlds: it knows the lost home of a people, which has no gate | 4.09 |
+| Asked for in trade, against metals | 4.10 |
 
 ## Stolen, hidden, lost
 
@@ -39,6 +44,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Every way an address is fou
 | Everyone who hunts us knows ours | 2.18 |
 | Locked out on purpose after an attack, so that nobody dials it again | 3.14 |
 | The gate knocked flat and covered: the address is right, and nothing answers for months | 3.17 |
+| Struck off the list because of a note in one's own hand: never go there | 4.16 |
+| Locked for the sake of those who live there | 4.20 |
 
 ## What it means
 

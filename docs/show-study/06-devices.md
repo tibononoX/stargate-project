@@ -41,6 +41,14 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Weapons: [05](05-ships-and-
 | The healing light | Eyes burnt by a flash see again | A lamp of theirs | | 3.19 |
 | The skull | Who looks into its eyes steps out of the world: there, unseen and unheard, hands passing through things | Eyes, a little time | Only the same skull, in its own place, undoes it | 3.21 |
 | The thing that hides | A small box makes its owner vanish; a village of hunters lives by it | By hand | Stolen, they are prey | 3.18 |
+| The armbands | Runs, jumps, reads, hits as ten | Worn, and then they do not come off | Hunger and pride; they fall one day, perhaps behind a wall | 4.03 |
+| The altar of hours | Turns ten hours round | Stones moved on a table | Whoever stands by it alone remembers | 4.06 |
+| The chair of questions | Compares what one says with what one remembers | A disc on the brow | It finds a lie the liar does not know of | 4.05 |
+| The sleeper's jar | Keeps a master asleep for thousands of years | Sealed | One was cracked | 4.13 |
+| The amulet | A key to a wall in a temple of the desert | Held to the wall | Behind it, a weapon, and a ship under the sand | 4.13 |
+| The moving light | Peace, and no more wish for anything | Under its foot, a small thing with notches | Its hand-piece works near it alone | 4.18 |
+| The ship of a dead people | Carries all they were, and remakes a world for them | By an envoy one day old | It knows 2,634 things a world must have, and millions of worlds | 4.09 |
+| The plates that move one | Step on one, stand elsewhere | A public thing, as a tram | | 4.16 |
 
 ## What they have in common
 

@@ -57,6 +57,18 @@ Where: what the gate stands in. First: what the team notices on stepping out. Th
 | P2X-416 3.19 | Chipped out of a rock face | A dig, two young people | Woods, a land at war for decades | An officer who will not be wrong |
 | Kheb 3.20 | Forest by a river | Burnt bodies, and nothing near them burnt | High mountains, a temple in a valley, far off | For those who come with weapons |
 | P7X-377 3.21 | The end of an endless causeway | A pyramid over 1,000 m high | Inside, a dark with no floor, a narrow bridge, a stone table | The air: 15 minutes |
+| Euronda 4.02 | A tunnel, deep under a city | Dust falling from the ceiling, lights that flicker at each blow | Above, a dead city and air that kills | Those who asked for help |
+| P4X-639 4.06 | Among ruins, pillars in an arc | A scholar alone at an altar | A sun with great flares; an old observatory | Ten hours that begin again |
+| The world of water 4.07 | On the sea floor | Blue dark, fallen stones | No plant, no fish | The water, which thinks |
+| P3X-888 4.08 | Woods | A dig, tents, fossils | Rivers full of snakes, caves with paintings | What swims, and who takes you from behind |
+| P5S-381 4.09 | By a lake | Tents, a town half built | On the horizon a ship two miles long over a curtain of fire | The land remade into another |
+| P3R-118 4.10 | In a town under a dome | Gardens, and white storms outside | Under it, furnaces and pumps | Not to remember who one was |
+| The deserters' home 4.11 | In a ruined city | Nobody | All burnt, long ago | None |
+| P4X-347 4.18 | Inside a palace | Pillars with writing, no dust of steps | A beach lined with statues, the sea | One does not want to leave |
+| M4C-862 4.19 | Woods | A purple giant over half the sky, two moons by day | A creek, caves, a camp of huts | Small gold lights |
+| A world of signals 4.20 | A platform | A ruined city of no known make | Seen for a minute, by the probe alone | Our own radio, for them |
+| Juna 4.21 | By a line of great stones | Quiet woods, then frightened people | A village, a pyramid | The master who came back |
+| Vorash 4.22 | In the dunes | Sand, and nothing else | A desert without water, tunnels below | Gone, with its sun |
 
 ## What they have in common
 

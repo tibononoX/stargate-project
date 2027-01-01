@@ -125,15 +125,15 @@ A part of [LORE_PLANETS.md](../LORE_PLANETS.md), its index.
 | [P4S-559](https://www.gateworld.net/wiki/P4S-559) |  |  |  | plains\* |  | Daniel brought artifacts back from it. |
 | [P4X-131](https://www.gateworld.net/wiki/P4X-131) |  |  |  | plains\* |  | Full of artifacts of an unknown culture. |
 | [P4X-233](https://www.gateworld.net/wiki/P4X-233) |  |  |  | plains\* |  | A Goa'uld ring platform. |
-| [P4X-347](https://www.gateworld.net/wiki/P4X-347) |  |  |  | beach |  | Sandy shores under a dim sky; colossal statues line the sea; a Goa'uld pleasure den. |
-| [P4X-639](https://www.gateworld.net/wiki/P4X-639) | `DIbLUP` |  | 04-09-28-12-21-16 | plains\* |  | Its sun throws off mass ejections; tornado-like anomalies and geomagnetic storms power an Ancient time machine. |
+| [P4X-347](https://www.gateworld.net/wiki/P4X-347) |  |  |  | beach |  | Sandy shores under a dim sky; colossal statues line the sea; the gate stands inside a Goa'uld pleasure palace, pillars covered in writing. |
+| [P4X-639](https://www.gateworld.net/wiki/P4X-639) | `DIbLUP` |  | 04-09-28-12-21-16 | plains\* |  | Its sun throws off mass ejections; geomagnetic storms power an Ancient time machine; the gate stands among the ruins of their colony, pillars in an arc. |
 | [P4X-650](https://www.gateworld.net/wiki/P4X-650) | `geakih` |  | 33-31-27-37-35-34 | rocky\* |  | The later Alpha Site, built into a mountainside, 640 light years from Earth. |
 | [P4X-884](https://www.gateworld.net/wiki/P4X-884) |  |  |  | forest\* |  | Togar's base: the gate is in a closed laboratory; the beach the probe showed was a false picture of his. |
 | [P5C-353](https://www.gateworld.net/wiki/P5C-353) | `aGOfLd` |  | 27-07-15-32-12-30 | rocky (hostile) | `duplicate_address` | Airless and lifeless, pocked with craters; one building held the Orb. Same address as Abydos, P4G-881 (probably the same dialling footage reused). |
 | [P5C-629](https://www.gateworld.net/wiki/P5C-629) |  |  |  | plains\* |  | Planned test site of the Seeker project. |
 | [P5R-357](https://www.gateworld.net/wiki/P5R-357) | `QTlhif` |  | 17-20-38-34-35-32 | rocky\* |  | Said (as a ruse) to have been abandoned by Baal when its naquadah mines ran dry. |
 | [P5S-117](https://www.gateworld.net/wiki/P5S-117) | `ibWZYa` |  | 35-28-23-26-25-27 | forest |  | Green and fertile; one of Baal's main mining sites. |
-| [P5S-381](https://www.gateworld.net/wiki/P5S-381) |  |  |  | forest\* |  | Given to the Enkarans, then terraformed by a Gadmeer ship. |
+| [P5S-381](https://www.gateworld.net/wiki/P5S-381) |  |  |  | forest\* |  | Given to the Enkarans, a town by a lake, then terraformed in part by a Gadmeer ship. |
 | [P6G-452](https://www.gateworld.net/wiki/P6G-452) |  |  | 27-07-15-32-12-? | plains | `partial` | Lucian Alliance fields of kassa; a day's hyperspace from Earth. Where known, its glyphs match Abydos, P4G-881, P5C-353. |
 | [P6J-908](https://www.gateworld.net/wiki/P6J-908) |  |  |  | jungle\* |  | An alien plant brought back from it overran the SGC. |
 | [P6Y-325](https://www.gateworld.net/wiki/P6Y-325) |  |  |  | plains\* |  | The primitive Lasarians. |
