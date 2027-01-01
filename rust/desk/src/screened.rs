@@ -475,6 +475,7 @@ impl Gets {
             trees: g.trees.of([3000.0, 5000.0, 6500.0, 8000.0]),
             models: g.trees.of([60.0, 100.0, 150.0, 150.0]),
             parallax: g.depth.of([0.0, 6.0, 10.0, 15.0]),
+            surf: g.surf,
         };
         Gets { detail, reach, points: g.drawn.points(), few: small }
     }
@@ -521,6 +522,19 @@ mod tests {
         assert_eq!(each, [(2.5, 2.0, 165.0, 0.0), (3.0, 2.5, 195.0, 6.0), (4.0, 3.0, 235.0, 10.0), (6.0, 3.0, 365.0, 15.0)]);
         assert_eq!(of(&Graphics { aloft: Level::Low, ..Graphics::default() }), (4.0, 2.0, 235.0, 10.0));
         assert_eq!(of(&Graphics { depth: Level::Low, ..Graphics::default() }), (4.0, 3.0, 235.0, 0.0));
+    }
+    /// The surf is simulated at every quality but Low; by itself, it changes nothing else.
+    #[test]
+    fn the_surf_is_left_out_at_low_alone() {
+        use ui::settings::Level;
+        let each = Level::ALL.map(|l| {
+            let mut g = Graphics::default();
+            g.at(l);
+            Gets::of(&g, false).reach.surf
+        });
+        assert_eq!(each, [false, true, true, true]);
+        let usual = Gets::of(&Graphics::default(), false);
+        assert_eq!(Gets::of(&Graphics { surf: false, ..Graphics::default() }, false), Gets { reach: Reach { surf: false, ..usual.reach }, ..usual });
     }
     /// Every quality leaves the window all its points; "Resolution", the player's own pick, holds them.
     #[test]

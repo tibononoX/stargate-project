@@ -6,6 +6,8 @@ use std::path::{Path, PathBuf};
 use serde_json::Value;
 use winsafe::{HKEY, RegistryValue, co};
 
+use super::released::named;
+
 const APPS: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Stargate Galaxy";
 /// The branch whose versions git knows: a build of dev has no number of its own.
 const LIVE: &str = "Live";
@@ -42,5 +44,5 @@ pub fn last(home: &Path) -> Option<Played> {
 fn version(log: &Path) -> Option<String> {
     let mut head = Vec::new();
     std::fs::File::open(log).ok()?.take(HEAD).read_to_end(&mut head).ok()?;
-    head.split(|b| *b == b'\n').find_map(|l| Some(serde_json::from_slice::<Value>(l).ok()?.get("version")?.as_str()?.to_string()))
+    head.split(|b| *b == b'\n').find_map(|l| Some(serde_json::from_slice::<Value>(l).ok()?.get("version")?.as_str().map(named)?))
 }

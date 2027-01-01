@@ -5,6 +5,7 @@ use std::sync::Arc;
 use super::runs::{length, world};
 use crate::clock::{Clock, span};
 use crate::read::players::{Loaded, More, Told};
+use crate::read::released::place;
 use crate::read::runs::{End, Run};
 
 /// Memory that rises by so much, GB, within so long, s, is no play: one run went from 14 to 52 in half a minute, its rate steady at 60 (ticket 257).
@@ -193,9 +194,6 @@ fn alike(name: &str) -> String {
     }
     out
 }
-fn release(v: &str) -> Vec<u32> {
-    v.split(['.', '-']).map(|n| n.parse().unwrap_or(0)).collect()
-}
 fn faults(each: &[One], clock: Clock, now: i64) -> Vec<Fault> {
     let mut of: Vec<(String, Vec<(usize, &Wrong)>)> = Vec::new();
     for (k, r) in each.iter().enumerate() {
@@ -215,7 +213,7 @@ fn faults(each: &[One], clock: Clock, now: i64) -> Vec<Fault> {
             let mut whose: Vec<&str> = all.iter().map(|(k, _)| code(&each[*k])).collect();
             whose.sort_unstable();
             whose.dedup();
-            let since = all.iter().map(|(k, _)| each[*k].more.version.as_str()).filter(|v| !v.is_empty()).min_by_key(|v| release(v)).unwrap_or("");
+            let since = all.iter().map(|(k, _)| each[*k].more.version.as_str()).filter(|v| !v.is_empty()).min_by_key(|v| place(v)).unwrap_or("");
             Fault { name: w.name.clone(), whole: w.whole.clone(), times: all.len(), players: whose.len(), since: since.into(), last: clock.when(each[run].run.at, now), run }
         })
         .collect();

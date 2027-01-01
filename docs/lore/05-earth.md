@@ -4,42 +4,55 @@ Part of [the lore](../LORE.md), whose page tells the marks. The years: [the time
 
 ## The programme
 
-- **Earth** *(world; also the Tau'ri, Midgard, the First World)*: Where humans come from (1.01). Jaffa call both the world and its people Tau'ri, those of the first world (1.01, 1.12). The Goa'uld forgot it after its rising, and called it a legend.
+- **Earth** *(world; also the Tau'ri, Midgard, the First World)*: Where humans come from (1.01). Jaffa call both the world and its people Tau'ri, those of the first world (1.03, 1.08). Among them it was a tale: a primitive world that the Goa'uld found long ago, and took hosts from (1.03).
+- **The attacks on Earth** *(events)*: The times when it was nearly lost (2.01, 6.02, 7.22).
+  - *From the sky*: Apophis came with two great ships, and they were blown up from within (2.01). A rock nearly half made of naquadah was sent against us, and a cargo ship carried it through hyperspace to the other side of the world (5.17). Anubis brought a whole fleet, and the weapons of the Ancients broke it (7.22). John Sheppard left a bomb aboard a Wraith hive that had come to feed here (Atl 5.20).
+  - *Through the gate*: Strangers who could wear the faces of our own people held the base for a time (3.14). Anubis poured power into the gate until it was near to blowing up, and Jack O'Neill sent it away into hyperspace fixed to a small ship (6.01, 6.02). The Replicators filled the base, until a wave sent from Dakara broke them all at once (8.17).
+  - *Among us*: Replicators took a Russian submarine, which had to be sunk with torpedoes (4.01). The sickness of the Ori killed some three thousand people, and the medicine came from Orlin's work and the blood of those whom Gerak had healed (9.11).
 - **The gate of Giza** *(gate)*: Dug up in 1928 by Professor Langford, with his daughter Catherine there as a child (Film 1994). Tried blindly in 1945, when Ernest Littlefield went through and did not come back (1.11). Opened for good by Daniel Jackson's reading of its signs (Film 1994).
-- **The gate of the Antarctic** *(gate; also the second gate, the Beta gate)*: Found when a fault threw O'Neill and Carter out of it, under the ice (1.18). The older of the two (6.04). Stolen by our own rogues (2.14, 3.18); the first was lost with Thor's ship, and the second took its place (3.22, 4.01). It was Anubis's weapon that blew that one up in the sky (6.01, 6.02), and the one in use since came from Russia.
-- **Stargate Command** *(base; also the SGC)*: Under Cheyenne Mountain in Colorado, many levels deep, with the gate at the bottom (1.01). Above it, people think that it studies radio from deep space (1.01).
+- **The gate of the Antarctic** *(gate; also the second gate, the Beta gate)*: Found when a fault threw O'Neill and Carter out of it, under the ice (1.18). The older of the two (6.04). Stolen by our own rogues, who left one of plastic in its box (2.14); the first was lost with Thor's ship, and the second took its place (3.22, 4.01). It was Anubis's weapon that blew that one up in the sky (6.01, 6.02), and the one in use since came from Russia (6.02).
+- **Stargate Command** *(base; also the SGC)*: Under Cheyenne Mountain in Colorado, many levels deep, with the gate at the bottom (1.01). Above it, people think that it studies radio from deep space (2.09, 4.19).
   - *How it began*: The gate had stood under a cover since Abydos, and the general was on his last posting, when Apophis came through it (1.01). The President then had nine teams made, to scout, to weigh dangers and to make friends where they could (1.01).
   - *What keeps it safe*: A metal iris closes over the gate, and it is shut the moment that our own people are through (1.01).
   - *What it costs*: More than seven billion dollars a year, and a senator nearly had it closed for that (1.21). It brought a sickness home in its first weeks, which fed on what keeps a mind civil (1.05).
   - *Who may know*: The great nations were called together and told only when Earth had nearly been lost (6.17). A rich man found out enough to threaten all their governments in public, with a day to speak first (8.08).
-- **SG teams** *(unit)*: Begun with nine, four people in each; some are soldiers, some scientists, one Russian (1.01, 5.08, 6.01). SG-1 makes the first contact.
+- **SG teams** *(unit)*: Begun with nine, four people in each; some are soldiers, some scientists, and SG-4 was Russian for a time (1.01, 6.01, 6.16).
   - *Their orders*: The first nine were to look, to judge what was dangerous, and to make friends where they could (1.02).
   - *What a rescue costs*: SG-13 was brought home at the price of lives, and Richard Woolsey came to ask whether it had been worth it (7.18).
-- **The iris** *(device)*: A shield of blades over the gate, first titanium, then mixed with trinium: whoever arrives on it is no more (1.01, 2.13). One sends a signal first, by a small box on the arm (1.01).
-- **The Alpha Site** *(base)*: A second base on another world, for when Earth falls. Found, lost, moved several times (1.20, 6.09, 7.16).
+- **The iris** *(device)*: A shield of blades over the gate, first titanium, then mixed with trinium: whoever arrives on it is no more (1.01, 2.15). One sends a signal first, by a small box on the arm (1.01).
+- **The Alpha Site** *(base)*: A second base on another world, for when Earth falls (2.01). Found, lost, moved several times (2.01, 6.09, 7.16, 8.08).
   - *How it was found*: Anubis read the place of the first one in the mind of Jonas Quinn (7.16). The next was given a gate brought by a Tok'ra ship, so that nobody would know its address, and was attacked all the same (7.16).
   - *How it ended*: It blew itself up so as not to fall into the enemy's hands, and left its people scattered in the woods round about (7.16).
-- **Area 51** *(base; also Groom Lake)*: Where what the teams bring home is taken apart (2.14, 4.10).
+- **The Beta Site** *(base)*: Another refuge, to which the people of the Alpha Site fled when it was attacked (7.16). Jaffa and Tok'ra blamed each other there for what had happened, and came to blows (7.16).
+- **The Gamma Site** *(base)*: A base for study on another world, shown to the delegates of the nations (9.17). Insects left by a Prior were being grown there, and broke loose during the visit (9.17). It stood afterwards, and passed on a warning from Atlantis (10.03).
+- **Area 51** *(base; also Groom Lake)*: Where what the teams bring home is sent and kept under lock (2.14, 6.14).
 - **The dialling computer** *(device)*: Built by our own in place of the missing DHD. It overlooks much that the gate says, and that once cost dear (1.01, 5.14, 8.19).
-- **Homeworld Security** *(office)*: Set over all of it in Washington, first under General Hammond, then Jack O'Neill (8.03, 9.01).
+- **Homeworld Security** *(office)*: Set over all of it in Washington, first under General Hammond, then Jack O'Neill (8.02, 8.12, Uni 1.19).
+  - *Its house*: In Washington, with a room of stones that join minds here to the Destiny (Uni 2.13, 2.15).
+  - *Attacked*: The Lucian Alliance flew a cloaked ship into the building with a bomb aboard, and Camile Wray and Ronald Greer stayed beside it in bodies that were not theirs (Uni 2.13). The house stood, for envoys of Langara were received there later (Uni 2.15).
 - **The International Oversight Advisory** *(council; also the IOA)*: Those who know among the nations, and who pay: they ask for accounts, and Richard Woolsey for reports (9.17, 10.14, Atl 3.01).
   - *Its visit*: Three of its members were shown the gate and taken by it to another base; the trouble they met there made Richard Woolsey furious, and came to very little afterwards (9.17).
-  - *Another galaxy*: In the time to come that John Sheppard saw, it would not spend much on the peoples of Pegasus, and called everybody home (Atl 4.20).
+  - *Another galaxy*: In the time to come that John Sheppard saw, it would not spend much on the peoples of Pegasus, and called everyone back from their worlds to guard the city alone (Atl 4.20).
   - *In danger*: When Earth was attacked, its members were to be the first sent away to the Alpha Site (Atl 5.20).
-- **The Gate Alliance Treaty** *(pact)*: How the nations shared the gate, with five ships to be built (8.20, 9.01). The first to know were Britain, China, France, and Russia (6.17).
+- **The Gate Alliance Treaty** *(pact)*: How the nations share the gate (9.17, 10.02). Russia had long known of it when Britain, China and France were told, all at one table (6.17).
   - *What it gives*: Whoever signed it is by law a partner in the programme (10.02).
   - *The complaints*: Three years on, China's delegate complained that the Americans had drawn great strides in arms from it and told the others nothing of them (9.17). Richard Woolsey, kept in the dark as the rest were, tried to make Vala Mal Doran his spy at the base (10.02).
-- **The N.I.D.** *(agency; also the NID)*: Meant to watch the programme, and rotten inside: some of its men stole from our friends by the second gate (3.18), then bred a Goa'uld for profit (4.15, 5.11, 6.14).
+- **The N.I.D.** *(agency; also the NID)*: Meant to watch the programme, and rotten inside: some of its men stole from our friends by the second gate (3.18, 4.15), then worked for men of business who wanted what other worlds have (6.14).
   - *Who gave the orders*: The rogues in it worked for a Committee, which was neither spies nor soldiers but men of business, with hundreds of millions put in (6.14).
-  - *What they tried*: They let a whole town be taken by Goa'uld they had bred, to see what would come of it (4.15, 6.14). They had our first great ship seized (6.11). They made a girl in a hidden laboratory, to be their way into what the Goa'uld know (7.19).
+  - *What they tried*: They watched for three months as a whole town was taken by Goa'uld grown in a company's laboratory, for they wanted the ship that those were building (6.05). They had our first great ship seized (6.11). They made a girl in a hidden laboratory, to be their way into what the Goa'uld know (7.19).
 - **The Committee** *(rogues)*: Rich men of business behind the NID's rogues; found out in the end (6.14).
-- **The Trust** *(rogues)*: What came after them. They stole a gate and a poison, and killed Jaffa by whole worlds to be rid of the Goa'uld (8.10); then the Goa'uld took them from within, and Ba'al made them his (8.14, 9.07).
+- **The Trust** *(rogues)*: What came after them (8.10). They stole a gate and a poison, and killed Jaffa by whole worlds to be rid of the Goa'uld (8.10); then the Goa'uld took them from within, and Ba'al made them his (8.14, 9.07).
   - *The poison*: They had rockets to spread the Tok'ra's poison over whole worlds, and did not count the millions of Jaffa who would die with the Goa'uld (8.10).
   - *Against the Russians*: They then worked to turn Russia against us through its minister of defence, and hired Robert Kinsey to reach him (8.14).
   - *In Atlantis*: One of theirs hid in Steven Caldwell, and set a bomb there to go off at the next call to Earth (Atl 2.13).
-- **Farrow-Marshall** *(company)*: Ba'al's house of business, with a bomb under every tower (9.07).
+  - *Hoskins*: He chose which worlds to poison next, and was shot by Teal'c, who came through the gate aboard their ship (8.10).
+  - *Jennings*: He caught Samantha Carter when she was beamed aboard by mistake (8.10). Later a Goa'uld spoke through him, and Robert Kinsey shot him at his controls (8.14).
+- **Farrow-Marshall** *(company)*: Ba'al's house of business, a maker of aircraft whose best buyer was our own Department of Defense (9.07). The bomb that he held over us was a whole tower in Seattle, built with naquadah in its frame; it was lifted into space seconds before it went off (9.07).
+- **Steveston** *(town)*: A small town on the coast of Oregon, taken by Goa'uld that a company had grown (6.05).
+  - *By night*: Its people built a ship while they believed that they slept (6.05).
+  - *How it was freed*: Those Goa'uld had been made so that one medicine would kill them, and everybody there was given it (6.05).
 - **The Russian programme** *(unit)*: They found the DHD the Germans had taken from Giza, raised a gate from the sea, and ran a base of their own for some weeks, until water that thinks killed them all (4.07). Their gate came to us by a treaty (6.02).
-- **Those outside who know** *(people)*: A barber of Indiana who saw O'Neill's days in his dreams for years (8.15); a boy with a house by the base; a rich man who tried to sell it to the world (8.08).
+- **Those outside who know** *(people)*: A barber of Indiana who saw O'Neill's days in his head for seven years (8.15); a rich man who told the world of it (8.08).
 
 ## SG-1
 
@@ -47,22 +60,22 @@ Part of [the lore](../LORE.md), whose page tells the marks. The years: [the time
   - *The fourth seat*: With Daniel Jackson gone, the Russians wanted a man of theirs there; O'Neill would not have one, and George Hammond was losing patience with him (6.01). Jonas Quinn sat there for a year, and gave the place back (6.03, 7.02).
   - *Who led it*: Jack O'Neill, until he was given the whole base (8.02). Cameron Mitchell came to join it and was told that he was to lead it (9.01).
   - *The last to join*: Vala Mal Doran, given its badge in a box (10.08).
-- **Jack O'Neill** *(colonel, then general)*: He had lost his son, who shot himself with O'Neill's own gun, and went to Abydos meaning not to come back (Film 1994, 1.07). Plays the fool so well that few see how much he knows. Led SG-1 seven years, then the base, then all of it (8.01, 9.01). He carried the Ancients' knowledge twice (2.16, 7.21).
+- **Jack O'Neill** *(colonel, then general)*: He had lost his son, who shot himself with O'Neill's own gun, and went to Abydos meaning not to come back (Film 1994, 1.07). He plays the fool, and looks at far galaxies from his own roof (1.01). Led SG-1 seven years, then the base (8.02), then the defence of all Earth (Uni 1.19). He carried the Ancients' knowledge twice (2.16, 7.21).
   - *The prisoner*: A friend thought him dead and took the others home; he spent four months in an Iraqi prison, and told that friend years later that he would not forgive him (2.15).
   - *His son again*: A being of crystal took his shape, and found in his memories nothing stronger than the boy (1.07).
   - *Lives not his*: On Argos he was growing old so fast that he had two weeks left (1.09). On Edora the gate was lost under the rock, and after three months he had put his old life away and been asked to father a child, when Carter dug through to him (3.17).
   - *The spy*: To find a thief among our own teams he had to be disgraced in front of his friends, who were only told when it was over (3.18).
   - *Carter*: Under a machine that hears lies he had to say that he cared about her more than he was supposed to (4.05).
-  - *The Ancients' knowledge*: The first time, it drew him to the Asgard, who took it out of him (2.16). The second time he was frozen with it, and Thor's people needed what was in his head before they took it away (7.21, 8.02).
+  - *The Ancients' knowledge*: The first time, it drew him to the Asgard, who took it out of him (2.16). The second time he was frozen with it, and Thor's people needed what was in his head before they took it away (7.22, 8.02).
   - *In command*: In his first week as general he began a letter to say that he wished he were not (8.04).
-- **Daniel Jackson** *(scholar; also Dan'yel)*: Laughed at for saying that the pyramids are older than the Egyptians, and right (Film 1994). He stayed on Abydos for Sha're, lost her (1.01, 3.10), died saving a world that blamed him and ascended (5.21), was sent back for having meddled (6.22, 7.01), and has died several times since.
+- **Daniel Jackson** *(scholar; also Dan'yel)*: Laughed at for saying that the pyramids are older than the Egyptians, and right (Film 1994). He stayed on Abydos for Sha're, lost her (1.01, 3.10), died saving a world that blamed him and ascended (5.21), was sent back for having meddled (6.22, 7.01), then was killed again by Replicator Carter and came back once more (8.17, 8.18).
   - *His childhood*: He saw both his parents die under the stones of a temple that they were putting up in a museum (2.04). His grandfather was laughed at, as he was to be himself, for a skull that carried one among giants (3.21).
   - *Abydos*: He buried the gate in rocks behind O'Neill, so that nobody could come (1.01).
   - *Sha're's child*: He found her on Abydos carrying Apophis's son, with the Goa'uld in her asleep as long as the child was not born (2.09). As she died she gave him dreams in a moment, in which she asked him to forgive Teal'c and to find the boy (3.10).
   - *Among the ascended*: He came to O'Neill in Ba'al's prison, and could do nothing for him but talk (6.06). He broke the rule for Abydos, and lost (6.22). He was found among wanderers who called him Arrom, knowing neither his friends nor his name (7.01).
   - *Merlin*: He let the mind of Merlin into his own to finish the weapon, and it was wearing him out (10.14). When he came back as a Prior, his friends could not tell what was left of him (10.14).
 - **Samantha Carter** *(scientist, captain to colonel)*: She worked two years to make the gate work, and understands it better than anyone alive (1.01). She blew up a sun (4.22), was host to Jolinar (2.02), led SG-1 (8.01), then Atlantis (Atl 4.02), then a great ship (Atl 5.20).
-  - *What Jolinar left*: She can use the devices of the Goa'uld, though the healing one failed her when a lord lay dying and everything hung on it (3.03).
+  - *What Jolinar left*: She can use the devices of the Goa'uld; the healing one answered her only at the second try, with a lord dying and everything hanging on it (3.03).
   - *The way back*: Alone among those at home she would not let O'Neill be given up on Edora, and worked through the nights for three months on a beam that could cut to the buried gate (3.17).
   - *The sun*: The plan was hers: a gate dialled to a black hole, wrapped in a field and dropped into the sun of Vorash, to draw out its matter until it burst (4.22).
   - *Pete*: She had said yes, and stood before the very house she had once described to him, and knew that it was a mistake; she went to O'Neill's garden to say so, and could not (8.18).
@@ -73,102 +86,14 @@ Part of [the lore](../LORE.md), whose page tells the marks. The years: [the time
   - *Seeing ahead*: It came from a growth in his head, which got bigger with each vision until he had to choose between it and his life (6.21).
 - **Cameron Mitchell** *(lieutenant colonel)*: He flew cover over the Antarctic so that SG-1 could reach the outpost, was broken by it, and asked only to join them; he had to bring them back together one by one (9.01).
   - *Before SG-1*: He woke in a hospital to hear that the body of one of his own had been found, and that he would hardly walk again (9.01).
-  - *The knight*: He drew a sword from a stone under England, and had to fight a knight made of light for it (9.02).
+  - *The knight*: He drew a sword from a stone under England, and had to fight a knight made of light for it (9.01, 9.02).
   - *Among the Sodan*: He had nearly killed one of them, and they healed him so that he could answer for it in a duel; the man sworn to fight him was the other's brother, who drugged him so that he would only seem to die (9.08).
-- **Vala Mal Doran** *(thief, once a host)*: Once Qetesh, she was beaten by those her god had ruled (9.05), and lives by stealing. She came on board by stealing a ship, and Daniel with it (8.12); tied herself to him with bracelets (9.01); bore Adria (9.19, 10.01), and stays at last as one of them (10.08).
+- **Vala Mal Doran** *(thief, once a host)*: Once Qetesh, she was beaten by those her god had ruled (9.05), and lives by stealing (8.12). She came on board by stealing a ship, and Daniel with it (8.12); tied herself to him with bracelets (9.01); bore Adria (9.19, 10.01), and stays at last as one of them (10.08).
   - *The host*: When the people whom Qetesh had ruled rose against her, they tortured Vala, for they took the two for one (9.05). She went back to them in Qetesh's clothes, and played the god (9.05).
-  - *Burnt*: In the Ori's galaxy a village burnt her alive for strange behaviour, and a Prior gave her back her life (9.02).
+  - *Burnt*: In the Ori's galaxy a village burnt her alive, holding that the woman whose body she was in had been overcome by evil, and a Prior gave her back her life (9.02).
   - *Her child*: She found herself with child by nobody, in a village where one is burnt for less; she told Tomin that it was a miracle and theirs (9.19).
   - *One of them*: With her memory gone, she waited at tables in a small town, and was frightened by what she could do (10.08).
-  - *Adria*: Her daughter calls her mother, and has her thrown about when she does not obey (10.19).
+  - *Adria*: Her daughter calls her mother, and choked her without a touch when she took up a gun against her (10.19).
 - **Charles Kawalsky** *(major; also Kowalsky)*: O'Neill's old friend, first on Abydos (Film 1994). A Goa'uld took him; it died with him when the gate shut on his head (1.01, 1.03).
-  - *The secret of Abydos*: He and O'Neill had told nobody that its people still lived, for the sake of the children who had saved them (1.01).
+  - *The secret of Abydos*: He, Louis Ferretti and O'Neill had told nobody that its people still lived, for the sake of the children who had saved them (1.01).
   - *From another reality*: Another of him, whose Earth was lost, came through the mirror to ours, where everybody told him that he was dead (3.06).
-
-## The base's people
-
-- **George Hammond** *(general)*: Was to retire the week the gate woke up; stayed seven years, and would trust his people against his orders (1.01, 7.22). As a young lieutenant in 1969 he was given a note in his own hand, and let them escape (2.21).
-  - *For SG-1*: Refused an army, he went to Chulak in a hood among the rebels, and came back with Teal'c, Bra'tac and one old glider (3.01).
-  - *The last stand*: Over the Antarctic, with his shields and weapons gone, he set the Prometheus at Anubis's own ship and told his crew to hold on (7.22).
-  - *His price*: He left his post when two strangers took his granddaughters for a drive, to show him that they could (4.15).
-- **Hank Landry** *(general)*: Leads the base after O'Neill; father of Carolyn Lam, who forgives him little by little (9.01, 9.11).
-  - *A scattered team*: When he took over, SG-1 had gone each their own way, and Cameron Mitchell arrived to find nobody left in it (9.01).
-  - *In the plague*: His daughter forbade him to sit with the sick, for he was worn out; then his own blood showed that he had it (9.11).
-  - *A family to mend*: He had been married for twelve years, and for more than five had not spoken to the mother of his daughter; he asked her to put in a good word for him (10.18).
-  - *Another of him*: In another reality he is President of the United States (10.13).
-  - *Years in a bubble*: Aboard the Odyssey, held out of time, he grew plants, played chess with Cameron Mitchell, grew old, and told Carter on his deathbed that nobody was to blame (10.20). That life was then undone (10.20).
-- **Janet Fraiser** *(doctor)*: She saved everyone at least once, adopted Cassandra, and was killed healing a man under fire (1.05, 1.15, 7.18).
-  - *Cassandra*: She drugged a guard and put a gun to Nirrti's head to have the girl healed (5.06).
-  - *Her death*: She went to a battlefield because a man could not be moved, and was killed beside him as Daniel Jackson kept him talking (7.18). Carter found that no words would do, and read out the names of those whom she had saved (7.18).
-- **Carolyn Lam** *(doctor)*: After her; she fought the Ori's sickness for weeks (9.05, 9.10).
-- **Cassandra** *(last of Hanka)*: Found alone among the dead, a bomb in her chest; grew up in Colorado Springs (1.15, 5.06).
-  - *Under the mountain*: She was taken deep under a mountain to be out of reach, and Carter would not leave her there to die alone (1.15).
-  - *What she was for*: Nirrti had made her, and killed the rest of Hanka; she was sent to us to destroy our gate (1.15, 5.06).
-  - *The fever*: Years later what had been put in her began to change her, and she could move things without touching them (5.06). Janet Fraiser, who had raised her, held Nirrti at the end of a gun; Nirrti healed her, and was let go for it (5.06).
-  - *In her old age*: In a time to come, an old woman, she waited for SG-1 by the gate to send them home; Carter had told her that she would (2.21).
-- **Walter Harriman** *(sergeant; also Walter, the technician)*: He who calls the chevrons aloud, and knows all that will be asked before it is (1.01, 8.04, 9.01).
-  - *O'Neill's mornings*: He waits at the lift with a mug of coffee and the whole day's business, and tells him in a whisper when it is time for the next thing (8.04).
-  - *To the camera*: He joked to the film crew that the gunners at the gate play games on their screens when nothing comes, and at once took it back (7.18).
-  - *On the Prometheus*: He was aboard her when she turned aside for a call of distress that was Vala Mal Doran's trap (8.12).
-- **Siler** *(sergeant)*: Mends the gate, with a very large spanner, and is struck by lightning more often than most (2.15, 2.16, 4.01).
-  - *What he gets through*: A door was blown open with him behind it, and he rose from under a table with a splinter as long as a hand in its top (8.17). He was knocked down and set alight in a trial of armour, and said that he was fine (7.17).
-  - *At the black hole*: While the gate was held open by one he tried with Carter and Teal'c to cut its power by hand (2.15).
-- **Bill Lee** *(doctor)*: Scientist, held by rebels in Honduras with Daniel; good at games, unlucky with plants (7.11, 8.06, 8.03).
-  - *His training chair*: He and his men worked on it for two years and tried it only on one another, until Teal'c found its enemies too easy (8.06).
-  - *Between two galaxies*: He ran the work on the Midway station (Atl 4.17).
-  - *Called back*: Somebody rang him on his holiday, and he came to help in the shirt he wore there, burnt by the sun (Atl 4.15).
-- **Jay Felger** *(doctor)*: An admirer who saved SG-1 once, by accident and then truly (6.08), and made a program that shut all gates (7.09).
-- **Nyan** *(scholar)*: A Bedrosian who chose the truth over his people's book, and came to work with Daniel (3.19).
-- **Robert Rothman** *(doctor)*: Daniel's helper, taken by a young Goa'uld on P3X-888 and killed (4.08).
-- **Louis Ferretti** *(major)*: One of the first on Abydos (Film 1994, 1.01).
-- **Paul Davis** *(major)*: The Pentagon's man, honest (2.15, 4.07, 5.14).
-  - *Telling the nations*: It was he who stood before the ambassadors and told them what had been dug up in Egypt (6.17).
-  - *In the field*: He brought the news of a submarine taken by a mechanical spider (4.01). He went aboard the ship of Anubis as she fell, and worked with Carter to stop her from blowing herself up (6.03).
-- **Robert Makepeace** *(colonel)*: Led SG-3, and was the traitor who stole from our friends (3.01, 3.18).
-  - *In O'Neill's place*: When O'Neill was said to have turned thief, he was given SG-1, and Daniel Jackson and Teal'c would not have him (3.18).
-  - *His reasons*: He held that our allies refused us what we need against the Goa'uld; O'Neill answered that we need the allies more than their machines (3.18).
-- **Emmett Bregman** *(film maker)*: Made the one film of the base, and showed in it what it costs (7.17, 7.18).
-- **Jennifer Hailey** *(cadet)*: As clever as Carter, and angrier (4.19, 5.13).
-- **Albert Reynolds** *(colonel)*: Leads SG-3 in later years (7.21, 9.16).
-- **Dixon** *(colonel)*: Leads SG-13, with four children and a fifth on the way (7.17).
-- **Catherine Langford** *(archaeologist)*: She kept her father's amulet, chose Daniel Jackson, and found her lost love again after fifty years (Film 1994, 1.11).
-- **Ernest Littlefield** *(scientist)*: Alone half a century in a castle above the sea, reading what the four races wrote (1.11).
-- **Nicholas Ballard** *(Daniel's grandfather; also Nick)*: Thought mad for having met giants in a temple; he had (3.21). He stays with them.
-- **Sarah Gardner** *(archaeologist)*: See Osiris (4.13, 7.15).
-- **Steven Rayner** *(archaeologist)*: He who wanted the find for himself (4.13).
-- **Joe Faxon** *(ambassador)*: Married Carter in a future that was undone; stayed behind on Volia so that she might warn Earth (4.16, 5.10).
-- **Pete Shanahan** *(policeman)*: Carter's love for a time, who found out what she does (7.15, 8.18).
-- **Sara O'Neill** *(once O'Neill's wife; also Sara)*: Met again when a being takes his shape (1.07).
-- **Frank Cromwell** *(colonel)*: Who once left O'Neill behind, and died as the black hole pulled him in (2.15).
-
-## The powerful, and the enemies at home
-
-- **Robert Kinsey** *(senator, vice president)*: Wished to shut the gate, then to own it; ended as a Goa'uld's body (1.21, 7.22, 8.14).
-  - *What he believes*: That one nation under God cannot be brought down by a false one, whatever is in its ships (1.21).
-  - *Going up*: The world thought that he had been shot dead in the street (6.14). As vice president he told the President, with Anubis's ships at the door, that they were not much to fear (7.22).
-  - *His end*: The Trust offered him money to bring it near a Russian general, and then he spoke with a Goa'uld's voice (8.14).
-- **Henry Hayes** *(president)*: Learns of it on his first day, and chooses well (7.20, 7.22).
-- **Harry Maybourne** *(colonel; also King Arkhan)*: Of the NID, traitor, fugitive, then O'Neill's odd friend; he ends as a good king of a small world (1.12, 4.15, 6.15, 8.13).
-  - *Against Teal'c*: He came with an order to take him away and study him, sick as he was (2.10).
-  - *The thief*: He had young soldiers living on another world, taking by any means whatever our friends would not give, with a man of theirs inside our own teams (3.18).
-  - *On the run*: He was condemned for treason, and O'Neill offered to speak to the President for him in return for what he knew (4.15).
-  - *The prophet*: He found writings left by an Ancient who had travelled in time, and told what was to come by them as if he saw it himself; the people made him king for it (8.13). He would not leave them, nor his wives (8.13).
-- **Frank Simmons** *(colonel)*: Who wanted a Goa'uld to question, and became one (5.05, 5.11, 6.11).
-  - *His way*: He came to ask why three of SG-1 spoke of a friend nobody else remembered, and let George Hammond know that his friends in high places would not serve him for ever (5.04). He brought Rodney McKay to the base, and a limit to the time there was to save Teal'c (5.14).
-  - *His bargain*: He shot O'Neill from behind to take Adrian Conrad and the Goa'uld in him away (5.11, 6.11). He kept the Goa'uld locked up, to trade it comfort for knowledge (6.11).
-  - *How he ended*: Men of his side seized our first great ship and asked for his release; he went aboard as if to help us, and Adrian Conrad's Goa'uld turned on him (6.11).
-- **Adrian Conrad** *(rich man)*: Dying, he had a Goa'uld put in himself to live, and it took him (5.11, 5.14).
-- **Richard Woolsey** *(lawyer)*: First sent to find fault (7.18, 7.20), he learnt better, and ends up leading Atlantis (Atl 5.01).
-  - *Finding fault*: Kinsey sent him to have the whole base changed for others, and he argued it before the President (7.18, 7.20).
-  - *In the field*: Alone with O'Neill in a city full of Asurans, he kept calling out and giving himself away, and was sorry each time (Atl 3.11).
-- **Malcolm Barrett** *(agent)*: The NID's honest man (6.14, 7.19, 9.07).
-  - *Working from within*: The White House had asked him to find the rotten part of his own agency (6.14). He got Robert Kinsey to help, by what he knew of the man's past (6.14).
-  - *A hidden laboratory*: After more than a year's search he found one that had been left in blood, and a girl in it who remembered nothing (7.19).
-  - *And Carter*: He is shy with her, and both find little to say when left alone in a van (9.07).
-  - *Used by Ba'al*: He came to claim the prisoner for his agency; Ba'al shot him with his own gun (10.04).
-- **Martin Lloyd** *(from elsewhere)*: He forgot, by a drug, that he had fled a lost war on another world; then he wrote Wormhole X-Treme (4.11, 5.12, 10.06).
-  - *A careful man*: At the first meeting he searched O'Neill for hidden microphones, when it was O'Neill who was being listened to (4.11).
-  - *His crew*: They had him on drugs, which muddled what he remembered, and in the end their ship left without him (4.11, 5.12).
-  - *His film*: He asked SG-1 for their honest view of it, and blamed the other writers (10.06).
-- **Julia Donovan** *(journalist)*: She knew of the first ship, and was made to wait (6.11).
-- **Alec Colson** *(rich man)*: Told the world of the aliens, was ruined for it, and now lives on another world (8.08).

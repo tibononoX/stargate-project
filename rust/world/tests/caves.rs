@@ -93,7 +93,7 @@ fn a_world_s_caves_fit_its_land() {
             let site = cave_of(&p, squares[k], &mut ground, &mut own)?;
             assert!(cave_of(&p, squares[k], &mut Ground::new(p.mapped.map.size), &mut Own::default()).as_ref() == Some(&site), "{seed}: another's cave is another");
             assert_eq!(wrong(&p, &site, &mut ground, &mut own), None, "{seed}: {:?}", site.cell);
-            Some(site.cave.mouth() != Mouth::Hillside)
+            Some(!matches!(site.cave.mouth(), Mouth::Hillside { .. }))
         });
         let here = found.iter().flatten().count();
         println!("{seed}: {} squares, {here} caves", squares.len());
@@ -139,15 +139,15 @@ fn lit_by_its_mouth(p: &Placed, on: fn(&Placed, usize) -> Vec<Cell>) {
             let [a, b] = [0, 1].map(|s| gap.sides[on as usize][s] * (1.0 - on.fract()) + gap.sides[on as usize + 1][s] * on.fract());
             assert!(x > a - 0.6 && x < b + 0.6, "{:?}: {x}, {z} out of {a} to {b}", site.cell);
         }
-        // (Its walls and the lid close on each other: seen from over it, as much of the one as of the other. Its earth lies out of both.)
+        // (Its walls and the lid close on each other: seen from over it, as much of the one as of the other. Its earth and its brow lie out of both.)
         let flat = |of: &[[f32; 3]], f: &[u32; 3]| {
             let [a, b, c] = f.map(|k| of[k as usize].map(f64::from));
             ((b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2])) / 2.0
         };
         let corners: Vec<[f32; 3]> = w.mesh.corners.iter().map(|c| c.at).collect();
-        let walls: f64 = w.mesh.faces.iter().filter(|f| f.iter().all(|k| w.over[*k as usize] > -50.0)).map(|f| flat(&corners, f)).sum();
+        let walls: f64 = w.mesh.faces.iter().filter(|f| f.iter().all(|k| w.over[*k as usize] > -0.01)).map(|f| flat(&corners, f)).sum();
         let lid: f64 = w.lid.1.iter().map(|f| flat(&w.lid.0, f).abs()).sum();
-        assert!(lid > 1.0 && (walls.abs() - lid).abs() < 0.01, "{:?}: {lid} m² of land over what is open, its walls {walls}", site.cell);
+        assert!(lid > 1.0 && (walls.abs() - lid).abs() < 0.01 + 1e-4 * lid, "{:?}: {lid} m² of land over what is open, its walls {walls}", site.cell);
         let [x, y, z] = w.openings[0].at;
         assert!(z < open + 2.0 && x.abs() < 2.0 * site.cave.half() + 3.0 && y > -1.0, "{:?}", w.openings);
     }

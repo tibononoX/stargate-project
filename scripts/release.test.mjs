@@ -39,7 +39,7 @@ afterEach(async () => {
 });
 
 /** A build of that commit, packed as `make` does once both are built. */
-async function made(commit, version = '0.1.0', branch = 'live') {
+async function made(commit, version = 'a0.1.0', branch = 'live') {
   const [page, game] = [path.join(at, 'page'), path.join(at, 'game')];
   for (const d of [page, game]) mkdirSync(path.join(d, 'sounds'), { recursive: true });
   writeFileSync(path.join(page, 'index.html'), `<meta name="version" content="">${'<script src="/assets/tools/galaxy/page.js"></script>'.repeat(20)}`);
@@ -53,16 +53,16 @@ const [A, B] = ['a'.repeat(40), 'b'.repeat(40)];
 test('what is made is sent whole, once, and is what the page and the launcher get', async () => {
   expect(await there(url, key)).toEqual({ number: 0, kept: [] });
   await made(A);
-  const changes = [{ version: '0.1.0', at: 5, news: [{ kind: 'new', name: 'Clear ice', says: 'Ice is clear.' }] }];
+  const changes = [{ version: 'a0.1.0', at: 5, news: [{ kind: 'new', name: 'Clear ice', says: 'Ice is clear.' }] }];
   const did = await send(dir, url, [{ name: 'Clear ice', says: 'Ice is clear.' }], 1, changes);
-  expect([did.number, did.version, did.files, did.kept]).toEqual([1, '0.1.0', 5, [1]]); // (the sound, in both, once)
+  expect([did.number, did.version, did.files, did.kept]).toEqual([1, 'a0.1.0', 5, [1]]); // (the sound, in both, once)
   const { release } = await (await fetch(`${url}/galaxy/now.json`)).json();
   const { commit, news: told, parts, log: kept } = JSON.parse(release.text);
   expect(kept).toEqual(changes);
   expect([commit, told, parts.page[0].packed.how]).toEqual([A, [{ name: 'Clear ice', says: 'Ice is clear.' }], 'none']);
   expect([...parts.page, ...parts.game].map((f) => [f.path, f.packed.how])).toEqual([['index.html', 'none'], ['site_bg.wasm', 'br'], ['sounds/a.mp3', 'none'], ['Stargate Galaxy.exe', 'gzip'], ['sounds/a.mp3', 'none'], ['version.txt', 'none']]);
-  expect(readFileSync(path.join(at, 'page', 'index.html'), 'utf8')).toContain('<meta name="version" content="0.1.0">');
-  expect(readFileSync(path.join(at, 'game', 'version.txt'), 'utf8')).toBe('0.1.0');
+  expect(readFileSync(path.join(at, 'page', 'index.html'), 'utf8')).toContain('<meta name="version" content="a0.1.0">');
+  expect(readFileSync(path.join(at, 'game', 'version.txt'), 'utf8')).toBe('a0.1.0');
   expect(await (await fetch(`${url}/galaxy/r/1/site_bg.wasm`)).text()).toBe(readFileSync(path.join(at, 'page', 'site_bg.wasm'), 'utf8'));
   const exe = Buffer.from(await (await fetch(`${url}/galaxy/files/${parts.game[0].packed.sum}`)).arrayBuffer());
   expect(gunzipSync(exe)).toEqual(readFileSync(path.join(at, 'game', 'Stargate Galaxy.exe')));
@@ -95,12 +95,12 @@ test('the next one sends what changed alone; one order goes back, and the next a
 test('a dev one goes beside the friends\', which stays as it is; each goes back alone', async () => {
   await made(A);
   await send(dir, url);
-  await made(B, '0.2.0-dev', 'dev');
-  expect(await send(dir, url)).toMatchObject({ branch: 'dev', number: 1, version: '0.2.0-dev', files: 5 });
-  await made('c'.repeat(40), '0.2.0-dev', 'dev');
+  await made(B, 'a0.2.0-dev', 'dev');
+  expect(await send(dir, url)).toMatchObject({ branch: 'dev', number: 1, version: 'a0.2.0-dev', files: 5 });
+  await made('c'.repeat(40), 'a0.2.0-dev', 'dev');
   expect(await send(dir, url)).toMatchObject({ number: 2, kept: [2, 1] });
   expect((await back(dir, url, 'dev')).commit).toBe(B);
-  expect(await there(url, key)).toMatchObject({ commit: A, version: '0.1.0', kept: [1] });
+  expect(await there(url, key)).toMatchObject({ commit: A, version: 'a0.1.0', kept: [1] });
   await expect(back(dir, url)).rejects.toThrow('none before');
 });
 
@@ -163,12 +163,12 @@ test('the changelog has each version, the newest first, what is new before what 
   ];
   const first = new Set(cards.slice(3).map((c) => c.id));
   const versions = [
-    { version: '0.2.1', at: 3, has: new Set(['eeeeeeeee']), own: [{ names: ['Surer first loading'], says: 'It no longer stops the game.' }] },
-    { version: '0.2.0', at: 2, has: new Set(['bbbbbbbbb', 'ccccccccc', 'ddddddddd']) },
-    { version: '0.1.0', at: 1, has: first },
+    { version: 'a0.2.1', at: 3, has: new Set(['eeeeeeeee']), own: [{ names: ['Surer first loading'], says: 'It no longer stops the game.' }] },
+    { version: 'a0.2.0', at: 2, has: new Set(['bbbbbbbbb', 'ccccccccc', 'ddddddddd']) },
+    { version: 'a0.1.0', at: 1, has: first },
   ];
   const all = log(cards, versions);
-  expect(all.map((v) => [v.version, v.at, v.news.length])).toEqual([['0.2.1', 3, 1], ['0.2.0', 2, 3], ['0.1.0', 1, 30]]);
+  expect(all.map((v) => [v.version, v.at, v.news.length])).toEqual([['a0.2.1', 3, 1], ['a0.2.0', 2, 3], ['a0.1.0', 1, 30]]);
   expect(all[1].news.map((n) => [n.kind, n.name])).toEqual([['new', 'Sand beaches'], ['smoother', 'Lighter woods in flight'], ['fixed', 'Cliffs in snow']]);
   expect(all[0].news).toEqual([{ kind: 'fixed', name: 'Surer first loading', says: 'It no longer stops the game.' }]);
   expect(kind({ names: ['Three free cameras'], says: 'It speeds up and slows down like a ship.' })).toBe('smoother');

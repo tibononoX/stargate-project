@@ -118,6 +118,7 @@ impl Scene {
             When::Marched => self.clouds.marched() && !self.beside_only,
             When::Dotted => self.dots_told() > 0,
             When::Watered => !self.watered.is_empty() && !self.beside_only,
+            When::Hollowed => self.caves.drawn(),
             When::Smaller => self.pictures.sizes().smaller(),
             When::Always | When::Shown => match FRAME[k].name {
                 "walls" => !self.trust.rock_anew,
@@ -295,12 +296,17 @@ impl Scene {
             s.draw(p, base);
         }
     }
+    /// The land's shape; or what of it stands behind a cave's mouth, once more (`caves.rs`).
+    fn land_drawn(&self, p: &mut wgpu::RenderPass<'_>, base: &str) {
+        if base == "cavePack" {
+            return self.pieces(p, base, crate::caves::AGAIN, Pieces::Fine);
+        }
+        self.pieces(p, base, 1, Pieces::Fine);
+        self.pieces(p, base, 1 | COARSE, Pieces::Coarse);
+    }
     fn drawn(&self, p: &mut wgpu::RenderPass<'_>, base: &'static str) {
         match base {
-            "pack" => {
-                self.pieces(p, base, 1, Pieces::Fine);
-                self.pieces(p, base, 1 | COARSE, Pieces::Coarse);
-            }
+            "pack" | "cavePack" => self.land_drawn(p, base),
             "bed" | "water" | "water_early" | "water_laid" => self.water_drawn(p, base),
             "coarse" if self.given.fine == self.given.all => {}
             "mark" | "colour" => {

@@ -195,7 +195,7 @@ mod tests {
     /// disc is seen (`sunseen`, one small square where the sun is), another world's land laid in from its own scene, whose land leaves out its own
     /// pieces the same way (`others`), and what is made of the picture (its sun's light through what stands, `rays`; its clouds from high up, one pass over it by its depth, `clouds`).
     /// The place behind a gate's water is all the eye sees, or nothing of it is drawn (`draw::through`).
-    const NOT_ON_THE_LAND: &[&str] = &["beyond", "beyondHim", "air", "clouds", "cloudCast", "cloudMarch", "cloudKept", "pack", "coarse", "sort", "mark", "wallsKept", "walls", "colour", "bed", "water_early", "near", "water", "water_laid", "sky", "over", "smooth", "keep", "show", "sunseen", "others", "rays", "tone", "onland", "outlined", "sped", "hud"];
+    const NOT_ON_THE_LAND: &[&str] = &["beyond", "beyondHim", "air", "clouds", "cloudCast", "cloudMarch", "cloudKept", "pack", "cavePack", "coarse", "sort", "mark", "wallsKept", "walls", "colour", "bed", "water_early", "near", "water", "water_laid", "sky", "over", "smooth", "keep", "show", "sunseen", "others", "rays", "tone", "onland", "outlined", "sped", "hud"];
 
     /// What the player cannot see is not drawn (the owner's rule; today's `web/test/culling.test.ts`): every renderer asks the sight of what it draws,
     /// the sight is risen before any of them lists, and the trees' cut-out leaves are drawn depth first, then lit once a pixel. A program new in the frame
@@ -229,7 +229,7 @@ mod tests {
         // (And only in the part of the window it takes.)
         assert!(include_str!("beside.rs").contains("else { part_of(&b.at, (r + b.at.y, reach), half, size) });"));
         // (The trees' and the world's own plants' depth alone first, then lit where theirs is the nearest.)
-        let (early, lit) = (frame.find("drawn(\"early\", &[\"caveLid\", \"caveHole\", \"gate_early\", \"dhd_early\", \"ship_early\", \"trees_early\", \"sown_early\"], &[Res::FarAir], &[], Some((Res::Depth, Deep::On)))"), frame.find("drawn(\"trees\", &[\"trees\", \"sown\"], &[Res::FarAir], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read)))"));
+        let (early, lit) = (frame.find("drawn(\"early\", &[\"gate_early\", \"dhd_early\", \"ship_early\", \"trees_early\", \"sown_early\"], &[Res::FarAir], &[], Some((Res::Depth, Deep::On)))"), frame.find("drawn(\"trees\", &[\"trees\", \"sown\"], &[Res::FarAir], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read)))"));
         assert!(early.zip(lit).is_some_and(|(e, l)| e < l), "the trees' depth first, then their light");
     }
 }
