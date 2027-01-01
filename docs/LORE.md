@@ -82,18 +82,18 @@ Its colour on the net map and the timeline, in the order the peoples stand round
 
 | People | Colour | Its own entry | All of these volumes and sections | And these entries, which stand elsewhere |
 |---|---|---|---|---|
-| Goa'uld | `#fed600` | Goa'uld | The Goa'uld; Devices: Of the Goa'uld; Ships, weapons, matter: Ships of the Goa'uld; Words and customs: Words of the Goa'uld and the Jaffa | Anubis, half ascended; Kull warriors; Staff weapon; Zat'nik'tel; Shock grenade; Pain stick; Tac |
-| Tok'ra | `#63ff92` | Tok'ra | Jaffa, Tok'ra, Unas: The Tok'ra |  |
-| Human worlds | `#975da8` |  | Human worlds | Ginn; Varro; Kiva, Simeon and Dannic; Novus; Tenera and Futura; Memory stamp; Galaran memory device; The Sentinel; The Tollan's wall walker; The Ion cannon |
-| Earth | `#09c900` | Earth | Earth; Pegasus: Its people; Destiny: Its people; Devices: Of Earth; Ships, weapons, matter: Ships of Earth | The expedition; Midway; Icarus Base; P90 |
+| Goa'uld | `#fed600` | Goa'uld | The Goa'uld; Devices: Of the Goa'uld; Ships, weapons, matter: Ships of the Goa'uld; Words and customs: Words of the Goa'uld and the Jaffa | Anubis, half ascended; Kull warriors; Staff weapon; Zat'nik'tel; Shock grenade; Pain stick; Tac; The bracelets; The Reetou's finder |
+| Tok'ra | `#63ff92` | Tok'ra | Jaffa, Tok'ra, Unas: The Tok'ra | The detector of za'tarcs; The poison of the symbiotes |
+| Human worlds | `#975da8` |  | Human worlds | Ginn; Varro; Kiva, Simeon and Dannic; Novus; Tenera and Futura; Memory stamp; Galaran memory device; The Sentinel; The Tollan's wall walker; The Ion cannon; Burrock; The Lucian Alliance aboard; The link of the dome; The mind machine of the Gamekeeper; The unmanned fighters of Euronda; The satellite of Rand; Cor-ai; The Averium; Trial of the Great Scales; Mind fire |
+| Earth | `#09c900` | Earth | Earth; Pegasus: Its people; Destiny: Its people; Devices: Of Earth; Ships, weapons, matter: Ships of Earth | The expedition; Midway; Icarus Base; P90; The training chair; The gun against the Kull; The rail gun |
 | Asgard | `#31caba` | Asgard | Other peoples: The great ones | Thor's Hammer; The Hall of Thor's Might; Asgard beam; Time dilation device; The Asgard core; Beliskner; The O'Neill; Daniel Jackson, Valhalla; Replicator disruptor |
-| Replicators | `#ff2769` | Replicators | Other peoples: Machines; Pegasus: The Asurans |  |
-| Other beings | `#ecadff` |  | Jaffa, Tok'ra, Unas: The Unas; Other peoples; Destiny: Whom it met; Devices: Of the others | Nox; Lya, Anteaus, Opher and Nafrayu; Furlings; Urgo; Harlan |
-| Pegasus | `#aef3ff` | Pegasus | Pegasus: Peoples | Teyla Emmagan; Ronon Dex; Acastus Kolya; Ronon's gun |
-| Wraith | `#a200ff` | Wraith | Pegasus: The Wraith | The culling; Michael Kenmore; Todd |
-| Ancients | `#009eff` | Ancients | The gates' makers; Destiny: The ship; Devices: Of the Ancients; Words and customs: Words of the Ancients | The city; Ring of the Ancestors; Puddle jumper; Aurora class; Drone; Merlin's weapon |
-| Ori | `#fc48e6` | The Ori | The gates' makers: The Ori | Hallowed are the Ori; Supergate |
-| Jaffa | `#bc5b02` | Jaffa | Jaffa, Tok'ra, Unas: The Jaffa; Jaffa, Tok'ra, Unas: Jaffa one should know; Words and customs: Customs of the Jaffa |  |
+| Replicators | `#ff2769` | Replicators | Other peoples: Machines; Pegasus: The Asurans | The gate beam of the Asurans |
+| Other beings | `#ecadff` |  | Jaffa, Tok'ra, Unas: The Unas; Other peoples; Destiny: Whom it met; Devices: Of the others | Nox; Lya, Anteaus, Opher and Nafrayu; Furlings; Urgo; Harlan; Togar; Fenri; The weather device; Killing devices of Ma'chello; The body swapper; The mines of the Tobin; Ka; Ska nat; The word cha'ka; Keka; Nan; Aka; Ko; Ka nay; Onac; Kada; Comtrya |
+| Pegasus | `#aef3ff` | Pegasus | Pegasus: Peoples | Teyla Emmagan; Ronon Dex; Acastus Kolya; Ronon's gun; The armband of Kiryk; The Ring Ceremony; Tea before dawn; Ten days alone; The journey to Laros; The Daimos |
+| Wraith | `#a200ff` | Wraith | Pegasus: The Wraith | The culling; Michael Kenmore; Todd; The locket of Teyla; The machine of false foes |
+| Ancients | `#009eff` | Ancients | The gates' makers; Destiny: The ship; Devices: Of the Ancients; Words and customs: Words of the Ancients | The city; Ring of the Ancestors; Puddle jumper; Aurora class; Drone; Merlin's weapon; Lantea |
+| Ori | `#fc48e6` | The Ori | The gates' makers: The Ori | Hallowed are the Ori; Supergate; Hour of Bly |
+| Jaffa | `#bc5b02` | Jaffa | Jaffa, Tok'ra, Unas: The Jaffa; Jaffa, Tok'ra, Unas: Jaffa one should know; Words and customs: Customs of the Jaffa | Krantu; Intar |
 | No one people | `#638a7a` |  |  |  |
 
 ## How sure it is
