@@ -52,6 +52,8 @@ console takes it too**: `find "a lake"`, `fly to "the gate"` or `do` what a sess
 
 ## The steps
 
+**For 0.2.2** (the owner, 2027-01-01: "That'll make it into 0.2.2"): merged and told to `browser` before its commit is chosen.
+
 | Step | What | State |
 |---|---|---|
 | CO1. The commands out of the driving tool | The orders that act on the world itself in a folder of their own, in every build; the driving tool does them from there | Begun |
