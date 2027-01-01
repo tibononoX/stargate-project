@@ -6,51 +6,51 @@ A part of [LORE_PLANETS.md](../LORE_PLANETS.md), its index.
 
 | Name | Address | PoO | Canon glyphs | Biome | Flags | Notes |
 |---|---|---|---|---|---|---|
-| [177](https://www.gateworld.net/wiki/177) |  |  |  | plains\* |  | Simple, friendly villagers with Genii spies among them. |
-| [Asuras](https://www.gateworld.net/wiki/Asuras) |  |  | Pegasus 01-06-25-34-16-30 | rocky\* | `other_galaxy` | The world the Ancients set aside for the Asurans. |
+| [177](https://www.gateworld.net/wiki/177) |  |  |  | plains\* |  | Farmers and fishermen in a village of streets on several levels, paid and watched by the Genii. |
+| [Asuras](https://www.gateworld.net/wiki/Asuras) |  |  | Pegasus 01-06-25-34-16-30 | rocky\* | `other_galaxy` | The world of the Asurans, machines the Ancients made: a city like Atlantis in a lake, inside a far greater city. It broke up (Atl 4.11): a field of stones. |
 | [Athos](https://www.gateworld.net/wiki/Athos) |  |  | Pegasus 10-07-34-26-28-20 | forest\* | `other_galaxy` | Athosian homeland, agrarian; ruins of an Ancient city near the village. |
 | [Belkan](https://www.gateworld.net/wiki/Belkan) |  |  |  | plains\* |  | A busy trading post. |
-| [Dagan](https://www.gateworld.net/wiki/Dagan) |  |  | Pegasus 15-03-24-15-05-31 | plains\* | `other_galaxy` | The Daganians; old name Sudaria; a monastery and Quindosim ruins. |
-| [Dorandan homeworld](https://www.gateworld.net/wiki/Dorandan_homeworld) |  |  |  | rocky\* |  | Project Arcturus ran out of control there; its people were wiped out. |
+| [Dagan](https://www.gateworld.net/wiki/Dagan) |  |  | Pegasus 15-03-24-15-05-31 | forest\* | `other_galaxy` | The Daganians; old name Sudaria; a monastery and Quindosim ruins. |
+| [Dorandan homeworld](https://www.gateworld.net/wiki/Dorandan_homeworld) |  |  |  | rocky\* |  | Its gate is in orbit, among wrecks. Project Arcturus killed its makers; tried again, it took the planet and most of its system. |
 | [Eldred's planet](https://www.gateworld.net/wiki/Eldred's_planet) |  |  | Pegasus 02-08-11-32-05-? | forest\* | `other_galaxy` | Villages around a mostly buried Ancient city ship that fires drones. |
 | [Ford's outpost](https://www.gateworld.net/wiki/Ford's_outpost) |  |  | Pegasus 09-18-12-18-21-? | forest | `other_galaxy` | Plenty of plants and a cave network near the gate. |
 | [Genii homeworld](https://www.gateworld.net/wiki/Genii_homeworld) |  |  | Pegasus 36-15-13-24-03-23 | plains\* | `other_galaxy` | Farmers on the surface, a nuclear-age city in bunkers below. |
-| [Hoff](https://www.gateworld.net/wiki/Hoff) |  |  | Pegasus 31-24-09-26-15-05 | plains\* | `other_galaxy` | A city of book archives; the Hoffans' anti-Wraith drug. |
+| [Hoff](https://www.gateworld.net/wiki/Hoff) |  |  | Pegasus 31-24-09-26-15-05 | plains\* | `other_galaxy` | A city of book archives, the Hoffans' anti-Wraith drug; bombed since, a ruin children search. |
 | [Jenev](https://www.gateworld.net/wiki/Jenev) |  |  |  | plains\* |  | Polite people who want nothing to do with Atlantis. |
 | [Keturah's planet](https://www.gateworld.net/wiki/Keturah's_planet) |  |  |  | forest\* |  | Poor villagers, culled by the Wraith. |
 | [Lantea](https://www.gateworld.net/wiki/Lantea) |  |  | 19-21-02-16-15-08-20; Pegasus 11-17-13-22-09-01 | beach | `eight_chevrons` `other_galaxy` | Ocean world; Atlantis rose to its surface. |
 | [Lucius's planet](https://www.gateworld.net/wiki/Lucius's_planet) |  |  | Pegasus 01-23-30-32-20-18 | plains\* | `other_galaxy` | Lucius Lavin's village, some way from the gate. |
-| [M1B-129](https://www.gateworld.net/wiki/M1B-129) |  |  | Pegasus 23-32-30-01-18-20 | forest | `other_galaxy` | Forest around the gate; a Wraith lab in a cave. |
+| [M1B-129](https://www.gateworld.net/wiki/M1B-129) |  |  | Pegasus 23-32-30-01-18-20 | forest | `other_galaxy` | Forest around the gate, a wide path; a Wraith machine in a cave makes people see what is not there. |
 | [M1K-439](https://www.gateworld.net/wiki/M1K-439) |  |  |  | jungle |  | Many waterfalls; considered for an Alpha Site. |
 | [M1M-316](https://www.gateworld.net/wiki/M1M-316) |  |  |  | jungle |  | Lush and seemingly empty, until a dinosaur-like beast appeared. |
-| [M35-117](https://www.gateworld.net/wiki/M35-117) |  |  |  | beach |  | New Lantea, where Atlantis was moved; five moons, often only two in sight. |
+| [M35-117](https://www.gateworld.net/wiki/M35-117) |  |  |  | beach |  | New Lantea, where Atlantis was moved; an ocean and one wooded land, five moons, often only two in sight. The city leaves it in the end for the Earth (Atl 5.20). |
 | [M3A-716](https://www.gateworld.net/wiki/M3A-716) |  |  |  | tundra\* |  | On the outer edge of Pegasus, near the gate bridge. |
 | [M3B-242](https://www.gateworld.net/wiki/M3B-242) |  |  |  | rocky\* |  | On the outer edge of Pegasus, near the gate bridge. |
 | [M3D-293](https://www.gateworld.net/wiki/M3D-293) |  |  |  | heath\* |  | On the outer edge of Pegasus, near the gate bridge. |
 | [M3E-265](https://www.gateworld.net/wiki/M3E-265) |  |  |  | plains\* |  | On the outer edge of Pegasus, near the gate bridge. |
 | [M3R-428](https://www.gateworld.net/wiki/M3R-428) |  |  |  | rocky\* |  | Uninhabited; its gate orbits in space. |
-| [M3X-387](https://www.gateworld.net/wiki/M3X-387) |  |  |  | forest\* |  | A fear-feeding creature came back from it. |
-| [M4D-058](https://www.gateworld.net/wiki/M4D-058) |  |  | Pegasus 34-09-13-25-21-23 | plains\* | `other_galaxy` | Hallonans and Geldarans, run as an Ancient experiment from Atlantis. |
-| [M4F-788](https://www.gateworld.net/wiki/M4F-788) |  |  | Pegasus 07-13-21-?-?-05 | rocky\* | `other_galaxy` | Uninhabited; first link of the gate bridge to Midway. |
+| [M3X-387](https://www.gateworld.net/wiki/M3X-387) |  |  |  | jungle |  | Crystals that glow on the tree trunks, and feed on fear; no word on it in the Ancients' book. |
+| [M4D-058](https://www.gateworld.net/wiki/M4D-058) |  |  | Pegasus 34-09-13-25-21-23 | plains\* | `other_galaxy` | Hallonans and Geldarans, two lands with a river between them, run as an Ancient experiment from Atlantis; its gate is in orbit. |
+| [M4F-788](https://www.gateworld.net/wiki/M4F-788) |  |  | Pegasus 07-13-21-?-?-05 | desert | `other_galaxy` | A desert canyon, uninhabited; first link of the gate bridge to Midway. |
 | [M4H-212](https://www.gateworld.net/wiki/M4H-212) |  |  |  | plains\* |  | Full of Genii spies. |
 | [M4X-337](https://www.gateworld.net/wiki/M4X-337) |  |  | Pegasus 02-05-15-08-31-33 | rocky | `other_galaxy` | A barren planet. |
 | [M5S-224](https://www.gateworld.net/wiki/M5S-224) |  |  |  | swamp\* |  | Home of fog-like non-corporeal beings; its gate draws power from them. |
-| [M6H-491](https://www.gateworld.net/wiki/M6H-491) |  |  |  | plains\* |  | The only place the herbs for Lucius's potion grow; three Wraith hives moved in. |
+| [M6H-491](https://www.gateworld.net/wiki/M6H-491) |  |  |  | plains\* |  | The only place the herb for Lucius's potion grows; three Wraith hives moved in. |
 | [M6R-125](https://www.gateworld.net/wiki/M6R-125) |  |  |  | rocky\* |  | On the outer edge of Pegasus; backup link of the gate bridge. |
 | [M6R-867](https://www.gateworld.net/wiki/M6R-867) |  |  |  | rocky\* |  | Almost levelled by the Wraith; some warehouses still stand. |
-| [M7G-677](https://www.gateworld.net/wiki/M7G-677) |  |  |  | forest\* |  | Villages under an Ancient shield that stops Wraith technology. |
+| [M7G-677](https://www.gateworld.net/wiki/M7G-677) |  |  |  | forest\* |  | Children's villages in the trees, under an Ancient field that stops every machine. |
 | [M85-393](https://www.gateworld.net/wiki/M85-393) |  |  |  | desert |  | Seen only at night; the daytime heat would be a real problem. |
 | [M8R-169](https://www.gateworld.net/wiki/M8R-169) |  |  |  | ice |  | Its ocean lies under thick ice. |
 | [Manaria](https://www.gateworld.net/wiki/Manaria) |  |  |  | plains\* |  | Refuge from a hurricane on Lantea; Satedans live there. |
-| [New Athos](https://www.gateworld.net/wiki/New_Athos) |  |  |  | plains\* |  | The second Athosian home. |
-| [Olesia](https://www.gateworld.net/wiki/Olesia) |  |  | Pegasus 01-08-02-32-09-21 | beach | `other_galaxy` | A beautiful world; a prison island in a great ocean. |
+| [New Athos](https://www.gateworld.net/wiki/New_Athos) |  |  |  | forest\* |  | The second Athosian home: tents by woods. |
+| [Olesia](https://www.gateworld.net/wiki/Olesia) |  |  | Pegasus 01-08-02-32-09-21 | beach | `other_galaxy` | A prison island in a great ocean, where the gate stands, with no DHD; a modern city across the sea. |
 | [Orin's planet](https://www.gateworld.net/wiki/Orin's_planet) |  |  |  | forest\* |  | Culled by a Wraith armada. |
 | [P3M-736](https://www.gateworld.net/wiki/P3M-736) |  |  |  | jungle |  | A UV index near 1,000 by day; dense flowering foliage holds so much light it blurs scanners at night. |
 | [P3X-447](https://www.gateworld.net/wiki/P3X-447) |  |  |  | plains\* |  | A Wraith hive landed there. |
-| [Planet of the Cloister](https://www.gateworld.net/wiki/Planet_of_the_Cloister) |  |  | Pegasus 31-13-08-07-34-02 | forest\* | `other_galaxy` | A time-dilation field (250 to 1) inside a crater; a refuge for those seeking ascension. |
-| [Proculus](https://www.gateworld.net/wiki/Proculus) |  |  | Pegasus 09-09-08-31-15-? | mediterranean | `other_galaxy` | Mild and well watered; protected by Chaya; its gate orbits the planet. |
-| [Sateda](https://www.gateworld.net/wiki/Sateda) |  |  | Pegasus 01-21-18-15-20-34 | rocky\* | `other_galaxy` | Ruins of an advanced society culled by the Wraith. |
-| [Taranis](https://www.gateworld.net/wiki/Taranis) |  |  | Pegasus 02-09-05-09-18-07 | geothermal | `other_galaxy` | An Ancient shield ran on a super-volcano's heat, which erupted from overuse. |
+| [Planet of the Cloister](https://www.gateworld.net/wiki/Planet_of_the_Cloister) |  |  | Pegasus 31-13-08-07-34-02 | forest\* | `other_galaxy` | A time-dilation field (250 to 1) inside a crater, entered by a cave; wood, meadow and a village within; a refuge for those seeking ascension. |
+| [Proculus](https://www.gateworld.net/wiki/Proculus) |  |  | Pegasus 09-09-08-31-15-? | mediterranean | `other_galaxy` | Mild and well watered; protected by Chaya, an Ancient who may guard no other world; its gate orbits the planet. |
+| [Sateda](https://www.gateworld.net/wiki/Sateda) |  |  | Pegasus 01-21-18-15-20-34 | rocky\* | `other_galaxy` | Tall cities in ruins: an advanced society culled by the Wraith. |
+| [Taranis](https://www.gateworld.net/wiki/Taranis) |  |  | Pegasus 02-09-05-09-18-07 | geothermal | `other_galaxy` | An Ancient shield ran on a super-volcano's heat, which erupted from overuse: its gate sank in the lava, and the world is under ash for years. |
 | [Wraith homeworld](https://www.gateworld.net/wiki/Wraith_homeworld) |  |  | Pegasus 26-12-01-24-24-08 | forest | `other_galaxy` | Rings of gas round the planet tint its light blue; trees grow on a half-buried hive ship; the gate orbits in space. |
 | [Zaddik's planet](https://www.gateworld.net/wiki/Zaddik's_planet) |  |  |  | forest\* |  | Villages, mountains and wilderness; at least two moons; the gate is in high orbit. |
 
@@ -67,7 +67,7 @@ A part of [LORE_PLANETS.md](../LORE_PLANETS.md), its index.
 
 | Name | Address | PoO | Canon glyphs | Biome | Flags | Notes |
 |---|---|---|---|---|---|---|
-| [Cloverdale planet](https://www.gateworld.net/wiki/Cloverdale_planet) |  |  | Destiny 01-13-17-19-?-? | jungle\* | `other_galaxy` | Aggressive half-plant, half-animal creatures spread spores. |
+| [Cloverdale planet](https://www.gateworld.net/wiki/Cloverdale_planet) |  |  | Destiny 01-13-17-19-?-? | plains | `other_galaxy` | A sea of white flowers to the horizon, by a wood. Under it, a root that feels steps and stings; what it leaves on the skin grows. |
 | [Lime planet](https://www.gateworld.net/wiki/Lime_planet) |  |  | Destiny 07-08-14-17-32-?-33 | desert | `other_galaxy` | Desert with a dry lake bed full of lime; a dust-devil life form. |
 | [Pulsar planet](https://www.gateworld.net/wiki/Pulsar_planet) |  |  | Destiny 04-17-23-32-36-? | rocky | `other_galaxy` | A desolate world near a pulsar. |
 | [Water planet](https://www.gateworld.net/wiki/Water_planet) |  |  | Destiny 15-31-08-22-35-29 | ice (hostile) | `other_galaxy` | Frozen waste: thin air of ~95% CO₂, −47 °C by the gate, ammonia in the ice, frequent quakes. |
@@ -112,7 +112,7 @@ Worlds without a known Stargate, or only mentioned:
 |---|---|
 | Adara II | No Stargate: reached by Asgard ship (the Stargate Wiki lists it off the gate network). |
 | Ardena | Not known to have a Stargate (the Talthuns flew there). |
-| Celestis | In the Ori galaxy; no Stargate shown. |
+| Celestis | In the Ori galaxy; no Stargate shown. A wooded plateau on a dead volcano, snowy mountains, a muddy plain with the city ("The Ark of Truth"). |
 | Crashdown planet | Reached by shuttle; no Stargate. |
 | Eden | Reached by shuttle; no Stargate known. |
 | Enkaran homeworld | Off the gate network (Stargate Wiki). |
@@ -133,7 +133,7 @@ Worlds without a known Stargate, or only mentioned:
 | Belsa | Only mentioned. |
 | Cerador | Only mentioned. |
 | Co'rak | Only mentioned (bombarded from orbit). |
-| Edowin | Only seen from space. |
+| Edowin | Only seen from space; its gate is in orbit (Atl 2.11). |
 | Entak | Only mentioned. |
 | Goronak | Only mentioned. |
 | Jebanna | Only mentioned. |

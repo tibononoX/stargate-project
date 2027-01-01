@@ -19,6 +19,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --quiet           no sound played
   --load            the game opened as it is played, closed once all of it is in round the eye: how long each part of its load took
   --warm            no window: the shaders compiled and the world's slow parts made and kept, so that the next start is short; after a build (with --resume: where one was)
+  --shaders=out/shaders   no window, no world: every shader of every kind of world compiled for DirectX 12, its code laid in that folder (what a release brings)
   --lose            the card lost on purpose, and all made again: after the picture of --shot, or some seconds into the window
   --live=3000       the land made by us from that seed (3000,planet-3000-3-moon-3: another of its bodies), in the place of the view's own
   --world=3000      a world of that seed, whole, flown over freely: no view (its other bodies as with --live)
@@ -67,7 +68,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
                     there, as they were written before, not drawn again (minutes each)
   --views=out/list.txt  many pictures from one start: each view of a list, a line each, `name latitude,longitude hour metres,left,down` (`gate` for a
                     place: over the gate), written to --shot's name, -<the view's> and .rgba
-                    after these four words, what else is there: on=foot, world=12, worlds=beside, dialled=9000 (ms), fires=30, jumper=inside or jumper=31 (m), trip=2.5 (s); with --tries, slides=1.4 or 1.4:40 (m/s, and degrees a second);
+                    after these four words, what else is there: on=foot, cave=45 (so far in the cave nearest, m, his flashlight on), world=12, worlds=beside, dialled=9000 (ms), fires=30, jumper=inside or jumper=31 (m), trip=2.5 (s); with --tries, slides=1.4 or 1.4:40 (m/s, and degrees a second);
                     with --time=200 what each pass takes in each, in the place of its picture
   --alike           with --views and --now, each begun as if alone, its world opened anew: the same picture each time, within 1 of 255, whatever was seen
                     before it, for twice the time; and the frame after each, no time gone by
@@ -84,7 +85,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --suns-timed      both sun's maps drawn at every beat, as at their worst in play, their card times with F8's
   --lights=12.5,14  the northern lights held there: their time and their flow, s
   --quality=ultra   with --shot, --time or --views: drawn by that Graphics setting, low, medium, high (as it is without this) or ultra
-  --drawn=1920x1080 with those: its world drawn at so many points at the most, the window as large as --size has it (Graphics, Drawn at), whatever its quality has; in an open window, once Low, Medium or a Drawn at is chosen there
+  --drawn=1920x1080 with those: its world drawn at so many points at the most, the window as large as --size has it (Graphics, Resolution), whatever its quality; in an open window, once a Resolution is chosen there
   --clear           without clouds, fog or rain, at any hour
   --levels          the far land coloured by its map's levels and baked pages (as F4)
   --wide=1.0264     the tangent of half the window's width
@@ -109,6 +110,8 @@ pub struct Told {
     /// Closed once it is loaded (`--load`); loaded for the next start alone, without a window (`--warm`).
     pub load: bool,
     pub warm: bool,
+    /// The folder every shader's code is laid in, for a release to bring (`kept::laid`).
+    pub shaders: Option<String>,
     pub shot: Option<String>,
     pub time: Option<usize>,
     /// The folder of the shaders' versions to go through (`tries.rs`).
@@ -309,6 +312,7 @@ impl Told {
                 "--quiet" => t.quiet = true,
                 "--load" => t.load = true,
                 "--warm" => t.warm = true,
+                "--shaders" => t.shaders = Some(value.to_string()).filter(|v| !v.is_empty()).map_or_else(|| Err(wrong()), |v| Ok(Some(v)))?,
                 "--shot" => t.shot = Some(value.into()),
                 "--weigh" => t.weigh = Some(value.into()),
                 "--live" => t.live = Some(which(value).ok_or_else(wrong)?),
@@ -392,7 +396,7 @@ impl Told {
     }
 
     pub fn window(&self) -> bool {
-        !self.warm && self.shot.is_none() && self.time.is_none() && self.tour.is_none() && self.level.is_none() && self.pops.is_none() && self.pops_finer.is_none() && self.scales.is_none() && self.reference.is_none() && self.views.is_none() && self.weigh.is_none()
+        !self.warm && self.shaders.is_none() && self.shot.is_none() && self.time.is_none() && self.tour.is_none() && self.level.is_none() && self.pops.is_none() && self.pops_finer.is_none() && self.scales.is_none() && self.reference.is_none() && self.views.is_none() && self.weigh.is_none()
     }
 }
 
@@ -414,6 +418,7 @@ mod tests {
     fn what_is_not_known_is_refused() {
         let of = |a: &str| Told::of(a.split(' ').map(String::from));
         assert!(of("--world=3000 --load").is_ok_and(|t| t.window()) && of("--world=3000 --warm").is_ok_and(|t| !t.window()));
+        assert!(of("--shaders=out").is_ok_and(|t| !t.window() && t.shaders.as_deref() == Some("out")) && of("--shaders").is_err());
         assert!(of("moon --vulkan --size=1280x720").is_ok_and(|t| t.view == "moon" && t.by.vulkan && t.size == Some([1280, 720]) && t.window()));
         assert!(of("--vulcan").is_err() && of("--size=12").is_err() && of("--time=").is_err());
         assert!(of("--world=3000 --suns-timed").is_ok_and(|t| t.suns_timed && t.window()));

@@ -246,7 +246,7 @@ impl Flown {
             let detail = self.detail();
             self.opening.ahead.ask((ID, world), place, (detail, Need::UnderTheFeet), pool);
         }
-        self.opening.ahead.beat(card, pool, (scene.size(), self.screen), &self.trust, scene)?;
+        self.opening.ahead.beat(card, pool, (scene.size(), self.screen), &scene.trust, scene)?;
         let Some(mut ahead) = self.opening.ahead.take(ID) else { return Ok(()) };
         // (Its land's squares asked of the world's entry, made anew if the sky let go of it while its scene was made.)
         ahead.world = self.made.ahead(which, pool).ok_or("no room for the world opened")?;
@@ -260,7 +260,7 @@ impl Flown {
         self.over_to(card, pool, scene, ahead, None)?;
         self.gated = if which == Which::gate(which.seed) { Gated::of_seed(which.seed) } else { None };
         (self.seated, self.chased, self.walks) = (false, None, false);
-        self.shipped = Vec::new();
+        self.shipped.iter_mut().for_each(|s| s.free());
         self.stand(START);
         // (At a latitude and longitude, as `--at` puts the eye: the chart laid under it there.)
         let asked = crate::start::From { on: self.opening.on.take(), ..Default::default() };

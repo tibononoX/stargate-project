@@ -8,12 +8,13 @@ From the click to the player standing in the world with nothing missing, as fast
 ## Owns
 
 - `desk/src/stood.rs`
+- `desk/src/fallen.rs`
 - `world/src/kept.rs`
 - `desk/tests/load.rs`
 
 **Door**: `desk::stood::keeper`; `world::kept`: `Keeper`, `Keeps`, `Kept`, `kept`, `map_sum`, `sum`. How much a beat makes and what each part of a load took are `desk::loading`'s ([a world flown over](a-world-flown-over.md)).
 
-Door sum: `fc733ce1`
+Door sum: `529346bf`
 
 ## In and out
 
@@ -24,13 +25,13 @@ Door sum: `fc733ce1`
 ## How it is built
 
 1. One after another, for each needs the last: the window and the card; the map; the gate's place; the sky and the land; the scene, its programs asked for.
-2. Beside the programs (`Flown::meanwhile`): the squares round the eye, the trees grown, then their tiles and the things' far off. A tile is asked for once its trees are all grown (`Asks::grown`): how high each reaches goes into it.
+2. Beside the programs (`Flown::meanwhile`; a ship's shade, where the world is a gate's, as soon as the land is asked for: `Shipped::ahead`): the squares round the eye, the trees grown, then their tiles and the things' far off. A tile is asked for once its trees are all grown (`Asks::grown`): how high each reaches goes into it.
 3. Once the programs are there, a beat makes as much as is ready (`Haste::Hidden`), not the little it does in play (`Played`): all the jobs' threads at work (`Pool::all_hands`), 64 of the land's pages, 8 baked for afar (`Land::hurried`), and what comes is there at once, not eased in, each beat a second for the eye. `Whole`: all of it in the beat, for a picture.
 4. Its loading screen's bar goes by time: each step's part of it is about as long as it takes (`loading::SHARES`), the shaders' step filled as they come (`Programs::come`: how long it has been, of that and what is left by what each program took the last time, `rust/cache/took.txt`; by its text's length where none is known).
 5. It is ready when nothing of `Flown::waited` waits, its frame with every program it is drawn with (`Scene::lacks`) as much as its land, its trees and its light ([`opening.rs`](the-trip-through.md): the one rule of it, each wait by its name) for 30 beats in a row.
 6. The same haste with no loading screen, while a driven copy waits for all of it by order (`Flown::hurry`, said again each frame; the clouds, which fade in over 1.5 s as one plays, there at once): nobody watches those frames. Of the tiles far off, those alone that the view may hold are then asked for and waited for (`Haste::OneView`, `Spread::only`, `Sight::may_hold`): the rest as one plays.
 
-**Kept from one start to the next** (`world::kept`, told where by `desk::stood`): what stands on each tile (`trees-…`, `lies-…`), the coarse squares' heights (`heights-…`), a file each in `rust/cache/worlds/`, 400 MB of them at the most, the last read kept; read from the repository's other checkouts too. Its name begins with the sum of the world (its map, its gate, its numbers, what the Ascended Editor saved) and of the rules' text (`desk/build.rs` `RULES_SUM`: `base`, `forms`, `make`, `packet`, `rules`, `world`), so what other rules made is never found. And the first ones read of each kind are made again and compared: one that differs, and none is believed. The folder may be deleted. The shaders' code is kept beside it ([programs](programs-and-shaders.md)).
+**Kept from one start to the next** (`world::kept`, told where by `desk::stood`): what stands on each tile (`trees-…`, `lies-…`), the coarse squares' heights (`heights-…`), how open the places by each ship are (`nooks-…`, [its nooks](the-nooks.md): of no world, `stood::nooks`), a file each in `rust/cache/worlds/`, 480 MB of them at the most, the last read kept; read from the repository's other checkouts too. Its name begins with the sum of the world (its map, its gate, its numbers, what the Ascended Editor saved) and of the rules' text (`desk/build.rs` `RULES_SUM`: `base`, `forms`, `make`, `packet`, `rules`, `world`), so what other rules made is never found. And the first ones read of each kind are made again and compared: one that differs, and none is believed. The folder may be deleted. The shaders' code is kept beside it ([programs](programs-and-shaders.md)).
 
 ## What is modular
 
@@ -41,6 +42,7 @@ Another thing kept: a kind of its own, its name, and `kept` round what makes it.
 - What is kept is what would be made, or is not believed: `what_is_kept_is_believed_only_while_it_is_what_is_made`; a file spoilt is none: `what_is_kept_is_read_back_and_a_spoilt_file_is_not`.
 - A square read back is the square made: `a_square_kept_is_the_square_made`.
 - A world is waited for as long as its jobs go on, 60 s without one done or four minutes at the most (`made::Patience`), however little of the processor other programs leave it: `a_world_is_waited_for_while_its_jobs_go_on`.
+- What falls is not waited for without end: a tile of trees or of things, near or far, and a square's cave whose job fell is asked for once more, then left bare, said in the log (`Fallen`): `a_thing_whose_job_falls_is_asked_for_once_more`. Anything else: a ride ends without it, 30 s after the third job that fell in it (`Hung`), and where the world there is what cannot be made, one is put back before the gate one went into: `a_wait_is_given_up_once_jobs_keep_falling_and_not_for_one_or_two`. A loading screen has its own end, 120 s.
 - Its ships are waited for too, as they are seen from where one stands (`Shipped::waits`): a parked jumper used to come whenever its jobs were done, on a busy computer after the loading screen: `a_load_holds_to_its_parts`.
 - Hidden, the land comes whole at once, its shadow with it: `a_land_that_nobody_sees_comes_whole_at_once`.
 - No piece of the land, no page of it, nor its shadow is asked for before the card can make it (`Land::lacks`, `Scene::lacks_land`): held as made once told, those a page's card could not make yet stayed flat and white for good (2026-12-23): `a_land_that_nobody_sees_comes_whole_at_once`. What makes them is asked of the compiler first.
@@ -70,4 +72,4 @@ World 3000 from the click till all is there, the owner's machine with nothing el
 
 ## State
 
-Works. Not yet: the trees' models kept (a second); `--warm` run by itself after each merge.
+Works. 2027-01-01: the ships' shade made ahead and kept, their program cut in three, the sea and the meadows asked for at one place in the land's (the longest to compile); not timed yet. In the loads seen since, what comes last is the far trees' tiles and the land baked for afar. Not yet: the trees' models kept (a second); `--warm` run by itself after each merge.

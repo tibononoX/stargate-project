@@ -121,11 +121,23 @@ impl Mark {
         let mut rest = String::new();
         for part in parts {
             let known = match part.split_once('=') {
-                Some(("name", v)) => Some(m.name = clean(v, usize::MAX)),
+                Some(("name", v)) => {
+                    m.name = clean(v, usize::MAX);
+                    Some(())
+                }
                 Some(("icon", v)) => Icon::read(v).map(|i| m.icon = i),
-                Some(("shown", v)) => Some(m.shown = v == "yes"),
-                Some(("fact", v)) => Some(m.fact = v.into()),
-                Some(("body", v)) => Some(m.body = v.into()),
+                Some(("shown", v)) => {
+                    m.shown = v == "yes";
+                    Some(())
+                }
+                Some(("fact", v)) => {
+                    m.fact = v.into();
+                    Some(())
+                }
+                Some(("body", v)) => {
+                    m.body = v.into();
+                    Some(())
+                }
                 Some(("made", v)) => v.parse().ok().filter(|v: &f64| v.is_finite()).map(|v| m.made = v),
                 Some(("land", v)) => v.parse().ok().map(|v| m.land = v),
                 _ => None,

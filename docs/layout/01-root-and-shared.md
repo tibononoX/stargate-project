@@ -17,7 +17,7 @@ scripts/earth/        the real Earth and Mars for the climate map's check (docs/
                       the repository, each checked by its SHA-256; coarse.mjs makes from them rust/world/tests/given/earth and given/mars;
                       read.mjs reads netCDF, GeoTIFF and netCDF-4 with Node alone.
 scripts/mountains/    where the worlds' mountains stand, measured beside the Earth's (docs/terrain/2.15, 2.16): measure.mjs, the one command, prints the tables and
-                      draws each planet lit; measures.mjs the measures; ranges.mjs six real ranges beside six of ours, on one grid; grids.mjs reads what
+                      draws each planet lit; measures.mjs the measures; ranges.mjs six real ranges beside six of ours, on one grid; near.mjs eight beside eight up close, at 200 m a point; grids.mjs reads what
                       rust/world/examples/heights/main.rs wrote; steep.mjs how much of a window is steep; foot.mjs how high the plains stand by how
                       far off their mountains are (rust-plan/25, ER2); its test beside it
 scripts/turn.mjs      turns at the computer for the sessions at work, two heavy jobs at once, a third with room, a timing alone, and their notes (docs/WORKFLOW.md); its test beside it
@@ -37,9 +37,13 @@ scripts/version.mjs   the game's versions, worked out from git's tags: what is l
 releases.pub          the public half of the key they are signed with, for the site and the launcher
 progress/page/        what the browser gets of the friends' page, /progress on the site (server/src/friends.ts; docs/FRIENDS_PAGE.md)
 download/page/        what the browser gets of the game's download page and its privacy page, /galaxy (server/src/download.ts)
+lore/page/            what the browser gets of the lore's page, /lore: our encyclopedia, its words read from docs/lore/ (server/src/lore.ts): page.js (the door, the
+                      lists, the search, an entry), times.js (the timeline, drawn), ties.js (what an entry is tied to, where it is told), net.js (the net map), lay.js (where
+                      each stands on it) and races.js (whose each is, and the colours),
+                      make.js (links, icons, the card a link shows), gate.svg (our gate, by its own measures, as docs/ui-style/terminal.html)
 scripts/turnTimed.mjs an ordinary turn that asks for frame figures is not run: they come from a timing alone (docs/workflow/1); turnTimed.test.mjs
 scripts/turnClear.mjs a build's own old scraps, cleared as its turn starts (docs/workflow/1); turnClear.test.mjs
-scripts/turnSweep.mjs what fills the disks, cleared by itself once an hour as a job starts: the graphics driver's cache, builds unused for days, what tests left (docs/workflow/4); `--list` tells and deletes nothing; turnSweep.test.mjs
+scripts/turnSweep.mjs what fills the disks, cleared by itself once an hour as a job starts: the graphics driver's cache, builds unused for days, the checkouts' too, what tests left (docs/workflow/4); `--list` tells and deletes nothing; turnSweep.test.mjs
 scripts/turnTold.mjs  what a session is told of the times it tells: by how much its last turns were off as it asks for one, how long it took as it ends; tested in turnTold.test.mjs
 scripts/turnTests.mjs how long a turn that runs the Rust game's tests should take, by those very tests' last times, told anew as each ends (docs/workflow/1); turnTests.test.mjs
 scripts/turnCap.ps1   holds all that a turn runs to the mode's share of the processor's threads; one beside each turn, started by turn.mjs
@@ -47,12 +51,14 @@ scripts/turnBoard.mjs stopped since 2026-12-23, the owner's overview has taken i
 scripts/mergeDocs.mjs a finished piece that is docs alone, merged into rust-conversion by its own session (docs/WORKFLOW.md, 3); its test beside it
 scripts/rustTests.mjs the Rust game's tests, but the programs nothing has changed for since they passed, in any session (docs/workflow/15-tests-not-run-twice.md); its test beside it
 scripts/laptop.mjs   the owner's laptop, a fourth place for the jobs that only run the Rust game's tests, or search with no window (docs/workflow/16-the-laptop.md); laptop.test.mjs
+scripts/laptopCard.mjs what each test program takes of the laptop's graphics card, measured there, and whether two go together
 scripts/laptopDrive.mjs the game built on the laptop, opened there with no screen and driven by a list of orders, in the place of here (`drive.mjs --build --do=`): its pictures and its words come back
 scripts/laptopCargo.mjs what a session's script finds in the place of cargo while its turn is on the laptop: the run is done there, and what it wrote comes back
 scripts/laptopThere.mjs its other side, sent there with each job: takes what changed of a checkout, builds and tests it, keeps what it does for the laptop's own overview
 scripts/turnShare.mjs the threads a turn may take, as the others come and go, handed out by turnCap.ps1; turnShare.test.mjs
 scripts/turnHeld.mjs what a turn runs, held to its share of the processor and stopped where it hangs (starts turnCap.ps1)
 scripts/showRef.mjs   references (what the owner sends, pictures and clips of the show) kept in their folder, tagged, found again (docs/WORKFLOW.md, 10); its test beside it
+scripts/showSubs.mjs  the subtitles inside the owner's videos of the show, each video read once, in a second, then kept: a line searched, and the moment it is said (docs/workflow/10-show-references.md); its test beside it
 scripts/workflowHook.mjs run by Claude Code itself in every session here: the rules given at its start, heavy work outside a turn refused, untold commits told, a feature list too long told, what was in hand given back after a summing up (docs/WORKFLOW.md, 7); its test beside it
 scripts/piece.mjs     a file of code or a page in short (its pieces, each with its line), or one piece whole and where it is used (docs/workflow/12-reading-less.md); its test beside it
 scripts/docsCheck.mjs what is wrong in the docs: links that lead nowhere, pages no link leads to or too long to be read, days with no journal, a feature list too long; before a commit by hand,

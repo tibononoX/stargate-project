@@ -123,7 +123,7 @@ impl Flown {
                 // (The view key: from one's eyes or from outside it, as today's seated; pressed on the way, back.)
                 let turns = a.does & VIEW != 0;
                 if turns {
-                    let c = self.chased.get_or_insert_with(|| Chased::begun());
+                    let c = self.chased.get_or_insert_with(Chased::begun);
                     c.back = !c.back;
                     c.left = if c.back { c.left } else { a.head };
                 }

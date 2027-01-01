@@ -306,7 +306,7 @@ impl Freed {
     }
 }
 /// The body looked at from there, that way (a unit long): the nearest whose disc the way meets, else the one least off it, if it is hardly off.
-pub fn pointed<'a>(bodies: &'a [Body], at: V3, way: V3) -> Option<&'a Body> {
+pub fn pointed(bodies: &[Body], at: V3, way: V3) -> Option<&Body> {
     let off = |b: &Body| {
         let to = add(b.at, at, -1.0);
         let far = length(to).max(1.0);

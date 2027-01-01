@@ -577,17 +577,10 @@ fn starLitAt(d: vec3f, high: f32, direct: ptr<function, vec3f>, ambient: ptr<fun
   }
 }
 
-// What it is made of the way d, at the flat place p, so high (m, over the gate's ground), on ground facing n, m its map there: its colour; a: how much of it is
-// sea. Its biomes as the land near one has them (the biomes plan's phase 1: one rule on foot, at the gate, on the maps and from space): its covers by
-// their chain (cover.ts), each in its own tones now, its woods standing as the near land's (turf.ts woodsAt); bare rock and snow up its mountains.
-// (The 3D planet viewer's From space paints by these same rules, system/surface.ts: a change to one is a change to the other.)
-fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4f, w: vec4f) -> vec4f {
-  // Its sea and its lakes: wherever the ground lies under their surface (docs/TERRAIN_PLAN.md phase 5): the sea's (its surface 0, its level) as it is
-  // drawn; a lake's, or none (its surface far under any ground), as its map has it, under the noise drawn over it. (Its shore as sharp as its land rises within a pixel there: hardly on
-  // a plain or over a shelf, where the colours of its land showed kilometres out through the shallows, 2026-12-12.)
-  let surface: f32 = w.x + fr.u_land.x;
-  let lakes: f32 = smoothstep(1.0, 3.0, abs(w.x));
-  let sea: f32 = mix(1.0 - smoothstep(-1.0, 1.0, (high - surface) / shoreWide(0.2 + px * mix(0.005, 0.05, min(1.0, 2.0 * m.w)), px, m.w * fr.u_land.y, hilled(m.x), n.y)), 1.0 - smoothstep(-1.0, 1.0, (m.x - w.x) / lakeWide(1.0 + 0.01 * px, px, m.w * fr.u_land.y)), lakes);
+// What the land there is seen to be, its sea and its rivers left out (`drySeen_`), and what those are told by.
+struct DrySeen_ { c: vec3f, burnt: vec3f, k: vec4f, summer: f32, now: f32, country: f32, edge: f32, salt: f32, woods: f32, bare: f32, ice: f32, lies: f32, gravel: f32 }
+// (Its surface's height, m, how much of a lake's it is, how much of it is sea: `groundAt`'s.)
+fn drySeen_(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, m: vec4f, w: vec4f, surface: f32, lakes: f32, sea: f32) -> DrySeen_ {
   // Its warmth there over the year: its place's on the map, cooler as it stands higher than the map has it; its rain. The same climate everywhere, the
   // gate's country too, as its trees have it (globe.ts climateAt; docs/LAND_UP_CLOSE_PLAN.md phase 1, the owner's D4: no noise of its own over it).
   let warm: f32 = m.y - fr.u_land.z * (landHigh_ - m.x - fr.u_land.x);
@@ -811,18 +804,58 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   c = mix(c, vec3f(0.88, 0.86, 0.8), 0.85 * salt * smoothstep(0.35, 0.9, salt));
   // Its loess (its water's third number under 0: marks.ts): a pale yellow-brown silt, most where little grows on it.
   c = mix(c, vec3f(0.72, 0.64, 0.44), 0.5 * clamp(-w.z, 0.0, 1.0) * (1.0 - 0.6 * woods * (1.0 - dry)) * (1.0 - ice));
+  return DrySeen_(c, burnt, k, summer, now, country, edge, salt, woods, bare, ice, lies, gravel);
+}
+
+// What it is made of the way d, at the flat place p, so high (m, over the gate's ground), on ground facing n, m its map there: its colour; a: how much of it is
+// sea. Its biomes as the land near one has them (the biomes plan's phase 1: one rule on foot, at the gate, on the maps and from space): its covers by
+// their chain (cover.ts), each in its own tones now, its woods standing as the near land's (turf.ts woodsAt); bare rock and snow up its mountains.
+// (The 3D planet viewer's From space paints by these same rules, system/surface.ts: a change to one is a change to the other.)
+fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4f, w: vec4f) -> vec4f {
+  // Its sea and its lakes: wherever the ground lies under their surface (docs/TERRAIN_PLAN.md phase 5): the sea's (its surface 0, its level) as it is
+  // drawn; a lake's, or none (its surface far under any ground), as its map has it, under the noise drawn over it. (Its shore as sharp as its land rises within a pixel there: hardly on
+  // a plain or over a shelf, where the colours of its land showed kilometres out through the shallows, 2026-12-12.)
+  let surface: f32 = w.x + fr.u_land.x;
+  let lakes: f32 = smoothstep(1.0, 3.0, abs(w.x));
+  let sea: f32 = mix(1.0 - smoothstep(-1.0, 1.0, (high - surface) / shoreWide(0.2 + px * mix(0.005, 0.05, min(1.0, 2.0 * m.w)), px, m.w * fr.u_land.y, hilled(m.x), n.y)), 1.0 - smoothstep(-1.0, 1.0, (m.x - w.x) / lakeWide(1.0 + 0.01 * px, px, m.w * fr.u_land.y)), lakes);
+  // (All of it sea: none of its land is asked, which the sea was laid over whole. Not in its bakes, whose woods are kept apart.)
+  let open: bool = sea >= 1.0 && lakes <= 0.0 && fr.u_globe.w >= 1.5 && bakeWide_ < 0.5;
+  var on: DrySeen_;
+  var icy: bool = true;
+  if (open) {
+    canopyFar_ = 0.0;
+    woodsFar_ = 0.0;
+    let s: Sea_ = seaFirst(d, q, px, n.y, m, w);
+    if (s.told) {
+      return seaDeep_(s);
+    }
+    let warm: f32 = m.y - fr.u_land.z * (high - m.x - fr.u_land.x);
+    on.k = s.k;
+    on.summer = warm + s.k.x;
+    on.now = warm + s.season;
+    on.country = s.country;
+    on.edge = s.edge;
+    on.salt = s.salt;
+    icy = s.icy;
+  } else {
+    on = drySeen_(d, q, high, n, px, m, w, surface, lakes, sea);
+  }
   // The sea and the lakes: by how deep they are (seaAt), a salt lake's paler and greener; frozen where it is cold all year.
-  let seaHas_: vec4f = seaLies(mix(high - surface, m.x - w.x, lakes), summer, now, country, edge, lakes, salt, px, m, k, w, d, q);
+  let seaHas_: vec4f = seaLies(mix(high - surface, m.x - w.x, lakes), on.summer, on.now, on.country, on.edge, lakes, on.salt, px, m, on.k, w, d, q, icy);
+  if (open) {
+    return vec4f(mix(seaHas_.xyz, fr.u_snow, seaHas_.w), 1.0 - seaHas_.w);
+  }
+  var c: vec3f = on.c;
   // Its rivers, as wide as they are: over a pixel wider than them, so much of it. Its ice where its water's summer stays under freezing (the map's
   // warmth over water is its surface's: never colder for its depth), its shallows a little sooner.
   let river: f32 = clamp(w.y, 0.0, 1.0) * (1.0 - sea);
   let floes: f32 = seaHas_.w;
   // (A lake's ice clear under its snow, as near: lakeIce.wgsl.)
-  let snowed_: f32 = lakeSnowed_(summer);
+  let snowed_: f32 = lakeSnowed_(on.summer);
   let still: vec3f = mix(seaHas_.xyz, mix(fr.u_snow, lakeIceOf_(seaHas_.xyz, snowed_), lakes), floes);
   c = mix(c, mix(vec3f(0.06, 0.16, 0.24), fr.u_snow, floes), river);
-  canopyFar_ *= (1.0 - bare) * (1.0 - ice) * (1.0 - min(1.0, burnt.x + burnt.y + burnt.z)) * (1.0 - gravel) * (1.0 - salt) * (1.0 - river) * (1.0 - sea) * (1.0 - lies * (1.0 - 0.45 * min(1.0, lushWoods)));
-  c = farMosaic(c, d, px, woods);
+  canopyFar_ *= (1.0 - on.bare) * (1.0 - on.ice) * (1.0 - min(1.0, on.burnt.x + on.burnt.y + on.burnt.z)) * (1.0 - on.gravel) * (1.0 - on.salt) * (1.0 - river) * (1.0 - sea) * (1.0 - on.lies * (1.0 - 0.45 * min(1.0, on.woods * (1.0 - on.bare) * (1.0 - on.ice))));
+  c = farMosaic(c, d, px, on.woods);
   let ponds_: f32 = max(pondsFar(sea + river), thawLeft_(formsBy_.x, wetTan_ * wetTan_, 1000.0) * (1.0 - clamp(sea + river, 0.0, 1.0)));
   canopyFar_ *= 1.0 - ponds_;
   return vec4f(mix(mix(c, mix(seaAt(-4.0), lakeIceOf_(seaAt(-4.0), snowed_), floes), ponds_), still, sea), (sea + river + ponds_) * (1.0 - floes));

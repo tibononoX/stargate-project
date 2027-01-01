@@ -19,6 +19,7 @@ what should each biome sound like etc (that'll bring the audio tuner tool to the
 | [10-what-was-built-since.md](21-the-sound/10-what-was-built-since.md) | What went straight into the game: the day's birds (S5), steps (S7), perches and the hush (S8), the mix (S11), the gate, the ride, the recordings, the jumper (S12 to S16) |
 | [11-held-to-the-real-thing.md](21-the-sound/11-held-to-the-real-thing.md) | The pass of 2026-12-29 over every sound but the gate's, the DHD's and the ships': how each was measured, what was wrong, what was done, what no measure can tell |
 | [12-beside-real-recordings.md](21-the-sound/12-beside-real-recordings.md) | Wind, leaves, reeds, brooks, rapids and surf beside ten real recordings (2026-12-29): how they were compared, before and after, what is left |
+| [13-spoken-voices.md](21-the-sound/13-spoken-voices.md) | For later: people who speak, by VoiceStudio, a free program that makes voices on one's own computer (looked at 2027-01-01, nothing begun): what it could give, its terms, which model, what a first try needs |
 | [the audio tuner](../ascended-editor-plan/10-the-audio-tuner.md) | The tool that comes first, in the Ascended Editor: hear any cover, hour and weather, a layer alone, measured |
 
 ## In short

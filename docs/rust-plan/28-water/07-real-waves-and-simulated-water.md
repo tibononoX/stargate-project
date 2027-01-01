@@ -69,6 +69,17 @@ Part of [the water made anew](../28-water.md). Written on 2026-12-30 by Doc - Re
 - **What would stop it**: over 1 ms in the try, or a join that shows after a day's work on it. Then the rules of part 4 stay near one too, and only the ripples are kept.
 - **Budget**: +0.4 to 1.0 ms within 130 m of water; nothing elsewhere.
 
+**Begun on 2027-01-01**, on the owner's "Start it". The try as it is built:
+
+- **The join is no wall but a handing over.** The net holds only what the ruled waves do not have: in deep water a wake, or what a beach threw back; in shallow water all of it. Between the two depths (1.6 and 2.1 times as deep as the waves are high) just what the ruled waves lose comes in, with its speed, and what comes back goes out freely. The same way serves its rim.
+- **The equations**: speeds kept between the points, what flows taken from where it comes (Stelling and Duinmeijer, 2003): no water made or lost, a dry point stays dry, a front runs as fast as a real one. A step is as long as the frame, 0.02 s at the most, three at the most.
+- **Its bed** is the water as the land's pieces are drawn from above each frame (WA6), kept where one looks away.
+- **The river waits for WA4**: a river is a painted sheet yet, with no bed drawn under it, so there is nothing to run round a stone in. The try is a beach and a lake.
+- **How it came out** (2027-01-01): waves break on world 3000's reef and its beach, run up the pebbles and drain off them, no line seen from 1.7, 5, 8 or 40 m (one of saw's teeth beside the bar, seen in a brighter light, mended the same day). 0.3 to 0.6 ms a frame, in its budget. Still water stays still to the millimetre, none is made or lost, a front runs as Stoker's within 2 %. Waves reach the sand 0.60 m high for 0.64, and run up it some 60 % as far as measured ones. (They came in a third too low: the ruled waves were held to half their depth far too early; now they break down to six tenths of it, in all shallows.)
+- **Put in the game** on the owner's word ("Put it in", 2027-01-01), to be judged by them as it moves.
+- **Mended the same day**: after a long jump a hill by world 3000's shore lay under water. Coarse land tells its sea as high as its hills, and it was poured out there: now none is laid till the land is fine, nor by the place left (`Done`, `world/src/moment/ran.rs`), and none can stand higher than a wave could bring it.
+- **Left of WA12**: what presses it (legs, stones, a ship's hull and its push), the fine ripple grid, walking and flying in and out of its reach looked at, the long run up the sand. `filled` (`draw/shaders/pass/ran.wgsl`) is where a body's press goes in, told by `Ask` (`world/src/moment/ran.rs`).
+
 ### WA13. A wave that curls over
 
 The owner asked on 2026-12-30: "And why can't we have curling waves?" It had been said here to be impossible: it is not. **Agreed the same day** ("Yes, add them").

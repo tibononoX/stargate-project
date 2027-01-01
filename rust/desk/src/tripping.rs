@@ -31,6 +31,8 @@ struct Going {
     began: Instant,
     said: Instant,
     there: Option<There>,
+    /// Whether what it waits for is made by jobs that fall.
+    hung: crate::fallen::Hung,
     /// The ship one flew in, as it was then, and how high the middle of the ring there was.
     ship: Option<ByGate>,
 }
@@ -63,7 +65,7 @@ fn part_of(beats: u32) -> Part {
 }
 /// Whether the beat before was one of those long ones.
 fn after_long(beats: u32) -> bool {
-    beats >= 2 && (beats - 2) % APART == 0 && beats <= 2 + 3 * APART
+    beats >= 2 && (beats - 2).is_multiple_of(APART) && beats <= 2 + 3 * APART
 }
 const SAYS: Duration = Duration::from_secs(10);
 /// Two parts of a beat, timed.
@@ -105,7 +107,7 @@ pub struct Trip {
     /// How many trips were made.
     pub gone: u32,
     /// The last of them: how long the ride took, of that its world to be made, then all it shows, s.
-    pub(crate) rode: Option<[f64; 3]>,
+    pub rode: Option<[f64; 3]>,
 }
 impl Trip {
     /// Whether one is between two gates: nothing of one's own moves then.
@@ -250,7 +252,7 @@ impl Flown {
             self.trip.ahead.ask((ID, world), place, (detail, base::jobs::Need::UnderTheFeet), pool);
         }
         self.crossing.leads_on(at);
-        self.trip.ahead.beat(card, pool, (scene.size(), self.screen), &self.trust, scene)?;
+        self.trip.ahead.beat(card, pool, (scene.size(), self.screen), &scene.trust, scene)?;
         if let Some(a) = self.trip.ahead.get_mut(ID) {
             a.grow(pool);
         }
@@ -269,23 +271,22 @@ impl Flown {
         // Far enough in: the wormhole takes one.
         if let (None, Some([x, z]), true, Some(l)) = (&self.trip.going, at, self.crossing.within, leads.filter(|l| l.ready))
             && takes(self.eye_before().unwrap_or(z), z)
+            && !self.goes_in((card, &mut *scene, pool.fell()), (here, [l.from, l.planet, l.seed]), aside(x), None)?
         {
-            if !self.goes_in((card, &mut *scene), (here, [l.from, l.planet, l.seed]), aside(x), None)? {
-                // (It does not: out of it again.)
-                self.crossing.within = false;
-                self.put_by_gate([x, STEPS_OUT.stops], core::f64::consts::PI);
-                self.trip.before = None;
-            }
+            // (It does not: out of it again.)
+            self.crossing.within = false;
+            self.put_by_gate([x, STEPS_OUT.stops], core::f64::consts::PI);
+            self.trip.before = None;
         }
         // All of the ship through the water.
         if let (None, Some(ship), true, Some(l)) = (&self.trip.going, ship, through, leads.filter(|l| l.ready)) {
-            self.goes_in((card, &mut *scene), (here, [l.from, l.planet, l.seed]), 0.0, Some(ship))?;
+            self.goes_in((card, &mut *scene, pool.fell()), (here, [l.from, l.planet, l.seed]), 0.0, Some(ship))?;
         }
         self.ends(at, before)?;
         self.rides(card, pool, scene)
     }
     /// One goes into the wormhole, `aside` of its middle on foot, or aboard that ship: whether it takes one, as the gates' machine says.
-    fn goes_in(&mut self, (card, scene): (&Card, &mut Scene), (here, [from, planet, seed]): (u32, [u32; 3]), aside: f64, ship: Option<ByGate>) -> Result<bool, String> {
+    fn goes_in(&mut self, (card, scene, fell): (&Card, &mut Scene, usize), (here, [from, planet, seed]): (u32, [u32; 3]), aside: f64, ship: Option<ByGate>) -> Result<bool, String> {
         let now = self.when.played;
         let came = self.gated.as_mut().and_then(|g| g.dialled.as_mut()).map(|d| d.machine.act(&GateEvent::EnterWormhole { planet_id: d.here, behind: false, vortex: false }, now));
         if came != Some(Outcome::Travel { from, to: planet }) {
@@ -298,7 +299,7 @@ impl Flown {
         };
         tunnel.begin(card, scene)?;
         self.parts.push((&TUNNEL, now, now.elapsed()));
-        self.trip.going = Some(Going { aside, planet, tunnel, began: now, said: now, there: None, ship });
+        self.trip.going = Some(Going { aside, planet, tunnel, began: now, said: now, there: None, hung: fell.into(), ship });
         let by = self.ship.as_ref().filter(|_| ship.is_some()).map_or(String::new(), |p| format!(", aboard {}", p.id));
         println!("into the gate, for the world of seed {seed}{by}");
         Ok(true)
@@ -324,13 +325,30 @@ impl Flown {
         }
         // (What a loading screen waits for, and the grounds of the moons and planets in that world's sky.)
         let (waits, sky, holds) = (self.waited(), self.others.grounds_owed, self.trip.holds);
+        let Some(going) = &mut self.trip.going else { return Ok(()) };
+        let hung = going.hung.is(pool.fell(), Instant::now());
+        // (There is no such world to come out on: back out of the gate one went into, which may be tried again.)
+        if going.there.is_none() && (hung || self.trip.aimed.is_some_and(|(_, w)| self.made.fell(w))) {
+            println!("back out of the gate one went into: the world it leads to cannot be made, its job having fallen");
+            let (aside, on_foot) = (going.aside, going.ship.is_none());
+            self.no_trip(scene);
+            self.crossing.within = false;
+            if on_foot {
+                self.put_by_gate([aside, STEPS_OUT.stops], core::f64::consts::PI);
+            }
+            return Ok(());
+        }
         let waits = || waits.iter().filter(|w| w.0).map(|w| w.1).chain(sky.then_some("the grounds of its sky's worlds"));
         let Some(going) = &mut self.trip.going else { return Ok(()) };
         if let Some(there) = &mut going.there {
             waits().for_each(|w| there.load.waits(w));
-            there.quiet = if holds || waits().next().is_some() { 0 } else { there.quiet + 1 };
+            // (What its jobs fall at never comes: out on that world without it.)
+            there.quiet = if holds || !hung && waits().next().is_some() { 0 } else { there.quiet + 1 };
             if there.all.is_none() && there.quiet >= QUIET {
                 there.all = Some(there.since.elapsed());
+                if hung {
+                    println!("out of the wormhole without all of that world, its jobs having fallen: {}", waits().collect::<Vec<_>>().join("; "));
+                }
             }
         }
         let all = going.there.as_ref().is_some_and(|t| t.all.is_some());

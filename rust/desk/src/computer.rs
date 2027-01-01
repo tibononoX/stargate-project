@@ -23,16 +23,28 @@ pub fn told(window: &Window) -> Value {
 #[cfg(windows)]
 mod asked {
     use windows_sys::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
-    pub use windows_sys::Win32::System::Registry::{HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE};
-    use windows_sys::Win32::System::Registry::{RRF_RT_REG_SZ, RegGetValueW};
+    use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ, RegGetValueW};
+
+    /// Which part of the registry: these two alone, always open, so that no key that is closed or was never one can be handed to Windows.
+    #[derive(Clone, Copy)]
+    pub enum Root {
+        /// The computer's own.
+        Machine,
+        /// The player's, of Windows' user.
+        User,
+    }
 
     /// A text of Windows' registry; none: it is not there, or empty.
-    pub fn registered(root: HKEY, key: &str, value: &str) -> Option<String> {
+    pub fn registered(root: Root, key: &str, value: &str) -> Option<String> {
+        let root = match root {
+            Root::Machine => HKEY_LOCAL_MACHINE,
+            Root::User => HKEY_CURRENT_USER,
+        };
         let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
         let (key, value) = (wide(key), wide(value));
         let mut buf = [0u16; 256];
         let mut size = (buf.len() * 2) as u32;
-        // SAFETY: every pointer is to a live buffer of the size told; the key and the value end in 0.
+        // SAFETY: the root is one of Windows' own, always open; every pointer is to a live buffer of the size told; the key and the value end in 0.
         let status = unsafe { RegGetValueW(root, key.as_ptr(), value.as_ptr(), RRF_RT_REG_SZ, std::ptr::null_mut(), buf.as_mut_ptr().cast(), &raw mut size) };
         if status != 0 {
             return None;
@@ -50,9 +62,9 @@ mod asked {
     }
 }
 #[cfg(windows)]
-pub use asked::{HKEY_CURRENT_USER, registered};
+use asked::battery;
 #[cfg(windows)]
-use asked::{HKEY_LOCAL_MACHINE, battery};
+pub use asked::{Root, registered};
 
 /// Wine's version, where Windows is that: on Linux, by Proton too.
 #[cfg(windows)]
@@ -96,7 +108,7 @@ pub fn cards() -> Vec<String> {
 /// `10.0.19045, 22H2`.
 #[cfg(windows)]
 fn windows() -> Option<String> {
-    let of = |value: &str| registered(HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows NT\CurrentVersion", value);
+    let of = |value: &str| registered(Root::Machine, r"SOFTWARE\Microsoft\Windows NT\CurrentVersion", value);
     // (Windows 11 calls itself 10 there: its build's number, over 22000, tells them apart.)
     let build = of("CurrentBuildNumber")?;
     let name = if build.parse::<u32>().is_ok_and(|b| b >= 22_000) { 11 } else { 10 };
@@ -104,7 +116,7 @@ fn windows() -> Option<String> {
 }
 #[cfg(windows)]
 fn processor() -> Option<String> {
-    registered(HKEY_LOCAL_MACHINE, r"HARDWARE\DESCRIPTION\System\CentralProcessor\0", "ProcessorNameString")
+    registered(Root::Machine, r"HARDWARE\DESCRIPTION\System\CentralProcessor\0", "ProcessorNameString")
 }
 #[cfg(not(windows))]
 fn windows() -> Option<String> {
@@ -128,6 +140,6 @@ mod tests {
         assert!(windows().is_some_and(|w| w.starts_with("Windows 1") && w.contains("build")), "{:?}", windows());
         assert!(processor().is_some_and(|p| p.len() > 4), "{:?}", processor());
         assert!(wine().is_none() && cards().iter().all(|c| c.ends_with(" GB") && c.len() > 8), "{:?}", cards());
-        assert_eq!(registered(HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows NT\CurrentVersion", "no such value"), None);
+        assert_eq!(registered(Root::Machine, r"SOFTWARE\Microsoft\Windows NT\CurrentVersion", "no such value"), None);
     }
 }

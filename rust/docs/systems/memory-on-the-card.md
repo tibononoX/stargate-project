@@ -20,7 +20,7 @@ The numbers and pictures of what is drawn put on the card, bound by the names th
 
 **Door**: `Given` (`read`, `empty`, `hung`: whether walls hang from the land's edges), `given::walls`, `Files`; `Scene` (`new`, `new_beside`: one drawn only to be laid into another's, made on any thread of what that one lends it (`Scene::lends`, `Lends`: its programs, `programs::Lent`; the pictures they share, `pictures::Common`, `pictures::SHARED`), its programs then asked for (`asks`), [a world on the card](a-world-on-the-card.md); `again` (its layers hidden kept), `hide`, `hidden` (its layers hidden: [the frame's list](frame-list.md)), `give`, `look`, `live`, `land`, `resize`, `resize_by` (one beside another's, sharing that one's), `drawn_as` (at so many points at the most), `drawn_size` and `size` (what the world is drawn at; the window's, `pictures::Size`: [drawn at fewer](smooth-edges.md)), `tables`, `bytes`; `seen_deep`: the last frame's depth and its window's ways, for a viewer laying something over the view by where each place is, the Ascended Editor's; its `marks` go with it to another card; its `trees`: [trees drawn](trees-drawn.md); its `things`, its `sown_far` (a world's own kinds far off) and its `stone_far` (its stones): [things drawn](things-drawn.md); its `grass` and its `meadow`: [grass](grass.md)); `groups::Source` (its `numbers`: another world's numbers bound in the place of this one's, its ground baked from afar); `desk::laying` (`beside`, `Laying`, `Leaving`, `gives_way`, `Held`, `Put`); `Queue` (a card's queue: `put`, `lay` and `lay_sizes`, `send` and `send_all`, what a frame writes and sends; `open`, by the window's each frame, `shut` as its card is given up; a copy of it writes the card's own way); `cuts::Cuts` (`new`, `cut`, `ended`: the window's frame in short parts, `Scene::cuts`) and `cuts::ready`. `writes::After`: what is done once orders given with `writes::Queue::later_then` are sent; at once in a page.
 
-Door sum: `ad1f5406`
+Door sum: `db84dfa7`
 
 ## In and out
 
@@ -45,7 +45,7 @@ Another picture or list for a shader: its line in `draw/shaders/bound.wgsl`, its
 
 - Orders closed by jobs go in the order they were written: `what_is_closed_comes_in_the_order_it_was_written`.
 - What is let go goes some frames later, one a frame: `what_is_left_goes_one_a_frame_once_no_frame_draws_from_it`.
-- A card lost is met with the same picture: `a_lost_card_is_met`. The lost one's scene is let go of before another is made, so that the two are never held at once.
+- A card lost is met with the same picture: `a_lost_card_is_met`. The next may be had another way (Vulkan where Direct3D gives none any more): how programs are given to it is the scene's alone (`Scene::trust`), asked anew for each card, and no one keeps another copy of it: `two_worlds_are_drawn_beside_at_once_and_a_card_lost_there_is_met`. The lost one's scene is let go of before another is made, so that the two are never held at once.
 - A block of another length than its shader's is refused: `a_block_of_another_length_is_refused`.
 
 ## Why so

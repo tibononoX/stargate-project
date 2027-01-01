@@ -7,7 +7,7 @@ side stories, the "filler" episodes on other planets that end almost where they 
 
 **How they were read**: at first none in full: extracts taken by a script from all along each transcript, short ones for the arc and Earth episodes of seasons 3 to 10, only enough to
 sort them, with general knowledge of the show filling the gaps. The patterns and ideas of the parts below were written then. Since, the 68 side stories have each been read from first line to last, for a study of how
-they are written: **[STORY_STUDY.md](STORY_STUDY.md)**. The arc and Earth episodes still haven't. The full reading changed one thing here: `MENDED` counts 10, where our side caused the trouble by arriving or
+they are written: **[STORY_STUDY.md](STORY_STUDY.md)**. The arc and Earth episodes are being read whole since 2027-01-01, for the show's gate, worlds, devices and peoples: **[SHOW_STUDY.md](SHOW_STUDY.md)** says how far it is. The full reading changed one thing here: `MENDED` counts 10, where our side caused the trouble by arriving or
 helping; counting everything our side is to blame for (old rescues, colleagues, thieves in our uniform), it is 21. Small details may still be off. Everything is in our own words.
 Episode numbers are the usual ones; some lists swap a few.
 

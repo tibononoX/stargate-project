@@ -11,7 +11,7 @@ part, `server/src/releases.ts` (its tests: `server/test/releases.test.ts`, `rele
 | Command | What it does |
 |---|---|
 | `node scripts/release.mjs` | Makes a release of the trunk as it is and sends it: the next two, one after the other |
-| `node scripts/release.mjs make` | Builds the Windows game and the page from one commit (`--of=`, else `rust-conversion`'s last), opens the game and the launcher once (stopped if one draws nothing; the page too with `--open-page`, six minutes), packs them. Nothing leaves the computer; the two pictures are in `looked/` |
+| `node scripts/release.mjs make` | Builds the Windows game and the page from one commit (`--of=`, else `rust-conversion`'s last), has the game compile every shader and lays their code beside it, opens the game and the launcher once (stopped if one draws nothing; the page too with `--open-page`, six minutes), packs them. Nothing leaves the computer; the two pictures are in `looked/` |
 | `node scripts/release.mjs send` | Sends what was made, only what the site lacks, and makes it the current one; then looks that the site gives its page. A file cut on the way is sent again |
 | `node scripts/release.mjs back` | The site goes back to the release before; the same again returns to the later one |
 | `node scripts/release.mjs there` | What the site has |
@@ -22,6 +22,14 @@ part, `server/src/releases.ts` (its tests: `server/test/releases.test.ts`, `rele
 Its builds and openings take their turns like any other (`--who=`). `--to=<address>`: another site, for a try. All of it lies in `stargate-build/release/`, beside the repository and never in it: the key,
 `key.pem`; the site's address; the commit checked out, its build (some 5 GB, kept so that the next takes less), the last one made. What is new in it is what the friends' page says came in since the
 release the site has ([FRIENDS_PAGE](FRIENDS_PAGE.md)); at the first, the last thirty things.
+
+**Its changelog** (`log`, `versionsOf`; the owner, 2027-01-01: "the right part should show proper changelogs now") goes in the same list: each version that went out, by its tag, the newest first, with what
+those entries say came in with it. Each is sorted by its own words (`kind`): new, smoother, or fixed. A mend made on `live`, which no entry tells of, says what its commit's `Feature:` and `Friends:` lines do.
+**The site must know the changelog first**: one of before 2027 refuses the list whole, and nothing is changed there.
+
+**The shaders come ready-made** (the owner, 2027-01-01: "Yes, that'd be really great!"): `make` has the built game compile all of them, as a new player's, with the compiler it brings (`--shaders`), into the
+game's folder `shaders/`, a file each, named by its text's sum: an update downloads those that changed alone. Then it opens the game as another new player's and says whether that start compiled any: a line
+that begins with `WRONG` means that some are left out (they work, and are compiled at the player's as before). For DirectX 12 alone; the card's driver still does its own part on each computer.
 
 ## The versions
 

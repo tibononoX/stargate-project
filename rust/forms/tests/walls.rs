@@ -1,9 +1,11 @@
 //! Caves' walls as their rock is built (docs/rust-plan/27-caves.md, C12): whole, the same for every player, and never in the way of whoever walks by their sheets.
 #![allow(clippy::unwrap_used)]
+use forms::caves::drips::{laid, rooted};
 use forms::caves::field::{Field, Land};
 use forms::caves::halls::Halls;
 use forms::caves::nets::{Net, net};
-use forms::caves::sheets::Hollowed;
+use forms::caves::mesh::met_over;
+use forms::caves::sheets::{Drip, Hollowed};
 use forms::caves::tube::{Mouth, Tube};
 use std::collections::HashMap;
 
@@ -75,6 +77,30 @@ fn none_of_its_rock_is_in_the_way() {
         assert!(worst < 0.2, "{seed}: a wall {worst:.2} m within its room");
         assert!((0.02..0.8).contains(&share), "{seed}: {share:.2}");
     }
+}
+
+/// What hangs hangs from the roof that was made: its root's end is in the rock all round, its tip where its cave has it.
+#[test]
+fn what_hangs_is_rooted_in_its_roof() {
+    let (mut all, mut out) = (0, 0);
+    for (seed, lava, cave) in caves(8).filter(|c| !c.1) {
+        let w = walls(seed, lava, &*cave);
+        for d in cave.drips() {
+            let h = cave.at(d.at).unwrap();
+            let Some((now, by)) = rooted(d, h, (&w.corners, &w.faces)) else { continue };
+            assert!(((by.roof - now.hangs) - (h.roof - d.hangs)).abs() < 1e-9, "{seed}: its tip moved, {d:?}");
+            let (mut corners, mut faces) = (Vec::new(), Vec::new());
+            laid(&Drip { rises: 0.0, ..now }, by, 7, &mut corners, &mut faces);
+            let end = corners.iter().map(|c| c.at[1]).fold(f32::MIN, f32::max);
+            for c in corners.iter().filter(|c| c.at[1] > end - 1e-4) {
+                let roof = met_over((&w.corners, &w.faces), [c.at[0], c.at[2]].map(f64::from), f64::midpoint(h.floor, h.roof));
+                all += 1;
+                out += usize::from(roof.is_none_or(|r| r > f64::from(end)));
+            }
+        }
+    }
+    println!("{out} of {all} of their roots' corners in the air");
+    assert!(all > 300 && out * 50 < all, "{out} of {all}");
 }
 
 /// None of it goes back where little land lies over it: at its mouth its edge is its sheets', which the hole in the land is cut by.

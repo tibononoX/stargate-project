@@ -78,10 +78,26 @@ The owner, 2026-12-30, to the main session: "I think we'll need to start Version
 - **Our own builds** say the next number, `-dev`, and their commit, read from git: in the outermost program alone, or given to it from outside. In a crate the others rest on, each commit would build everything again and make every test look changed.
 - **The counting number** (1, 2, 3) stays behind the scenes: which is newer, going back.
 - **The player picks the branch in the launcher** (the owner, 2026-12-30: "Below the install button should [be] a dropdown [to] choose which branch (each will have their own files and folder)"): Live or Dev, a dropdown under Install, and under Play after. One launcher and the places chosen once, for both (the owner, the same day: "The location of where it's saved (chosen by the user) is the same tho, they just get two separate instances at the same place"): in each place a folder `Live` and a folder `Dev`, each with its own game and its own saved files; one shortcut, one line among Windows' apps; both may be there. Its menu drawn in the launcher's own look, centred, no "?" (the owner, the same day: "that dropdown looks bad, not even centered, no need for ? next to it"). So the site keeps two lines of releases, each with its current one and the one before; the branch is signed in the list and in the order, so that one can never be given as the other. `scripts/release.mjs --dev` sends a dev build: `0.3.0-dev`, no tag, `live` not moved. On the owner's word, as the other. The page for whoever has the link stays Live's.
+- **An update waits for the player** (the owner, 2027-01-01: "when there's an update, let the launcher tell the player, but let the player choose if he wants to update or not, he'll need to click an "update" button alongside the play one"): begun 2027-01-01, [as it is](../../../rust/docs/systems/the-launcher.md); in players' hands with the release after 0.2.1, whose launcher is the last to take anything by itself.
 - **A seed can be forced in the launcher** (the owner, 2026-12-30: "a little option to force a seed on the launcher? So it starts the game there at its gate (not loading the save at all so that when the option isn't used you have your normal save?)"): in its settings, a toggle "Save" / "Custom Seed" ("more discreet, not in plain view"), built the same day and put in 0.1.0 ([how](../../../rust/docs/systems/the-launcher.md)).
 - **What is released** is a dev build that passed the night's long tests and that the owner has tried, on their word each time.
 - **Git alone holds them**: an annotated tag a release, `game-v0.3.0`, on its commit, dated the day it went out; `live` at the current one, moved back too when a release is gone back from. `scripts/version.mjs`, no network asked: `current()`, `all()`, `ours(commit)`. For the overview and the friends' page, which read it there and keep no list of their own.
 - Tests of the sums: the first release, one from dev, a fix, a fix after going back, a sending that failed. Those of the overview and the friends' page: `rust/overview/tests/released.rs`, `scripts/progress.test.mjs`.
+
+## 0.2.2
+
+The owner, 2027-01-01, to the main session, as it tells it: "0.2.2 will be the next run of bugfixes we have tonight / Let the sessions finish their curent work". What goes in is `merging`'s to gather; this is how it goes out (Tool - Distribution).
+
+| Step | Who | State |
+|---|---|---|
+| The last mends merged: 307, 308, the loading fixes | `merging`, and who has each | going on |
+| **Ready-made shaders in the release** (the owner, 2027-01-01, to Debug - Optimization: "Yes, that'd be really great!"; then to Tool - Distribution: "Plan it for 0.2.2 ass well"): the code DirectX 12 runs, compiled as the release is opened here, laid in the game's folder before it is packed; the game reads it there where the player has none | `optimization`, after its loading piece | done, 2027-01-01 (`desk --shaders`, `scripts/release.mjs`): 250 shaders in 443 files, 28.0 MB, 19.9 to download the first time, some 4 minutes more to make a release. Two new players' first starts, on world 3000 and on its airless third moon, compiled none |
+| The launcher's "Update" and changelog, back in front after a game; Vulkan by itself (292) | `browser` | merged |
+| The commit chosen: built once, looked at shortly | `merging` | to do |
+| **The site pushed first**: it refuses a list with a changelog until then, and its privacy page is to say what a run has now; the full check before | `browser`, on the owner's word | to do |
+| Made: `node scripts/release.mjs make --fix --of=<commit>`, which calls it 0.2.2 though it comes from dev: without `--fix` it would be 0.3.0 | `browser` | to do |
+| The ready-made shaders looked at in what was made: how many, how much more to download, a first start that compiles none of them | `browser`, `optimization` | to do |
+| Sent | `browser`, on the owner's word | to do |
 
 ## Players' runs
 

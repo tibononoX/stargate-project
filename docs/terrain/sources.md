@@ -589,3 +589,5 @@ Part of the terrain rules: [the index](../TERRAIN_RULES.md) says which section i
   systems", Basin Research 8 (1996), not opened.
 - [S269] Wikipedia, "Tian Shan", https://en.wikipedia.org/wiki/Tian_Shan (its first third word for word).
 - [S270] Wikipedia, "Basin and Range Province", https://en.wikipedia.org/wiki/Basin_and_Range_Province (its whole text, not its notes).
+- [S271] Copernicus DEM, GLO-90 (the Earth's heights every 3 seconds of arc), from its public store, https://registry.opendata.aws/copernicus-dem/ (eleven square degrees,
+  measured and deleted). © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.

@@ -1,4 +1,5 @@
 //! The two ships' windshields as the paint of what lies on them has them (`draw/shaders/ship_glass.wgsl`): their rims where that has them.
+#![allow(clippy::unwrap_used)]
 use forms::jumper::hull::make_jumper;
 use forms::jumper::mesh::STRIDE;
 use forms::jumper::shape::SHAPE;
@@ -29,6 +30,26 @@ fn beside(rim: &[[f64; 4]], [x, v]: [f64; 2]) -> f64 {
         (a[0] - t * way[0]).hypot(a[1] - t * way[1])
     });
     far.fold(f64::INFINITY, f64::min)
+}
+/// Over the middle of the jumper's windshield no moss and no thick dirt: most of it is that far in from its rim, and what is straight ahead of a pilot.
+#[test]
+fn nothing_big_lies_where_one_looks_out() {
+    let (rim, [from, none_left]) = (rim(), numbers::<2>("AHEAD_"));
+    assert!(0.0 < from && from < none_left);
+    // (Its edge comes and goes by so much, `onGlass_`.)
+    let clear = |x: f64, v: f64| beside(&rim, [x, v]) + 0.05 - 0.085 >= none_left;
+    let all = (0..110).flat_map(|i| (0..90).map(move |k| [-1.1 + 0.02 * f64::from(i), 1.8 + 0.02 * f64::from(k)]));
+    let within: Vec<[f64; 2]> = all.filter(|[x, v]| inside(&rim, [*x, *v])).collect();
+    let share = within.iter().filter(|[x, v]| clear(*x, *v)).count() as f64 / within.len() as f64;
+    assert!(share > 0.33, "{share} of it clear");
+    assert!([-0.45, 0.0, 0.45].iter().all(|x| clear(*x, 2.65)), "not clear ahead");
+}
+/// Whether a place is within the opening: so many of its lines over it.
+fn inside(rim: &[[f64; 4]], [x, v]: [f64; 2]) -> bool {
+    let mut lines: Vec<&[f64; 4]> = Vec::new();
+    // (Two of them are told twice, `jumperIn_`.)
+    rim.iter().for_each(|l| if !lines.contains(&l) { lines.push(l) });
+    lines.iter().filter(|l| (l[0] > x) != (l[2] > x) && l[1] + (x - l[0]) * (l[3] - l[1]) / (l[2] - l[0]) > v).count() % 2 == 1
 }
 /// Each corner of a pane lies on its rim, all round, every step of the jumper's foot and head too; and each line of that is its opening's.
 #[test]

@@ -1,6 +1,6 @@
 // (The game as a player has it opens no console beside its window: `desk::away`.)
 #![cfg_attr(not(feature = "watch"), windows_subsystem = "windows")]
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use web_time::Instant;
 
@@ -85,6 +85,10 @@ fn main() {
 
 fn run(mut t: Told, root: PathBuf, reports: &Arc<Reports>, began: Instant) -> Result<(), String> {
     desk::resume::started(&mut t, &root);
+    if let Some(to) = &t.shaders {
+        let card = Card::new(t.by)?;
+        return desk::kept::laid(&card, &Pool::for_this_computer(), &open::trust(&card, t.by, &desk::files::cache(&root)), to.as_ref());
+    }
     if t.warm && t.world.is_some() {
         return shot::warmed(&t, &root, reports);
     }
@@ -129,7 +133,7 @@ fn run(mut t: Told, root: PathBuf, reports: &Arc<Reports>, began: Instant) -> Re
         std::fs::write(to, &picture).map_err(|e| format!("{to}: {e}"))?;
         println!("{to}: {} x {}", scene.size()[0], scene.size()[1]);
         if t.lose {
-            return lost(t.by, &card, &pool, scene, &picture);
+            return lost((t.by, &desk::files::cache(&root)), &card, &pool, scene, &picture);
         }
     }
     Ok(())
@@ -144,12 +148,12 @@ fn turned(mut eye: Eye, by: &[f32]) -> Eye {
     eye
 }
 
-fn lost(by: By, card: &Card, pool: &Pool, scene: Scene, before: &[u8]) -> Result<(), String> {
+fn lost((by, cache): (By, &Path), card: &Card, pool: &Pool, scene: Scene, before: &[u8]) -> Result<(), String> {
     card.lose();
     println!("lost: {}", card.lost());
     let from = Instant::now();
     let card = Card::new(by)?;
-    let mut scene = scene.again(&card.device, &card.queue, pool, PLAIN)?;
+    let mut scene = scene.again(&card.device, &card.queue, pool, (PLAIN, open::trust(&card, by, cache)))?;
     open::waited(&mut scene, pool)?;
     let after = bench::picture(&card, &mut scene)?;
     let other = before.iter().zip(&after).filter(|(a, b)| a != b).count();
