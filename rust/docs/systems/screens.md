@@ -21,8 +21,7 @@ What is laid over the game: the pause menu (Resume; Respawn, the whole game begu
 - `ui/src/controls_page.rs`
 - `ui/src/tune.rs`
 - `ui/src/map/mod.rs`
-- `ui/src/map/view.rs`
-- `ui/src/map/laid.rs`
+- `ui/src/map/view.rs`, `ui/src/map/laid.rs`
 - `ui/src/map/system.rs`, `ui/src/map/named.rs`
 - `ui/src/map/clock.rs`
 - `ui/src/map/galaxy.rs`
@@ -59,7 +58,7 @@ What is laid over the game: the pause menu (Resume; Respawn, the whole game begu
 
 **For the Ascended Editor** (2026-12-22): `Screens::lend` (a picture of the card's own lent as egui's `TextureId::User(n)`, its view of the world); `look::hinted` and `look::hint_width` (a hint with its own verb, "Hold", "Turn", and its width); `ui::help` (`Page`, `Part`, `Key`, `Verb`: a tool's or a tab's help); `ui::input` is [the editor's](the-ascended-editor.md); F2 among the developer's buttons ([the light shown](the-light-shown.md)).
 
-Door sum: `cd024ffc`
+Door sum: `1f073c79`
 
 ## In and out
 

@@ -16,7 +16,7 @@ pub fn icon(p: &Painter, l: &Lore, key: &str, at: Pos2, size: f32, stroke: Strok
         p.add(Shape::line(line.iter().map(|q| at + (q.to_vec2() - vec2(12.0, 12.0)) * by).collect(), stroke));
     }
 }
-pub fn icon_of<'a>(l: &'a Lore, i: usize) -> &'a str {
+pub fn icon_of(l: &Lore, i: usize) -> &str {
     l.volumes.get(l.entries[i].volume).map_or("", |v| key(&v.key))
 }
 /// Words on one line, cut where they are wider than that.

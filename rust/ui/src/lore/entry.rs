@@ -19,6 +19,8 @@ pub fn shown(ui: &mut Ui, l: &Lore, i: usize, world: Option<u32>, slide: f32) ->
     look::list(ui, ScrollArea::vertical().id_salt(("entry", i)).auto_shrink([false, false]), |ui| {
         ui.label(RichText::new(&e.name).font(look::titled(1.7)).color(WHITE));
         ui.horizontal(|ui| {
+            // (As high as the button, so that all stand on one line.)
+            ui.set_min_height(1.9 * UNIT);
             let kind = if e.marks.is_empty() { e.kind.clone() } else { e.marks.join(", ") };
             if !kind.is_empty() {
                 ui.label(RichText::new(kind).font(look::read(1.05)).color(LIME));
@@ -42,12 +44,6 @@ pub fn shown(ui: &mut Ui, l: &Lore, i: usize, world: Option<u32>, slide: f32) ->
         let under = ui.cursor().top();
         ui.allocate_space(vec2(1.0, (high - under).max(0.0) + UNIT));
         to = to.or(beside).or(tale.map(Goes::Entry));
-        let near = &e.near;
-        if near.len() > EIGHT {
-            look::heading(ui, "And with");
-            to = to.or(drawn::names(ui, l, near[EIGHT..].iter().copied()).map(Goes::Entry));
-            ui.add_space(UNIT);
-        }
     });
     to
 }
@@ -72,6 +68,13 @@ fn tale(ui: &mut Ui, l: &Lore, i: usize) -> Option<usize> {
         for f in facts {
             to = to.or(fact(ui, l, f));
         }
+    }
+    // (All it is tied to but the eight named round it at the right.)
+    if e.near.len() > EIGHT {
+        ui.add_space(0.8 * UNIT);
+        look::heading(ui, "And with");
+        ui.add_space(0.2 * UNIT);
+        to = to.or(drawn::names(ui, l, e.near[EIGHT..].iter().copied()));
     }
     to
 }

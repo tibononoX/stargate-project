@@ -278,7 +278,7 @@ fn head(ui: &mut Ui, s: &mut State) -> bool {
         ui.add_space(0.8 * UNIT);
         ui.label(RichText::new("ENCYCLOPEDIA").font(look::titled(1.25)).color(CYAN));
         ui.add_space((all.left() + (VOLUMES + 1.6) * UNIT - ui.cursor().left()).max(UNIT));
-        let search = egui::TextEdit::singleline(&mut s.query).hint_text("Search").font(look::read(1.05)).vertical_align(egui::Align::Center).char_limit(60);
+        let search = egui::TextEdit::singleline(&mut s.query).hint_text("Search").font(look::read(1.05)).align(egui::Align2::LEFT_CENTER).char_limit(60);
         let typed = ui.add_sized(vec2(LIST * UNIT, 1.9 * UNIT), search);
         // (By its name, for whoever reads the screen as text.)
         ui.ctx().accesskit_node_builder(typed.id, |n| n.set_label("Search"));
