@@ -51,6 +51,11 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 | A prison ship in a valley | Hebridan | A storm of stones in space | Its prisoners took it | A voice that still calls for help when the power comes back; name plates in a bag | 6.18 |
 | Tagrea's buried gate | Its people | Waste land far from any town | They wished their god forgotten, and forgot themselves | Two pillars, slabs, a curse, a DHD as new | 6.20 |
 | Ra's hidden room | Ra | Under the gate's own hall | Known from rumour; those who looked had the wrong lamp | Treasure, a tablet that speaks of a lost city | 6.22 |
+| The dome of P3X-289 | A people of Irish words | Their air was dying | The heat below cools, and the machine sends people out at night to save power, then makes the others forget them | A town, an archive nobody can read, bones in the fog | 7.05 |
+| The sleepers' ship | The people of Talthus | A dark star passed by their sun; places by lottery | It fell | A call still sent, rows of sleepers, one awake | 7.06 |
+| The mine of P3X-403 | A lord, by Unas slaves | Ore | The slaves stayed, free | Yokes too large for a man; a grave nobody may dig | 7.07 |
+| Ha'ktyl | A priestess | To hide girls | It lives | Tents; signs in the trees | 7.10 |
+| The outpost of Taonas | The Ancients | A world like ours, then | Its sun swelled | A dome under a crust of lava, columns, a chair, one source of power | 7.22 |
 
 ## What makes them good
 

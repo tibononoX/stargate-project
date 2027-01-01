@@ -29,6 +29,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The gate at work: [01](01-t
 | A bomber crashes on the far DHD while one is inside | At home, an error at each symbol | The gate is not used, whatever it costs, until a DHD without its master crystal is joined to it: the surface comes up with no burst, and he walks out. That DHD is lost | 5.14 |
 | A gate kept by two hidden cannons | Silence from the team | A small aircraft marks them, and two missiles go through | 5.20 |
 | An enemy feeds the gate from afar | A call with nobody in it, past the 38 minutes; the iris warm | The gate is taken out and thrown far into space; then his weapon is broken on his own world | 6.01, 6.02 |
+| The symbols are scrambled on every world | The DHD lights, and the way leads nowhere it should | Only a gate without a DHD still calls out; the cure is made by hand at the first one, its control crystal taken out | 7.09 |
 | The guards were let sleep on purpose | The escape is too easy | Somebody looks at the gate before all go to it | 6.21 |
 
 ## Buried, shut and destroyed
@@ -42,6 +43,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The gate at work: [01](01-t
 - **Under two thousand years of quakes**, and the DHD still beside it below (3.19). A village buried theirs after one visit of ours, out of fear of the demons' anger (3.08).
 - **Left unused in a dark store under sheets**: the town had taken it for an old work of art (3.11).
 - **Buried out of hatred for the god who came by it**, under slabs that curse him; three centuries later the people swear it is a tale (6.20).
+- **Face down on the ground**: its opening digs a pit beneath it. The probe falls in; people climb out by a ladder, and the pit shelters them (7.16).
+- **Under melted rock**: an address tried two years before, without an answer. The star had swollen and the land run like water; one goes by ship (7.22).
 
 ## The iris, and the base's door
 

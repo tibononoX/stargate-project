@@ -64,6 +64,12 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Weapons: [05](05-ships-and-
 | The machine that rewrites a body | Gives one the power to move things, another to hear thoughts; makes them ugly, and undone without the next sitting | A table of light one turns | In good hands it puts all back; they break it | 6.16 |
 | The room in a pillar | A pyramid's whole plan in the air, each door with its number | Signs on the wall | To be alone in it | 6.08 |
 | The bubble of slow or fast time | A hundred days inside for a day outside, or the reverse | A machine in a shell | From outside one sees only a stop | 6.12 |
+| The link on the temple | All the town knows, known by each; also what one is to forget | A touch on the skin | Nobody reads any more, and the machine chooses what they remember | 7.05 |
+| The ship of minds | Keeps a sleeper's mind apart from the body | By itself | When the power falls, minds must go into somebody: twelve in one man | 7.06 |
+| The cube of life | Heals, then maddens; raises the dead, badly | Signs on its edges | It glows while it works | 7.11, 7.12 |
+| The scarab chest | Opens when four scarabs are turned to the right angles | By hand | It is a bomb, and its signs go out one by one | 7.19 |
+| The chair | Shows a chart of every world its makers settled, overhead, near or far; commands their weapon | One sits and lays the hands | It knows only some people | 7.22 |
+| The boring machine | 80 m an hour; 1.5 m a second with crystals | A crew of four: drills, way, shields, heat | No radio from below; a river of melted rock on the way | 7.14 |
 
 ## What they have in common
 

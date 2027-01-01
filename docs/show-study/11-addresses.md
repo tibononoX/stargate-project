@@ -41,6 +41,10 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Every way an address is fou
 | Sold by a hunted man, who then holds it over a fire | 6.15 |
 | On a list for years, never answering; then one goes there by ship and digs the gate out | 6.20 |
 | On a relic shown to no one: "in the desert to the north, between the second pillar and the third" | 6.20 |
+| The last of a list made in order of building: the city built last | 7.01 |
+| Said aloud, one sound a symbol, and written into a crossword | 7.22 |
+| From the stars seen above it | 7.11 |
+| From a chair that shows every world its makers settled | 7.22 |
 
 ## Stolen, hidden, lost
 
@@ -61,6 +65,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Every way an address is fou
 | Burnt by its own people, with every book of that age | 6.20 |
 | Blown up by the last to leave | 6.09 |
 | Shown once more, then gone for good | 6.22 |
+| A false tablet, left to bring a lord where one wants him | 7.01 |
+| Drawn out of a sleeper's dreams, night after night | 7.15 |
+| New, known to three peoples, and given away by one of them: nobody ever learns which | 7.16 |
 
 ## What it means
 

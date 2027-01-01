@@ -4,7 +4,9 @@ A part of [SCENARIOS.md](../SCENARIOS.md), its index.
 
 ## Season 7
 
-**7.01 Fallen, 7.02 Homecoming, 7.03 Fragile Balance** (arc or Earth). Nothing for a world of its own.
+**7.01 Fallen** (arc). **The false tablet.** Nomads camp in a city its builders never finished. To bring an enemy there, one leaves him a tablet to find; but first the tents must be moved, and their teller of tales answers only tales. *2 to 5. Has: ruins planned. Needs: people.*
+
+**7.02 Homecoming, 7.03 Fragile Balance** (arc or Earth). Nothing for a world of its own.
 
 **7.04 Orpheus** (arc). **The yard under the mountain.** Free a labour camp from the inside, without letting the guards see you plan. *3 to 6. Has: volcanic worlds. Needs: a camp.*
 
@@ -20,13 +22,15 @@ A part of [SCENARIOS.md](../SCENARIOS.md), its index.
 
 **7.10 Birthright** `CUSTOM` `RESCUE`. **The hidden camp.** A camp of women in the forest raids for a medicine their children need. You offer another, untested. Their leader will decide by how you fight, how you eat and whom you speak to first. *2 to 4. Has: forests. Needs: a camp, sparring.*
 
-**7.11-12 Evolution** (arc). Nothing for a world of its own.
+**7.11-12 Evolution** (arc) `SECRET`. **All water flows to it.** A bare room with no writing. Pour water on the floor and see where it goes; lift that slab, and run. *1 to 3. Has: water that runs. Needs: a room, a flood.*
 
 **7.13 Grace** (space) `STRANDED` `CREATURE`. **Alone in the cloud.** Waits for ships. On the ground: one player lost in a fog that is alive, with friends' voices that may be the fog's. *1. Has: thick fog, muffled sound.*
 
 **7.14 Fallout** (arc) `SKY` `DIVIDED`. **Three delegations and a drill.** The ground will blow up, and the three nations argue over places in the evacuation. Some dig, some negotiate. *4 to 8. Needs: a drill, delegations played by players.*
 
-**7.15 Chimera, 7.16 Death Knell, 7.17-18 Heroes, 7.19 Resurrection, 7.20 Inauguration, 7.21-22 Lost City** (arc or Earth). One idea from 7.16: **the thing that keeps coming.** Something slow that can't be stopped follows one player through a forest; only the land itself can be used against it. *1 to 3. Has: slopes, rivers, fog in the 3D world. Needs: a pursuer.*
+**7.15 Chimera, 7.16 Death Knell, 7.17-18 Heroes, 7.19 Resurrection, 7.20 Inauguration** (arc or Earth). One idea from 7.16: **the thing that keeps coming.** Something slow that can't be stopped follows one player through a forest; only the land itself can be used against it. *1 to 3. Has: slopes, rivers, fog in the 3D world. Needs: a pursuer.*
+
+**7.21-22 Lost City** (arc) `SECRET`. **The word that is a world.** Each symbol has a sound. A word nobody can translate, carved or sung, is an address; its gate is under lava, and one has to go by ship. *1 to 4. Has: volcanic worlds, ships. Needs: sounds for the symbols.*
 
 ## Season 8
 
