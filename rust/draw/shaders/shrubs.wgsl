@@ -13,26 +13,26 @@ fn offSprayShade_(uv: vec2f) -> bool {
 }
 // A point of it: how light it is against its spray's colour, as a tree's (made/flora `paintedFlora`), each leaf a little lighter or darker, paler along its
 // midrib and towards its tip; needles' ends paler, their heart dark; under 0: its twig. How much of it has browned (`worn`). How its leaf leans there, along
-// its card and across it: folded along its rib, seen near alone, as its veins are (docs/rust-plan/22-how-plants-look, PL3). `k`: its card's own number.
-struct Leaf_ { tone: f32, worn: f32, lean: vec2f }
+// its card and across it: folded along its rib, seen near alone (docs/rust-plan/22-how-plants-look, PL3). Which leaf, and where in it: for its inside (inside_leaf). `k`: its card's own number.
+struct Leaf_ { tone: f32, worn: f32, lean: vec2f, which: i32, q: vec2f }
 fn sprayLeaf_(uv: vec2f, k: f32) -> Leaf_ {
   var q: vec2f;
   let i: i32 = sprayOf(uv, &q);
   if (i == 20) {
-    return Leaf_(-0.55, 0.0, vec2f(0.0));
+    return Leaf_(-0.55, 0.0, vec2f(0.0), i, q);
   }
   let card_: f32 = floor(61.0 * k);
   let own: f32 = h_trees(vec2f(f32(i), 1.7 + card_));
   if (tr.u_leafC.w > 0.5) {
-    return Leaf_(0.74 + 0.16 * own + 0.34 * smoothstep(0.55, 1.0, q.x) + 0.14 * q.y, 0.0, vec2f(0.0));
+    return Leaf_(0.74 + 0.16 * own + 0.34 * smoothstep(0.55, 1.0, q.x) + 0.14 * q.y, 0.0, vec2f(0.0), i, q);
   }
-  var l: Leaf_ = Leaf_(0.84 + 0.24 * own + 0.1 * q.x + select(smoothstep(0.03, 0.0, q.y) * 0.14, 0.0, tr.u_leafC.x > 0.5), 0.0, vec2f(0.0));
+  var l: Leaf_ = Leaf_(0.84 + 0.24 * own + 0.1 * q.x + select(smoothstep(0.03, 0.0, q.y) * 0.14, 0.0, tr.u_leafC.x > 0.5), 0.0, vec2f(0.0), i, q);
   // (A few browned: from their tip, or eaten in from their edge.)
   let old_: f32 = h_trees(vec2f(f32(i) + 0.5, 7.9 + card_));
   if (old_ > 0.94) {
     l.worn = smoothstep(0.1, -0.1, 1.25 - 8.0 * (old_ - 0.94) - q.x - 1.4 * q.y + 0.25 * (vn2(vec2f(q.x * 5.0 + 40.0 * old_, uv.y * 9.0)) - 0.5));
   }
-  // (Its fold and its veins: none where a leaf is but a few pixels long.)
+  // (Its fold: none where a leaf is but a few pixels long.)
   let near_: f32 = 1.0 - smoothstep(0.05, 0.12, length(vec2f(dpdx(uv.x), dpdy(uv.x))) / tr.u_leafA.y);
   if (near_ > 0.0 && tr.u_leafC.x < 0.5) {
     let side_: f32 = select(1.0, -1.0, uv.y < 0.0);
@@ -46,7 +46,6 @@ fn sprayLeaf_(uv: vec2f, k: f32) -> Leaf_ {
       on_ = sign(dot(vec2f(uv.x - foot_, uv.y * tr.u_leafA.w), vec2f(-way_.y, way_.x)));
     }
     l.lean = near_ * 0.34 * on_ * vec2f(-way_.y, way_.x);
-    l.tone += near_ * 0.045 * cos(6.2832 * (6.5 * q.x - 4.0 * q.y));
   }
   return l;
 }
