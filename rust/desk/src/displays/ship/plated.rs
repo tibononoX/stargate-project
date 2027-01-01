@@ -51,7 +51,7 @@ pub fn shown(h: &mut Hand<'_>, small: &mut Small, s: &State, (at, form, hand): (
     for i in 0..NAMES.len() {
         one(h, i, s, (at, hand, wrong), t);
     }
-    debug_assert!(BUTTON[1] > TITLE);
+    const { assert!(BUTTON[1] > TITLE) };
 }
 /// A button: its sign, its name, whether it is on or open, what goes with it; its key.
 fn one(h: &mut Hand<'_>, i: usize, s: &State, (at, hand, wrong): ([f64; 4], bool, bool), t: &Told<'_>) {

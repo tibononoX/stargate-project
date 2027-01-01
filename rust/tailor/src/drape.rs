@@ -99,10 +99,8 @@ impl<'a> Drape<'a> {
         }
         // (The free edges.)
         for key in order {
-            if let Some((_, _, _, l, s, _)) = open.remove(&key) {
-                if !s {
-                    sides.push(Side { a: key.0, b: key.1, long: l, give: 1e-3 / (STEP * STEP) });
-                }
+            if let Some((_, _, _, l, false, _)) = open.remove(&key) {
+                sides.push(Side { a: key.0, b: key.1, long: l, give: 1e-3 / (STEP * STEP) });
             }
         }
         let light: Vec<f32> = weight.iter().zip(held).map(|(w, h)| if h || *w <= 0.0 { 0.0 } else { 1.0 / w }).collect();
