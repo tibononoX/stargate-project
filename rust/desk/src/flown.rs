@@ -194,6 +194,8 @@ pub struct Flown {
     pub load: crate::loading::Load,
     /// Whether its last beat had all it is drawn with.
     pub(crate) drawn: bool,
+    /// How many points its frames are drawn at, at the most, as the player's graphics set it (`Scene::drawn_as`); none, the window's own.
+    pub points: Option<u32>,
     /// What stands by the gate shown as a viewer asks (the Ascended Editor's Model Viewer: `posed.rs`); none: as play has it.
     pub posed: Option<crate::posed::Posed>,
     /// One taken through the gate's water to a moment, as a viewer asks (the Ascended Editor's Wormhole Viewer: `wading.rs`); none: as play has it.
@@ -288,7 +290,7 @@ impl Flown {
         let (mut when, pace) = crate::clocked::starts(from, &place.gate.env.day);
         crate::clocked::at_hour(&mut over, &mut when, from.hour);
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
-        let mut flown = Flown { marks: Default::default(), ringed: Default::default(), clouded: Default::default(), posed: None, creepers: None, wading: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, own: from.own.or(from.first.is_some().then_some(which.seed)), land_made: Default::default(), allowed: Default::default(), shine: Default::default(), fires: Vec::new(), lava: Default::default(), caved: Default::default(), uses: false, made, over, at, start, home: crate::anew::Home::new(which, from), walks: false, walking: Box::new(crate::walking::Walking::of(from.who)), paced: Default::default(), freed: Default::default(), ship: None, shipped: Vec::new(), chased: None, tracks: Default::default(), placed: Default::default(), shown: None, fade: 0.0, outside_far: Default::default(), trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), crossing: Default::default(), screen: window.1, trust, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), lay: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, rays: 1.0, detail: Detail::default(), kept_season: None, kept_on: None, finer: 1.0, reference: false, power: Default::default(), torch: Default::default(), used: Default::default(), kit: Default::default(), before_air: false, parts: Vec::new(), berths: pool.into(), fleet: Default::default(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false };
+        let mut flown = Flown { marks: Default::default(), ringed: Default::default(), clouded: Default::default(), posed: None, creepers: None, wading: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, own: from.own.or(from.first.is_some().then_some(which.seed)), land_made: Default::default(), allowed: Default::default(), shine: Default::default(), fires: Vec::new(), lava: Default::default(), caved: Default::default(), uses: false, made, over, at, start, home: crate::anew::Home::new(which, from), walks: false, walking: Box::new(crate::walking::Walking::of(from.who)), paced: Default::default(), freed: Default::default(), ship: None, shipped: Vec::new(), chased: None, tracks: Default::default(), placed: Default::default(), shown: None, fade: 0.0, outside_far: Default::default(), trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), crossing: Default::default(), screen: window.1, trust, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), lay: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, rays: 1.0, detail: Detail::default(), kept_season: None, kept_on: None, finer: 1.0, reference: false, power: Default::default(), torch: Default::default(), used: Default::default(), kit: Default::default(), before_air: false, parts: Vec::new(), berths: pool.into(), fleet: Default::default(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false, points: None };
         // (And its squares and its woods' tiles meanwhile: they were begun once the last shader was there, 13 to 60 s after, until 2026-12-23.)
         flown.clouded.on = from.weather && !from.clear;
         // (Its gate and its near ground's room meanwhile too: 0.3 s of the first frame shown, 2026-12-31.)
@@ -541,7 +543,7 @@ impl Flown {
         self.over.land.lacks = scene.lacks_land();
         let there = self.seen_beat(card, pool, scene, encoder, s);
         // (Another world's land drawn beside, by its own scene, before this one's frame lays it in.)
-        let size = scene.size();
+        let size = scene.drawn_size();
         let view = View { walks: self.on_the_land(), wide: self.wide(), tall: size[1] as f32 / size[0] as f32, across: size[0] };
         let part = (&"the worlds beside", Instant::now());
         card.queue.laps.whole(encoder, "the worlds beside", |encoder| self.beside_beat(card, scene, encoder, &view))?;
@@ -591,7 +593,7 @@ impl Flown {
     fn seen_beat(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, encoder: &mut wgpu::CommandEncoder, s: f64) -> Result<bool, String> {
         self.others.left_since(s);
         self.stars_come(card, scene)?;
-        let (size, place, r) = (scene.size(), self.over.place().clone(), self.over.radius());
+        let (size, place, r) = (scene.drawn_as(&card.device, &card.queue, self.points)?, self.over.place().clone(), self.over.radius());
         let view = View { walks: self.on_the_land(), wide: self.wide(), tall: size[1] as f32 / size[0] as f32, across: size[0] };
         let on = self.eye_over(&place);
         let part = (&"the world's making", Instant::now());
@@ -651,8 +653,7 @@ impl Flown {
             }
             self.sight.rise();
             self.parts.push((part.0, part.1, part.1.elapsed()));
-            // (Its gate first: what it casts is in the sun's map its trees are drawn into.)
-            // (Each taken out while it is drawn, the rest of the world read meanwhile.)
+            // (Its gate first: what it casts is in the sun's map its trees are drawn into. Each taken out while it is drawn, the rest read meanwhile.)
             lent(self, |f| &mut f.gated, |f, gated| {
                 let part = (&"the gate", Instant::now());
                 f.gate_beat(gated, (card, pool), scene, focal);
@@ -747,7 +748,7 @@ impl Flown {
             if from.elapsed() > LONG {
                 pool.all_hands(false);
                 let what: Vec<&str> = waiting.iter().filter(|w| w.0).map(|w| w.1).collect();
-                return Err(format!("not settled in {} s: {} still wait ({} pieces; its clouds {}; its trees: {}; {})", LONG.as_secs(), what.join(", "), self.over.land.waiting(), self.clouded.waits(), self.forest.waits_for(), self.over.land.told()));
+                return Err(format!("not settled in {} s: {} still wait ({} pieces; its clouds {}; its trees: {}; {})", LONG.as_secs(), what.join(", "), self.over.land.waiting(), self.clouded.waits_for(scene), self.forest.waits_for(), self.over.land.told()));
             }
         }
         self.whole = false;
