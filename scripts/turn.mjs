@@ -22,10 +22,11 @@ import { handOver, pictures } from './turnPictures.mjs';
 import { renewed, renews } from './turnRenew.mjs';
 import { gone, plan, swept } from './turnSteps.mjs';
 import { sweeps } from './turnSweep.mjs';
-import { advice, asks, away, free, gaveBack, instead, laptop, offered, wasLost } from './laptop.mjs';
+import { asks, away, free, gaveBack, instead, laptop, offered, wasLost } from './laptop.mjs';
 import { holds, longest, stopped } from './turnHeld.mjs';
 import { wrongLists } from './turnList.mjs';
 import { asksFrames, counted, doorClosed, fits, lonely, refused, until, untimed } from './turnTimed.mjs';
+import { advice } from './laptopAdvice.mjs';
 import { first, follow, round, wanted } from './turnTests.mjs';
 import { NEVER, follows } from './turnShare.mjs';
 import { asked, brief, ended, lasts, long, what } from './turnTold.mjs';
@@ -642,7 +643,7 @@ async function main() {
   me.lasts = lasts(past, me);
   const off = asked(past, me);
   if (off) console.log(off);
-  const other = text && laptop(dir) && advice(me, text, tests);
+  const other = text && laptop(dir) && advice(me, text, tests, builder);
   if (other) console.log(other);
   // (The owner's game: its place goes with its window, not with this program.)
   let over = !t.play;

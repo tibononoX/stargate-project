@@ -8,6 +8,7 @@ use ui::look::{self, UNIT};
 
 use crate::clock::{left as left_till, now, since};
 use crate::pages::jobs;
+pub use crate::pages::tips::{over, tip};
 use crate::paint::{FADES, Fade};
 use crate::read::record::At;
 use crate::view::{Row, SEGMENTS, Tile};
@@ -160,11 +161,6 @@ pub fn step(ui: &mut Ui, width: f32, text: &str, at: At, rows: usize, size: f32)
     say(ui.painter(), pos2(r.left() + 1.1 * UNIT, r.top()), words);
     if cut { seen.on_hover_ui(|ui| tip(ui, text)) } else { seen }
 }
-/// The words that show over a thing pointed at.
-pub fn tip(ui: &mut Ui, text: &str) {
-    ui.set_max_width(34.0 * UNIT);
-    ui.label(egui::RichText::new(text).font(look::read(0.95)).color(look::TEXT));
-}
 
 /// A figure in its frame: its name, itself, a word under it.
 pub fn plaque(p: &Painter, r: Rect, t: &Tile, over: bool) {
@@ -214,14 +210,20 @@ pub fn stands(at: At) -> &'static str {
 /// Tells the part of a bar pointed at, and edges it (the owner, 2026-12-25: "when such bars exists, hovering your mouse about a part of it should show you what
 /// the part is representing concisely"); beside them all, `whole`.
 pub fn pointed(ui: &Ui, seen: Response, bits: &[Bit], whole: &str) -> Response {
+    match bit(ui, &seen, bits).unwrap_or(whole) {
+        "" => seen,
+        words => seen.on_hover_ui_at_pointer(|ui| tip(ui, words)),
+    }
+}
+/// What the part of a bar pointed at says, edged.
+pub fn bit<'a>(ui: &Ui, seen: &Response, bits: &'a [Bit]) -> Option<&'a str> {
     // (The nearest: one of a point's width is met too, and one drawn over others is told first.)
     let near = |m: Pos2| bits.iter().filter(|b| b.0.is_positive() && b.0.expand2(vec2(2.0, 0.35 * UNIT)).contains(m)).min_by(|a, b| a.0.distance_to_pos(m).total_cmp(&b.0.distance_to_pos(m)));
     let on = seen.hover_pos().and_then(near);
     if let Some((r, _)) = on {
         ui.painter().rect_stroke(*r, 0.0, Stroke::new(1.0, look::WHITE), StrokeKind::Outside);
     }
-    let words = on.map_or(whole, |b| &b.1);
-    if words.is_empty() { seen } else { seen.on_hover_ui_at_pointer(|ui| tip(ui, words)) }
+    on.map(|b| b.1.as_str())
 }
 pub fn lit(part: f32) -> usize {
     (part.clamp(0.0, 1.0) * SEGMENTS as f32).round() as usize
@@ -317,6 +319,9 @@ pub fn row(ui: &mut Ui, row: &Row, shape: Shape, chosen: bool) -> Response {
         y += say(p, pos2(x, y), g);
     }
     p.hline(r.x_range(), r.bottom(), Stroke::new(1.0, look::faded(look::LINE, 0.25)));
+    if row.tip.job.is_some() {
+        return seen.on_hover_ui(|ui| over(ui, &row.tip));
+    }
     if row.whole.is_empty() || row.whole == row.text { seen } else { seen.on_hover_ui(|ui| tip(ui, &row.whole)) }
 }
 /// What stands where a list is empty.
