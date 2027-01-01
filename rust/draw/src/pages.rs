@@ -1,7 +1,7 @@
 //! The finer relief of the land kept once worked out: a page a quarter of a piece, or from high up a piece, each with its half sizes, drawn as it comes to be seen.
 use base::bytemuck;
 use world::pieces::round::PAGING_HURRIED;
-use world::pieces::{PAGES, Paging};
+use world::pieces::Paging;
 
 use crate::data::Data;
 use crate::groups::Groups;
@@ -86,9 +86,6 @@ impl Pages {
         for (name, view) in NAMES.iter().zip(whole) {
             data.pictures.insert((*name).into(), view);
         }
-    }
-    pub fn all(device: &wgpu::Device, data: &mut Data, fresh: bool) -> Pages {
-        Pages::new(device, data, PAGES, fresh)
     }
 
     /// These drawn, each into its layer. False: their program is not there yet.

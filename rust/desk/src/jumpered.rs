@@ -125,6 +125,21 @@ impl crate::flown::Flown {
         scene.ship_in_turn(0);
         done.map(|()| (&"the ships" as &&str, from, from.elapsed()))
     }
+    /// Whether a ship of this world is not shown yet as it is seen from here (`Flown::waited`): not put there, or its model still made.
+    pub(crate) fn ships_unseen(&self) -> bool {
+        // (Put there by the beats of play alone: waited for where those run, not by a picture's frames.)
+        let plays = !self.whole && self.posed.is_none() && self.berths.on == Some(self.which());
+        plays && self.ships_to_come() || self.vessels().any(|v| self.shipped.iter().find(|s| s.who == Some(v.0.id)).is_none_or(Shipped::waits))
+    }
+    /// Each ship here: whether it is all there, as it is seen.
+    pub fn ships_told(&self) -> Vec<bool> {
+        self.shipped.iter().filter(|s| s.who.is_some()).map(|s| !s.waits()).collect()
+    }
+    /// The ships here drawn at each of their levels, one after another, from now on; whether they all were (none here: so they were).
+    pub fn ships_had(&mut self) -> bool {
+        self.shipped.iter_mut().for_each(|s| s.every = true);
+        self.vessels().all(|v| self.shipped.iter().any(|s| s.who == Some(v.0.id) && s.had()))
+    }
     /// A place for each ship that is here: the one it had; else one no ship here has, of its craft if there is one, that has its meshes already.
     fn places_told(&self, shipped: &mut Vec<Shipped>) {
         for id in self.vessels().map(|v| v.0.id) {
