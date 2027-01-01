@@ -45,7 +45,7 @@ Another picture or list for a shader: its line in `draw/shaders/bound.wgsl`, its
 
 - Orders closed by jobs go in the order they were written: `what_is_closed_comes_in_the_order_it_was_written`.
 - What is let go goes some frames later, one a frame: `what_is_left_goes_one_a_frame_once_no_frame_draws_from_it`.
-- A card lost is met with the same picture: `a_lost_card_is_met`. The lost one's scene is let go of before another is made, so that the two are never held at once.
+- A card lost is met with the same picture: `a_lost_card_is_met`. The next may be had another way (Vulkan where Direct3D gives none any more): how programs are given to it is the scene's alone (`Scene::trust`), asked anew for each card, and no one keeps another copy of it: `two_worlds_are_drawn_beside_at_once_and_a_card_lost_there_is_met`. The lost one's scene is let go of before another is made, so that the two are never held at once.
 - A block of another length than its shader's is refused: `a_block_of_another_length_is_refused`.
 
 ## Why so

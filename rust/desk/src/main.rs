@@ -129,7 +129,7 @@ fn run(mut t: Told, root: PathBuf, reports: &Arc<Reports>, began: Instant) -> Re
         std::fs::write(to, &picture).map_err(|e| format!("{to}: {e}"))?;
         println!("{to}: {} x {}", scene.size()[0], scene.size()[1]);
         if t.lose {
-            return lost(t.by, &card, &pool, scene, &picture);
+            return lost((t.by, &desk::files::cache(&root)), &card, &pool, scene, &picture);
         }
     }
     Ok(())
@@ -144,12 +144,12 @@ fn turned(mut eye: Eye, by: &[f32]) -> Eye {
     eye
 }
 
-fn lost(by: By, card: &Card, pool: &Pool, scene: Scene, before: &[u8]) -> Result<(), String> {
+fn lost((by, cache): (By, &Path), card: &Card, pool: &Pool, scene: Scene, before: &[u8]) -> Result<(), String> {
     card.lose();
     println!("lost: {}", card.lost());
     let from = Instant::now();
     let card = Card::new(by)?;
-    let mut scene = scene.again(&card.device, &card.queue, pool, PLAIN)?;
+    let mut scene = scene.again(&card.device, &card.queue, pool, (PLAIN, open::trust(&card, by, cache)))?;
     open::waited(&mut scene, pool)?;
     let after = bench::picture(&card, &mut scene)?;
     let other = before.iter().zip(&after).filter(|(a, b)| a != b).count();

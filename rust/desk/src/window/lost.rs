@@ -80,14 +80,14 @@ impl Running {
         let card = &self.screen.card;
         o.reports.card(card);
         card.met();
-        let format = self.screen.config.format;
+        let (format, trust) = (self.screen.config.format, open::trust(card, o.told.by, &crate::files::cache(&o.root)));
         self.scene = Some(match &mut self.flown {
             Some(f) => {
-                let mut next = f.again(card, &o.pool, (seen, format), open::trust(card, o.told.by, &crate::files::cache(&o.root)))?;
+                let mut next = f.again(card, &o.pool, (seen, format), trust)?;
                 next.much_as(much);
                 next
             }
-            None => self.scene.take().ok_or(none)?.again(&card.device, &card.queue, &o.pool, format)?,
+            None => self.scene.take().ok_or(none)?.again(&card.device, &card.queue, &o.pool, (format, trust))?,
         });
         self.screened.lost();
         self.screened.mapping.ask(&self.screen.card, &o.pool, format);
