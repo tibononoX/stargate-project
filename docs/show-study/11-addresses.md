@@ -36,6 +36,11 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Every way an address is fou
 | On a tablet dug out on Earth | 5.08 |
 | **Worked out from a gate without a DHD**: its owners' world is within 300 light years, so one of five | 5.10 |
 | Kept as a souvenir on a list of thieves | 5.20 |
+| **By the one that does not answer**: of the few worlds he holds, one is always engaged, so the weapon is there | 6.02 |
+| Known by name only: a temple lists the worlds and not their signs; to be matched against somebody's addresses | 6.10 |
+| Sold by a hunted man, who then holds it over a fire | 6.15 |
+| On a list for years, never answering; then one goes there by ship and digs the gate out | 6.20 |
+| On a relic shown to no one: "in the desert to the north, between the second pillar and the third" | 6.20 |
 
 ## Stolen, hidden, lost
 
@@ -53,6 +58,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Every way an address is fou
 | Locked for the sake of those who live there | 4.20 |
 | Given wrong on purpose | 5.10 |
 | The gate itself destroyed, and its world with it | 5.09 |
+| Burnt by its own people, with every book of that age | 6.20 |
+| Blown up by the last to leave | 6.09 |
+| Shown once more, then gone for good | 6.22 |
 
 ## What it means
 

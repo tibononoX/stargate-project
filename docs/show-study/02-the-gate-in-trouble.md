@@ -28,6 +28,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The gate at work: [01](01-t
 | A gate that will not shut | Past its 38 minutes, for days. Something at the far side feeds it: a beam sent by a probe's own radio, or a world on fire | The far side is given what it wants; or the fire burns out | 4.07, 4.15 |
 | A bomber crashes on the far DHD while one is inside | At home, an error at each symbol | The gate is not used, whatever it costs, until a DHD without its master crystal is joined to it: the surface comes up with no burst, and he walks out. That DHD is lost | 5.14 |
 | A gate kept by two hidden cannons | Silence from the team | A small aircraft marks them, and two missiles go through | 5.20 |
+| An enemy feeds the gate from afar | A call with nobody in it, past the 38 minutes; the iris warm | The gate is taken out and thrown far into space; then his weapon is broken on his own world | 6.01, 6.02 |
+| The guards were let sleep on purpose | The escape is too easy | Somebody looks at the gate before all go to it | 6.21 |
 
 ## Buried, shut and destroyed
 
@@ -39,6 +41,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The gate at work: [01](01-t
 - Buried or not, its address may be lost: two thieves went through, the DHD's lights went out, and nobody had read the symbols (2.14).
 - **Under two thousand years of quakes**, and the DHD still beside it below (3.19). A village buried theirs after one visit of ours, out of fear of the demons' anger (3.08).
 - **Left unused in a dark store under sheets**: the town had taken it for an old work of art (3.11).
+- **Buried out of hatred for the god who came by it**, under slabs that curse him; three centuries later the people swear it is a tale (6.20).
 
 ## The iris, and the base's door
 
@@ -83,6 +86,10 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The gate at work: [01](01-t
 - **Cut in the right second**, so that what is inside stays inside a sun (5.05).
 - **Given false addresses on purpose**, the first being a black hole's (5.10).
 - **Dialled in by the enemy to keep everyone there**, while his ships come (5.15).
+- **A figure of light sent through an open gate**, to threaten (6.01).
+- **Last through the gate, a charge on the DHD**, so that no one reads where they went (6.09).
+- **A false address left where a thief will read it**: it leads to a cell (6.18).
+- **The dead laid on a scaffold before the gate**: its opening burst takes them (6.09).
 
 ## Where the episodes disagree
 

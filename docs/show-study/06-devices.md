@@ -57,6 +57,13 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Weapons: [05](05-ships-and-
 | The flame that lives with its keeper | Burns in the chief's room as long as the guardian's keeper lives | A band on his wrist | One can lie with it | 5.20 |
 | The lock of sounds | A wall of force opens to notes and colours, a hundred patterns that change | Pillars with pieces of coloured glass | Two weeks by force, an hour by ear | 5.20 |
 | One's image sent | One stands and speaks elsewhere, and shots go through | A plate one must not step off | One sees nothing of where one really is | 5.22 |
+| The glowing pillar | Who touches it sees **animals of another layer**, as long as an arm, that fly and crawl through the walls: they are everywhere, and always were | A hand on it; then it goes from hand to hand | Its crystals in another order undo it, and a handshake carries that as well | 6.13 |
+| The cell that turns | The floor becomes a wall, the door is a hole far above | A plate outside | It falls with the power | 6.06 |
+| The web | Holds a person against the wall, and lets go what it is told to | The same | The same | 6.06 |
+| The arch and its stone | A way to the moon above, for an instant | A carved stone in a slot; its drawing shows a large circle, a small one, and a line | Leaves their weapons behind, and seemingly never opens the other way | 6.15 |
+| The machine that rewrites a body | Gives one the power to move things, another to hear thoughts; makes them ugly, and undone without the next sitting | A table of light one turns | In good hands it puts all back; they break it | 6.16 |
+| The room in a pillar | A pyramid's whole plan in the air, each door with its number | Signs on the wall | To be alone in it | 6.08 |
+| The bubble of slow or fast time | A hundred days inside for a day outside, or the reverse | A machine in a shell | From outside one sees only a stop | 6.12 |
 
 ## What they have in common
 

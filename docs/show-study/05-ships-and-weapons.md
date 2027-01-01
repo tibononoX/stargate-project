@@ -19,6 +19,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 - **Found drifting, without a soul on board**: what ate the crew is still there (5.01). One in orbit shouts its orders over a whole city (5.20).
 - **Held by one friend below**, who sees each guard as a red dot and says left or right (5.22).
 - **They meet at a station in neutral ground**: no weapons, one servant each, every ship looked at for how many live in it (5.15).
+- **Empty, above our heads, its pods gone**, its own end stopped halfway. A broken voice in the passages is a friend trying to speak. Three sleepers behind a door wake because it was opened (6.03).
+- **It sinks**: the water comes from inside, door after door; one swims, one counts the air; out at last in two gliders, through the field and up (6.03).
+- **Passages behind the walls**, whose plates hold by magnets (6.08).
 
 ## Gliders and rings
 
@@ -38,6 +41,10 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 - **A crashed cargo ship** mended in two days by seven people, and eight days on the way, pushed past its limit (5.17). One that hides is found by its own heat as it enters the air (5.16).
 - **Pods**: a knock on the wall from outside, and a knock back (5.17).
 - **A harvester**: it hangs over a field all day, and lifts a visitor on a plate (5.10).
+- **Our own first great ship**: under a shed in a desert whose floor opens. Half its doors do not hold air (6.11).
+- **Its jump fails twice.** Once it comes out where a map said there would be a world, and there is nothing; once a dying star's wave burns a part there is no spare for. The way home is then **the nearest world with a gate**, a third of a light year off (6.11, 6.20).
+- **Something in it will burst**: a few minutes to throw it off and get clear (6.20). The flash put out the lights of the world below, which answered with missiles.
+- **Every round of rings weighs the same**, 12.9 tonnes, and fits every other. One buried for centuries still had strength, and could be taught to reach a ship overhead (6.08).
 
 ## Weapons
 
@@ -60,6 +67,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 | The great gun of a dead people | In a cavern open to the sky; it turns by thought, and it is not to be fired | Its power piece is gone | 5.03 |
 | The vapour that kills lords | A tube as long as a finger | It kills friends who carry a guest as well | 5.15, 5.16 |
 | The guardian | White light over a whole land, and the enemies are not there any more | It needs somebody's hand, and keeps the person | 5.20 |
+| The weapon that fills a gate | Nobody feels it but the gate | It needs an open gate, and days | 6.01, 6.02 |
+| The sound that hurts | Holds off everyone round a wreck | It hurts friends too; one who bears it walks in | 6.18 |
+| The six jewels | One makes a lord strong; all six in one ship burn a world | The sixth is hidden | 6.22 |
 
 - The Tollan carry no weapon and say so (1.17). The Nox make weapons vanish out of people's hands (1.17).
 - Our side's: rifles, mines along a ridge ten metres apart (1.01), charges on a clock (1.22), sleep darts (1.05, 1.08, 1.14), smoke (1.22). Darts solve what guns make worse.

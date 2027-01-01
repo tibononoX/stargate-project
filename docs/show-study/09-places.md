@@ -43,6 +43,14 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 | A ruined city with a sleeper | Her father | | Her toys killed everyone | A body under a thin cloth, a faint trace of power | 5.19 |
 | A guardian's cave | The forebears, 300 years ago | Near the city, off the road | Its keeper was killed in the night by thieves | Pillars that sing, a wall of force | 5.20 |
 | A temple with a deadly ore | A lord | The ore | He blew up half a land, 10,000 years ago; now they dig it out | Writing nobody heeds | 5.21 |
+| A monastery on a precipice | The Furlings | To look at a moon | A door for the chosen; invitations went out over the galaxy, one into a pharaoh's tomb | Hangings, an arch with a slot | 6.15 |
+| Two villages on a moon | People of several worlds, tired of the rest | A lake, a river, good land | A guest who could not bring a weapon brought a plant; they killed each other | Huts, bones where they fell, a round book that opens and holds a map | 6.15 |
+| A watching post in the sand | The gate's builders | Wind, nothing else | They studied what lives beside us unseen | One room, a pillar that lights at a touch | 6.13 |
+| Pangar's temple | Ra, then another lord on top of it | His seat in those parts | Taken in war 300 years ago | A colonnade, a tunnel, a jar that was not a god's but a prisoner's | 6.10 |
+| A healer's castle | A lord without an army | A machine she found there | Her guests learnt what she was by looking into her | Cells under a winding stair | 6.16 |
+| A prison ship in a valley | Hebridan | A storm of stones in space | Its prisoners took it | A voice that still calls for help when the power comes back; name plates in a bag | 6.18 |
+| Tagrea's buried gate | Its people | Waste land far from any town | They wished their god forgotten, and forgot themselves | Two pillars, slabs, a curse, a DHD as new | 6.20 |
+| Ra's hidden room | Ra | Under the gate's own hall | Known from rumour; those who looked had the wrong lamp | Treasure, a tablet that speaks of a lost city | 6.22 |
 
 ## What makes them good
 

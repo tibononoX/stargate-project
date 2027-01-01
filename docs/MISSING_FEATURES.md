@@ -3,7 +3,7 @@
 What one sees, does or uses in Stargate and our game lacks, for the owner to go through line by line. Asked for on 2027-01-01: "We'll need to end up with a "missing features lists" that comes straight from the show, so I can look
 into those and see if we should add those or not". **It decides nothing**: no line is planned, built or handed to anyone until the owner has chosen it.
 
-**How far it is**: SG-1's seasons 1 to 5. It grows with the reading ([SHOW_STUDY](SHOW_STUDY.md)): the rest of SG-1, then Atlantis, then Universe. Each thing stands once, with all its episodes.
+**How far it is**: SG-1's seasons 1 to 6. It grows with the reading ([SHOW_STUDY](SHOW_STUDY.md)): the rest of SG-1, then Atlantis, then Universe. Each thing stands once, with all its episodes.
 
 **How to read it**: "How it stands with us" was looked up on 2027-01-01 in the plans, the backlog and the code, not supposed. *Partly in*: some of it is there. *Planned*: a plan has it, not built. *Nowhere*: in none of them. What
 the game has whole is not listed. **The sizes are guesses**: small, some days at the most; medium, a plan of a few steps; large, a plan of its own. Plans: [RUST_PLANS](RUST_PLANS.md).

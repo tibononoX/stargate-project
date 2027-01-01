@@ -84,6 +84,23 @@ Where: what the gate stands in. First: what the team notices on stepping out. Th
 | Latona 5.20 | Woods | Cannons under branches | A main road, a city on a plain, a cave behind fallen trees | Invaders, and a guardian that does not answer |
 | Kelowna 5.21 | Dug up, in a laboratory | Glass, lamps red then blue | A capital as ours in the 1940s; a buried temple | What they build for fear of their neighbours |
 | The hidden laboratory 5.22 | No gate | Air as thick as soup, 215 °C | Rooms hundreds of metres down; one is brought there by a light | Who listens from orbit |
+| P2X-374 6.01 | A sandy slope | Spears on the heights, and a dart in the neck | Rough hills, trees | Being misunderstood |
+| Anubis's weapon 6.02 | The one gate of his that is always engaged | A beam joining a ring of great stones | Nothing near; a shield round it, one path in | Gliders on their round |
+| The ice base, Earth 6.04 | In the ice, older than anything | Domes, tracked machines, orange suits | The long night a few days off; snow that hides one's own hand | To be lost between two huts; a plague older than we are |
+| Ba'al's hiding place 6.06 | Between two fires in the night | Guards, puddles | Nothing above; halls and a shaft below | One falls sideways there |
+| P5X-112 6.08 | Not far from the ruins | Sand, a camp of scholars, a round of rings half dug out | Low walls, long empty | A ship that comes to see |
+| Khonsu's world 6.08 | On steps at the edge of a lake | A pyramid over the water | Tall shade trees | Big guns, a shield round the pyramid that leaves the gate outside |
+| The camp of three peoples, P3X-984 6.09 | On sand, near woods | Huts, tents, a fire for each people | A creek, a cliff to the north | One who cannot be seen |
+| Pangar 6.10 | At the foot of an old colonnade, steps | A welcome party, very stiff | Mountains over a city, an airship crossing slowly; a dig a hundred years old | What they do not say |
+| Hala 6.12 | No gate told | One building like a great X, on a plain without a hill | Storms, lightning; the ground is made of sleeping machines | To walk on them |
+| P9X-391 6.13 | In sand and wind | A watching post the sand has eaten | One chamber left, underneath | What one brings home |
+| The ruin under the moon 6.15 | Some way from it | A monastery on a height, over a precipice, a huge moon behind it | Hangings with writing, an arch with a slot | The way is for one trip |
+| The moon 6.15 | None | A meadow | Woods, a waterfall, a lake with fish, two empty villages | A good-looking plant |
+| P3X-367 6.16 | A path from it to the fortress | Two crescent moons by day | Tall conifers, a castle half way up a mountain | A healer |
+| P2X-005 6.18 | An hour's walk from the wreck | A photograph in the grass | A clearing chosen for its night sky: a star's shell of gas; a ship down in a valley | Which of the two sides one meets first |
+| Tagrea 6.20 | Under slabs in a desert, between two pillars of stone | Missiles, then an invitation | A large modern city; waste land to the north | Their fear of us |
+| P4S-237 6.21 | In long grass, a few minutes from the camp | Black tents under a cliff covered in ironwork | A mine, a moon nearly full | One of their own who tells |
+| Abydos, for the last time 6.22 | In its pyramid, then alone in the open desert | Everyone is there, playing ball | The same dunes, then no tents, no one | None any more |
 
 ## What they have in common
 

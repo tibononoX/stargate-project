@@ -59,6 +59,9 @@ Its own page now: [11, addresses](11-addresses.md).
 - **A black hole feeds it.** Opened to a world at a hole's edge it cannot be shut, lasts long past its 38 minutes, and draws on the hole itself; cutting the base's power changes nothing (2.16).
 - **A reactor one can carry**, of naquadah, opens it where no DHD is found (3.19).
 - **It keeps what has not yet come out.** Cut off at the far side in the wrong second, a traveller stays held in the receiving gate, feeling nothing, until the next opening wipes it, whoever dials (5.14).
+- **It can be lifted**: 29 tonnes, by a crane, up a shaft, then hung under an aircraft (6.02).
+- **A DHD wears out.** One left in the ice for millions of years had strength for a few openings, then none (6.04).
+- **It can hold more than it should.** Fed from outside without end, it takes the power in, like a pot on a fire, and would burst in some three days; no order closes it (6.01, 6.02).
 
 ## Who can dial whom
 

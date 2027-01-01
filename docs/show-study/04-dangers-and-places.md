@@ -42,6 +42,12 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The worlds one by one: [03]
 | Toys that make toys | A few odd blocks in the rubble of a dead world | The one who made them, if she is willing | 5.19 |
 | A light nobody sees | Burns in the hand an hour later | None | 5.21 |
 | A great ship's breath | A hiss in the passage, and one falls | To have a friend elsewhere who sees it | 5.22 |
+| A plant that makes one afraid of one's friend | Noises at night, things moved, a taste of salad | To stop eating it; to read how the others died | 6.15 |
+| An ore worked too long | Somebody new and secret, whom no one else has met | To ask a second person to shake his hand | 6.07 |
+| Someone who cannot be seen, in a camp of three peoples | Lone prints running to the wood; each people blames another | All three searching by threes, one of each; then a field of the right light | 6.09 |
+| A floor that becomes a wall | A plate under the feet | None from inside: one waits for the power to fail | 6.06 |
+| A medicine too good | They are slow to say what it is made of | Not to begin | 6.10 |
+| Snow so thick one cannot see a hut | A radio that stops in the middle | A beacon, a rope, someone who stays warm in the machine | 6.04 |
 
 - **A probe's word is only good for its moment**: calm before the ash (1.17), a whole DHD that was broken (1.11), black pictures because the lamps broke (1.05) or the place is unlit (1.22).
 - The air, the temperature and the radiation are the three figures given before every crossing (1.05).
@@ -57,6 +63,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The worlds one by one: [03]
 - **A feast for a danger**: each year they dance under the fire rain that may one day end them (3.17). A dance with a cloth over the eyes is how two people are promised (3.17).
 - **Shut doors, a path worn to the gate by those who were taken** (3.08).
 - **A market**: pens, a mill, hay carts, barrels of water, a table where bargains are made with a drink. Every stranger is a buyer (5.07).
+- **A miners' camp**: black tents, one long table, a bone each; the lord's ship lands by the full moon (6.21).
+- **A town that works by night and forgets by day**: too much sugar in the cup, the same page for half an hour, tracks that all lead to one shed (6.05, on Earth).
 
 ## Ruins, and what is in them
 
@@ -71,6 +79,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The worlds one by one: [03]
 - What tells the age: a melted edge where a weapon struck (1.07), dust, no bodies (1.20), names in old Earth scripts.
 - **A city under a field**: a farmer's plough has struck an "iron root" all his life. Below it, a street with its lamps, and newspapers that stop on one day (5.10).
 - **A story on a door, told in the wrong order.** Press the pieces that are out of place (5.08).
+- **One lord's temple over another's**: the later one built on top, and a wall in an older writing says who lies in a jar below (6.10).
+- **A way under the ground from temple to gate**, for the day one must flee (6.10).
+- **A jewel in a painted sun.** White light does nothing; the painted rays are red, and red light opens the wall. Behind it, a second hiding place, found by knocking (6.22).
 
 ## Creatures
 
