@@ -95,6 +95,8 @@ fn one_steps_through_the_gate_to_the_world_dialled() {
         if arrived.is_some_and(|a| going > a + 5) && f.trip.going() {
             assert!(f.at.y.abs() < 50.0 && (f.at.yaw - std::f64::consts::PI).abs() < 1e-9, "{} m up, turned {}", f.at.y, f.at.yaw);
         }
+        // (All hands at it, for as long as that world is waited for.)
+        assert!(!f.trip.going() || !f.trip.holds || going < 5 || pool.at_work() == pool.hands(), "{} of {} threads at frame {going}", pool.at_work(), pool.hands());
         f.trip.holds = going < 1200;
         // (From when it may end to when it does, in seconds: the jobs that make what is there take as many whatever the frames take.)
         let now = std::time::Instant::now();
@@ -120,6 +122,8 @@ fn one_steps_through_the_gate_to_the_world_dialled() {
     assert!(waits(&f).is_empty(), "all of it in as one comes out: {:?}", waits(&f));
     slowest(&mut frames);
     println!("there in {:.1} s, {after:.1} after let go of ({lately:.1?}); gone over to at frame {arrived:?} of {going}; a frame of the ride {:.1} ms at the half, {:.1} at 99 in 100, {:.1} at most", began.elapsed().as_secs_f64(), frames[frames.len() / 2].0, frames[frames.len() * 99 / 100].0, frames[frames.len() - 1].0);
+    f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
+    assert_eq!(pool.at_work(), pool.threads(), "those that always work, once it is there");
     let arrived = white(&seen(&card, &mut scene, "there-0"));
     assert!(arrived > 0.99, "all white as one arrives: {arrived:.3}");
     // (One's back to it: the view as the arrival left it.)

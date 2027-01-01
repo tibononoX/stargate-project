@@ -102,6 +102,8 @@ pub struct Trip {
     fades: Option<Tunnelled>,
     /// The world there held back by whoever tries the ride (a test): never all in till let go of.
     pub holds: bool,
+    /// Whether the jobs have all hands for it (`Flown::all_at_it`).
+    hands: bool,
     /// How many trips were made.
     pub gone: u32,
     /// The last of them: how long the ride took, of that its world to be made, then all it shows, s.
@@ -217,10 +219,21 @@ impl Flown {
             d.shuts_behind(close, now);
         }
     }
+    /// All of the jobs' threads at work from the step into the wormhole till all that the world there shows is in, as behind a loading screen: the tunnel is all
+    /// one sees, and as long as that world takes. (Those that always work are 6 of the 14 there
+    /// are with eight cores: players' rides waited 18 to 27 s for it there, 30 and 31 December 2026.)
+    fn all_at_it(&mut self, pool: &Pool) {
+        let waits = self.trip.going.as_ref().is_some_and(|g| g.there.as_ref().is_none_or(|t| t.all.is_none()));
+        if waits != self.trip.hands {
+            pool.all_hands(waits);
+            self.trip.hands = waits;
+        }
+    }
     /// A beat of the trips: the world the open gate leads to made ahead; one who steps in taken there once it is ready.
     pub(crate) fn trip(&mut self, card: &Card, pool: &Pool, scene: &mut Scene) -> Result<(), String> {
         // (Whatever the gate here leads to: the one come out of leads nowhere.)
         self.whitens(card, scene)?;
+        self.all_at_it(pool);
         // (Over the world there already, under the tunnel: nothing to dial, to step into or to make.)
         if self.trip.there() {
             return self.rides(card, pool, scene);
@@ -357,7 +370,7 @@ impl Flown {
         println!("{}", going.told());
         scene.trip_covers(false);
         scene.trip_white((&card.device, &card.queue), Some(1.0))?;
-        self.trip = Trip { comes: going.ship.is_none().then_some(0.0), gone: self.trip.gone + 1, rode: Some(going.took()), fades: Some(going.tunnel), ..Default::default() };
+        self.trip = Trip { comes: going.ship.is_none().then_some(0.0), gone: self.trip.gone + 1, rode: Some(going.took()), hands: self.trip.hands, fades: Some(going.tunnel), ..Default::default() };
         Ok(())
     }
     /// Over to the world there, under the tunnel: one in the place behind its gate's water, as far to one's right as one went in, facing out of it.
