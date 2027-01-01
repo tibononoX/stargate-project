@@ -187,7 +187,7 @@ impl Site {
         // Its walls to where they come out of the land.
         let (net, under) = self.cut(&beds);
         let walls = lids::ended(&net, &under);
-        let lid = lids::lid(&walls.rim, &beds);
+        let lid = lids::lid(&walls.rim, beds);
         let gaps = [false, true].map(|there| Gap::of(&lid, &|at| hole.is_some_and(|h| h.by(at)) == there));
         self.blocks(&mesh, (&sky, &over), rubble, (land, &gaps), &mut blocks);
         let on = |r: usize| (0..=mesh.columns).map(|k| sky[r * mesh.ring + k]).sum::<f32>() / (mesh.columns + 1) as f32;

@@ -15,7 +15,7 @@ generator itself could need an upgrade".
 | [terrain 2.17](../terrain/2.17-how-others-lay-mountains.md) | Five ways others do it, each with what it gives, lacks and costs; what suits us |
 | [02-the-steps.md](18-where-mountains-stand/02-the-steps.md) | The option recommended, step by step, with what done means and what the player sees; the two dearer options; costs; risks |
 | [03-what-was-built.md](18-where-mountains-stand/03-what-was-built.md) | Each step done: what it is in the code, its figures before and after by the same script, what is left |
-| [05-more-summits.md](18-where-mountains-stand/05-more-summits.md) | **Step 8, agreed on 2027-01-01, not begun**: real ranges measured up close beside ours; summits, passes and side ridges, and more rugged land |
+| [05-more-summits.md](18-where-mountains-stand/05-more-summits.md) | **Step 8, agreed on 2027-01-01, put on hold that evening**: real ranges measured up close beside ours; summits, passes and side ridges, and more rugged land |
 | [04-shown.md](18-where-mountains-stand/04-shown.md) | Step 7: four worlds' highest ranges before and after, a fault the pictures showed and its mend, the light on their snow, what it all costs |
 
 ## In short
@@ -49,7 +49,7 @@ One at a time, each measured by the same script before and after, and shown from
 | 5 | **Ridges from the streams** (**done, 2026-12-24**) | Valleys one can follow down to a river, ridges that branch and meet at passes, no pits, no crest that curls into a ring | 14 to 24 h |
 | 6 | **A grain** (**done, 2026-12-24**) | Ridges that run with their range and bend with it, long valleys along it, rivers through gaps across it | 10 to 18 h |
 | 7 | **Shown, for the owner's yes** (**done, 2026-12-24**: "Yes, put them in") | The same views before and after, seventeen worlds' figures beside the Earth's, the costs measured | 4 to 6 h |
-| 8 | **More summits** (agreed on 2027-01-01, [not begun](18-where-mountains-stand/05-more-summits.md)) | From 50 km, ranges cut into many peaks with a lit and a dark side; more of the land hilly | 15 to 30 h |
+| 8 | **More summits** (agreed on 2027-01-01, [put on hold by the owner that evening](18-where-mountains-stand/05-more-summits.md)) | From 50 km, ranges cut into many peaks with a lit and a dark side; more of the land hilly | 15 to 30 h |
 
 Every step moves every world's land, which is free while the game is in development; the stored copies are made again each time.
 
