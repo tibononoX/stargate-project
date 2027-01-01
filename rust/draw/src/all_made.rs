@@ -27,6 +27,7 @@ fn orders((device, trust): (&wgpu::Device, &Trust), (kinds, screen): (&[&str], w
             all.push(order(device, trust, (&of.shared, &nothing), Painter { name: p.name, corners, pixels, own: [].into() }));
         }
     }
+    all.extend(crate::weather_map::every(device, trust));
     all
 }
 

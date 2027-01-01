@@ -1,4 +1,4 @@
-//! uses: bound, clouded, made/blocks, made/globe
+//! uses: bound, cloud_field, clouded, made/blocks, made/globe
 
 // Where a pixel's way meets the clouds, and the shade they lay: asked by the pass that lays them (pass/clouds.wgsl) and by the one before it, at half the size
 // (pass/cloudCast.wgsl).
@@ -24,9 +24,44 @@ fn meetsFrom_(e: f32, up: vec3f, to: vec3f, high: f32) -> vec2f {
   if (abs(q) < 1e-12) { return vec2f(0.0); }
   return select(vec2f(c / q, q), vec2f(q, c / q), b > 0.0);
 }
+// How much of the sun those marched near leave to a place so high, km: by their columns on the way its light came (three heights of the low ones there, the middle ones' sheet, two of
+// the towers).
+fn leftBy_(on: vec3f, high: f32, sun: vec3f) -> f32 {
+  let R: f32 = world_.R_ * 0.001;
+  let mu: f32 = max(dot(on, sun), 0.06);
+  let tops: vec4f = clouded_.tops * 0.001;
+  let first: Column_ = columnOver_(normalize(on + (sun - on * mu) * (max(0.8 * tops.x - high, 0.0) / mu / R)), 0.0, false);
+  let tall: f32 = max(first.tall, 0.3);
+  var deep: f32 = 0.0;
+  for (var k: i32 = 0; k < 6; k++) {
+    var at: vec2f = vec2f(first.base + tall * (0.2 + 0.32 * f32(k)), 0.33 * tall);
+    if (k == 3) { at = vec2f(0.85 * tops.y, 0.35); }
+    if (k > 3) { at = tops.w * vec2f(0.36 + 0.27 * f32(k - 4), 0.27); }
+    if (at.x <= high) { continue; }
+    let q: vec3f = on * (R + high) + sun * ((at.x - high) / mu);
+    let r: f32 = length(q);
+    deep += massAt_(fieldOf_(columnOver_(q / r, at.x, false), at.x), 0.0) * at.y / mu;
+  }
+  return exp(-0.4 * clouded_.thick * (deep + 1.2 * first.deep.w));
+}
+// How far off, as a share, those near stand for the flat ones: 1 near, 0 from where they end.
+fn nearer_(km: f32) -> f32 { return clouded_.march.x * (1.0 - smoothstep(0.75, 1.0, km / max(clouded_.march.y, 1e-3))); }
 // Their shade on what stands so far off, in radii (nought: nothing does), where the light that reaches it came through them: beside it as the sun is low.
 fn shadeOn_(o: vec3f, to: vec3f, land: f32, pixel: f32, sun: vec3f) -> f32 {
   if (land <= 0.0 || clouded_.rests.y <= 0.0) { return 1.0; }
+  let near: f32 = nearer_(land * world_.R_ * 0.001);
+  var out: f32 = 1.0;
+  if (near > 0.0) {
+    let there: vec3f = o + to * land;
+    let on: vec3f = fr.u_toMap * normalize(there);
+    let mu: f32 = dot(on, sun);
+    if (mu > -0.05) { out -= near * SHADED_ * (1.0 - leftBy_(on, max(length(there) - 1.0, 0.0) * world_.R_ * 0.001, sun)) * smoothstep(-0.05, 0.12, mu) * min(fr.u_sunShows, 1.0) * clouded_.rests.y; }
+  }
+  if (near < 1.0) { out -= (1.0 - near) * (1.0 - shadeFlat_(o, to, land, pixel, sun)); }
+  return out;
+}
+// The same of the flat ones.
+fn shadeFlat_(o: vec3f, to: vec3f, land: f32, pixel: f32, sun: vec3f) -> f32 {
   let there: vec3f = o + to * land;
   let far: f32 = length(there);
   let below: vec3f = fr.u_toMap * (there / far);

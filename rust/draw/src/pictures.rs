@@ -82,16 +82,26 @@ pub fn made(r: Res) -> Option<Made> {
         // (Handed from one scene to the next at a switch: `Scene::take_over`.)
         Res::History => Made { usage: U::RENDER_ATTACHMENT | U::TEXTURE_BINDING | U::COPY_SRC | U::COPY_DST, ..one(F::Rgba16Float, 8) },
         Res::Shafts => Made { halved: 2, ..one(F::R8Unorm, 1) },
+        Res::Marched => Made { halved: 2, ..one(F::Rgba16Float, 8) },
+        Res::MarchedFar => Made { halved: 2, ..one(F::Rg16Float, 4) },
+        Res::CloudsNow => Made { halved: 1, usage: U::RENDER_ATTACHMENT | U::TEXTURE_BINDING | U::COPY_SRC, ..one(F::Rgba16Float, 8) },
+        Res::CloudsNowFar => Made { halved: 1, ..one(F::Rg16Float, 4) },
+        Res::CloudsWere => Made { halved: 1, usage: U::TEXTURE_BINDING | U::COPY_DST, ..one(F::Rgba16Float, 8) },
         Res::Cast => Made { halved: 1, ..one(F::Rgba16Float, 8) },
         Res::View => Made { usage: U::RENDER_ATTACHMENT | U::TEXTURE_BINDING | U::COPY_SRC, ..one(COLOUR, 4) },
         _ => return None,
     })
 }
 
-const PICTURES: [Res; 11] = [Res::Packed, Res::Normal, Res::Depth, Res::Topped, Res::Colour, Res::View, Res::Smoothed, Res::Behind, Res::History, Res::Shafts, Res::Cast];
+const PICTURES: [Res; 16] = [Res::Marched, Res::MarchedFar, Res::CloudsNow, Res::CloudsNowFar, Res::CloudsWere, Res::Packed, Res::Normal, Res::Depth, Res::Topped, Res::Colour, Res::View, Res::Smoothed, Res::Behind, Res::History, Res::Shafts, Res::Cast];
 /// What a scene drawn only to be laid into another's has none of (`Scene::beside_only`): its smoothing over frames and what it keeps of them, its
 /// sun's rays, its water near the eye.
 pub const NOT_BESIDE: [Res; 5] = [Res::Topped, Res::Smoothed, Res::Behind, Res::History, Res::Shafts];
+
+/// And what it has a point of, only there to be bound: the clouds near, never marched there.
+const POINT_BESIDE: [Res; 5] = [Res::Marched, Res::MarchedFar, Res::CloudsNow, Res::CloudsNowFar, Res::CloudsWere];
+/// What is kept from frame to frame, and shares its memory with nothing.
+const KEPT: [Res; 2] = [Res::History, Res::CloudsWere];
 
 /// What scenes drawn one after the other in a frame have one of between them: each begins it anew in its own frame, and nobody reads it after that (what a
 /// scene drawn beside is laid in by is its colour and its depth, `Scene::as_drawn`). Some 280 MB of the card's a world beside at 2560 x 1440, 120 at 1600 x 900.
@@ -113,8 +123,7 @@ pub fn places(list: &[Pass], smaller: bool) -> Vec<(Res, usize)> {
     let mut taken: Vec<Vec<Res>> = Vec::new();
     for r in PICTURES {
         let Some((from, to)) = life(list, r) else { continue };
-        // (What is kept from frame to frame shares its memory with nothing.)
-        let apart = |o: &Res| r != Res::History && *o != Res::History && life(list, *o).is_none_or(|(a, b)| b < from || to < a);
+        let apart = |o: &Res| !KEPT.contains(&r) && !KEPT.contains(o) && life(list, *o).is_none_or(|(a, b)| b < from || to < a);
         let free = taken.iter().position(|all| all.iter().all(|o| made(*o) == made(r) && (!smaller || wide(*o) == wide(r)) && apart(o)));
         let k = free.unwrap_or(taken.len());
         if k == taken.len() {
@@ -164,7 +173,7 @@ impl Pictures {
                 continue;
             }
             let m = made(*r)?;
-            let [width, height] = size.each(*r).map(|s| s.div_ceil(1 << m.halved));
+            let [width, height] = if lean && POINT_BESIDE.contains(r) { [1, 1] } else { size.each(*r).map(|s| s.div_ceil(1 << m.halved)) };
             bytes += u64::from(width) * u64::from(height) * u64::from(m.layers * m.samples * m.each);
             all.push((*k, device.create_texture(&wgpu::TextureDescriptor {
                 label: Some(&format!("{r:?}")),
