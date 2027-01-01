@@ -47,6 +47,4 @@ Part of [35. The first loop](../35-the-first-loop.md). 32 to 54 hours, a guess. 
 
 **Tests**: on a thousand worlds the stone stands on dry level ground one can walk to from the gate; its address is its neighbour's. **Looked at, one copy**: clean, read, dial, arrive, ten worlds running, among them snow, desert, jungle. **Then the owner plays it**: is it good to find one's way so? The answer decides what comes next.
 
-## What the next page needs
-
-FL4's, before it begins: what is in the hand and how it is raised (with Game - Person, PE7), names for every family of plants, [the catalogue](../31-the-maps/11-the-catalogue.md)'s lines, which plant is under the middle of the view.
+Next: [the reader](03-the-reader.md).

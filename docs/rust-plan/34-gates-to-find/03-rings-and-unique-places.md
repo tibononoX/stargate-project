@@ -56,6 +56,8 @@ for it. Some thirty for the first family.
 
 ## How it is built, so that more can be added
 
+(In full: [the maker and the temple](../35-the-first-loop/06-places-to-go-through.md), [the rings and the laboratory](04-the-rings-and-the-laboratory.md).)
+
 - **A family is a folder**: its plans, its pieces, its images, its stories, its riddles, its sounds. Another is another folder, nothing else touched. So are an image and a riddle: a file each.
 - **Pieces fit by their doors**: each says where it can be joined, what it bears, what it may lose when it breaks.
 - **Seen in the Ascended Editor**: a page that makes a place from a seed, each layer changed by hand, twenty side by side: the owner judges them there, long before walking to one.
