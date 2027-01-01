@@ -6,7 +6,7 @@
 //! browser's storage (`in_a_page.rs`).
 mod answer;
 mod apart;
-mod be;
+pub(crate) mod be;
 mod begins;
 pub mod by_gate;
 mod dial;

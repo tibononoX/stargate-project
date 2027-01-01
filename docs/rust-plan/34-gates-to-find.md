@@ -12,8 +12,8 @@ Marks: **[C]** read in the code; **[D]** in our pages; **[sum]** tried or worked
 
 | | |
 |---|---|
-| **How many** | **10,000 to 15,000** (the owner, 2027-01-01: "that'll be enough"); ours, 12,800. It was 21,376 (2026-12-06), and is still in the web game. The show's are among them |
-| **How they answer** | Built in the web game: any of them opens to whoever has its address, one address in 155,000 for 12,800 gates; the gate says nothing until the last symbol is in, so that none is found a symbol at a time [C: `server/src/db/hidden.ts`] |
+| **How many** | **12,954, exactly** (the owner, 2027-01-01, rather than a round figure; first "between 10 000 and 15 000, that'll be enough"). It was 21,376 (2026-12-06), and is still in the web game. The show's are among them |
+| **How they answer** | Built in the web game: any of them opens to whoever has its address, one address in 153,000 for 12,954 gates; the gate says nothing until the last symbol is in, so that none is found a symbol at a time [C: `server/src/db/hidden.ts`] |
 | **Where they are** | **Liked by the owner, never in a game**: roads between 210 hubs along the spiral arms, branches off them, 12 % alone, 6 % moved by the Goa'uld, the next gate some 200 light years away ([GATE_SYSTEM, 2](../GATE_SYSTEM.md)). It lives in the galaxy explorer alone (`web/src/galaxy/net.ts`). The web game's own are drawn at random, evenly |
 | **How they are found** | Never begun: "don't bother ... just now" (2026-12-06) |
 
@@ -46,7 +46,7 @@ same and nothing else. **Free travel, as today, stays**, chosen at the start: ev
 
 | Share | | How one gets the address |
 |---|---|---|
-| 3 in 10 | **Quick**, some 10 minutes | The DHD's memory, the last address dialled [M: from the show, to be checked]; a carved stone in sight of the gate; a traveller's camp |
+| 3 in 10 | **Quick**, some 10 minutes | The DHD's memory, which keeps its last fifty addresses or so in the show (SG-1 10.11, Atl 2.10, 3.07), in no order; **ours gives one or two**, the rest worn away [proposed], or one DHD would fill the whole book; a carved stone in sight of the gate; a traveller's camp |
 | 5 in 10 | **The round**, 30 to 60 minutes | A ruin or a cave, and what it asks |
 | 2 in 10 | **Long**, an evening | In two or three pieces over the world; a wreck's course; a place only a ship reaches |
 

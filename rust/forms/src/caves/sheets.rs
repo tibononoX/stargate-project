@@ -32,7 +32,7 @@ impl Line {
     }
     /// How far along it is nearest to a place, and how far to its right that place lies; before its first point and past its last, along the way it goes there.
     pub fn beside(&self, [x, z]: [f64; 2]) -> [f64; 2] {
-        let far = |k: usize| length([x - self.at[k][0], z - self.at[k][1]]);
+        let far = |k: usize| { let [dx, dz] = [x - self.at[k][0], z - self.at[k][1]]; dx * dx + dz * dz };
         let (last, coarse) = (self.at.len() - 1, 8);
         let near = (0..=last).step_by(coarse).min_by(|a, b| far(*a).total_cmp(&far(*b))).unwrap_or(0);
         let k = (near.saturating_sub(coarse)..=(near + coarse).min(last)).min_by(|a, b| far(*a).total_cmp(&far(*b))).unwrap_or(0);
@@ -43,7 +43,7 @@ impl Line {
     /// The same, looked for by one so far along it alone.
     pub fn beside_near(&self, s: f64, [x, z]: [f64; 2]) -> [f64; 2] {
         const REACH: usize = 6;
-        let far = |k: usize| length([x - self.at[k][0], z - self.at[k][1]]);
+        let far = |k: usize| { let [dx, dz] = [x - self.at[k][0], z - self.at[k][1]]; dx * dx + dz * dz };
         let last = self.at.len() - 1;
         let on = ((s / STEP).max(0.0) as usize).min(last);
         let k = (on.saturating_sub(REACH)..=(on + REACH).min(last)).min_by(|a, b| far(*a).total_cmp(&far(*b))).unwrap_or(0);
@@ -57,6 +57,11 @@ impl Line {
         let ([px, pz], [sin, cos], on) = (self.at[k], self.way[k], along - k as f64 * STEP);
         [px + on * sin + right * cos, pz + on * cos - right * sin]
     }
+}
+
+/// How long a way is, by a plain square root: asked a million times a cave, of places near one another (`base::sums::length` holds to the last bit, and took half of it).
+pub fn length_of<const N: usize>(way: [f64; N]) -> f64 {
+    sqrt(way.iter().map(|v| v * v).sum())
 }
 
 /// A floor and the roof over it, m.
@@ -77,6 +82,13 @@ pub struct Block {
     pub at: [f64; 2],
     pub wide: f64,
     pub turned: f64,
+}
+
+impl Block {
+    /// How high it is, of what its shape says: a slab or a block, as it broke.
+    pub fn flat(&self) -> f64 {
+        0.45 + 0.55 * (self.turned * 7.3).fract()
+    }
 }
 
 /// Stone that dripped: from its roof so far down, so wide there; under it, what rose so high from its floor, so wide at its foot (0: nothing did). They may have met.
