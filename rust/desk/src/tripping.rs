@@ -250,7 +250,7 @@ impl Flown {
             self.trip.ahead.ask((ID, world), place, (detail, base::jobs::Need::UnderTheFeet), pool);
         }
         self.crossing.leads_on(at);
-        self.trip.ahead.beat(card, pool, (scene.size(), self.screen), &self.trust, scene)?;
+        self.trip.ahead.beat(card, pool, (scene.size(), self.screen), &scene.trust, scene)?;
         if let Some(a) = self.trip.ahead.get_mut(ID) {
             a.grow(pool);
         }

@@ -182,10 +182,10 @@ impl Flown {
         if let Some(a) = o.ahead.spare(&o.wanted.scenes, &o.stays) {
             o.leaving.let_go(Left::Ahead(Box::new(a)));
         }
-        o.ahead.beat(card, pool, (size, self.screen), &self.trust, scene)?;
+        o.ahead.beat(card, pool, (size, self.screen), &scene.trust, scene)?;
         // (The world one is on opened anew to be drawn beside that one, before its frame takes the jumper: not in the switch's own frame.)
         let nears = o.near.iter().any(|n| aloft && n.soon());
-        o.ahead.keeps(card, pool, nears.then_some((self.made.own(), &self.over)), ((size, self.screen), &self.trust), scene);
+        o.ahead.keeps(card, pool, nears.then_some((self.made.own(), &self.over)), ((size, self.screen), &scene.trust), scene);
         // Its land made whole as its frame nears the jumper flown: not in the switch's own frame.
         for n in o.near.iter().filter(|n| aloft && n.soon()) {
             if let Some(a) = o.ahead.get_mut(n.id) {
@@ -342,7 +342,7 @@ impl Flown {
         if to.is_some() {
             self.others.held.push(Held::new(was, left));
             // (Its land drawn beside the new one's from the first frame, from its sky and its land as they were: no pop where its ball would be.)
-            self.others.ahead.keep(card, pool, (was, left, old), ((scene.size(), self.screen), &self.trust), &mut was_drawn)?;
+            self.others.ahead.keep(card, pool, (was, left, old), ((scene.size(), self.screen), &scene.trust), &mut was_drawn)?;
             if let Some(a) = self.others.ahead.get_mut(was) {
                 (a.season, a.clouded) = (season, clouded);
             }
