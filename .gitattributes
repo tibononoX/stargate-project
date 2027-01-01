@@ -1,2 +1,4 @@
 # The entrypoint runs in Linux: keep LF even when checked out on Windows
 *.sh text eol=lf
+# Held byte for byte to what the docs give (scripts/loreInGame.test.mjs)
+docs/lore/in-the-game.json text eol=lf

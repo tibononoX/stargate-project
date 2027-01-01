@@ -178,6 +178,18 @@ impl Padded {
 /// The tabs' own keys, to the left and to the right, as they are bound: the options' page or the map's level before or after the one shown; the first and the
 /// last are ends.
 pub fn turned(input: &Input, shown: Option<Shown>, binds: &sim::binds::Binds) -> Option<Shown> {
+    let on = |i: usize, n: usize| match turns(input, binds)? {
+        true => i.checked_sub(1),
+        false => Some(i + 1).filter(|i| *i < n),
+    };
+    match shown? {
+        Shown::Options(p) => on(p as usize, Page::ALL.len()).map(|i| Shown::Options(Page::ALL[i])),
+        Shown::Map(l) => on(l as usize, MapLevel::ALL.len()).map(|i| Shown::Map(MapLevel::ALL[i])),
+        Shown::Paused | Shown::Encyclopedia => None,
+    }
+}
+/// Those keys by themselves: to the left (true) or to the right.
+pub fn turns(input: &Input, binds: &sim::binds::Binds) -> Option<bool> {
     let by = |which: usize| {
         let its = &binds.buttons[which];
         let keyed = input.keys.iter().any(|(k, down)| *down && its.contains(&Press::Key(*k)));
@@ -185,15 +197,10 @@ pub fn turned(input: &Input, shown: Option<Shown>, binds: &sim::binds::Binds) ->
             || its.iter().any(|p| input.pushed.contains(p))
             || input.pad.iter().any(|(device, b)| its.iter().any(|p| matches!(p, Press::Button(d, i) if i == b && d.as_deref() == device.as_deref())))
     };
-    let on = |i: usize, n: usize| match [by(sim::binds::TAB_LEFT), by(sim::binds::TAB_RIGHT)] {
-        [true, false] => i.checked_sub(1),
-        [false, true] => Some(i + 1).filter(|i| *i < n),
+    match [by(sim::binds::TAB_LEFT), by(sim::binds::TAB_RIGHT)] {
+        [true, false] => Some(true),
+        [false, true] => Some(false),
         _ => None,
-    };
-    match shown? {
-        Shown::Options(p) => on(p as usize, Page::ALL.len()).map(|i| Shown::Options(Page::ALL[i])),
-        Shown::Map(l) => on(l as usize, MapLevel::ALL.len()).map(|i| Shown::Map(MapLevel::ALL[i])),
-        Shown::Paused => None,
     }
 }
 /// A key pressed and let go, for the screens.

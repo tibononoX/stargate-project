@@ -99,6 +99,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - **A world loads in a few seconds**: or is stepped into, the window answering all the while
 - **Keyboard, controller, stick or throttle**: each bound as one likes
 - **Options for picture, sound and controls**: game and interface too; it starts full screen, at the screen's own size (F11: a window); the graphics in plain groups, a preset for all of them or each by itself; edges smoothed over several frames, in each alone, or none
+- **An encyclopedia of the show**: some 1,200 entries from the pause menu, each leading to the next, with a search, a timeline and a map of who is tied to whom
 - **A console to type commands in**: the key left of 1 opens it, Tab completes what one types: another world, the hour, the weather, the gate dialled, a seat; help lists them
 - **Crash reports kept on the computer**: written when the game stops
 - To come: more frames a second (Speed); a web version (In the browser); a launcher (A launcher for friends); DLSS (Smooth edges, DLSS, crash reports)

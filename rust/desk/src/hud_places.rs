@@ -78,7 +78,7 @@ pub struct Places {
     pointed: (Option<Pointed>, f64),
 }
 /// What a nose may be on: the gate, one of the sky's bodies, a place of the list, one's own mark (where, its name).
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, PartialEq)]
 pub enum Pointed {
     Gate,
     Body(u32),

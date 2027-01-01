@@ -6,7 +6,7 @@ Made from the code by `tools docs`, never by hand.
 |---|---|---|---|---|
 | `ascended` | `base`, `desk`, `draw`, `forms`, `frames`, `make`, `packet`, `rules`, `sim`, `sound`, `ui`, `world` |  | 193 | 28192 |
 | `base` |  |  | 22 | 4113 |
-| `desk` | `base`, `draw`, `forms`, `make`, `packet`, `rules`, `sim`, `ui`, `world`, `sound` |  | 365 | 80536 |
+| `desk` | `base`, `draw`, `forms`, `make`, `packet`, `rules`, `sim`, `ui`, `world`, `sound` |  | 362 | 79799 |
 | `draw` | `base`, `packet`, `rules`, `world` | `make` | 535 | 43963 |
 | `forms` | `base`, `rules` |  | 281 | 56127 |
 | `frames` | `draw`, `packet`, `ui` |  | 32 | 8051 |
@@ -20,11 +20,11 @@ Made from the code by `tools docs`, never by hand.
 | `packet` |  |  | 4 | 309 |
 | `painted` | `ui` |  | 4 | 678 |
 | `rules` | `base` | `today` | 98 | 20046 |
-| `sim` | `base`, `rules`, `forms` |  | 148 | 27362 |
+| `sim` | `base`, `rules`, `forms` |  | 148 | 27358 |
 | `site` |  | `base`, `desk`, `sound` | 7 | 443 |
 | `sound` | `base`, `rules` |  | 125 | 25836 |
 | `tailor` | `forms` |  | 22 | 4164 |
 | `today` | `base` |  | 2 | 294 |
 | `tools` | `draw`, `make` |  | 109 | 12780 |
-| `ui` | `base`, `packet`, `rules`, `sim` |  | 41 | 13689 |
-| `world` | `base`, `forms`, `land_given`, `land_ground`, `land_places`, `land_rest`, `packet`, `rules` | `packet`, `today`, `make` | 375 | 68436 |
+| `ui` | `base`, `packet`, `rules`, `sim` |  | 51 | 15931 |
+| `world` | `base`, `forms`, `land_given`, `land_ground`, `land_places`, `land_rest`, `packet`, `rules` | `packet`, `today`, `make` | 374 | 68328 |

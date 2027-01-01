@@ -163,10 +163,11 @@ impl State {
     pub(crate) fn far(&self) -> f64 {
         self.galaxy.far()
     }
-    /// Opened: it starts on the whole system or the gate's world, the clock on now, the galaxy on the whole of it.
-    pub fn opened(&mut self) {
+    /// Opened: it starts on the whole system or the gate's world, the clock on now, the galaxy on the whole of it, or on that system (its gate's seed).
+    pub fn opened(&mut self, on: Option<u32>) {
         (self.sys, self.visiting, self.home, self.last, self.drawn) = (None, None, None, None, None);
         self.galaxy = galaxy::Gal::default();
+        on.into_iter().for_each(|seed| self.galaxy.asks(seed));
         self.marked.pick(None);
     }
     fn made(&mut self, seed: u32, own: bool) -> Arc<SystemBodies> {

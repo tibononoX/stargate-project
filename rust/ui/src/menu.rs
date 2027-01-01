@@ -1,4 +1,4 @@
-//! The pause menu (Resume, Respawn, Options, Quit), the options' frame with its four pages, and where one is, at the top right while a menu is open.
+//! The pause menu (Resume, Respawn, Encyclopedia, Options, Quit), the options' frame with its four pages, and where one is, at the top right while a menu is open.
 use egui::{Align2, Rect, Ui, UiBuilder, pos2, vec2};
 
 use crate::look::{self, CYAN, SECOND, TEXT, UNIT};
@@ -27,8 +27,8 @@ pub(crate) fn options_wide(screen: Rect) -> f32 {
 /// With the game's `version`, small, under it.
 pub fn paused(ui: &mut Ui, screen: Rect, (open, words, tunnel, version): (f32, f32, bool, &str), asked: &mut Asked, shown: &mut Option<Shown>, page: &mut Page) {
     // (At the left, halfway down, as the mockup the owner saw.)
-    // (Four buttons: as high again as three needed, by one button and its gap. Between two gates (`tunnel`), three: there is nowhere to go back to.)
-    let high = if tunnel { 20.0 } else { 24.0 };
+    // (Five buttons. Between two gates (`tunnel`), four: there is nowhere to go back to.)
+    let high = if tunnel { 24.0 } else { 28.0 };
     let r = Rect::from_min_size(pos2(screen.left() + PAUSED[0] * UNIT, screen.center().y - 0.5 * high * UNIT), vec2(PAUSED[1] * UNIT, high * UNIT));
     look::frame(ui, r, open);
     if words <= 0.0 {
@@ -40,13 +40,14 @@ pub fn paused(ui: &mut Ui, screen: Rect, (open, words, tunnel, version): (f32, f
     inside(ui, r.shrink2(vec2(2.0 * UNIT, 2.2 * UNIT)), words, |ui| {
         ui.label(egui::RichText::new("PAUSED").font(look::titled(1.9)).color(look::WHITE));
         ui.add_space(1.4 * UNIT);
-        for (name, does) in [("Resume", 0), ("Respawn", 3), ("Options", 1), ("Quit", 2)].into_iter().filter(|b| !(tunnel && b.1 == 3)) {
+        for (name, does) in [("Resume", 0), ("Respawn", 3), ("Encyclopedia", 4), ("Options", 1), ("Quit", 2)].into_iter().filter(|b| !(tunnel && b.1 == 3)) {
             if look::big(ui, name, does == 0).clicked() {
                 match does {
                     0 => *shown = None,
                     // (Back where the run began, and back to play.)
                     3 => (asked.respawn, *shown) = (true, None),
                     1 => *shown = Some(Shown::Options(*page)),
+                    4 => *shown = Some(Shown::Encyclopedia),
                     _ => asked.quit = true,
                 }
             }
