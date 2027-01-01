@@ -22,7 +22,7 @@ of the eight the page knows, `(from ...)` where one comes out of another, or is 
 | Not dated | Ancients, Asgard | **Four races in one hall.** The Ancients, the Nox, the Furlings and the Asgard meet, and write in the one language all matter shares | 1.11, 2.16, [V] |
 | 5 to 10 million years ago | Ancients | **The plague.** It begins at Vis Uban, a city of theirs still being built, and empties the galaxy. Some rise above the body; the last leave Earth with their whole city for Pegasus; one sick woman stays in the ice | 6.04, 7.01, Atl 1.01 |
 | After the plague | Ancients | **Life made again.** The machine of Dakara makes life once more in our galaxy | 8.18 |
-| About a million years ago | Ancients | **Destiny is sent.** They find a pattern in the oldest light there is, older than the stars, and a whole generation builds a ship to go and read it. Ships that make gates go ahead. How this fits with the plague, the show never says | Uni 1.04, Uni 2.12 |
+| About a million years ago | Ancients | **Destiny is sent.** They find a pattern in the oldest light there is, older than the stars, and a whole generation builds a ship to go and read it. Ships that make gates go ahead. How this fits with the plague, the show never says | Uni 1.02, Uni 1.04, Uni 2.12 |
 
 ## The long time between
 

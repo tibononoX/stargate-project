@@ -65,6 +65,6 @@ One line, in one shape, for a program reads them too:
 ## How sure it is
 
 - Every name was looked for, by a program, in every episode cited beside it, in the transcripts of all 354 episodes and the three films; what was not found was looked at by hand and mended.
-- **Checked sentence by sentence against the episodes it cites** (the owner, 2027-01-01: "cross check and fact-check our encyclopedia's data and entries"): volumes 1 to 5 (2027-01-01; 1,056 facts, 182 mended). The others are not yet.
+- **Checked sentence by sentence against the episodes it cites** (the owner, 2027-01-01: "cross check and fact-check our encyclopedia's data and entries"): volumes 1 to 5 and 8 (2027-01-01; 1,175 facts, 217 mended). The others are not yet.
 - **For the others, the program's look shows that the name is in the episode, not that each sentence is right.** The facts themselves were looked up where they were in doubt; the rest is from knowing the show. A mistake seen is mended here, with its episode.
 - The transcripts were written by fans, by ear: they spell one name several ways. We take the most used one.
