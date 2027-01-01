@@ -245,11 +245,12 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> Marched_ 
       iceTo_(s, &light, &far, &left);
       // (Out of them: as far as the nearest is, a little less for it is not quite a distance.)
       // (Never less than so much of a fine step, more the more it has taken: one that goes along their tops ran out of them, and showed the sea through a deck. The first ones short, or
-      // a thin plate far off, a storm's cap or a small cloud's edge, lay between two of them for one ray and not for the next: combs of fine lines.)
+      // a thin plate far off, a storm's cap or a small cloud's edge, lay between two of them for one ray and not for the next: combs of fine lines. And by the ray's dice, for one that nears a cloud
+      // has lost where it began: its last steps fell alike in every frame.)
       let k_: f32 = f32(k);
       // (Within reach of its heaps, half as far: their sides are steeper than they are far.)
       let far_: f32 = -(m.into + m.f.torn);
-      last = clamp(select(0.75, 0.5, m.f.into + SWELLS_OUT_ * m.f.swells + m.f.heaps + m.f.torn > 0.0) * far_, fine_(s) * (0.35 + 0.0012 * k_ * k_), 0.2 * s + 1.0);
+      last = clamp(select(0.75, 0.5, m.f.into + SWELLS_OUT_ * m.f.swells + m.f.heaps + m.f.torn > 0.0) * far_, fine_(s) * (0.35 + 0.0012 * k_ * k_) * (0.6 + 0.8 * dice), 0.2 * s + 1.0);
       s += last;
       inside = 0.0;
       continue;
