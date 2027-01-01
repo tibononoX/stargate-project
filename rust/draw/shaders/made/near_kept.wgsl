@@ -719,11 +719,8 @@ fn main_() {
   var open_: f32 = t13_ * wideOpen_(v_at + iceOver_(normalize(v_rel)), held_);
   // (No clouds in Play in 3D for now, nor their shadows: the owner's request, 2026-12-11.)
   var hills_: f32 = 1.0;
-  if (waterKept() && !drowned() && sealess_ <= 0.0 && v_at.y < fr.u_land.x + 0.5) {
-    hills_ = seaOpen(v_rel, normalize(normalize(v_way) * fr.u_eyeFrame));
-  } else {
-    hills_ = landFaced_(v_rel + iceOver_(normalize(v_rel)), n, normalize(v_way));
-  }
+  let sea_: bool = waterKept() && !drowned() && sealess_ <= 0.0 && v_at.y < fr.u_land.x + 0.5;
+  hills_ = landOrSea_(sea_, v_rel + select(iceOver_(normalize(v_rel)), vec3f(0.0), sea_), n, normalize(v_way));
   iceHills_ = hills_;
   hills_ *= iceSunned_();
   open_ *= hills_;

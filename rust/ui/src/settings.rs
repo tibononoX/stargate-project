@@ -113,7 +113,7 @@ impl Level {
     }
 }
 
-/// How many points the world is drawn at, at the most, whatever the window has: the edges' smoothing brings it up to that. What is written over it, and the
+/// How many points the world is drawn at, at the most, whatever the window has; the player's own pick, no quality's (the owner, 2027-01-01: "an independant setting"): the edges' smoothing brings it up to that. What is written over it, and the
 /// screens, are always at the window's own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Drawn {
@@ -130,10 +130,6 @@ impl Drawn {
     /// None: all the window has.
     pub fn points(self) -> Option<u32> {
         [Some(1920 * 1080), Some(2560 * 1440), None][self as usize]
-    }
-    /// What a quality has: all the window has, each of them. (Fewer at Low and at Medium is the owner's to say: ticket 295.)
-    pub fn at(level: Level) -> Drawn {
-        level.of([Drawn::Window; 4])
     }
 }
 
@@ -193,11 +189,10 @@ impl Default for Graphics {
     }
 }
 impl Graphics {
-    /// Every part at the level.
+    /// Every part at the level; how many points, as they were (`drawn`).
     pub fn at(&mut self, level: Level) {
         self.quality = Some(level);
         (self.land, self.ground, self.trees, self.grass) = (level, level, level, level);
-        self.drawn = Drawn::at(level);
     }
 }
 
