@@ -132,9 +132,8 @@ fn strip(long: f64, v: f64, [high, climb]: P2, ground: &dyn Fn(f64) -> f64) -> S
     s
 }
 
-/// Hovering higher over the ground than this, m, its hologram is off (the owner, 2026-12-24: "turn off when above 200meters in hover mode"); on again under
-/// the second; how long it takes to go or to come, s.
-const LOW: [f64; 2] = [200.0, 195.0];
+/// Hovering higher over the ground than its ship shows it from (`Spec::shows_ground`), its hologram is off; on again so much lower, m; how long it takes to go or to come, s.
+const BACK: f64 = 5.0;
 const GOES: f64 = 0.3;
 
 /// So near the height it keeps over the land ahead, m, no ground is met whatever its way says: it goes over it by itself (the glass told "The ground in 10 s"
@@ -247,9 +246,9 @@ impl State {
     pub fn mode(&self) -> Mode {
         self.mode.unwrap_or(Mode::Flight)
     }
-    /// So much later, in its mode, so high over the ground (m; none: far from any).
-    pub fn step(&mut self, dt: f64, (mode, high): (Mode, Option<f64>)) {
-        self.low = high.is_some_and(|h| h <= LOW[usize::from(!self.low)]);
+    /// So much later, in its mode, so high over the ground (m; none: far from any), which a hover shows up to so high.
+    pub fn step(&mut self, dt: f64, (mode, high): (Mode, Option<f64>), upto: f64) {
+        self.low = high.is_some_and(|h| h <= if self.low { upto } else { upto - BACK });
         self.holo = if self.low { (self.holo + dt / GOES).min(1.0) } else { (self.holo - dt / GOES).max(0.0) };
         self.flies = mode == Mode::Flight;
         self.red = eased(self.red, if self.keeps { 0.0 } else { RED }, dt, 0.12);
@@ -664,6 +663,7 @@ pub fn distance_on(m: f64, w: &mut Words) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use sim::craft::Craft;
 
     /// Over flat land it clears it all and meets nothing, level; sinking, it meets it where its way does, told in time; still, nothing is met.
     #[test]
@@ -700,7 +700,7 @@ mod tests {
         assert_eq!([0.0, 1.0, 2.0].map(|k| between(&FAR, k).round()), FAR);
         assert!((between(&FAR, 0.5) - 10_000.0).abs() < 1e-6);
         let mut s = State::default();
-        s.step(0.1, (Mode::Flight, Some(500.0)));
+        s.step(0.1, (Mode::Flight, Some(500.0)), 80.0);
         assert_eq!(s.zoom, 1);
         s.nearer(-1);
         s.nearer(-1);
@@ -712,25 +712,27 @@ mod tests {
         for _ in 0..20 {
             s.aside(1.0);
         }
-        s.step(9.0, (Mode::Flight, Some(500.0)));
+        s.step(9.0, (Mode::Flight, Some(500.0)), 80.0);
         assert!((s.look[0] - 1.0).abs() < 1e-6);
-        s.step(0.1, (Mode::Space, None));
+        s.step(0.1, (Mode::Space, None), 80.0);
         assert_eq!((s.look, s.zoom), ([0.0; 2], 1), "another mode, from its start");
     }
-    /// Hovering, the hologram of the ground is there up to 200 m, gone soon after, back under 195; over it, what is shown is the land ahead, and what it
+    /// Hovering, the hologram of the ground is there up to its ship's height, gone soon after, back 5 m under it; over it, what is shown is the land ahead, and what it
     /// would meet is told of as nothing wrong.
     #[test]
     fn hovering_high_its_hologram_goes() {
         let mut s = State::default();
-        let mut at = |high: f64| {
-            for _ in 0..30 {
-                s.step(1.0 / 60.0, (Mode::Hover, Some(high)));
-            }
-            (s.holo, s.mode() == Mode::Hover)
-        };
-        assert_eq!([0.0, 199.0, 201.0, 198.0, 194.0, 200.0].map(&mut at), [(1.0, true), (1.0, true), (0.0, false), (0.0, false), (1.0, true), (1.0, true)]);
+        for (craft, upto) in [(Craft::Jumper, 80.0), (Craft::Teltak, 120.0)] {
+            let mut at = |over: f64| {
+                for _ in 0..30 {
+                    s.step(1.0 / 60.0, (Mode::Hover, Some(upto + over)), craft.spec().shows_ground);
+                }
+                (s.holo, s.mode() == Mode::Hover)
+            };
+            assert_eq!([-upto, -1.0, 1.0, -2.0, -6.0, 0.0].map(&mut at), [(1.0, true), (1.0, true), (0.0, false), (0.0, false), (1.0, true), (1.0, true)]);
+        }
         s.strip = Some(Strip { long: 1.0, v: 9.0, hits: Some([5.0, 0.5]), top: [0.0; 2], clear: 0.0, need: 0.0 });
-        s.step(0.01, (Mode::Hover, Some(300.0)));
+        s.step(0.01, (Mode::Hover, Some(300.0)), 80.0);
         s.strip = Some(Strip { long: 1.0, v: 9.0, hits: Some([5.0, 0.5]), top: [0.0; 2], clear: 0.0, need: 0.0 });
         assert_eq!(s.meets(), None);
     }
@@ -740,7 +742,7 @@ mod tests {
         let mut s = State::default();
         let mut met = |over: Option<f64>| {
             s.kept(over);
-            s.step(0.01, (Mode::Flight, Some(50.0)));
+            s.step(0.01, (Mode::Flight, Some(50.0)), 80.0);
             s.strip = Some(Strip { long: 1.0, v: 9.0, hits: Some([5.0, 0.5]), top: [0.0; 2], clear: 0.0, need: 0.0 });
             s.meets().is_some()
         };
@@ -749,7 +751,7 @@ mod tests {
         // (Nor is the land near its way red then; it is again once that is over.)
         let mut red = |over: Option<f64>| {
             s.kept(over);
-            (0..120).for_each(|_| s.step(1.0 / 60.0, (Mode::Flight, Some(50.0))));
+            (0..120).for_each(|_| s.step(1.0 / 60.0, (Mode::Flight, Some(50.0)), 80.0));
             s.red
         };
         assert_eq!([Some(0.0), Some(130.0), None].map(&mut red), [0.0, RED, RED]);

@@ -527,7 +527,7 @@ impl Displays {
             self.under.called();
         }
         self.under.kept(f.body.over_floor());
-        self.under.step(dt, (f.mode, f.high));
+        self.under.step(dt, (f.mode, f.high), f.body.craft.spec().shows_ground);
         self.ship.hatch = f.body.craft != sim::craft::Craft::Jumper;
         self.ship.step(dt, &f.parts, f.steers);
     }
@@ -709,14 +709,14 @@ mod tests {
         d.act(Act::One(2));
         assert!(d.called.is_out(Icon::Ship) && d.called.is_out(Icon::Under) && d.called.hand == Icon::Under);
         assert!(d.hints().iter().flatten().any(|h| *h == (With::Zoom, "Nearer, farther")));
-        d.under.step(9.0, (Mode::Flight, Some(500.0)));
+        d.under.step(9.0, (Mode::Flight, Some(500.0)), 80.0);
         let far = d.under.reach();
         d.act(Act::Up);
-        d.under.step(9.0, (Mode::Flight, Some(500.0)));
+        d.under.step(9.0, (Mode::Flight, Some(500.0)), 80.0);
         assert_eq!(d.under.reach(), far, "its rows' ways are not for it");
         for (by, to) in [(-1, far + 1.0), (1, far)] {
             d.act(Act::Zoom(by));
-            d.under.step(9.0, (Mode::Flight, Some(500.0)));
+            d.under.step(9.0, (Mode::Flight, Some(500.0)), 80.0);
             assert_eq!(d.under.reach(), to);
         }
         d.act(Act::One(2));
