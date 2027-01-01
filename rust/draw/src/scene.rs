@@ -267,11 +267,12 @@ impl Scene {
         Ok(s)
     }
 
-    /// The same on a card that took the place of a lost one: all made again from what the processor kept, the eye where it was.
-    pub fn again(self, device: &wgpu::Device, queue: &crate::writes::Queue, pool: &Pool, screen: wgpu::TextureFormat) -> Result<Scene, String> {
+    /// The same on a card that took the place of a lost one: all made again from what the processor kept, the eye where it was. `trust`: this card's
+    /// own, which may be had another way than the last (ticket 309).
+    pub fn again(self, device: &wgpu::Device, queue: &crate::writes::Queue, pool: &Pool, (screen, trust): (wgpu::TextureFormat, Trust)) -> Result<Scene, String> {
         let much = self.much();
         let (eye, size, marks, edges, hidden) = (self.eye, self.pictures.window, self.marks, self.aside.smooth.edges, self.hidden);
-        let mut s = Scene::new(device, queue, pool, self.given, screen, self.trust)?;
+        let mut s = Scene::new(device, queue, pool, self.given, screen, trust)?;
         (s.marks, s.aside.smooth.edges, s.hidden) = (marks, edges, hidden);
         s.much_as(much);
         s.most = self.most;

@@ -15,6 +15,10 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index (how it was read, the marks)
 - **Opened by someone who needs no dialling**, it fills at once, with no plume and no turning (2.21).
 - **One leaves it at the speed one went in** (4.03). Wind, sand and shots blow out of an open gate into the room or the land behind it (4.15, 4.17).
 - **The far gate trembles too**: each call to a gate nobody knows of leaves a small quake where it lies. Eight calls laid beside the records of quakes gave its place under the ice (8.19).
+- **Each dialling leaves a faint mark in the DHD's crystals**, though it was not made to keep addresses: an expert got some fifty out of one, in no order, not sure they were right (Atl 2.10).
+- **A string of gates through the void**: 34 of them, taken from empty worlds, each passing the traveller on to the next without letting him out, and a station half way, a long open frame with a gate at each end, where one changes galaxy. One flies it in a small ship, in a
+  little over thirty minutes, with flashes of orange on the way (Atl 3.10). No gate is taken from a people who trade by it (Atl 3.03).
+- **The string of gates ended with its station**: it was made to blow up, and nobody crosses that way since. While it served, everyone who came through stayed a day there, in a tiny cabin with two bunks (Atl 4.08, 4.17).
 
 ## How one dials
 
@@ -83,3 +87,4 @@ Its own page now: [11, addresses](11-addresses.md).
 - **A world only its gate knows**: it is not where its address says, and ships sent there find nothing (10.10).
 - **A DHD keeps its last fifty addresses**, as the base counts them; after three gates in a row, that is far too many worlds to look through (10.11). It was "the last one" in 3.18.
 - **A round of worlds of its own**: gates whose DHDs were altered to dial only each other, by themselves, every few hours (10.11).
+- **Of a Milky Way gate and a Pegasus one close together, the Pegasus one takes the calls** (Atl 5.20).

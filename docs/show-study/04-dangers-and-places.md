@@ -66,6 +66,28 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The worlds one by one: [03]
 | A dream of home | Small faults: clothes that change, the dead at the door | To ask for what cannot be | Atl 1.09 |
 | A great storm | Seen from above, over a fifth of the world | To leave by the gate; the eye gives ten minutes; a ship goes straight up and over | Atl 1.10, 1.11 |
 | A sickness made of machines | People see ghosts; six hours to the minute | One great pulse | Atl 1.13 |
+| A sun that burns | Skin red in minutes | Go by night; suits; the woods' shade | Atl 2.03 |
+| A field where time runs fast | A stone thrown in vanishes; flowers held through come back withered | Put a camera on a branch first. What goes in alive stays in | Atl 2.12 |
+| A volcano as wide as the land | Tremors, then columns of steam, ash like snow, air that chokes, lava | The tunnels while they hold; a door that is hot is not opened; to leave the world, for it will have no sun for years | Atl 2.19 |
+| The deep | The window cracks at 1,200 feet | To shut the back room, raise its air's pressure, and count the hours of power | Atl 2.14 |
+| A beast made of fear | Comes and goes in the air, grows with each fight | That all of them stand before it together | Atl 2.12 |
+| A machine that lies to the eyes | Friends look like enemies; shapes among the trees first; old skeletons that shot each other | To put down one's gun; to trust the one it does not work on; to pull out its thickest cord | Atl 3.09 |
+| Everyone so kind | They all say the same words | To leave. A cold protects | Atl 3.03 |
+| The sun's great burst, every 15,000 years | Ghosts in the corridors, whales from everywhere, instruments that drift | A shield held near the sun, like an umbrella: under an hour's notice | Atl 3.12 |
+| A moon that falls | A jolt, a window that cracks, doors on the void | To leave in the last shuttle and glide | Atl 3.16 |
+| Creatures in the air shafts | Slime, an open cocoon; the detector shows one, then it is behind | The belly is soft; do not split up | Atl 3.19 |
+| A crystal on a trunk | It glows, and draws the hand | It passes by touch, then through the lamps: the same bad dream for all, with a friend's face in it. To sleep nowhere near a wire; to take it home, where the trees light up to greet it | Atl 4.04 |
+| Everyone forgets | A headache, then names go, six hours later | A common weed's sap; notes on one's arm, a photograph with a word on it. Whoever had it as a child is safe | Atl 4.06 |
+| The thing under the soil | The ground stirs in a line | It follows warmth: a fire drawn aside; a spear; then it is dinner | Atl 4.07 |
+| Small darts in a ruin | A growl said to be a beast's | They spare whoever has the Ancients' blood, for it was a place to train in; a pendant laid in its place | Atl 4.14 |
+| Ground over old works | A field left fallow, four tremors a day | A rope with knots, a hook, somebody who knows one went | Atl 4.16 |
+| A storm of sand in the city's square | Wind under the door | Walk straight, four hundred metres, a friend's voice on the radio; cloth over one's mouth | Atl 4.20 |
+| The valley has flooded | Water at the gate's rim | To sit on top of the ring, and call through it | Atl 5.06 |
+| Mist that puts out lamps and radio | It comes out of a well | Chemical sticks still shine. What is in it is blind, and hunts by ear: speak low; the one who shouts is taken. A noise let down the well on a rope draws them | Atl 5.07 |
+| A trail laid for one | Tracks a shade too clear | A pit with spikes, a log that swings: to go beside the trail | Atl 5.09 |
+| A body in the grass by a path | It does not move | It is a trap: smoke, then shots | Atl 5.03 |
+| A machine that takes heat away | Breath that shows, indoors | Bolts of cold that freeze a man in the act; then the cold air let out makes whirlwinds over the desert | Atl 5.16 |
+| Berries at a feast | Small, green, with purple specks | One's tongue goes numb | Atl 5.15 |
 | A creature let in by our own cloaks | A harmless animal turned savage | To stop using them; to lure it, never to crawl after it at night | 10.05 |
 
 - **A probe's word is only good for its moment**: calm before the ash (1.17), a whole DHD that was broken (1.11), black pictures because the lamps broke (1.05) or the place is unlit (1.22).
@@ -118,6 +140,10 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The worlds one by one: [03]
 - **A room with furniture, in a cave**: torches that light by themselves, a table, a machine in the wall, a man standing asleep in the ice for a thousand years (10.11).
 - **Nine stones in a grid**: three are known, and their edges show where the grid lies, so the other places are worked out on the map and dug. The signs on them look like an address and are not; drawn as lines over a painted wall, they cross where the last
   stone is hidden. It ends with a pedestal: the nine set so that every line adds up to fifteen, or whoever lays his hands on it dies (Atl 1.16).
+- **A room on metal legs over an abyss**, part of a mine nobody works: one door opens on nothing, where a walkway fell, the other asks for a number in a script one half knows. Each tremor tilts it a little more. The way out is a gallery ten feet off, seen only when one hangs
+  over the drop (Atl 4.16).
+- **The works under the village**: twelve pods counted, and then a second room. A gallery comes up in the village's own well (Atl 5.07).
+- **The shrine behind the waterfall**: one day of clear mind for the old who forget, and then death. Peoples all over that galaxy know of it, and why it works nobody does: it is a stone with rays in it (Atl 5.06).
 
 ## Creatures
 
@@ -141,3 +167,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The worlds one by one: [03]
 - **The Unas at home**: nobody sees them from the air; bones on a rock, howls for a dead one, then thousands standing along the ridge (7.07).
 - **Light insects** that come out of small smoking mounds, and swarm to whoever eats; one can lure them, and hide behind them or mark somebody with them (Atl 1.12).
 - **A bug as big as a hand** in a web between two trees: it holds on by the neck, and lets go only of the dead (Atl 1.04).
+- **The great whale of the city's sea**, six or eight times a small ship: its call goes through the hull; it came for a sunk ship's signal and swam round it, which is how the ship was found (Atl 2.14).
+- **The beast of the village**: a girl of the enemy's kind, brought up by a healer in a mine, who cannot help it. The children tell of two heads (Atl 2.07).
+- **The whales that remember**: the length of a football field. They keep the pictures of a disaster from one to the next since the Ancients' time, and send them to whoever is near; people see ghosts and bleed from the nose. They came by hundreds to shelter under the
+  city (Atl 3.12).
+- **The blind things in the mist**: they breathe it out of their own necks, move by jerks, and hear everything (Atl 5.07).
+- **A beast nobody sees well**: hair, arms, a beak, a shriek, a leap (Atl 5.05).
