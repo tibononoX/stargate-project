@@ -15,7 +15,7 @@ Works out how the water round the eye runs: waves that break on a beach, run up 
 
 **Door**: `Ran::beat` (`world::moment::ran`: the sea's waves, the eye's chart and way, how high it is, whether it is under water, the planet's round and pull, the seconds since; out: `Ask`, told with the moment), `draw::ran::Ran` (held with the waves: `told`, `beat`, `again` for a timing), `ranAt_` and `ranLeans_` (a place off the eye; out: how high it stands, how deep, how white, how much of the ruled waves is kept there).
 
-Door sum: `cc2b620e`
+Door sum: `d4278246`
 
 ## In and out
 
@@ -37,7 +37,7 @@ Its reach, its steps, how deep it holds: the constants of `moment/ran.rs`. Where
 
 - Ten minutes over hollows and islets, not a millimetre: `still_water_stays_still`. None made or lost: `no_water_is_made_or_lost`.
 - A front runs as fast and stands as high as Stoker's: `a_front_runs_as_a_real_one` (2 % slower, 1 % lower).
-- The sea's waves come in as high as they should, little goes back, they run up the sand: `the_sea_s_waves_come_in`.
+- The sea's waves come in as high as they should, little goes back, they run up the sand: `the_sea_s_waves_come_in`. Over a reef's steep edge, handed over across a few points at the least, with no teeth: `a_reef_s_edge_has_no_teeth`.
 - It follows the eye by whole points, and no wave outruns its step: `it_follows_the_eye_by_whole_points`, `a_step_is_short_enough_on_any_world`.
 
 ## Why so
@@ -50,4 +50,4 @@ A hard line between the two waters was the plan's largest risk. Handed over this
 
 ## State
 
-The try: one beach and its reef looked at from 1.7, 8 and 40 m, a calm shore, a lake. It runs up a beach some half as far as measured ones have it. Nothing that stands or moves in it presses it yet: no legs, no stone, no jumper.
+The try: one beach and its reef looked at from 1.7, 8 and 40 m, a calm shore, a lake. Waves reach the sand 0.60 m high for 0.64, and run up it some 60 % as far as measured ones. Nothing that stands or moves in it presses it yet: no legs, no stone, no jumper.

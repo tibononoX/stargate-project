@@ -100,6 +100,46 @@ fn sea(time: f64) -> Waves {
     let chart = Chart::default();
     Waves::told_outright(raising, Body { radius: 6e6, pull: PULL, push: 1.0, seed: 3 }, &chart, chart.way([0.0; 2], 6e6), time)
 }
+/// A reef's edge, as steep as a roof and aslant of its points: the waves come in over it with no teeth. (Handed over by depth alone, within a point or two, it was all teeth.)
+#[test]
+fn a_reef_s_edge_has_no_teeth() {
+    let Some(card) = common::card(false) else { return };
+    let (c, s) = (0.35f64.cos(), 0.35f64.sin());
+    let beds = all(|x, z| [(1.0 - (x * c + z * s)).clamp(0.9, 12.0) as f32, 0.0]);
+    let water: Vec<[f32; 4]> = beds.iter().map(|b| [b[0].clamp(0.0, 4.0), 0.0, 0.0, 0.0]).collect();
+    let teeth = |wide: bool| {
+        let mut asks = ask(5);
+        asks.joined(sea(100.0).high_there());
+        if !wide {
+            asks.loses[2] = 0.0;
+        }
+        let waves = |k: usize| {
+            let w = sea(100.0 + k as f64 * 5.0 * STEP);
+            (w.ask, w.told)
+        };
+        let (mut rough, mut high, mut sum) = (0.0, 0.0, 0.0);
+        asked(&card.device, &card.queue, &beds, &water, (0..400).map(|k| (asks, waves(k))), 20, |k, now| {
+            if k < 100 {
+                return;
+            }
+            let over = |x: usize, z: usize| f64::from(now[z * SIDE + x][0]) - f64::from(water[z * SIDE + x][0]);
+            for z in SIDE / 2 - 80..SIDE / 2 + 80 {
+                for x in (0..SIDE).filter(|x| (-4.0..2.0).contains(&(off(*x) * c + off(z) * s))) {
+                    // (What goes up and down from one point to the next along the edge, beside all that stands there.)
+                    rough += (over(x, z - 1) - 2.0 * over(x, z) + over(x, z + 1)).powi(2) / 16.0;
+                    high += over(x, z).powi(2);
+                    sum += 1.0;
+                }
+            }
+        })
+        .expect("asked");
+        ((rough / sum).sqrt(), (high / sum).sqrt())
+    };
+    let ([was, high_was], [is, high]) = (<[f64; 2]>::from(teeth(false)), <[f64; 2]>::from(teeth(true)));
+    println!("teeth of {:.1} mm on waves of {:.0} by depth alone, {:.1} on {:.0} as it is", 1000.0 * was, 1000.0 * high_was, 1000.0 * is, 1000.0 * high);
+    assert!(is / high < 0.02 && is < 0.5 * was, "{is} on {high}, {was} on {high_was}");
+}
+
 /// The sea's waves over a bed that rises to a beach, handed over where the game does: they then stand as high as they should in water so deep (Green 1838; no higher than breaking lets
 /// them, Thornton and Guza 1983), little goes back to the deep, and they run up the sand and down again.
 #[test]

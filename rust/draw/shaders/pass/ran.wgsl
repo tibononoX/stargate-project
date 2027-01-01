@@ -36,9 +36,21 @@ fn ranRim_(c: vec2i) -> f32 {
   let off: vec2i = abs(c - ranAsk_.first.xy - RAN_SIDE_ / 2);
   return smoothstep(100.0, RAN_REACH_, RAN_APART_ * f32(max(off.x, off.y)));
 }
+// How deep a point beside it lies; as deep as itself where nothing is known of it.
+fn ranDeepBy_(c: vec2i, deep: f32) -> f32 {
+  let bed: vec2f = ranBedOf_(c);
+  return select(deep, bed.x, ranKnown_(bed));
+}
 fn ranKeep_(c: vec2i, bed: vec2f) -> f32 {
   if (!ranKnown_(bed)) { return 1.0; }
-  return 1.0 - (1.0 - smoothstep(ranAsk_.comes.z, ranAsk_.comes.w, bed.x)) * (1.0 - ranRim_(c));
+  let middle: f32 = 0.5 * (ranAsk_.comes.z + ranAsk_.comes.w);
+  var half_: f32 = 0.5 * (ranAsk_.comes.w - ranAsk_.comes.z);
+  // (Never over less than a few of its points, however steeply its bed falls: a reef's edge was all teeth.)
+  if (ranAsk_.loses.z > 0.0 && abs(bed.x - middle) < half_ + 4.0) {
+    let falls: vec2f = vec2f(ranDeepBy_(c + vec2i(2, 0), bed.x) - ranDeepBy_(c - vec2i(2, 0), bed.x), ranDeepBy_(c + vec2i(0, 2), bed.x) - ranDeepBy_(c - vec2i(0, 2), bed.x));
+    half_ = max(half_, min(length(falls) / (4.0 * RAN_APART_), 2.0) * ranAsk_.loses.z);
+  }
+  return 1.0 - (1.0 - smoothstep(middle - half_, middle + half_, bed.x)) * (1.0 - ranRim_(c));
 }
 // How high the ruled waves long enough for its points stand there, m: those of their first two pictures.
 fn ranRuled_(c: vec2i, bed: vec2f) -> f32 {

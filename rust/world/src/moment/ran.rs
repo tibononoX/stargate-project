@@ -23,6 +23,8 @@ const MOST: u32 = 3;
 const BACK: f64 = 1.0 / 90.0;
 const SINKS: f64 = 0.001;
 const LINGERS: f64 = 4.0;
+/// Its waves are handed over no nearer than this to where they are half its own, m: a few of its points, for a reef's edge.
+const OVER: f32 = 1.25;
 
 /// `RanAsk_` (draw/shaders/ran.wgsl).
 #[repr(C)]
@@ -39,7 +41,7 @@ pub struct Ask {
     pub step: [f32; 4],
     /// The way the waves come in; over which depths they become its own, m.
     pub comes: [f32; 4],
-    /// How much of it goes back to its level in a step; how much sinks into dry ground, m; free.
+    /// How much of it goes back to its level in a step; how much sinks into dry ground, m; over how far either side its waves are handed over at the least, m; free.
     pub loses: [f32; 4],
     /// How many steps this frame.
     pub steps: [u32; 4],
@@ -54,6 +56,7 @@ impl Ask {
     /// run as over the deep and its own as the shallows let them: handed over on a long one, they come in out of step with themselves, and lower.
     pub fn joined(&mut self, tall: f64) {
         let deepest = f64::from(self.step[2]);
+        self.loses[2] = OVER;
         (self.comes[2], self.comes[3]) = ((1.6 * tall).clamp(0.15 * deepest, 0.6 * deepest) as f32, (2.1 * tall).clamp(0.25 * deepest, 0.8 * deepest) as f32);
     }
 }
