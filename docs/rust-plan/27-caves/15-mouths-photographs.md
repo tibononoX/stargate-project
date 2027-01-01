@@ -59,6 +59,8 @@ A hillside's mouth is the same shape now (M7): a hollow that goes in level and w
 - **No bog's pool painted on its ramp** (`cave_mouth.wgsl`).
 - **M6 done, ticket 298**: the land that stands behind an opening is drawn there (`cavePack`, [as built](../../../rust/docs/systems/caves-made.md)).
 
+**Checked**: in an open copy, four mouths from over, before, on the lip and within; the shapes', the worlds' and the drawing's tests, a landing, the globe, the ball. **Its timing** (before a mouth, in its bowl, inside) waits in line: told here once it has run.
+
 **Put off**: M5, plants down to the lip and on the bowl's earth: its ground is painted as the land's and nothing stands on it.
 
 
