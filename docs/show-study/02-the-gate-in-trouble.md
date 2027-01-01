@@ -26,6 +26,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The gate at work: [01](01-t
 | The gate stands in the land of those who deny it exists | Lights in the night, small craft, a field round the camp | A young digger of the same people | 3.19 |
 | The last symbol will not hold | It fails at the seventh, for any address | Somewhere on the same world another gate is open; or the world one calls is caught in its own time | 4.06, 4.07 |
 | A gate that will not shut | Past its 38 minutes, for days. Something at the far side feeds it: a beam sent by a probe's own radio, or a world on fire | The far side is given what it wants; or the fire burns out | 4.07, 4.15 |
+| A bomber crashes on the far DHD while one is inside | At home, an error at each symbol | The gate is not used, whatever it costs, until a DHD without its master crystal is joined to it: the surface comes up with no burst, and he walks out. That DHD is lost | 5.14 |
+| A gate kept by two hidden cannons | Silence from the team | A small aircraft marks them, and two missiles go through | 5.20 |
 
 ## Buried, shut and destroyed
 
@@ -76,6 +78,11 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The gate at work: [01](01-t
 - **A small submarine sent through** to a world that is all sea. The open surface holds the water back (4.07).
 - **A note thrown through at the hour of a flare**, to oneself, years before: one line and a stain of blood (4.16).
 - **The day that begins again**: a machine ties fourteen gates together and turns ten hours round and round. Outside, three months go by (4.06).
+- **A gate made at home out of kitchen things**: small, for one person, for one address, once; then it burns out (5.03).
+- **Laid flat under a hovering harvester**, which pours a whole harvest down into it (5.10).
+- **Cut in the right second**, so that what is inside stays inside a sun (5.05).
+- **Given false addresses on purpose**, the first being a black hole's (5.10).
+- **Dialled in by the enemy to keep everyone there**, while his ships come (5.15).
 
 ## Where the episodes disagree
 

@@ -18,6 +18,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Who ruled what, era by era:
 - **They are some dozens of lords** over thousands of their kind (3.02). One lived among us, as the head of a small sect, in a big house with tunnels (3.02).
 - **They are afraid of one place**, and forbid its name (3.20).
 - **They meet where no weapon can be carried**, and a prisoner is the gift one brings (4.14). One believed dead comes out of a jar, and is not out of date for long (4.13).
+- **Seven at one table, and who has wronged whom**: gifts that burst, a treaty broken at its own feast, a servant who chats to learn. They vote (5.15, 5.16). Their servants hear all, since nobody looks at a servant.
+- **One who was cast out a thousand years ago comes back**, and even they fear him (5.16, 5.22).
 
 ## The Jaffa
 
@@ -25,6 +27,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Who ruled what, era by era:
 - **A master** teaches the young; many doubt in silence (1.12). **A traitor's** house is burnt and marked, his family put out of the town (1.12).
 - They carry a sign on the forehead, one in gold for the first among them. They pass the alarm by horn (1.12).
 - **Some can hear what they carry**, in a deep sleep near death: a doubtful news, and dear (4.04). **Their secret camp is a place of tents**, and someone in it talks (4.14).
+- **A refuge called Sanctuary**, men of many lords who were enemies. They want food and what they call true weapons, and laugh at ours until a rope is cut at seventy paces (5.18).
+- **Whoever wishes to lead can be challenged**, to the death (5.18). The chief who asked for one more sacrifice was himself a lord in disguise.
 
 ## Those who are stronger than both
 
@@ -46,6 +50,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Who ruled what, era by era:
 | The Aschen | A rich people, calm, without humour | They give everything and ask nothing; ten years later one sees what it was for | 4.16 |
 | A people of signals | A ruin that is not one | They take our probe for an attack, and answer | 4.20 |
 | The water | A whole sea | It wants its own back, and then lets go | 4.07 |
+| The one on the mountain of ruins | One of those who have gone beyond, punished to stay near what she taught a people | She helps too much, and the others come as a storm | 5.03 |
+| The Asgard | Fewer and weaker than they say: each is a copy of a copy, for a thousand years | An ancestor in the ice, and time | 5.22 |
 
 ## People taken from Earth
 
@@ -73,6 +79,11 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Who ruled what, era by era:
 | The Enkarans | Not told | They can live under one kind of sky alone | To keep the new home | 4.09 |
 | The dome | Not told | Below, people who are proud to serve and were given false names | To keep warm, and nobody to know at what price | 4.10 |
 | Juna | Not told | They buried nothing of what they were told to bury | Never to be freed again | 4.21 |
+| K'Tau | The north | They feed their gods' gate with fruit, and split in two when the sky reddens | To be forgiven | 5.05 |
+| The slaves' market | Not told | Once slaves of lord and beast, now masters | To sell | 5.07 |
+| Volia | Celts | Farmers who do not know they once had cities | More land, more harvest | 5.10 |
+| Latona | Not told | No money, no locks, no weapon; a guardian nobody has looked at in three centuries | To be left to think | 5.20 |
+| Kelowna | Not told | One of three great powers, each afraid | To be first | 5.21 |
 
 ## How a meeting goes
 

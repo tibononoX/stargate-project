@@ -31,6 +31,11 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Every way an address is fou
 | A great list left by the Ancients, tried one by one | 4.07, 4.20 |
 | From a ship that has looked at millions of worlds: it knows the lost home of a people, which has no gate | 4.09 |
 | Asked for in trade, against metals | 4.10 |
+| Read from a film of the DHD: which signs were lit as the thieves dialled | 5.07 |
+| Handed down in a few families, and sold dearly; a man had pressed signs at random for hours, in vain | 5.07 |
+| On a tablet dug out on Earth | 5.08 |
+| **Worked out from a gate without a DHD**: its owners' world is within 300 light years, so one of five | 5.10 |
+| Kept as a souvenir on a list of thieves | 5.20 |
 
 ## Stolen, hidden, lost
 
@@ -46,6 +51,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Every way an address is fou
 | The gate knocked flat and covered: the address is right, and nothing answers for months | 3.17 |
 | Struck off the list because of a note in one's own hand: never go there | 4.16 |
 | Locked for the sake of those who live there | 4.20 |
+| Given wrong on purpose | 5.10 |
+| The gate itself destroyed, and its world with it | 5.09 |
 
 ## What it means
 

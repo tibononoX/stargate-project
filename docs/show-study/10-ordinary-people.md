@@ -11,6 +11,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 - Set out tables for a feast, cut hay, fish from a boat, brew their own drink, make nails again one by one after the fire (3.17).
 - Dig in the evenings for a past that is forbidden (3.19). Learn, for twelve years, on behalf of everyone (3.05).
 - Keep a furnace by shifts and be proud of the number on the wall (4.10). Build a town out of tents by a lake, and give a stranger the first bread of it (4.09).
+- Bring baskets to the foot of the gate (5.05). Plough round a piece of iron that has always been there (5.10). Keep a flame, and watch that it burns (5.20).
 
 ## What they need and fear
 
@@ -32,6 +33,11 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 | Settlers with weak eyes | This sky and no other | To be moved once more | 4.09 |
 | A boy alone | Somebody to play with | To say what he did | 4.18 |
 | The freed | To be left in peace | Those who freed them | 4.21 |
+| A village under a red sun | To know if the gods are angry | To leave is to have lost faith | 5.05 |
+| A trader in beasts | One more address; he has one, dearly bought | That others hear of it | 5.07 |
+| A farmer | A bigger field | | 5.10 |
+| Runaways | Food, medicine, weapons they know | To be found | 5.18 |
+| An adviser with a conscience | That the truth is told of a dead man | His own rulers | 5.21 |
 
 ## What they ask of a stranger
 
@@ -49,6 +55,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 - From a house at dawn, a speech to a few; most leave, some stay (3.01). Through an old tale of the temple guards (3.20).
 - The fall of a god does not bring joy at first: one fears the heir (3.01).
 - By a voice on the radio, then a picture, before anybody passes (4.02). By a captive's tale, and by one who carries a friend's code (4.04, 4.14).
+- **In certain families**, from father to son, as a secret worth a fortune (5.07). By an old newspaper nobody can read to the end (5.10). By the silence of a team that is late (5.20).
 
 ## How trust is won
 
@@ -67,6 +74,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 | Learning their words one at a time, food shared, a wound tended | 4.08 |
 | Giving back what one has taken, before asking | 4.07 |
 | A present for a birthday | 4.18 |
+| Telling them one is no god, even when it costs; some believe it, some will not | 5.05 |
+| Taking the harm oneself | 5.21 |
+| Letting a prisoner go home with the truth | 5.18 |
 
 ## How it is lost
 
@@ -77,3 +87,4 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 - Stealing from friends, even for a good cause: three peoples were ready to shut the door the same week (3.18).
 - Saving one person, and leaving the others to pay for it (3.08). Being the proof that an officer is wrong (3.19).
 - Freeing them and going home (4.21). Not answering a plain question (4.02). Losing friends' men in a friend's war (4.05).
+- Helping by force those who would rather pray (5.05). Buying one slave, and haggling (5.07). Taking a guardian apart by night, after giving one's word (5.20).

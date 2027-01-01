@@ -34,6 +34,15 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 | A pod under a clearing | Deserters | Where nobody digs | One forgot; the others kept it from them | A rim one trips on | 4.11 |
 | A palace by the sea | A lord, for pleasure | The finest beach | His guests stopped eating; empty for centuries | A room with a light, graves on the sand | 4.18 |
 | A pyramid by a village | One lord, then his rival | Rings at its tip | Freed, then punished for it | A line of stones, closed faces | 4.21 |
+| A cavern with a gun | A people taught by one from above | Open to the sky they feared | They used it; the ones above ended them in a day | A pillar that boasts of the victory, and stops | 5.03 |
+| A church with a stone that lifts | The Asgard, for a village | Where people already pray | A recorded god, until someone touches what is behind him | A narrow stair of light, a cave | 5.05 |
+| A laboratory under a dead fire | A lord | Near a village whose children fall ill | They were sent alone to the woods, and came back healed: that was her trial | A green hand, a table of crystals | 5.06 |
+| A stepped temple | A god's own priests, to keep him in | Far from water | They locked him up with a beast; a team of ours let them out | A maze, a stone coffin cut open, a cigarette packet | 5.08 |
+| A city under a field | Its own people | | Killed by a present, 200 years ago; nobody was told | Streets in a cavern, a headline with one word nobody can read | 5.10 |
+| A camp called Sanctuary | Runaways | Nobody's world | Betrayed by their chief, bombed | Tents | 5.18 |
+| A ruined city with a sleeper | Her father | | Her toys killed everyone | A body under a thin cloth, a faint trace of power | 5.19 |
+| A guardian's cave | The forebears, 300 years ago | Near the city, off the road | Its keeper was killed in the night by thieves | Pillars that sing, a wall of force | 5.20 |
+| A temple with a deadly ore | A lord | The ore | He blew up half a land, 10,000 years ago; now they dig it out | Writing nobody heeds | 5.21 |
 
 ## What makes them good
 

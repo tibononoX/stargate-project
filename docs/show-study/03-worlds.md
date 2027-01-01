@@ -69,6 +69,21 @@ Where: what the gate stands in. First: what the team notices on stepping out. Th
 | A world of signals 4.20 | A platform | A ruined city of no known make | Seen for a minute, by the probe alone | Our own radio, for them |
 | Juna 4.21 | By a line of great stones | Quiet woods, then frightened people | A village, a pyramid | The master who came back |
 | Vorash 4.22 | In the dunes | Sand, and nothing else | A desert without water, tunnels below | Gone, with its sun |
+| Velona 5.03 | Among ruins 3,000 years old | A pillar of writing | A cavern open to the sky, a great weapon pointing out of it | Those above, who watch who touches it |
+| P7S-441 5.04 | Woods and hills | A wreck, and a horn | Old stones on a height | One does not know whom one has with one |
+| K'Tau 5.05 | Steps at a village's edge | Baskets of fruit for the gods, runes on a stone | Hard bright light, fields; a hall like a church | The sun, which turns the whole sky red in a day |
+| Hanka 5.06 | As in 1.15, four years after | Nobody | A wood, an old fire, a green hand shining on a tree | Who waits below |
+| The slaves' market 5.07 | In a wood, 3 km from the town | Carts of hay | A hill over barns, cages, a mill | Their law: who steals a beast dies |
+| P2X-338 5.08 | In a desert | Stepped temple, the only shade | 57 °C in that shade | The door that shuts behind one, and what is hungry |
+| Tollana 5.09 | As in 3.15 | A funeral | Houses that greet one | What they were made to promise |
+| Volia 5.10 | A dirt road between green fields | A machine as large as a hill, hanging over the crop | Two suns, one of them made; two harvests a year | A gift |
+| P3X-116 5.14 | Open ground by a wood | Two gliders | Woods | A bomber that falls on the gate |
+| Revanna 5.15 | Grass and woods | A friend waiting | All is below, in grown tunnels | Bombs from above; then soldiers in the passages |
+| Cal Mah 5.18 | A clearing, steps | People training, a path lined with cheers | Tents, baskets, a ring for fights | The chief they love |
+| The toy maker's world 5.19 | In ruins | One great building still standing | Overgrown, and not one body | The one who sleeps there |
+| Latona 5.20 | Woods | Cannons under branches | A main road, a city on a plain, a cave behind fallen trees | Invaders, and a guardian that does not answer |
+| Kelowna 5.21 | Dug up, in a laboratory | Glass, lamps red then blue | A capital as ours in the 1940s; a buried temple | What they build for fear of their neighbours |
+| The hidden laboratory 5.22 | No gate | Air as thick as soup, 215 °C | Rooms hundreds of metres down; one is brought there by a light | Who listens from orbit |
 
 ## What they have in common
 
