@@ -21,8 +21,8 @@ pub(crate) fn block(device: &wgpu::Device, queue: &crate::writes::Queue, label: 
     crate::pictures::laid(device, queue, &d, &bytes).create_view(&Default::default())
 }
 
-/// The soft noise what lies on metal goes by (`forms::soft`, `noised.wgsl`): its name in the shaders; till it is given, one point of it, level.
-pub const SOFT: &str = "u_soft";
+use crate::ship::SOFT;
+/// The soft noise till it is given: one point of it, level.
 pub(crate) const LEVEL: [u8; 4] = [128; 4];
 
 /// The rocks' grain on the card, made on any thread that has it: each block with its smaller ones, the first `side` a side; and the soft noise, as the same.

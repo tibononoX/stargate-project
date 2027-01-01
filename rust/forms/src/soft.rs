@@ -1,7 +1,5 @@
 //! The soft noise what lies on metal goes by (`draw/shaders/noised.wgsl`, `roundNoise_`: each corner of its cells a slope of its own), worked out once for every world and kept in a block the card
 //! reads, for its finer sizes: one read in place of some hundred and fifty sums, and made smaller as it is farther, so that nothing of it glitters. It goes on seamlessly past its sides.
-use std::sync::OnceLock;
-
 use crate::rocks::grain::smaller;
 
 /// How many of its cells a side of the block has; how many numbers each way a cell.
@@ -54,16 +52,13 @@ fn block() -> Vec<u8> {
     }
     out
 }
-/// The block with its smaller ones, four bytes a place: how it slopes along x, y and z, how high it is. Worked out by the first that asks.
-pub fn blocks() -> &'static [Vec<u8>] {
-    static MADE: OnceLock<Vec<Vec<u8>>> = OnceLock::new();
-    MADE.get_or_init(|| {
-        let mut sizes = vec![block()];
-        while sizes.len() < SIZES {
-            sizes.push(smaller(&sizes[sizes.len() - 1], SIDE >> (sizes.len() - 1)));
-        }
-        sizes
-    })
+/// The block with its smaller ones, four bytes a place: how it slopes along x, y and z, how high it is. (A job's thread's work: some seven million corners.)
+pub fn blocks() -> Vec<Vec<u8>> {
+    let mut sizes = vec![block()];
+    while sizes.len() < SIZES {
+        sizes.push(smaller(&sizes[sizes.len() - 1], SIDE >> (sizes.len() - 1)));
+    }
+    sizes
 }
 
 #[cfg(test)]
