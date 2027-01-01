@@ -9,6 +9,7 @@ use core::f64::consts::TAU;
 
 use base::sums::{acos, cos, length, sin, smooth};
 use forms::caves::halls::Halls;
+use forms::caves::mouths::ROCK;
 use forms::caves::sheets::{Cave, Hollowed};
 use forms::caves::tube::{Mouth, Tube};
 use rules::environment::{Rock, rock_of};
@@ -30,7 +31,9 @@ const TRIES: usize = 8;
 /// The land over its roof at the least, m, but by its mouth.
 pub const OVER: f64 = 2.0;
 /// From this rise over run on, 15 degrees, one walks in from the hillside; on flatter land its roof fell in.
-const STEEP: f64 = 0.268;
+const STEEP: f64 = 0.33;
+/// A hillside's face of rock is so far in, m.
+const FACE: [usize; 2] = [5, 20];
 /// Nobody walks up to a mouth in a slope steeper than this, 38 degrees.
 const CLIFF: f64 = 0.78;
 /// How far it stays from the gate, and from a river's water, m; how high its floor is over the sea.
@@ -155,9 +158,13 @@ pub fn cave_of(p: &Placed, cell: Cell, ground: &mut Ground, own: &mut Own) -> Op
         let (mouth, [x, z]) = if steep >= STEEP {
             // (Into the hill, within half a turn's seventh of straight up it.)
             let (a, [x, z]) = (0.9 * (turn - 0.5), leans.map(|l| l / steep));
-            (Mouth::Hillside, [x * cos(a) - z * sin(a), x * sin(a) + z * cos(a)])
+            let to = [x * cos(a) - z * sin(a), x * sin(a) + z * cos(a)];
+            // (Where the hill has risen over its roof.)
+            let rises = if lava { Tube::high_of(seed, pull) } else { Halls::high_of(seed) } + ROCK;
+            let face = (FACE[0]..=FACE[1]).map(|s| s as f64).find(|s| bed(to.map(|v| v * s)) - here.bed > rises)?;
+            (Mouth::Hillside { face }, to)
         } else {
-            let deep = 1.3 * if lava { Tube::high_of(seed, pull) } else { Halls::high_of(seed) } + OVER + 5.0 * over * over;
+            let deep = 1.15 * if lava { Tube::high_of(seed, pull) } else { Halls::high_of(seed) } + OVER + 0.3 + 1.5 * over * over;
             (Mouth::Fallen { deep }, [sin(TAU * turn), cos(TAU * turn)])
         };
         let [right, _, back] = flat.turn;
@@ -180,10 +187,7 @@ pub fn cave_of(p: &Placed, cell: Cell, ground: &mut Ground, own: &mut Own) -> Op
 impl Site {
     /// How far in the land may lie open or thin over it, m: its ramp; or, from a hillside, till the hill has risen over its roof.
     pub fn open(&self) -> f64 {
-        match self.cave.mouth() {
-            Mouth::Hillside => 4.0 * (self.cave.high() + OVER),
-            Mouth::Fallen { .. } => self.cave.mouth().ramp(),
-        }
+        self.cave.mouth().ramp() + 3.0
     }
     /// How far from its mouth the land may be open, m.
     pub fn reach(&self) -> f64 {

@@ -93,7 +93,7 @@ fn a_world_s_caves_fit_its_land() {
             let site = cave_of(&p, squares[k], &mut ground, &mut own)?;
             assert!(cave_of(&p, squares[k], &mut Ground::new(p.mapped.map.size), &mut Own::default()).as_ref() == Some(&site), "{seed}: another's cave is another");
             assert_eq!(wrong(&p, &site, &mut ground, &mut own), None, "{seed}: {:?}", site.cell);
-            Some(site.cave.mouth() != Mouth::Hillside)
+            Some(!matches!(site.cave.mouth(), Mouth::Hillside { .. }))
         });
         let here = found.iter().flatten().count();
         println!("{seed}: {} squares, {here} caves", squares.len());

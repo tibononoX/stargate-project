@@ -15,7 +15,7 @@ const DEEP: f64 = 60.0;
 /// A cave of each seed, limestone's and lava's by turns; from a hillside, or where its roof fell in.
 fn caves(many: u32) -> impl Iterator<Item = (u32, bool, Box<dyn Hollowed>)> {
     (0..many).map(|seed| {
-        let mouth = if seed % 3 == 0 { Mouth::Fallen { deep: 7.0 + f64::from(seed % 5) } } else { Mouth::Hillside };
+        let mouth = if seed % 3 == 0 { Mouth::Fallen { deep: 7.0 + f64::from(seed % 5) } } else { Mouth::Hillside { face: 11.0 } };
         let lava = seed % 2 == 1;
         (seed, lava, if lava { Box::new(Tube::new(seed, 9.81, mouth)) as Box<dyn Hollowed> } else { Box::new(Halls::new(seed, 9.81, mouth, 0.8)) })
     })

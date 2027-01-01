@@ -287,7 +287,7 @@ mod tests {
     /// A wet cave drips while one is in it, a few drops a second at the most, each on its floor or on what rose there; none is heard from outside.
     #[test]
     fn a_wet_cave_drips() {
-        let cave = Kind::Limestone(Halls::new(5, 9.81, Mouth::Hillside, 1.0));
+        let cave = Kind::Limestone(Halls::new(5, 9.81, Mouth::Hillside { face: 11.0 }, 1.0));
         let long = cave.line().long();
         let mut hollows = Hollows::default();
         let site = Arc::new(Site { cell: Cell { face: 0, i: 0, j: 0 }, chart: Chart::default(), high: 0.0, cave });

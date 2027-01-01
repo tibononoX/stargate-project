@@ -76,25 +76,29 @@ fn puts(f: &mut Flown, to: Option<(Craft, usize)>, frames: u32) -> Poll<Result<S
     }
     Poll::Ready(Ok(PUT.into()))
 }
-/// On foot in the nearest cave drawn, so far in, m, looking on along it.
+/// On foot in the nearest cave drawn, so far in, m, looking on along it; under 0, so far before it, on the land.
 fn in_the_cave(f: &mut Flown, far: f64) -> Result<String, String> {
     let (chart, r) = (f.over.under.chart, f.over.radius());
     let [ex, ez] = chart.flat(f.at.up, r);
     let off = |at: [f64; 3]| length([at[0] - ex, at[2] - ez]);
     let (site, [right, back], at) = f.caved.laid_near(&chart, r).min_by(|a, b| off(a.2).total_cmp(&off(b.2))).ok_or("no cave is drawn near here: a `spot` by its mouth first")?;
     let line = site.cave.line();
-    let floor = site.cave.here([far, 0.0]).ok_or(format!("there is only rock so far in: it is {:.0} m long", line.long()))?.floor;
     let on = |s: f64| {
         let [x, z] = line.place([s, 0.0]);
         [at[0] + right[0] * x + back[0] * z, at[2] + right[2] * x + back[2] * z]
     };
     let ([x, z], [a, b]) = (on(far), on(far + 2.0));
+    let y = if far < 0.0 {
+        f.made.squares().and_then(|s| f.over.under.bed(chart.way([x, z], r), s, f64::INFINITY)).ok_or("the land there is not made yet: `wait settled`")?
+    } else {
+        at[1] + site.cave.here([far, 0.0]).ok_or(format!("there is only rock so far in: it is {:.0} m long", line.long()))?.floor
+    };
     let facing = (a - x).atan2(b - z);
     up(f);
     if !f.walks {
         f.walk();
     }
-    f.walking.stands_at([x, at[1] + floor, z], facing);
+    f.walking.stands_at([x, y, z], facing);
     let ([x, y, z], [wx, wy, wz]) = f.walking.stood_eye(None, facing);
     f.at = At { up: chart.way([x, z], r), y, yaw: (-wx).atan2(-wz), pitch: (-wy).clamp(-1.0, 1.0).asin(), roll: 0.0 };
     Ok(format!("{far:.0} m into a cave {:.0} m long, {PUT}", line.long()))

@@ -123,6 +123,8 @@ pub trait Hollowed {
     fn half(&self) -> f64;
     fn high(&self) -> f64;
     fn half_at(&self, s: f64) -> f64;
+    /// How far along its mouth's face of rock is, m: open to the sky before it.
+    fn face(&self) -> f64;
     /// How far from its middle line it goes at the most so far along, its mouth's sides with it; the same of all of it.
     fn wide_at(&self, s: f64) -> f64 {
         self.half_at(s) + super::mouths::spreads(self, s)

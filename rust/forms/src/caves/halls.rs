@@ -80,6 +80,7 @@ pub struct Halls {
     pub high: f64,
     pub blocks: Vec<Block>,
     pub drips: Vec<Drip>,
+    face: f64,
     own: u32,
     halls: Vec<Hall>,
     /// Where its floor goes down: from, to, by how much.
@@ -151,7 +152,7 @@ impl Halls {
         let line = Line::bent(end + tail, &bends);
         let trench = (r.share() < CUT).then(|| [within(r, TRENCH[0]).min(half * 0.7), within(r, TRENCH[1])]);
         let low = (r.share() < LOW_IN).then(|| [start + way * mix(0.5, 0.85, r.share()), within(r, LOW)]);
-        let mut cave = Halls { line, mouth, half, high, blocks: Vec::new(), drips: Vec::new(), own: seed, halls, falls, trench, low, hole: None };
+        let mut cave = Halls { line, mouth, half, high, blocks: Vec::new(), drips: Vec::new(), face: mouths::face(mouth, high), own: seed, halls, falls, trench, low, hole: None };
         cave.blocks = cave.strewn(r);
         cave.drips = cave.dripped(r, drips);
         cave
@@ -298,7 +299,11 @@ impl Hollowed for Halls {
         let shut = if self.line.long() - last.at - last.long < 10.0 { mix(1.0, SHUT, smooth(0.0, 0.8 * last.long, s - last.at)) } else { 1.0 };
         let half = shut * self.half * (1.0 + 0.14 * along(s / 7.0, self.own) + 0.06 * along(s / 2.5, self.own ^ 1));
         let rough = 1.0 + 0.06 * along(s / 5.0, self.own ^ 3);
+        let half = half * mouths::flares(s, self.half, self.face);
         self.halls.iter().map(|h| mix(half, h.half * rough, h.share(s))).fold(half, f64::max)
+    }
+    fn face(&self) -> f64 {
+        self.face
     }
     fn here(&self, [s, right]: [f64; 2]) -> Option<Sheets> {
         mouths::widened(self, (self.own, 0.0), [s, right], |right| self.passage([s, right]))

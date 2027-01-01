@@ -59,7 +59,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let (deep, high) = (deep.parse()?, PLAN + SIDE + CUTS + 14);
     let mut p = Picture(vec![[255; 3]; WIDE * high * seeds.len()]);
     for (k, seed) in seeds.iter().enumerate() {
-        let t = Tube::new(seed.parse()?, pull.parse()?, if deep > 0.0 { Mouth::Fallen { deep } } else { Mouth::Hillside });
+        let t = Tube::new(seed.parse()?, pull.parse()?, if deep > 0.0 { Mouth::Fallen { deep } } else { Mouth::Hillside { face: 11.0 } });
         println!("{seed}: {:.1} m wide, {:.1} high, {:.0} long, {} blocks", 2.0 * t.half, t.high, t.line.long(), t.blocks.len());
         drawn(&mut p, k * high, &t);
     }

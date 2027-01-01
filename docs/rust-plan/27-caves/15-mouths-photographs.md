@@ -39,6 +39,14 @@ So: wide and shallow, no straight side, a wall of blocks two to four metres high
 
 **Changed on 2027-01-01, after the second look**: a rim of rock on a ditch stayed a ditch. First its shape, a bowl (`forms/src/caves/mouths.rs`): the land's earth slid in on three sides at 30 to 39 degrees, up to 13 m out, rock here and there; a face of rock across its inner end, which the cave goes in under, blocks at its foot. The brow stands on that face alone.
 
+**Changed again that day, after the bowl's first pictures**: it looked like a dam with a tunnel at its foot. Three faults, and what was done:
+
+- **Too much rock over the opening**, 2 to 7 m of it over an arch 3 m high, where the photographs have 1 to 4: a cave lies less deep now (`world/src/caves.rs`, `deep`), and its roof thins towards its edge, to 1.3 m (`mouths.rs`, `ROCK`, `roofed`).
+- **An opening as narrow as its passage**: it is wider there by 1.6 to 3.5 m each side, as high as before, so a low wide dark (`flares`).
+- **Sides as straight as a roof's**: round at their foot and at their lip, steepest between, steeper and gentler along them, humps of a hand to half a metre (`widened`).
+
+A hillside's mouth is the same shape now (M7): a hollow that goes in level and widens, its face of rock where the hill has risen over the roof, 5 to 20 m in (`Mouth::Hillside { face }`); from 18 degrees of slope, 15 before.
+
 
 - **M1. A brow of rock** (`world/src/caves/brows.rs`, new, made with the lid from its line, `lids::Ended::rim`, in place of a bare cut): along the rim but at its floor, beds of rock that stand 0.1 to 0.9 m out of the land, overhang the hole by up to half a metre, and go under the turf 0.5 to 2.5 m out, ragged by their cracks, higher across from the way in; none where one walks in.
 - **M2. Boulders round it**: half sunk, 0.3 to 2 m, thick by the brow and thinning out to some 12 m; the grass keeps off them as off any stone.

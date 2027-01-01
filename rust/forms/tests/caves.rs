@@ -9,7 +9,7 @@ use forms::caves::tube::{Mouth, Tube};
 fn tubes() -> impl Iterator<Item = (u32, Tube)> {
     (0..1000).map(|seed| {
         let pull = [9.81, 1.62, 3.7, 14.0][seed as usize % 4];
-        let mouth = if seed % 3 == 0 { Mouth::Fallen { deep: 6.0 + f64::from(seed % 9) } } else { Mouth::Hillside };
+        let mouth = if seed % 3 == 0 { Mouth::Fallen { deep: 6.0 + f64::from(seed % 9) } } else { Mouth::Hillside { face: 11.0 } };
         (seed, Tube::new(seed, pull, mouth))
     })
 }
@@ -70,7 +70,7 @@ fn a_fallen_roof_is_a_way_in() {
 /// Caves near each other have seeds near each other: how wide one is tells nothing of the next, nor how long, nor which way it falls.
 #[test]
 fn the_next_seed_s_tube_is_nothing_like_it() {
-    let all: Vec<Tube> = (0..1000).map(|seed| Tube::new(seed, 9.81, Mouth::Hillside)).collect();
+    let all: Vec<Tube> = (0..1000).map(|seed| Tube::new(seed, 9.81, Mouth::Hillside { face: 11.0 })).collect();
     let told: [(&str, fn(&Tube) -> f64); 3] = [("wide", |t| t.half), ("long", |t| t.line.long()), ("falls", |t| t.rises)];
     for (what, of) in told {
         let v: Vec<f64> = all.iter().map(of).collect();
@@ -90,7 +90,7 @@ fn a_tube_is_every_player_s_own_same_one() {
     for (seed, t) in tubes().take(60) {
         assert!(told(&t) == told(&Tube::new(seed, [9.81, 1.62, 3.7, 14.0][seed as usize % 4], t.mouth)), "{seed}");
     }
-    let [a, b] = [1, 2].map(|seed| Tube::new(seed, 9.81, Mouth::Hillside));
+    let [a, b] = [1, 2].map(|seed| Tube::new(seed, 9.81, Mouth::Hillside { face: 11.0 }));
     assert!((a.half - b.half).abs() > 1e-3 && told(&a) != told(&b));
 }
 
@@ -99,7 +99,7 @@ fn a_tube_is_every_player_s_own_same_one() {
 fn its_walls_are_whole_and_seen_from_inside() {
     let mut most = 0;
     for (seed, t) in tubes().step_by(9) {
-        let open = if t.mouth == Mouth::Hillside { 4.0 * (t.high + 2.0) } else { t.mouth.ramp() };
+        let open = t.mouth.ramp() + 3.0;
         let m = Mesh::of(&t, open);
         most = most.max(m.faces.len());
         assert!(m.corners.iter().all(|c| c.at.iter().chain(&c.out).all(|v| v.is_finite())), "{seed}");

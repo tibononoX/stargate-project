@@ -30,17 +30,17 @@ const WAY: f64 = 0.8;
 /// Its rule's own number (`Stream`).
 const SALT: u32 = 270;
 
-/// How one comes in: from a hillside, level; or down a heap where the roof fell in, the open land so high over the tube's floor.
+/// How one comes in: from a hillside, level, its face of rock so far in; or down a heap where the roof fell in, the open land so high over the tube's floor.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Mouth {
-    Hillside,
+    Hillside { face: f64 },
     Fallen { deep: f64 },
 }
 impl Mouth {
-    /// How long the ramp down from the open land is, m; none from a hillside.
+    /// How far in it is the cave it leads to, m: down the ramp from the open land, or a little past a hillside's face.
     pub fn ramp(self) -> f64 {
         match self {
-            Mouth::Hillside => 0.0,
+            Mouth::Hillside { face } => face + 2.0,
             Mouth::Fallen { deep } => deep / RAMP * 1.5,
         }
     }
@@ -69,6 +69,7 @@ pub struct Tube {
     /// Its floor's rise over run along it: under 0 where it goes down from its mouth.
     pub rises: f64,
     pub blocks: Vec<Block>,
+    face: f64,
     own: u32,
     falls: Vec<Fall>,
     ledges: Vec<Ledge>,
@@ -126,7 +127,7 @@ impl Tube {
             })
             .collect();
         let low = (r.share() < LOW_IN).then(|| [mix(ramp + 4.0, long, mix(0.35, 0.8, r.share())), within(r, LOW)]);
-        let mut tube = Tube { line, mouth, half, high, rises, blocks: Vec::new(), own: seed, falls, ledges, low };
+        let mut tube = Tube { line, mouth, half, high, rises, blocks: Vec::new(), face: mouths::face(mouth, high), own: seed, falls, ledges, low };
         tube.blocks = tube.strewn(r);
         tube.blocks.extend(mouths::fallen(&tube, seed));
         tube
@@ -185,7 +186,10 @@ impl Hollowed for Tube {
     /// Its half width so far along: wider and narrower by a tenth or two, drawn in at its low place.
     fn half_at(&self, s: f64) -> f64 {
         let wave = 1.0 + 0.13 * along(s / (5.0 * self.half), self.own) + 0.05 * along(s / 4.0, self.own ^ 1);
-        self.half * wave * (1.0 - 0.25 * self.lowers(s))
+        self.half * wave * (1.0 - 0.25 * self.lowers(s)) * mouths::flares(s, self.half, self.face)
+    }
+    fn face(&self) -> f64 {
+        self.face
     }
     fn here(&self, [s, right]: [f64; 2]) -> Option<Sheets> {
         mouths::widened(self, (self.own, 0.3), [s, right], |right| self.passage([s, right]))
@@ -223,11 +227,12 @@ impl Tube {
 }
 /// A floor and a roof there, all of that roof gone where it fell in: what it was lies there as a ramp up to the land. None where there is no room.
 pub(super) fn fell_in(of: &impl Hollowed, (own, half): (u32, f64), [s, right]: [f64; 2], [floor, roof]: [f64; 2]) -> Option<Sheets> {
-    let Mouth::Fallen { deep } = of.mouth() else { return (roof > floor).then_some(Sheets { floor, roof }) };
-    let climbs = mouths::climbs(of, s);
-    // (Its edge lies where one still walks in under it upright, and is ragged.)
-    let edge = mouths::edge(of) * (0.8 + 0.2 * over([s / 2.0, right / 2.0], own ^ 9));
-    let gone = smooth(edge * 0.8, edge, climbs);
-    let (floor, roof) = (floor * (1.0 - climbs / deep) + climbs + LIP * climbs / deep * smooth(0.0, 0.8, -s / half), roof + gone * (deep + 2.0));
+    let roof = mouths::roofed(of, own, [s, right], roof);
+    let floor = if let Mouth::Fallen { deep } = of.mouth() {
+        let climbs = mouths::climbs(of, s);
+        floor * (1.0 - climbs / deep) + climbs + LIP * climbs / deep * smooth(0.0, 0.8, -s / half)
+    } else {
+        floor
+    };
     (roof > floor).then_some(Sheets { floor, roof })
 }
