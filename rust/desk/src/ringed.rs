@@ -95,6 +95,12 @@ impl Near<'_> {
     }
 }
 impl Flown {
+    /// The near ground's rings made once its eye comes down near its land: a world's scene drawn beside never has them. `pixel`: as for `Ringed::beat`.
+    pub(crate) fn near_beat(&mut self, by: (&Card, &Pool), scene: &mut Scene, pixel: f64) -> Result<(), String> {
+        let (covered, high) = (self.trip.covers() || self.unwatched(), self.high());
+        let near = Near { ringed: &mut self.ringed, forest: &mut self.forest, leaving: &mut self.others.leaving, small: self.small, unseen: self.unseen, covered };
+        near.beat(by, scene, (high, pixel))
+    }
     /// Whether nothing of the world one is on is seen, on a small card: another is made behind the loading screen, or the wormhole is all one sees. What is seen near
     /// its ground alone is let go of then (`Near`), and its land's pages, to leave room for the other (ticket 293); given back if it is seen again after all.
     pub(crate) fn unseen_beat(&mut self, card: &Card, scene: &mut Scene) -> Result<(), String> {
