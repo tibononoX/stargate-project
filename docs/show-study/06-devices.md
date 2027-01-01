@@ -94,6 +94,10 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Weapons: [05](05-ships-and-
 | The sleepers' dream | Hundreds live on together aboard the ship as it was | Lie down in an empty cell | To leave it one must want to; one of the crew may be an enemy | Atl 2.09 |
 | The map of lost ships | Shows where the Ancients' ships are, and calls them home | Wakes when the city has power | Those it calls may have company | Atl 2.09 |
 | The unfinished source | Power without end, in theory | By a genius | It cannot be mastered, and takes a system with it | Atl 2.06 |
+| The box of sleepers | Keeps a thousand people as patterns, for centuries | Put its lamps on and it lets one out | They show on no instrument; some lose memories | Atl 3.16 |
+| The table of lands | Maps of living worlds, and orders one types | By hand, as a game; two friends played it for two years | People far away carry out what one typed | Atl 3.15 |
+| The machine that hastens one | Hears thoughts, moves things, heals by hand | A light from the ceiling, when one steps on a plate | One rises in days, or dies. Undone, one no longer understands what one wrote | Atl 3.14 |
+| The love drink | Whoever is near the one who drank it adores him | A herb from one world only | A few days; then the village is ill without it | Atl 3.03 |
 
 ## What they have in common
 

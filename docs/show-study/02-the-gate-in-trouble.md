@@ -110,6 +110,11 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The gate at work: [01](01-t
 - **Take its crystals out of the DHD**: nobody leaves but he who has them in his pocket (Atl 2.10, 2.11).
 - **Two words by relays**: too far for any radio, a warning goes by gate to a world on the galaxy's edge, from there to a ship on its way, and from the ship to the city (Atl 2.13).
 - **Dial from a small ship where there is no DHD**: the way out of a prison island (Atl 2.05).
+- **Mine the DHD**: the first sign pressed blows it up. Supplies are thrown through from home until a ship can come (Atl 3.09).
+- **Rewrite the station half way**, so that one's own people look for one on the wrong world (Atl 3.10).
+- **Use the enemy's flyer**: it dials by itself, when the DHD's crystal is in somebody's pocket (Atl 3.19).
+- **A gate sent as a gun**: a ring with an engine parks above the city, is called, and a beam comes through it. Fed from home, it stays open far past 38 minutes; and the city's own gate cannot dial with another so near (Atl 3.20).
+- **A city adrift cannot dial**: a gate must know where it is (Atl 3.20).
 
 ## Where the episodes disagree
 

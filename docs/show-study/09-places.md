@@ -76,6 +76,11 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 | The cloister | The Ancients | A refuge where a life lasts an afternoon | Their followers' last children lived there, afraid, until that day | The door, open to whoever wishes it | Atl 2.12 |
 | The tower in the forest | The Ancients: a city like Atlantis | Landed, or fell; not told | Buried; a family that could work its chair made itself lords of it | Halls with candles, catacombs that cave in, hundreds of weapons | Atl 2.15 |
 | The hall on the volcano | The Ancients | The ground's heat for a shield, and a yard for a great ship | Found again through a tunnel under the village | Nothing: the eruption | Atl 2.19 |
+| The cities of Sateda | Two hundred years of building since the last culling | They had begun to shoot back | Those in favour left by the gate, the others were told to fight | Uniforms on bones, a full armoury | Atl 3.04 |
+| The oracle's hall | The Ancients | To study how two peoples grow | It fell silent for thousands of years, then spoke again: two friends at a game | A stone hall, a table, a balcony | Atl 3.15 |
+| The hollow moon | A people with the machines of our 1960s | To keep a thousand when the rest were dead | The second shuttle, with the families, never left | It burned up | Atl 3.16 |
+| The drill on the sea's floor | The Ancients | The ground's heat | Left; its lamps come on as one nears | Whole, until the city tore its power out | Atl 3.18, 3.20 |
+| The tunnels under New Taranas | A people who hid | To hide | Gone before the newcomers; then somebody else used them | A maze, air shafts, a hatch in the ground | Atl 3.19 |
 
 ## What makes them good
 

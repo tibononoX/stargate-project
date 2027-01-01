@@ -32,6 +32,18 @@ Where: what the gate stands in. First: what the team notices on stepping out. Wh
 | 177, Atl 2.17 | Within a walk of the village | Farmers and fishermen, tea for a guest, streets on several levels | | They have been bought, and are watched |
 | M6R-867, Atl 2.17 | Not told | A bombed town, nobody | Warehouses still standing | Twenty people on the whole world, waiting for one |
 | Taranis, Atl 2.19 | On a plain, under a cliff | Great doors at the cliff's foot, a hall with a window half way up | The plain is the floor of a volcano forty miles wide | It wakes: see [04](04-dangers-and-places.md) |
+| The camp of Atl 3.02 | None | Two hundred people in tents, told they had a sickness | Woods, a river, a ridge to the south | They begin to remember what they were |
+| Lucius's village, Atl 3.03 | Not told | Bright clothes, everyone smiles and wishes one a fair day | | They all love one man, for what he gives them to drink |
+| The village of Atl 3.04 | In a wood, a quarter of an hour away | Two rows of hide tents, a little snow | | They know the face of the one they fear |
+| Sateda, Atl 3.04 | In the city | Tall buildings, empty and broken | Streets, sewers, a hospital, an armoury below with its guns still there | It is used to hunt men in |
+| The Asurans', Atl 3.05 | In a city like Atlantis, guards at it | A face looks into the camera and speaks | That city stands in a lake, in the middle of a far greater one, all towers | Those who live there are machines |
+| The bunker's, Atl 3.07 | In a forest, ten men at it | A shot, and a hook that pulls one back | Three moons; a round hatch in the forest's floor | One was called there by a false message |
+| M1B-129, Atl 3.09 | In a forest, by a wide path | Boot prints, and nobody | A cave whose walls are like flesh | What one sees there is not there |
+| New Athos, Atl 3.10 | In the open, tents near | A fire, tea, friends | Woods | None |
+| The fair traders', Atl 3.13 | Among leaves, a path with gardens | A bridge, a fountain, a tavern, a jail whose bars give on the street | | A hero who pays his own raiders |
+| M4D-058, Atl 3.15 | In orbit, beside a hundred small satellites in a square | Two lands with a river between them | One has airships and telescopes, the other chain mail; a mine under the border | The two, and whoever has been giving them orders |
+| The hollow moon's, Atl 3.16 | In orbit | A bare moon, quite low, with a hangar door | Below it, ruins under plants, a desert; its people bombed it themselves | The moon falls |
+| New Taranas, Atl 3.19 | Two km from the town, by a wood | Houses of stone, full of things, and nobody | Tunnels of an older people under it | What was bred there |
 
 ## What they have in common
 
@@ -41,3 +53,4 @@ Where: what the gate stands in. First: what the team notices on stepping out. Wh
 - **People name worlds by what they saw**, "the one with the waterfalls", since the numbers tell them nothing (Atl 1.19).
 - **The first sight lies, or is a question**: food on a fire and nobody (Atl 2.05), a village with its lamps lit and its doors shut (Atl 2.07), a tower in a forest (Atl 2.15).
 - **What the Ancients left still works, and nobody there knows how**: a gun, a shield on a volcano, a chair. Used without knowing, it ends the world it was to guard (Atl 2.06, 2.19).
+- **Silence is the worst first sight**: a probe that sees nothing wrong, and a town where all is in its place but the people (Atl 3.09, 3.19).

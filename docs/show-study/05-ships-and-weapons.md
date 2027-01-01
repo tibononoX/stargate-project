@@ -68,6 +68,12 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 - **A great ship of the Ancients, adrift at the galaxy's edge**: a torn hull, hundreds asleep on their feet under frost, dreaming one dream; lights and air come back by hand, room after room (Atl 2.09). Another, whole under a hangar's roof, is thrown out by the
   volcano and jumps in the four seconds its shield lasts (Atl 2.19).
 - **Crossing between galaxies**: eighteen days of blue light at the window, and a program in the computer that wants them dead. All is put out and lit again (Atl 2.02).
+- **Clinging to a great ship's hull**: a fighter clamps on before the jump, and crosses with it; its pilot has three hours of air and a radio (Atl 3.01).
+- **A great ship with no air left**: two hundred people, nine hours, twenty breathing packs kept for those who mend (Atl 3.01).
+- **A ship that never jumps**: near the speed of light it passes as a blur, ten thousand years on its way and twelve aboard (Atl 3.10).
+- **The small ship dives to lose what hunts it**: the city's darts of light do not follow under water. Its bay below the city is flooded, and someone must swim to the levers (Atl 3.11).
+- **A great ship as a parasol**, close to the sun, its shield taking the burst for a whole world (Atl 3.12).
+- **Fighters that tow a rock**: clamped on, they fly it as a slow ship (Atl 3.20).
 
 ## Weapons
 
