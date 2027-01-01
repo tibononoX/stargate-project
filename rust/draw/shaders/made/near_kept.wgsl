@@ -45,9 +45,6 @@ fn main_() {
     wallHere_ = 1.0;
   } else if (!kSea_) {
     wallHere_ = rockTold_(v_at.xz, px, across_, n);
-    if (wallHere_ <= 0.0) {
-      wallHere_ = slabSeen_(v_q, normalize(v_way), px);
-    }
   }
   // (Its covers after its slopes, by its big forms' (mesh): the same seen from any distance, docs/land-up-close-plan/10 R1.)
   if (isDry() > 0.5 && world_.craterRule_.x > 0.0) {
@@ -104,6 +101,11 @@ fn main_() {
       cw30_ = 1.0;
     }
   }
+  // (Bare rock is in what a ring keeps, its cracks and all, but for its slopes, which `pack` lays: worked out here only where none is read. Worked out at every pixel of it, and all of
+  // that ground painted anew, it was 9 ms of a frame of 1440 lines from 90 m up: 2027-01-01.)
+  if (ring_ < 0 && !kSea_ && !kWall.there && wallHere_ <= 0.0) {
+    wallHere_ = slabSeen_(v_q, normalize(v_way), px);
+  }
   // (Where a ring holds its ground, its water still asks for its season's warmth, which says whether it and its meres are frozen; and for its covers, where
   // wet ground's reach under water (cover.wgsl deep_): some 0.3 m of a river, 2 m of still water, and of any in cool rainy country, where peat stains it; and where
   // a bog may be, whose pools no ring holds: they went as one came near. A river's own number is three of 127 where none of it is in the pixel, 0.023622: at
@@ -137,6 +139,10 @@ fn main_() {
   }
   if (asks_) {
     tonesToo_ = ring_ < 0;
+    // (No bog on bare rock: as its points tell it, its edge not torn, for the water on what a ring holds alone.)
+    if (ring_ >= 0) {
+      wallHere_ = max(wallHere_, smoothstep(0.4, 0.6, pieceSlab_));
+    }
     finerHere(v_q, px, mesh, n);
     // (A world without water's high ground and plains told by its ground under its craters: cover.ts craterUnder_, as land.ts craterHeight. For its covers alone: worked out
     // where a ring holds them too, it was thrown away, at every pixel of an airless world's ground. Only where its height is near the one that parts the two: craterNear.)
