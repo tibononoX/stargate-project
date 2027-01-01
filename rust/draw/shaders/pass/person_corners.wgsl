@@ -10,6 +10,6 @@ fn corners(c: PersonCorner) -> PersonSeen {
   a_joints = c.a_joints;
   a_shares = c.a_shares;
   main_();
-  return PersonSeen(placed(gl_Position), v_at, v_out, v_color, v_paint_person, v_look_person, v_air_person, v_shine_person);
+  return PersonSeen(placed(gl_Position), v_at, v_out, v_color, v_paint_person, v_look_person, v_air_person, v_shine_person, c.a_on);
 }
 var<private> gl_Position: vec4f;
