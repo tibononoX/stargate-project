@@ -1,20 +1,20 @@
 // Whose each entry is, on the net map: the people it is one of, was made by or is told of. Read from the volume and the section it stands in, then from its name where a section holds several.
-// The eight of the timeline keep its colours' families. Each colour was set by a program as far from every other as thirteen can be (17 at least as they are seen, 9 by those who do not see red or
+// The timeline's eight lines have the same (page.css). The Jaffa's orange-brown is the owner's choice. Each other colour was set by a program as far from every other as thirteen can be (16 at least as they are seen, 9 by those who do not see red or
 // green; 15 and 8 are what is asked), so none is changed by eye.
 export const RACES = [
-  ['Ancients', '#0a92de'],
-  ['Ori', '#ff8b80'],
-  ["Goa'uld", '#fbc200'],
-  ['Jaffa', '#f634cd'],
-  ["Tok'ra", '#9aff89'],
-  ['Asgard', '#07cbba'],
-  ['Replicators', '#df0a0e'],
-  ['Earth', '#22b700'],
-  ['Human worlds', '#ac6a8f'],
-  ['Wraith', '#a400fb'],
-  ['Pegasus', '#acefff'],
-  ['Other beings', '#b6a9ff'],
-  ['No one people', '#536c54'],
+  ['Ancients', '#009eff'],
+  ['Ori', '#fc48e6'],
+  ["Goa'uld", '#fed600'],
+  ['Jaffa', '#bc5b02'],
+  ["Tok'ra", '#63ff92'],
+  ['Asgard', '#31caba'],
+  ['Replicators', '#ff2769'],
+  ['Earth', '#09c900'],
+  ['Human worlds', '#975da8'],
+  ['Wraith', '#a200ff'],
+  ['Pegasus', '#aef3ff'],
+  ['Other beings', '#ecadff'],
+  ['No one people', '#638a7a'],
 ];
 const [ANCIENTS, ORI, GOAULD, JAFFA, TOKRA, ASGARD, REPLICATORS, EARTH, HUMANS, WRAITH, PEGASUS, OTHERS, NONE] = RACES.keys();
 

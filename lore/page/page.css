@@ -3,8 +3,8 @@
 @font-face { font-family: Chakra; font-weight: 500; src: url(ChakraPetch-Medium.ttf); font-display: swap; }
 @font-face { font-family: Chakra; font-weight: 600; src: url(ChakraPetch-SemiBold.ttf); font-display: swap; }
 :root { color-scheme: dark; --ground: #01070d; --glass: #041421; --deep: #0a2c47; --teal: #12809b; --line: #2aa9cf; --faint: #2aa9cf3d; --veil: #2aa9cf1f; --cyan: #7fe9ff; --heading: #6fa8ff; --text: #d3f4ff; --second: #7fb6cb; --lime: #cbe83a; --amber: #ffb02e; }
-/* The timeline's eight lines: each told from its neighbours by those who do not see every colour (checked by a program on this ground). */
-.l0 { --own: #338ced; } .l1 { --own: #e76624; } .l2 { --own: #00a888; } .l3 { --own: #d28e05; } .l4 { --own: #e24d8b; } .l5 { --own: #0aac23; } .l6 { --own: #9887ef; } .l7 { --own: #eb6263; }
+/* The timeline's eight lines, each people in its colour on the net map (races.js, which says how they were chosen; lorePage.test.ts holds the two alike). */
+.l0 { --own: #009eff; } .l1 { --own: #fc48e6; } .l2 { --own: #31caba; } .l3 { --own: #fed600; } .l4 { --own: #bc5b02; } .l5 { --own: #09c900; } .l6 { --own: #a200ff; } .l7 { --own: #ff2769; }
 * { box-sizing: border-box; min-width: 0; margin: 0; }
 html { background: var(--ground); color: var(--text); font: 500 1.05rem/1.5 Chakra, system-ui, sans-serif; -webkit-text-size-adjust: 100%; scrollbar-color: var(--teal) transparent; scrollbar-width: thin; }
 body { min-height: 100dvh; background: radial-gradient(120% 90% at 50% 0, var(--deep), var(--glass) 55%, var(--ground)) fixed; }

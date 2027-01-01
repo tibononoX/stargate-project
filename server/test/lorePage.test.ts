@@ -133,6 +133,8 @@ it('colours the net map by whose each entry is: every people found, nobody of a 
   const whose = all.map(({ e, v }) => RACES[raceOf(v.key, v.sections[e.section]!, e.name)]![0]);
   for (const [name] of RACES) expect(whose.filter((w) => w === name).length, name).toBeGreaterThan(9);
   expect(new Set(RACES.map(([, colour]) => colour)).size).toBe(RACES.length);
+  const css = readFileSync(new URL('../../lore/page/page.css', import.meta.url), 'utf8');
+  for (const [i, { name }] of lore.lines.entries()) expect(new RegExp(`\\.l${i} \\{ --own: (#\\w+)`).exec(css)?.[1], name).toBe(RACES.find(([n]) => n === name)?.[1]);
   const peoples = /^(ancients|goauld|jaffa|other-peoples|earth|human)/;
   expect(all.filter(({ v }, i) => peoples.test(v.key) && whose[i] === 'No one people').map(({ e }) => e.name)).toEqual([]);
   for (const [name, people] of [['Thor', 'Asgard'], ['Anubis', "Goa'uld"], ['Todd', 'Wraith'], ['Asurans', 'Replicators'], ['Ronon Dex', 'Pegasus'], ['Selmak', "Tok'ra"]])
