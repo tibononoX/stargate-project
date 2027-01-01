@@ -42,6 +42,11 @@ COPY progress/page progress/page
 COPY rust/ui/src/fonts rust/ui/src/fonts
 # The game's download page and its privacy page (server/src/download.ts).
 COPY download/page download/page
+# The lore's page (server/src/lore.ts): its own files, and the docs' pages it gives to read.
+COPY lore/page lore/page
+COPY docs/LORE.md docs/LORE_TIMELINE.md docs/
+COPY docs/lore docs/lore
+COPY docs/lore-planets docs/lore-planets
 # The key the game's releases are signed with, its public half (server/src/releases.ts), once there is one.
 COPY docker-entrypoint.sh releases.pub* ./
 RUN chmod +x docker-entrypoint.sh && mkdir -p /app/data

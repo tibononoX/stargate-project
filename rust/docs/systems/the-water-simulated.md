@@ -13,13 +13,13 @@ Works out how the water round the eye runs: waves that break on a beach, run up 
 - `draw/shaders/pass/ran.wgsl`
 - `desk/tests/ran.rs`
 
-**Door**: `Ran::beat` (`world::moment::ran`: the sea's waves, the eye's chart and way, how high it is, whether it is under water, the planet's round and pull, the seconds since; out: `Ask`, told with the moment), `draw::ran::Ran` (held with the waves: `told`, `beat`, `again` for a timing), `ranAt_` and `ranLeans_` (a place off the eye; out: how high it stands, how deep, how white, how much of the ruled waves is kept there).
+**Door**: `Ran::beat` (`world::moment::ran`: the sea's waves, the eye's chart and way, how high it is, whether it is under water, the planet's round and pull, the seconds since; out: `Ask`, told with the moment), `Done` (what the card has done of it: each beat's `Ask` as its passes are to have it), `draw::ran::Ran` (held with the waves: `told`, `beat`, `again` for a timing), `ranAt_` and `ranLeans_` (a place off the eye; out: how high it stands, how deep, how white, how much of the ruled waves is kept there).
 
-Door sum: `d4278246`
+Door sum: `05835911`
 
 ## In and out
 
-In: the sea's waves made this frame (`waveMovedOf_`, their first two pictures, 8 m long and more), the water as the land's pieces drew it from above the frame before (`bedAt_`). Out: `u_ran`, 512 by 512 points, read by the water's top: its corners, its light, its depth.
+In: the sea's waves made this frame (`waveMovedOf_`, their first two pictures, 8 m long and more), the water as the land's pieces last drew it from above (`bedAt_`), by where the eye then was. Out: `u_ran`, 512 by 512 points, read by the water's top: its corners, its light, its depth.
 
 ## How it is built
 
@@ -38,6 +38,8 @@ Its reach, its steps, how deep it holds: the constants of `moment/ran.rs`. Where
 - Ten minutes over hollows and islets, not a millimetre: `still_water_stays_still`. None made or lost: `no_water_is_made_or_lost`.
 - A front runs as fast and stands as high as Stoker's: `a_front_runs_as_a_real_one` (2 % slower, 1 % lower).
 - The sea's waves come in as high as they should, little goes back, they run up the sand: `the_sea_s_waves_come_in`. Over a reef's steep edge, handed over across a few points at the least, with no teeth: `a_reef_s_edge_has_no_teeth`.
+- A place gone to has none of the water of the place left: `the_water_of_the_place_left_stays_there`. Not each beat is drawn, and under a loading screen no water from above is: read as the frame before's all the same, the level by the gate stood over a hill by the shore gone to (2027-01-01).
+- No water is laid by coarse land (`COARSE_`, `pass/bed.wgsl`: points over 5 m apart), whose one triangle goes from the sea to a hill's top, its sea told as high as it: a heap ten metres high ran down over the hill, and out to sea, as the finer came. Nor does any stand higher over its still level than a wave could bring it (`TALLEST`). `land_that_comes_finer_is_not_flooded`.
 - It follows the eye by whole points, and no wave outruns its step: `it_follows_the_eye_by_whole_points`, `a_step_is_short_enough_on_any_world`.
 
 ## Why so

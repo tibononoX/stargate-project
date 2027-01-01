@@ -26,22 +26,27 @@ const LINGERS: f64 = 4.0;
 /// Its waves are handed over no nearer than this to where they are half its own, m: a few of its points, for a reef's edge.
 const OVER: f32 = 1.25;
 
+/// It stands no higher over its still level than so much, m, and so many times what the sea's waves are high there: the highest runs measured on steep beaches are some twice as high.
+const TALLEST: [f64; 2] = [1.0, 2.5];
+
 /// `RanAsk_` (draw/shaders/ran.wgsl).
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Pod, Zeroable)]
 #[bytemuck(crate = "base::bytemuck")]
 pub struct Ask {
-    /// Its first point, by whole points of the eye's chart; the frame before's.
+    /// Its first point, by whole points of the eye's chart; that of the frame it was last worked out in (`Done`).
     pub first: [i32; 4],
-    /// Where the eye is on its chart, m; where it was the frame before, as the water was drawn from above.
+    /// Where the eye is on its chart, m; where it was as the water was last drawn from above (`Done`).
     pub eye: [f32; 4],
-    /// How high the eye then was over its sea's level, m; a half of what the planet's round is one over, 1/m; free; whether it runs.
+    /// How high the eye is over its sea's level, m: in the shader's, how high it then was; a half of what the planet's round is one over, 1/m; whether it is where the beat before was: in the
+    /// shader's, whether the water was drawn from above since; whether it runs.
     pub stood: [f32; 4],
     /// How long a step is, s; the world's pull, m/s²; the deepest it holds, m; how much of its white is left after a step.
     pub step: [f32; 4],
     /// The way the waves come in; over which depths they become its own, m.
     pub comes: [f32; 4],
-    /// How much of it goes back to its level in a step; how much sinks into dry ground, m; over how far either side its waves are handed over at the least, m; free.
+    /// How much of it goes back to its level in a step; how much sinks into dry ground, m; over how far either side its waves are handed over at the least, m; how high over its still level it may stand, m
+    /// (nought: as high as it does).
     pub loses: [f32; 4],
     /// How many steps this frame.
     pub steps: [u32; 4],
@@ -56,35 +61,66 @@ impl Ask {
     /// run as over the deep and its own as the shallows let them: handed over on a long one, they come in out of step with themselves, and lower.
     pub fn joined(&mut self, tall: f64) {
         let deepest = f64::from(self.step[2]);
-        self.loses[2] = OVER;
+        (self.loses[2], self.loses[3]) = (OVER, (TALLEST[0] + TALLEST[1] * tall) as f32);
         (self.comes[2], self.comes[3]) = ((1.6 * tall).clamp(0.15 * deepest, 0.6 * deepest) as f32, (2.1 * tall).clamp(0.25 * deepest, 0.8 * deepest) as f32);
+    }
+}
+
+/// What the card has done of it where the eye is. Not each beat is drawn, nor the water from above in each frame that is (none under a loading screen): taken for the frame before's, the
+/// water of the place left stood over the land come to.
+#[derive(Default)]
+pub struct Done {
+    now: Option<Ask>,
+    worked: Option<Ask>,
+    above: Option<Ask>,
+}
+impl Done {
+    /// What a beat asks, as its passes are to have it: its points let go of but those last worked out, its bed read by where the eye was as the water was drawn from above.
+    pub fn told(&mut self, ask: &Ask) -> Ask {
+        if ask.stood[2] == 0.0 {
+            *self = Done::default();
+        }
+        self.now = (ask.stood[3] > 0.0).then_some(*ask);
+        let mut out = *ask;
+        let far = ask.first[0] + 4 * SIDE as i32;
+        [out.first[2], out.first[3]] = self.worked.map_or([far; 2], |w| [w.first[0], w.first[1]]);
+        out.stood[2] = f32::from(self.above.is_some());
+        if let Some(a) = self.above {
+            ([out.eye[2], out.eye[3]], out.stood[0]) = ([a.eye[0], a.eye[1]], a.stood[0]);
+        }
+        out
+    }
+    /// Its points are worked out as last told.
+    pub fn worked(&mut self) {
+        self.worked = self.now;
+    }
+    /// The water is drawn from above, by the eye last told.
+    pub fn from_above(&mut self) {
+        self.above = self.now;
     }
 }
 
 /// What it goes by from one beat to the next.
 #[derive(Default)]
 pub struct Ran {
-    was: Option<(Chart, [f64; 2], f64)>,
+    was: Option<(Chart, [f64; 2])>,
     pub ask: Ask,
 }
 impl Ran {
     /// A beat of `since` s: the eye's chart, the way up there, how high over the water and over its sea's level, m; whether it is under the water; the planet's radius and pull.
     pub fn beat(&mut self, waves: &Waves, (chart, eye): (&Chart, V3), [high, over]: [f64; 2], wet: bool, [radius, pull]: [f64; 2], since: f64) {
         let at = chart.flat(eye, radius);
-        let was = self.was.take().filter(|(on, ..)| on == chart);
-        let gone = was.as_ref().map_or(0.0, |(_, was, _)| length([at[0] - was[0], 0.0, at[1] - was[1]]));
+        let was = self.was.take().filter(|(on, _)| on == chart);
+        let gone = was.as_ref().map_or(0.0, |(_, was)| length([at[0] - was[0], 0.0, at[1] - was[1]]));
         let (Some(raising), true) = (waves.raising(), waves.told.world[0] > 0.0 && !wet && high < HIGHEST && gone <= FASTEST * since.max(1e-3)) else {
             self.ask = Ask::default();
             return;
         };
         let first = at.map(|v| (v / APART).round() as i32 - SIDE as i32 / 2);
-        let before = if was.is_some() && self.ask.stood[3] > 0.0 { [self.ask.first[0], self.ask.first[1]] } else { first.map(|v| v + 4 * SIDE as i32) };
-        // (The frame before's eye: its water from above is what is read. None the first time: that is another place's.)
-        let (from, stood) = was.map_or((at, over), |(_, from, stood)| (from, stood));
-        self.was = Some((*chart, at, over));
+        self.was = Some((*chart, at));
         let steps = ((since / LONGEST).ceil() as u32).min(MOST);
-        let mut ask = Ask { first: [first[0], first[1], before[0], before[1]], eye: [at[0], at[1], from[0], from[1]].map(|v| v as f32), steps: [steps, 0, 0, 0], ..Default::default() };
-        ask.stood = [stood as f32, (0.5 / radius) as f32, f32::from(before[0] < first[0] + 2 * SIDE as i32), 1.0];
+        let mut ask = Ask { first: [first[0], first[1], first[0], first[1]], eye: [at[0], at[1], at[0], at[1]].map(|v| v as f32), steps: [steps, 0, 0, 0], ..Default::default() };
+        ask.stood = [over as f32, (0.5 / radius) as f32, f32::from(was.is_some()), 1.0];
         ask.stepped((since / f64::from(steps.max(1))).min(LONGEST), pull);
         // (Which way: the wind's and the swell's, each by how much of the height is its own.)
         let own = chart.frame(eye);
@@ -114,10 +150,13 @@ mod tests {
     #[test]
     fn it_follows_the_eye_by_whole_points() {
         let (waves, chart, radius) = (sea(), Chart::default(), 6e6);
-        let mut ran = Ran::default();
+        let (mut ran, mut done) = (Ran::default(), Done::default());
         let mut go = |x: f64, high: f64, since: f64| {
             ran.beat(&waves, (&chart, chart.way([x, 0.0], radius)), [high, high], false, [radius, 9.81], since);
-            ran.ask
+            let told = done.told(&ran.ask);
+            done.worked();
+            done.from_above();
+            told
         };
         let a = go(0.0, 2.0, 0.016);
         assert!(a.first[2] - a.first[0] >= SIDE as i32 && a.stood[2] == 0.0, "all of it anew");
@@ -130,6 +169,38 @@ mod tests {
         assert_eq!(go(20.0, 2.0, 0.016).stood[3], 0.0, "too swift");
         assert!(go(20.1, 2.0, 0.016).first[2] > SIDE as i32, "anew after");
         assert_eq!(go(20.1, 90.0, 0.016).stood[3], 0.0, "too high");
+    }
+
+    /// Come to another place, as far as a stride or a whole planet off, under a loading screen: nothing of the place left is read there, neither its water nor its bed from above, until the
+    /// card has drawn that of the new one; and what moved while nothing was drawn is let go of. (The water by the gate stood over a hill by the shore gone to, 2027-01-01.)
+    #[test]
+    fn the_water_of_the_place_left_stays_there() {
+        let (waves, chart, radius) = (sea(), Chart::default(), 6e6);
+        let (mut ran, mut done) = (Ran::default(), Done::default());
+        let mut to = |done: &mut Done, x: f64, over: f64| {
+            ran.beat(&waves, (&chart, chart.way([x, 0.0], radius)), [2.0, over], false, [radius, 9.81], 0.016);
+            done.told(&ran.ask)
+        };
+        for _ in 0..3 {
+            to(&mut done, 0.0, 2.0);
+            done.worked();
+            done.from_above();
+        }
+        assert_eq!(to(&mut done, 0.0, 2.0).stood[2], 1.0);
+        // (Each beat worked out, none drawn from above: the screen is covered.)
+        for _ in 0..5 {
+            let covered = to(&mut done, 3000.0, 30.0);
+            assert!(covered.stood[2] == 0.0, "the bed of the place left");
+            done.worked();
+        }
+        done.from_above();
+        let there = to(&mut done, 3000.4, 31.0);
+        assert!(there.stood[2] == 1.0 && there.stood[0] == 30.0 && (there.eye[2] - 3000.0).abs() < 1e-2, "{there:?}");
+        // (Beats told that are never drawn: its points are those last worked out, its bed by the eye that saw it.)
+        for k in 1..=40 {
+            let late = to(&mut done, 3000.0 + 0.5 * f64::from(k), 31.0);
+            assert!(late.stood[0] == 30.0 && late.first[2] == there.first[2] && late.first[0] - late.first[2] >= k - 1, "{late:?}");
+        }
     }
 
     /// The waves it holds run no faster than its step allows, whatever the pull.
