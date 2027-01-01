@@ -8,7 +8,7 @@ Part of [the maps made anew](../31-the-maps.md). Added on 2026-12-29 on the owne
 
 | | Stands | From |
 |---|---|---|
-| **Its two names**, Latin and plain, true to what it looks like; kin share a genus | **Trees only**, bamboo and cacti among them as kinds of tree; no other family has names yet | `forms/src/names/` (`Family` holds `Trees` alone), `names/trees.rs` `names_of` [C] |
+| **Its two names**, Latin and plain, true to what it looks like; kin share a genus | All that grows, and the stones, since 2027-01-01 ([the names](../35-the-first-loop/08-names.md)) | `forms/src/names/`, a file a family; a world's: `Mapped::names()` [C] |
 | **Its build**: how high, how wide, its foot, its stems, its form, the tallest it could be | Trees; other plants by their own makers' numbers | `forms/src/species.rs` `Whole`, `Genes` [C] |
 | **Its bark, its leaf or frond, its colours**, and the pigment its star's light asks for | Trees | `Matter`, `pigment.rs` [C] |
 | **Its year**: when it leafs, turns, sheds | Trees | `LeafYear` [C] |
@@ -17,7 +17,7 @@ Part of [the maps made anew](../31-the-maps.md). Added on 2026-12-29 on the owne
 | **Which plant stands where** | Trees, bushes, stones near the eye, each by its cell, kind and size | [where things stand](../../../rust/docs/systems/where-things-stand.md) [D] |
 | **What it is made of**, as a laboratory would tell it (wood, water, salts, resins) | **Nowhere** | |
 
-So a tree could be told almost whole today. **Two things lack**: names for every other family (grass, herbs, ferns, shrubs, fungi, reeds), and what a plant is made of.
+So a tree could be told almost whole today. **One thing lacks**: what a plant is made of.
 
 ## What a find tells
 
@@ -54,6 +54,6 @@ In a naturalist's words, short lines and figures, never a block of text. Everyth
 
 1. What is held: the camera, a scanner, or one thing that does both (the owner, 2026-12-28).
 2. How one aims at one plant among many: the woods' own cells give which it is [D]; a blade of grass is its patch.
-3. Names for every family, before the first scan: **a name once scanned may never change** [D: [seeded trees, 03](../../seeded-trees-plan/03-colours-glow-and-names.md)], so a family added later must not rename the others.
+3. Names for every family, before the first scan (built on 2027-01-01: [the names](../35-the-first-loop/08-names.md)): **a name once scanned may never change** [D: [seeded trees, 03](../../seeded-trees-plan/03-colours-glow-and-names.md)], so a family added later must not rename the others.
 4. The rules of what a plant is made of, and their sources.
 5. What it gives the player beyond the page.

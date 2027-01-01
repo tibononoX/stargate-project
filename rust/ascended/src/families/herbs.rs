@@ -4,6 +4,7 @@
 use desk::flown::Flown;
 use forms::flora::STRIDE;
 use forms::flora::herbs::{FORMS, FULL_MOST, Form, Ground, Grounds, HOMES, Head, Herb, Herbs, Home, MID_MOST, herbs_in};
+use forms::names::Name;
 use forms::place::TreeWorld;
 use world::numbers::covers::covers_of;
 use world::numbers::family_rows::moot;
@@ -98,6 +99,9 @@ impl Family for SmallPlants {
     fn triangles(k: &Herb) -> [usize; 2] {
         let p = k.made();
         [&p.full, &p.mid].map(|l| l.len() / (3 * STRIDE))
+    }
+    fn named(kinds: &[&Herb], world: u32) -> Vec<Option<Name>> {
+        forms::names::herbs::names_of(kinds, world)
     }
     fn facts(k: &Herb) -> Vec<(&'static str, String)> {
         let long = |v: f64| if v < 1.0 { format!("{:.0} cm", 100.0 * v) } else { format!("{v:.1} m") };

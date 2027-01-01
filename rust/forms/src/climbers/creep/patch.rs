@@ -32,7 +32,7 @@ const JOINTS: usize = 7;
 #[derive(Clone, Debug, PartialEq)]
 pub struct Patch {
     seed: u32,
-    its: Climber,
+    pub its: Climber,
     pub season: Season,
     long: [f64; 2],
     pub scale: f64,

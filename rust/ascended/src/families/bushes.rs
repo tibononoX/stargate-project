@@ -4,6 +4,7 @@
 use desk::flown::Flown;
 use forms::flora::STRIDE;
 use forms::flora::shrubs::{Blade, FORMS, FULL_MOST, Form, GROWN, Grounds, HOMES, Home, MID_MOST, Marked, STANDS, Shrub, Shrubs, shrubs_in};
+use forms::names::Name;
 use forms::place::{TreePlace, TreeWorld};
 use forms::year::Habit;
 use world::numbers::bushes::grounds_of;
@@ -103,6 +104,9 @@ impl Family for Bushes {
         let plants = k.made().plants;
         let most = |of: fn(&forms::flora::Plant) -> usize| plants.iter().map(of).max().unwrap_or(0) / (3 * STRIDE);
         [most(|p| p.full.len()), most(|p| p.mid.len())]
+    }
+    fn named(kinds: &[&Shrub], world: u32) -> Vec<Option<Name>> {
+        forms::names::bushes::names_of(kinds, world).into_iter().map(Some).collect()
     }
     fn facts(k: &Shrub) -> Vec<(&'static str, String)> {
         let long = |v: f64| match v {

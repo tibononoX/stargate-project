@@ -1,5 +1,6 @@
 //! What grows and lies on the land sought (`finds`): a kind by the name its world has for it, where the world's own rules place it; the greatest near the places looked at.
 use world::numbers::covers::{Cover, covers_of};
+use world::numbers::names::Called;
 use world::numbers::trees::LOW_AT;
 use world::numbers::{bushes, fungi, stones};
 use world::patch::trees::What;
@@ -28,12 +29,12 @@ pub enum Kinds {
 pub fn kinds(p: &Placed) -> Vec<(String, Kinds)> {
     let mut all: Vec<(String, Kinds)> = Vec::new();
     let mut named = |name: &str, kind: Kinds| all.push((name.to_lowercase(), kind));
+    let names = p.mapped.names();
     if let Some(t) = p.mapped.trees() {
-        let own = forms::names::trees::names_of(&t.wholes.iter().collect::<Vec<_>>(), p.mapped.facts.seed);
-        for ((kind, s), name) in t.species.iter().zip(own) {
+        for (kind, s) in &t.species {
             let k = Kinds::Tree(*kind as usize, s.genes.tall);
             named(&apart(&format!("{kind:?}")), k);
-            named(&name.plain, k);
+            names.of(Called::Tree(*kind)).into_iter().for_each(|n| named(&n.plain, k));
         }
         for (i, c) in t.low.iter().enumerate() {
             named(c.name(), Kinds::Thing(LOW_AT + i));
@@ -44,6 +45,12 @@ pub fn kinds(p: &Placed) -> Vec<(String, Kinds)> {
     p.mapped.mushrooms().iter().zip(fungi::KINDS).for_each(|(m, k)| named(m.name(), Kinds::Thing(k)));
     p.mapped.remains().iter().for_each(|(k, r)| named(r.name(), Kinds::Thing(*k)));
     p.mapped.stones().iter().zip(stones::KINDS).for_each(|(s, k)| named(&s.name(), Kinds::Thing(k)));
+    // (By its own name too, as the scanning tells it.)
+    for (what, n) in &names.all {
+        if let Called::Thing(k) = what {
+            named(&n.plain, Kinds::Thing(*k));
+        }
+    }
     all
 }
 /// "BlackSpruce" as "black spruce".

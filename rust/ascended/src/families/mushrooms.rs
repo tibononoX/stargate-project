@@ -3,6 +3,7 @@
 use desk::flown::Flown;
 use forms::flora::STRIDE;
 use forms::flora::fungi::{FORMS, FULL_MOST, Fungi, Grounds, Home, MID_MOST, Mushroom, mushrooms_in};
+use forms::names::Name;
 use forms::place::{TreePlace, TreeWorld};
 use world::numbers::covers::covers_of;
 use world::numbers::fungi::grounds_of;
@@ -77,6 +78,9 @@ impl Family for Mushrooms {
     fn triangles(k: &Mushroom) -> [usize; 2] {
         let p = k.made();
         [&p.full, &p.mid].map(|l| l.len() / (3 * STRIDE))
+    }
+    fn named(kinds: &[&Mushroom], world: u32) -> Vec<Option<Name>> {
+        forms::names::fungi::names_of(kinds, world).into_iter().map(Some).collect()
     }
     fn facts(k: &Mushroom) -> Vec<(&'static str, String)> {
         let cm = |v: f64| format!("{:.1} cm", 100.0 * v);
