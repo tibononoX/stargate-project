@@ -14,6 +14,7 @@ The owner, 2027-01-01: "Keep a whole document precisssely for the stargate Lore,
 | 3 | [Jaffa, Tok'ra, Unas](lore/03-jaffa-tokra-unas.md) | Those who carry them, those who fight them |
 | 4 | [Other peoples](lore/04-other-peoples.md) | Asgard, Nox, Furlings, Replicators, and those met once |
 | 5 | [Earth](lore/05-earth.md) | The programme, SG-1, the base, friends and enemies at home |
+| | [Earth](lore/05b-earth-people.md) | Its second part: the base's people, the powerful, the enemies at home |
 | 6 | [Human worlds](lore/06-human-worlds.md) | The human peoples of our galaxy, the Lucian Alliance |
 | 7 | [Pegasus](lore/07-pegasus.md) | Atlantis, the Wraith, the Asurans, the peoples there |
 | 8 | [Destiny](lore/08-destiny.md) | The ship, its people, whom it met |
@@ -63,5 +64,6 @@ One line, in one shape, for a program reads them too:
 ## How sure it is
 
 - Every name was looked for, by a program, in every episode cited beside it, in the transcripts of all 354 episodes and the three films; what was not found was looked at by hand and mended.
-- **That shows the name is in the episode, not that each sentence is right.** The facts themselves were looked up where they were in doubt; the rest is from knowing the show. A mistake seen is mended here, with its episode.
+- **Checked sentence by sentence against the episodes it cites** (the owner, 2027-01-01: "cross check and fact-check our encyclopedia's data and entries"): volume 5 (2027-01-01; 224 facts, 40 mended). The others are not yet.
+- **For the others, the program's look shows that the name is in the episode, not that each sentence is right.** The facts themselves were looked up where they were in doubt; the rest is from knowing the show. A mistake seen is mended here, with its episode.
 - The transcripts were written by fans, by ear: they spell one name several ways. We take the most used one.

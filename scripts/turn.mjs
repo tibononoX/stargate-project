@@ -7,7 +7,7 @@
 //   ... --who=<name>                              its notes      ... --who=<name> --to=<name|all> --say="<a note>"
 //   ... --to=merging --say="..." --picture="<file>|<what it shows>"       with it, pictures of the piece, up to three (scripts/turnPictures.mjs)
 //   ... --who=<name> --wait                       waits for a note to that name, shows it and ends (in the background: it wakes an idle session)
-//   ... --who=<name> --unchecked -- <command>     without the look at its Rust code while it waits (scripts/turnCheck.mjs), nor at its list of orders before (scripts/turnList.mjs)
+//   ... --who=<name> --unchecked -- <command>     without the look at its Rust code while it waits (scripts/turnCheck.mjs), nor at whether it is ready before (scripts/turnReady.mjs, turnList.mjs)
 //   ... --play --until=<a program's number>       the owner's own game, for what starts it alone (rust/tools/launcher.ps1, rust/overview/src/opens.rs)
 // Nothing runs by itself: a turn is one call, and ends with it; one that leaves a copy of the game or of the editor open, once that is closed (`keep`). Every copy of this file keeps the same turns (beside the repository, never in it).
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
@@ -19,12 +19,13 @@ import { LATELY_MS, MODES, cardRoomy, joined, lately, roomy, takes, watch } from
 import { builds, textOf } from './turnCheck.mjs';
 import { clears, targets } from './turnClear.mjs';
 import { handOver, pictures } from './turnPictures.mjs';
-import { renewed, renews } from './turnRenew.mjs';
+import { renewed, renews, waited } from './turnRenew.mjs';
 import { gone, plan, swept } from './turnSteps.mjs';
 import { sweeps } from './turnSweep.mjs';
 import { asks, away, free, gaveBack, instead, laptop, later, offered, wasLost } from './laptop.mjs';
 import { holds, longest, stopped } from './turnHeld.mjs';
-import { wrongLists } from './turnList.mjs';
+import { toSee } from './turnList.mjs';
+import { folderFor, unready, usual } from './turnReady.mjs';
 import { asksFrames, counted, doorClosed, fits, lonely, refused, until, untimed } from './turnTimed.mjs';
 import { advice } from './laptopAdvice.mjs';
 import { first, follow, round, wanted } from './turnTests.mjs';
@@ -615,9 +616,15 @@ async function main() {
     console.error(`[turn] ${refused(frames)}`);
     return 1;
   }
-  const lists = !t.play && !t.unchecked && (await wrongLists(textOf(t.command)));
-  if (lists) {
-    console.error(`[turn] ${lists}`);
+  const doing = textOf(t.command);
+  const lacks = t.play ? undefined : folderFor(doing, { known: () => usual(dir, t.who, root()) });
+  if (lacks?.folder) {
+    process.env.CARGO_TARGET_DIR = lacks.folder;
+    console.log(`[turn] no build folder was named: yours, ${lacks.folder}`);
+  }
+  const wrong = !t.play && !waited() && (lacks?.wrong ?? (!t.unchecked && (await unready(t.command, doing))));
+  if (wrong) {
+    console.error(`[turn] ${wrong}`);
     return 1;
   }
   if (!t.play && !tellsTime(t.purpose)) console.log('[turn] say last in --for how long it should take ("..., two minutes"): the owner sees by it when the next ones start');
@@ -787,6 +794,8 @@ async function main() {
   }
   // (How long one that failed took says nothing of the next.)
   if (!kept.length && !t.play && code === 0) console.log(ended(me, Date.now()));
+  const see = t.play ? [] : toSee(doing);
+  if (see.length) console.log(`[turn] look at each picture for what it must show; one without it is a miss: say so, never take it for an answer\n${see.join('\n')}`);
   if (over) await ends(dir, me, code, load);
   else console.log('[turn] its copy stays open and keeps this turn until it is closed: close it as soon as you have done with it');
   await locked(dir, () => notes(dir, t.who));
