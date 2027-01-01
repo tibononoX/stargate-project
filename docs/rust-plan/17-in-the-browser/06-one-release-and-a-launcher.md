@@ -84,6 +84,21 @@ The owner, 2026-12-30, to the main session: "I think we'll need to start Version
 - **Git alone holds them**: an annotated tag a release, `game-v0.3.0`, on its commit, dated the day it went out; `live` at the current one, moved back too when a release is gone back from. `scripts/version.mjs`, no network asked: `current()`, `all()`, `ours(commit)`. For the overview and the friends' page, which read it there and keep no list of their own.
 - Tests of the sums: the first release, one from dev, a fix, a fix after going back, a sending that failed. Those of the overview and the friends' page: `rust/overview/tests/released.rs`, `scripts/progress.test.mjs`.
 
+## 0.2.2
+
+The owner, 2027-01-01, to the main session, as it tells it: "0.2.2 will be the next run of bugfixes we have tonight / Let the sessions finish their curent work". What goes in is `merging`'s to gather; this is how it goes out (Tool - Distribution).
+
+| Step | Who | State |
+|---|---|---|
+| The last mends merged: 307, 308, the loading fixes | `merging`, and who has each | going on |
+| **Ready-made shaders in the release** (the owner, 2027-01-01, to Debug - Optimization: "Yes, that'd be really great!"; then to Tool - Distribution: "Plan it for 0.2.2 ass well"): the code DirectX 12 runs, compiled as the release is opened here, laid in the game's folder before it is packed; the game reads it there where the player has none | `optimization`, after its loading piece | to do; 0.2.2 waits for it |
+| The launcher's "Update" and changelog, back in front after a game; Vulkan by itself (292) | `browser` | merged |
+| The commit chosen: built once, looked at shortly | `merging` | to do |
+| **The site pushed first**: it refuses a list with a changelog until then, and its privacy page is to say what a run has now; the full check before | `browser`, on the owner's word | to do |
+| Made: `node scripts/release.mjs make --fix --of=<commit>`, which calls it 0.2.2 though it comes from dev: without `--fix` it would be 0.3.0 | `browser` | to do |
+| The ready-made shaders looked at in what was made: how many, how much more to download, a first start that compiles none of them | `browser`, `optimization` | to do |
+| Sent | `browser`, on the owner's word | to do |
+
 ## Players' runs
 
 **Agreed on 2026-12-30** ("Yes, with nicknames"), and planned in a page of its own: [Players' runs](07-players-runs.md), its parts 1 to 4, then its part 5, the button "Something is wrong here", in the
