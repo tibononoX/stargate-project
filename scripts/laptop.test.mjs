@@ -4,7 +4,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { expect, test, vi } from 'vitest';
-import { SHUT, answers, asks, away, beside, big, card, cut, doubtful, draws, free, gaveBack, goes, heard, keeps, knows, laptop, loses, lots, may, named, needs, pack, sideOf, stays, wasLost } from './laptop.mjs';
+import { SHUT, answers, asks, away, beside, big, card, cut, doubtful, draws, free, gaveBack, goes, heard, keeps, knows, laptop, later, loses, lots, may, named, needs, pack, sideOf, stays, wasLost } from './laptop.mjs';
 import { advice, hidden, parts, split } from './laptopAdvice.mjs';
 import { CARD_MB, cards, keepCard } from './laptopCard.mjs';
 import { ours, putBack } from './laptopCargo.mjs';
@@ -309,6 +309,7 @@ test('it takes jobs while its own overview is open, unless paused there; one at 
   expect(opens(base)).toBe('yes');
   writeFileSync(path.join(turns, 'mode.json'), '{"mode":"slow"}');
   expect([opens(base), opens(base, 'a')]).toEqual(['full', 'yes']);
+  expect([opens(base, 'a', 3.9), opens(base, 'a', 4)]).toEqual(['short', 'yes']);
   writeFileSync(path.join(turns, 'laptop-off.json'), '{}');
   expect(opens(base)).toBe('no');
   utimesSync(open, new Date(Date.now() - 20_000), new Date(Date.now() - 20_000));
@@ -491,7 +492,8 @@ test('over the line held open each says what is new at once, and the desktop\'s 
   const turns = path.join(base, 'turns');
   const said = [];
   let now = Date.now();
-  const line = joined(base, (l) => said.push(JSON.parse(l).opens), () => now);
+  const whole = [];
+  const line = joined(base, (l) => { said.push(JSON.parse(l).opens); whole.push(JSON.parse(l)); }, () => now);
   const has = () => readdirSync(turns).filter((f) => f.endsWith('.ticket'));
   // A job of before the line, spoken of by nobody; another begun here a moment ago, its own turn speaking of it.
   begins(base, { id: '1-a', who: 'sea' }, now - 60_000);
@@ -505,6 +507,12 @@ test('over the line held open each says what is new at once, and the desktop\'s 
   now += 5000;
   line.looks();
   expect(said).toEqual(['yes', 'no', 'no']);
+  // (What its overview writes of its processor and the rest goes with it, once each time it is written; not one that is old.)
+  const [dials, at] = [path.join(turns, 'overview-live.json'), now];
+  const live = (since) => { put(base, { 'turns/overview-live.json': '{"processor":0.5}' }); utimesSync(dials, new Date(since), new Date(since)); whole.length = 0; line.looks(); line.looks(); return whole.filter((l) => l.live); };
+  expect(live(at)).toEqual([{ opens: 'no', live: { processor: 0.5 } }]);
+  expect(live(at - 11_000)).toEqual([]);
+  said.splice(3);
   line.hears('not a line');
   line.hears('null');
   expect(has()).toEqual(['1-a.ticket', '2-b.ticket']);
@@ -519,6 +527,15 @@ test('over the line held open each says what is new at once, and the desktop\'s 
   line.ends();
   expect(existsSync(path.join(turns, 'desktop-joined.json'))).toBe(false);
 }));
+
+test('a job that came back as the laptop was short of memory may go again five minutes later, and holds back nobody meanwhile', () => {
+  const now = Date.now();
+  expect(later('it has 1.0 GB of memory free, 4 are needed', now)).toBe(now + 5 * 60_000);
+  expect(later('it was cut off', now)).toBe(undefined);
+  const all = (at) => [{ id: '1', far: true, asked: 1, later: at }, { id: '2', far: true, asked: 2 }];
+  const go = (at) => ['1', '2'].filter((id) => free(all(at), { id }));
+  expect([go(now + 60_000), go(now - 1)]).toEqual([['2'], ['1']]);
+});
 
 test('a turn that waits goes by what the overview hears of the laptop, and asks it only where that says nothing', () => within(async (dir) => {
   const says1 = (opens, at) => writeFileSync(path.join(dir, 'laptop-says.json'), JSON.stringify({ at, opens }));

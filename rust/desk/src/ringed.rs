@@ -6,6 +6,7 @@ use draw::scene::Scene;
 use world::moment::Chart;
 
 use crate::card::Card;
+use crate::flown::Flown;
 use crate::forest::Forest;
 use crate::laying::Leaving;
 use crate::switching::Left;
@@ -47,32 +48,73 @@ fn at_once(high: f64) -> bool {
 }
 
 /// Whether, the eye so high, a small card lets go of all that is seen near the ground alone (ticket 293): twice as high as it is made from, so that one who stays by
-/// that height has nothing made over and over. By a moon such a card held 0.6 GB of the trees, the stones and the ground of the world left, and ran out.
-fn left_behind(small: bool, high: f64) -> bool {
-    small && high > 2.0 * draw::rings::MADE_FROM
+/// that height has nothing made over and over; or nothing of it is seen, another world being made behind a loading screen or a wormhole (`Flown::unseen_beat`), with which the
+/// two were 4.4 GB. By a moon such a card held 0.6 GB of the trees, the stones and the ground of the world left, and ran out.
+fn left_behind((small, unseen): (bool, bool), high: f64) -> bool {
+    small && (unseen || high > 2.0 * draw::rings::MADE_FROM)
 }
 
 fn asked(card: &Card, pool: &Pool) -> Asked<Room> {
     let (device, queue) = (card.device.clone(), card.queue.clone());
     crate::laying::beside(pool, Need::Ahead, move || Room::blank(&device, &queue, crate::laying::gives_way))
 }
+/// As from so far off, m, nothing near its ground is made nor asked for.
+pub(crate) const FAR: f64 = 1e9;
 /// What is seen near the ground alone, had ready as one comes down to it; far off, on a small card, let go of.
 pub(crate) struct Near<'a> {
     pub ringed: &'a mut Ringed,
     pub forest: &'a mut Forest,
     pub leaving: &'a mut Leaving<Left>,
     pub small: bool,
+    /// Nothing of that world is seen now.
+    pub unseen: bool,
+    /// One is come to it behind a wormhole or a loading screen still.
+    pub covered: bool,
 }
 impl Near<'_> {
     /// Once a beat (`Ringed::beat`).
     pub fn beat(self, by: (&Card, &Pool), scene: &mut Scene, (high, pixel): (f64, f64)) -> Result<(), String> {
-        if left_behind(self.small, high)
+        // (Come to, its own are asked for once the world left is gone, and put there once made: the two at once were 240 MB for half a second.)
+        if self.small && self.covered && !self.unseen && scene.lacks_rings(high) {
+            if self.leaving.any() {
+                return Ok(());
+            }
+            self.ringed.ahead(by.0, by.1, high);
+            if self.ringed.waits() {
+                return Ok(());
+            }
+        }
+        let high = if self.unseen { FAR } else { high };
+        if left_behind((self.small, self.unseen), high)
             && let Some(rings) = scene.rings_out(&by.0.device)?
         {
             self.leaving.let_go(Left::Rings(Box::new(rings)));
             self.forest.away();
         }
         self.ringed.beat(by, scene, (high, pixel))
+    }
+}
+impl Flown {
+    /// The near ground's rings made once its eye comes down near its land: a world's scene drawn beside never has them. `pixel`: as for `Ringed::beat`.
+    pub(crate) fn near_beat(&mut self, by: (&Card, &Pool), scene: &mut Scene, pixel: f64) -> Result<(), String> {
+        let (covered, high) = (self.trip.covers() || self.unwatched(), self.high());
+        let near = Near { ringed: &mut self.ringed, forest: &mut self.forest, leaving: &mut self.others.leaving, small: self.small, unseen: self.unseen, covered };
+        near.beat(by, scene, (high, pixel))
+    }
+    /// Whether nothing of the world one is on is seen, on a small card: another is made behind the loading screen, or the wormhole is all one sees. What is seen near
+    /// its ground alone is let go of then (`Near`), and its land's pages, to leave room for the other (ticket 293); given back if it is seen again after all.
+    pub(crate) fn unseen_beat(&mut self, card: &Card, scene: &mut Scene) -> Result<(), String> {
+        self.unseen = self.small && (self.opening().is_some() || self.trip.hides());
+        if self.unseen {
+            if let Some(pages) = scene.pages_out(&card.device)? {
+                self.over.land.hold_pages(false);
+                self.others.leaving.let_go(Left::Pages(Box::new(pages)));
+            }
+        } else if self.small && scene.lacks_pages() {
+            scene.whole_land(&card.device, &card.queue)?;
+            self.over.land.hold_pages(true);
+        }
+        Ok(())
     }
 }
 impl Ringed {
@@ -131,7 +173,8 @@ mod tests {
     #[test]
     fn a_small_card_far_off_lets_go_of_what_is_near_and_no_other_does() {
         let from = draw::rings::MADE_FROM;
-        assert!(left_behind(true, 2.1 * from) && !left_behind(true, 1.9 * from) && !left_behind(false, 1e9));
+        assert!(left_behind((true, true), 2.0) && crate::spread::over_the_ground(8000.0, FAR).is_none(), "a world not seen, as one far off");
+        assert!(left_behind((true, false), 2.1 * from) && !left_behind((true, false), 1.9 * from) && !left_behind((false, false), 1e9));
     }
     /// A world opened on its ground has them from its first frame, as a picture of it needs; one come down to from space has time for the job.
     #[test]
