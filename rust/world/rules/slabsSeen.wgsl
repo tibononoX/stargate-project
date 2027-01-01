@@ -9,14 +9,17 @@ struct SlabCracks_ { dark: f32, gap: f32, wide: f32, side: f32, out_: vec2f, tur
 
 // The cracks of one bearing. a: how many cells a sheet along it, b: across (whole numbers, so that its squares meet); many: how many of its cells have one, 0 to 1; vary: how wide they are there of
 // their own width; widest: m. One a cell: where it lies, how long, how turned, bent once, thinning out to its ends; a few wide, most a hair.
-fn slabSet_(it: ptr<function, SlabCracks_>, p: vec2f, a: vec2f, b: vec2f, salt: i32, many: f32, vary: f32, widest: f32, px: f32) {
+fn slabSet_(it: ptr<function, SlabCracks_>, p: vec2f, a: vec2f, b: vec2f, salt: i32, many: f32, vary: f32, widest: f32, px: f32, beside: f32) {
   let la: f32 = SHEET_ / length(a);
   let lb: f32 = SHEET_ / length(b);
   let q: vec2f = vec2f(dot(a, p), dot(b, p)) / SHEET_;
   let o: vec2f = floor(q);
+  // (Farther off than this it is not seen, nor asked for: passed over before its width is worked out.)
+  let first: vec2i = slabCell_(a, b, o);
+  let most: f32 = max((0.035 + widest) * vary + beside, 0.6 * px);
   for (var i: i32 = 0; i < 9 + lattices.zero; i++) {
     let c: vec2f = o + vec2f(f32(i % 3 - 1), f32(i / 3 - 1));
-    let r: vec4f = sheetFour_(slabCell_(a, b, c), salt);
+    let r: vec4f = sheetFour_(first + vec2i(i % 3 - 1, i / 3 - 1), salt);
     let on: f32 = many - r.w;
     if (on <= 0.0) {
       continue;
@@ -31,6 +34,9 @@ fn slabSet_(it: ptr<function, SlabCracks_>, p: vec2f, a: vec2f, b: vec2f, salt: 
     let turn: f32 = 1.5 * (fract(r.y * 29.7) - 0.5) * lb / half_;
     let bend: f32 = 0.5 * (fract(r.z * 13.1) - 0.5) * lb / half_;
     let v: f32 = (q.y - c.y - r.y) * lb - turn * u - bend * abs(u);
+    if (abs(v) >= most) {
+      continue;
+    }
     let k: f32 = fract(r.z * 7.7);
     let w: f32 = (0.035 + widest * k * k * k) * sqrt(1.0 - t * t) * smoothstep(0.0, 0.12, on) * vary;
     let as_: f32 = max(w, 0.6 * px);
@@ -56,10 +62,11 @@ fn slabBent_(p: vec2f) -> vec2f {
 fn slabVary_(p: vec2f) -> f32 {
   return 0.35 + 1.3 * sheetSoft_(p, 190, 7355).x;
 }
-fn slabCracks_(at: vec2f, much: vec2f, vary: f32, px: f32) -> SlabCracks_ {
+// beside: how far off their edges anything of them is asked for, m: none from so far that only their dark shows.
+fn slabCracks_(at: vec2f, much: vec2f, vary: f32, px: f32, beside: f32) -> SlabCracks_ {
   var it: SlabCracks_ = SlabCracks_(0.0, 1e3, 0.05, 0.0, vec2f(0.0), 0.0);
-  slabSet_(&it, at, vec2f(24.0, 10.0), vec2f(-60.0, 144.0), 7361, 0.20 + 0.66 * much.x, vary, 0.75, px);
-  slabSet_(&it, at, vec2f(-6.0, 24.0), vec2f(-160.0, -40.0), 7362, 0.13 + 0.62 * much.y, vary, 0.60, px);
+  slabSet_(&it, at, vec2f(24.0, 10.0), vec2f(-60.0, 144.0), 7361, 0.20 + 0.66 * much.x, vary, 0.75, px, beside);
+  slabSet_(&it, at, vec2f(-6.0, 24.0), vec2f(-160.0, -40.0), 7362, 0.13 + 0.62 * much.y, vary, 0.60, px, beside);
   return it;
 }
 
@@ -163,6 +170,14 @@ fn slabStreaks_(p: vec2f) -> f32 {
   return mix(low, high, f.y);
 }
 
+// A soft noise about 0, by so much: none of it, not asked for.
+fn slabFine_(p: vec2f, n: i32, salt: i32, by: f32) -> f32 {
+  if (by <= 0.0) {
+    return 0.0;
+  }
+  return by * (sheetSoft_(p, n, salt).x - 0.5);
+}
+
 // How much of the pixel is such rock; its tone in `rockTone_`. q: its step from its frame's middle; d: its way out; px: a pixel there, m.
 fn slabSeen_(q: vec3f, d: vec3f, px: f32) -> f32 {
   let told: f32 = pieceSlab_;
@@ -172,7 +187,8 @@ fn slabSeen_(q: vec3f, d: vec3f, px: f32) -> f32 {
   let p: vec2f = sheetAt_(q, d);
   // (Its edge torn by the turf's own cushions, some 2 m and 40 cm wide; from afar as its points tell it.)
   let near_: f32 = 1.0 - lost(px, 2.1);
-  let rag: f32 = 0.55 * near_ * (sheetSoft_(p, 487, 7341).x - 0.5) + 0.35 * (1.0 - lost(px, 0.4)) * (sheetSoft_(p, 2560, 7342).x - 0.5);
+  // (Here and below, what a pixel is too wide to show is not asked for.)
+  let rag: f32 = slabFine_(p, 487, 7341, 0.55 * near_) + slabFine_(p, 2560, 7342, 0.35 * (1.0 - lost(px, 0.4)));
   if (told + rag < 0.05) {
     return 0.0;
   }
@@ -182,7 +198,7 @@ fn slabSeen_(q: vec3f, d: vec3f, px: f32) -> f32 {
   let far: f32 = lost(px, 9.0);
   var it: SlabCracks_ = SlabCracks_(0.0, 1e3, 0.05, 0.0, vec2f(0.0), 0.0);
   if (far < 1.0) {
-    it = slabCracks_(at, much, vary, px);
+    it = slabCracks_(at, much, vary, px, select(0.0, 0.9, near_ > 0.0));
   }
   // (Turf creeps in along the wide ones, from the rock's edge.)
   let sharp: f32 = mix(0.5, 0.10, near_);
@@ -192,11 +208,14 @@ fn slabSeen_(q: vec3f, d: vec3f, px: f32) -> f32 {
   }
   var dark: f32 = it.dark;
   // (Broken up fine where both its swarms are thick.)
-  let fine: f32 = smoothstep(0.42, 0.72, 0.5 * (much.x + much.y) + 0.7 * (sheetSoft_(p, 43, 7356).x - 0.5)) * (1.0 - lost(px, 0.9));
+  var fine: f32 = 1.0 - lost(px, 0.9);
+  if (fine > 0.0) {
+    fine *= smoothstep(0.42, 0.72, 0.5 * (much.x + much.y) + 0.7 * (sheetSoft_(p, 43, 7356).x - 0.5));
+  }
   if (fine > 0.0) {
     var small: SlabCracks_ = SlabCracks_(0.0, 1e3, 0.05, 0.0, vec2f(0.0), 0.0);
-    slabSet_(&small, at, vec2f(96.0, 40.0), vec2f(-250.0, 600.0), 7363, 0.85 * fine, vary, 0.10, px);
-    slabSet_(&small, at, vec2f(-20.0, 80.0), vec2f(-560.0, -140.0), 7364, 0.75 * fine, vary, 0.10, px);
+    slabSet_(&small, at, vec2f(96.0, 40.0), vec2f(-250.0, 600.0), 7363, 0.85 * fine, vary, 0.10, px, 0.0);
+    slabSet_(&small, at, vec2f(-20.0, 80.0), vec2f(-560.0, -140.0), 7364, 0.75 * fine, vary, 0.10, px, 0.0);
     dark = max(dark, 0.85 * small.dark);
   }
   if (px < 1.2) {
@@ -208,19 +227,29 @@ fn slabSeen_(q: vec3f, d: vec3f, px: f32) -> f32 {
   }
   // (Broken off steep: its faces, hardly another tone each.)
   var own: f32 = 0.0;
-  let broken: f32 = slabBreaks_(p);
-  if (broken > 0.0 && px < 4.0) {
+  var broken: f32 = 0.0;
+  if (px < 4.0) {
+    broken = slabBreaks_(p);
+  }
+  if (broken > 0.0) {
     let on: SlabBroken_ = slabBroken_(p, px);
     own = 0.16 * broken * on.tone;
     dark = max(dark, broken * on.dark);
   }
   // (Its stains, great and small, drawn out along the way the ice went; pale round lichens where it has lain bare the longest. Of one grey it was cut out of paper.)
-  let streaks: f32 = slabStreaks_(p) - 0.5;
-  let broad: f32 = 0.30 * (sheetSoft_(p, 71, 7345).x - 0.5) + 0.34 * (sheetSoft_(p, 23, 7347).x - 0.5) + 0.14 * streaks * (1.0 - lost(px, 5.0));
+  var streaks: f32 = 1.0 - lost(px, 5.0);
+  if (streaks > 0.0) {
+    streaks *= slabStreaks_(p) - 0.5;
+  }
+  let broad: f32 = 0.30 * (sheetSoft_(p, 71, 7345).x - 0.5) + 0.34 * (sheetSoft_(p, 23, 7347).x - 0.5) + 0.14 * streaks;
   let old: f32 = smoothstep(0.42, 0.66, sheetSoft_(p, 167, 7348).x);
-  let spots: f32 = old * (0.6 * smoothstep(0.48, 0.85, 0.65 * sheetSoft_(p, 1801, 7346).x + 0.35 * sheetSoft_(p, 5003, 7342).y) * (1.0 - lost(px, 0.57)) + 0.15 * lost(px, 0.57));
+  let each_: f32 = 1.0 - lost(px, 0.57);
+  var spots: f32 = old * 0.15 * (1.0 - each_);
+  if (old * each_ > 0.0) {
+    spots += old * 0.6 * smoothstep(0.48, 0.85, 0.65 * sheetSoft_(p, 1801, 7346).x + 0.35 * sheetSoft_(p, 5003, 7342).y) * each_;
+  }
   // (At one's feet its own grain, some 30 and 9 cm wide.)
-  let grain: f32 = 0.20 * (sheetSoft_(p, 3001, 7349).x - 0.5) * (1.0 - lost(px, 0.34)) + 0.24 * (sheetSoft_(p, 11003, 7350).x - 0.5) * (1.0 - lost(px, 0.09));
+  let grain: f32 = slabFine_(p, 3001, 7349, 0.20 * (1.0 - lost(px, 0.34))) + slabFine_(p, 11003, 7350, 0.24 * (1.0 - lost(px, 0.09)));
   let light: f32 = (1.0 + broad + grain + own) * (1.0 - 0.72 * dark * (1.0 - far));
   rockTone_ = mix(vec3f(1.0), light * mix(vec3f(1.0), vec3f(1.16, 1.22, 1.08), 0.6 * spots), bare);
   return bare;
@@ -234,7 +263,7 @@ fn slabFaces_(n: vec3f, q: vec3f, d: vec3f, frame: mat3x3f, px: f32) -> vec3f {
   }
   let p: vec2f = sheetAt_(q, d);
   let at: vec2f = slabBent_(p);
-  let it: SlabCracks_ = slabCracks_(at, slabCracked_(p), slabVary_(p), px);
+  let it: SlabCracks_ = slabCracks_(at, slabCracked_(p), slabVary_(p), px, max(0.37, px));
   let worn: f32 = 0.12 + 0.25 * fract(it.wide * 31.0);
   var leans: vec2f = -(0.55 + 0.5 * it.side) * (1.0 - smoothstep(0.0, max(worn, px), it.gap)) * worn / max(worn, px) * it.out_;
   if (px < 1.2) {
@@ -244,8 +273,11 @@ fn slabFaces_(n: vec3f, q: vec3f, d: vec3f, frame: mat3x3f, px: f32) -> vec3f {
       leans -= (0.9 * ledge.z + 0.1) * (1.0 - smoothstep(0.0, max(wide, px), ledge.w)) * wide / max(wide, px) * ledge.xy;
     }
   }
-  let broken: f32 = slabBreaks_(p);
-  if (broken > 0.0 && px < 4.0) {
+  var broken: f32 = 0.0;
+  if (px < 4.0) {
+    broken = slabBreaks_(p);
+  }
+  if (broken > 0.0) {
     leans += broken * slabBroken_(p, px).lean;
   }
   let from_: vec3f = sheetTo_(p);
