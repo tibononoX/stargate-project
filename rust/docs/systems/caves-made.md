@@ -31,6 +31,7 @@ Then its walls in the land, their paint, the light that comes in by its mouth, a
 - `world/examples/caves.rs`
 - `draw/src/caves.rs`
 - `draw/shaders/cave.wgsl`
+- `draw/shaders/cave_mouth.wgsl`
 - `draw/shaders/cave_skin.wgsl`
 - `draw/shaders/pass/look_deep.wgsl`
 - `draw/shaders/pass/cave.wgsl`

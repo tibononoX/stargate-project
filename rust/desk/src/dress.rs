@@ -47,6 +47,10 @@ impl Dress {
     pub fn cave(&self) -> Option<f32> {
         (self.hollow && self.done).then(|| self.first()[0] as f32)
     }
+    /// Its world's two mosses once their pictures are painted; under 0 where nothing grows, and till then.
+    pub fn grown(&self) -> [f64; 2] {
+        if self.grows && self.done { self.mosses } else { [-1.0; 2] }
+    }
     /// What is to be painted for these to wear (its world's own first, so that theirs stay in their layers whatever is shown beside them); none, where all of it is asked already.
     pub fn wear(&mut self, own: impl Iterator<Item = Worn>, shown: impl Iterator<Item = Worn>) -> Option<Vec<Look>> {
         let mut all = pictures(own);

@@ -37,7 +37,7 @@ const NEAR: f64 = 14.0;
 const SHAPES: usize = 4;
 const SUNK: f64 = 0.06;
 /// How many of its rings have a loose rock beside them, each side; their own draws.
-const BESIDE: f64 = 0.22;
+const BESIDE: f64 = 0.45;
 const LOOSE: u32 = 2702;
 /// Under more land than this, m, a wall's corner takes that of the cave's own coarse land: it is asked itself only where its walls may come out.
 const DEEP: f32 = 3.0;
@@ -317,8 +317,10 @@ impl Site {
                 }
                 let [a, b] = [near, far].map(|k| mesh.corners[ring * mesh.ring + k].at.map(f64::from));
                 let l = length_of([a[0] - b[0], a[2] - b[2]]).max(1e-6);
-                let wide = 0.12 + 0.6 * wide * wide * wide;
-                let off = 0.3 * wide + 1.2 * out * out;
+                // (The most and the largest by its edge, a few some ten metres out.)
+                let far = out * out * out;
+                let wide = 0.16 + 1.3 * wide * wide * wide * (1.0 - 0.6 * far);
+                let off = 0.3 * wide + 9.0 * far;
                 // (On the land, past the edge where its walls lean out over its floor's: none in the air.)
                 let by = |off: f64| [a[0] + (a[0] - b[0]) / l * off, a[2] + (a[2] - b[2]) / l * off];
                 let Some(at) = (0..20).map(|k| by(off + 0.2 * f64::from(k))).find(|at| !gaps.iter().any(|g| g.over(*at, 0.5 * wide))) else { continue };

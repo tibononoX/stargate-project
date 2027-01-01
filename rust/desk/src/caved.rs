@@ -400,7 +400,7 @@ impl Flown {
         }
         let stones = self.forest.things().stones();
         let worn = [[Family::Volcanic, Family::Pyroclastic], [Family::Carbonate; 2]].map(|of| stones.pictured(of));
-        let (skin, eye_at) = (stones.cave(), self.eye_there());
+        let (skin, mosses, eye_at) = (stones.cave(), stones.mosses().map(|m| m as f32), self.eye_there());
         let year = snowed::year_now(place, &self.over);
         let told = near.map(|c| {
             let c = c?;
@@ -426,6 +426,7 @@ impl Flown {
                 ends: own.map_or([[0.0; 4]; ENDS], |(_, (_, ends))| core::array::from_fn(|k| core::array::from_fn(|n| ends[4 * k + n]))),
                 how: [layers[1].or(layers[0]).unwrap_or(-1.0), GLAZE, c.site.cell.i as f32 * 0.618_034 % 1.0, eye],
                 open: c.openings.map(|o| [four(o.at, 0.0), four(o.axes[0], 0.0), four(o.axes[1], 0.0)]),
+                land: [f32::from(crate::lay::number(c.here.cover)), if c.here.north < 0.0 { 1.0 } else { 0.0 }, mosses[0], mosses[1]],
             }, near && own.is_some()))
         });
         scene.caves_told(&card.queue, &told);

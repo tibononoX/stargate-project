@@ -46,6 +46,8 @@ pub struct Told {
     pub ends: [[f32; 4]; ENDS],
     /// Its mouth and a hole in its roof (none: noughts), each an oval: its middle, its two ways.
     pub open: [[[f32; 4]; 3]; 2],
+    /// The land round its mouth: its cover's number, whether it is in the south; its world's two mosses (none: under 0).
+    pub land: [f32; 4],
 }
 /// Where the grass is left out over one, told after whoever walks through it (`tufts.wgsl` `Gap`): where it lies on the chart (its x and z), where along the cave
 /// it begins and how far apart its sides are told, m (0: none there); its two ways on the chart, across and along; how far it reaches to each side.
