@@ -7,7 +7,7 @@ import express from 'express';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { errorHandler } from '../server/src/http.ts';
 import { publicKey, releases } from '../server/src/releases.ts';
-import { back, halfOf, kind, log, news, pack, send, setUp, shows, there } from './release.mjs';
+import { back, codes, halfOf, kind, log, news, pack, send, setUp, shows, there } from './release.mjs';
 
 let at;
 let dir;
@@ -67,6 +67,14 @@ test('what is made is sent whole, once, and is what the page and the launcher ge
   const exe = Buffer.from(await (await fetch(`${url}/galaxy/files/${parts.game[0].packed.sum}`)).arrayBuffer());
   expect(gunzipSync(exe)).toEqual(readFileSync(path.join(at, 'game', 'Stargate Galaxy.exe')));
   await expect(send(dir, url)).rejects.toThrow('has it already: release 1');
+});
+
+test("the shaders' code is counted wherever it lies, and nothing else is", () => {
+  const all = path.join(at, 'player', 'cache', 'dxil');
+  expect(codes(all)).toEqual({ files: 0, bytes: 0 });
+  mkdirSync(all, { recursive: true });
+  for (const [name, text] of [['00ab.dxil', 'code'], ['00cd.dxil', 'longer code'], ['00ab.hlsl', 'its text']]) writeFileSync(path.join(all, name), text);
+  expect(codes(path.join(at, 'player'))).toEqual({ files: 2, bytes: 15 });
 });
 
 test('the next one sends what changed alone; one order goes back, and the next after that is above all there were', async () => {

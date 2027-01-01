@@ -7,6 +7,9 @@ Part of [the lore](../LORE.md), whose page tells the marks. Who held which world
 - **Goa'uld** *(people; also snakes, the gods, false gods)*: A parasite like a finned snake, as long as a forearm, that enters by the neck or the mouth, wraps round the spine and rules the body (1.01, 1.03). They come from the waters of P3X-888, where the first bodies they took were those of the Unas (4.08). They pose as the gods of Earth's old peoples, and live on what others made: most of their machines are taken from someone else (1.01, 4.16).
 - **Symbiote** *(being; also larva, prim'ta)*: The young one ripens for years in the pouch of a Jaffa, whom it heals, and takes a host when grown (1.12, 4.04). Grown, it gives its host great strength, health and some hundreds of years of life (2.18, 3.07).
 - **Host** *(person)*: Whoever carries one. The person is still there, awake and helpless: the crew of SG-1 learn it from Kendra (1.10) and from Skaara, who spoke during a trial (3.15). The Goa'uld say that nothing of the host survives, and lie (1.01, 3.15).
+  - *Given back*: Jolinar said that she could leave Carter without killing her, but that it was hard, and that she might die of it herself (2.02).
+  - *What stays afterwards*: Kendra, freed by Thor's hammer, kept a scar on the neck, and the power to heal with a tool of the Goa'uld (1.10).
+  - *Kept in reserve*: A lord likes to have a trusted human servant near, whose body can be taken if his own is hurt beyond healing (5.15).
 - **Queen** *(being; also Goa'uld queen)*: Only queens bear young, many at a time. They need a host's seed to fit them to a kind of body, as Hathor did (1.14). What a queen knows, all her young know at birth (6.10).
 - **The memory of the blood** *(trait; also genetic memory)*: Each is born with all that its line has ever learned, which makes them clever, and wicked before they have done anything (2.09, 4.17, 6.10).
 - **Harcesis** *(person; also Harsesis)*: The child of two hosts has that memory and no parasite. The System Lords forbid it, and kill such children (3.10, 3.20). Shifu is the one known.
@@ -20,6 +23,10 @@ Part of [the lore](../LORE.md), whose page tells the marks. Who held which world
 ## How they rule
 
 - **System Lords** *(council)*: The dozen or so strongest, who meet when they must and betray each other the rest of the time (3.03, 5.15). They fight over worlds and mines, which keeps them from growing too strong; the Tok'ra live by keeping it so (2.12, 5.16).
+  - *As guests*: Cronus, Nirrti and Yu, lodged at our base for a parley, found their rooms pitiful and would not bear a camera (3.03).
+  - *How they decide*: They vote, and most voices carry it: Anubis was taken back by six against one (5.16).
+  - *All in one room*: The Tok'ra thought of killing them together at such a meeting, with a poison that harms only symbiotes, carried in by Daniel Jackson as a servant of Yu's (5.15).
+  - *Their end*: When three were left to sit at the table, one of Ba'al's servants came to tell them that they were lords no longer (8.16).
 - **The second dynasty** *(event; also the second Goa'uld dynasty)*: An older order of theirs, whose fall let new lords rise; told only in passing (5.15).
 - **The Protected Planets Treaty** *(pact)*: The Asgard keep a list of worlds the lords may not touch; in exchange those peoples may not grow strong enough to be a danger, and neither side brings them its machines (3.03, 5.05). Earth is on it from the end of its second year of war (3.03). Once the Asgard are busy elsewhere it holds no more (5.22).
   - *How Earth got in*: The lords came to our base to talk, on the condition that no weapon was in sight; the Asgard gave them the use of a passage they wanted, in exchange (3.03).
@@ -119,6 +126,9 @@ Part of [the lore](../LORE.md), whose page tells the marks. Who held which world
 - **Moloc** *(lord; Canaan)*: Had every girl born to his Jaffa burnt, for only sons could fight. Ishta's women hid what girls they could; he was killed by missiles guided by Teal'c's signal (7.10, 8.09).
 - **Ares** *(System Lord; Greece)*: Came back to an old world of his to find Harry Maybourne as its king; O'Neill shot his ship down with a ship of the Ancients (8.13).
 - **Zipacna** *(lesser; the Mayas)*: Spoke for Klorel at his trial (3.15), then served Anubis, and destroyed the Tok'ra's base on Revanna (5.15, 5.16).
+  - *At the trial*: He said that the Tollan's guns left him no choice but to come (3.15). He asked Skaara whether his people did not hunt and keep beasts of burden, to show that the Goa'uld did no more with humans (3.15).
+  - *Changing sides*: He told Osiris that the old order had fallen, and that there was much to win for whoever dared (5.15).
+  - *On Revanna*: With the base taken he had its tunnels searched for those still alive, and for the poison that had been made there (5.16).
 - **Tanith** *(lesser)*: Grown in the priestess Shan'auc, whom he had fooled into thinking he was good; he killed her (4.04). Used by the Tok'ra to send false news (4.14, 4.22). He had a hand in the end of the Tollan (5.09), and died in his ship, shot by Teal'c (5.14).
   - *A promise*: He told Teal'c, whom he had robbed of Shan'auc, that he hoped they would meet again; Teal'c gave him his word on it (4.22).
   - *How he got away*: He left the ship of Apophis in a pod before the sun of Vorash burst (5.09).

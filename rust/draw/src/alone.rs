@@ -22,11 +22,8 @@ pub struct Alone(Making);
 
 impl Alone {
     /// Asked for of a thread of the pool. `shared`: the layouts of the three groups that all share (`Programs::shared`); `own`: its own one's.
-    pub fn asked(device: &wgpu::Device, pool: &Pool, trust: &Trust, (shared, own): (&[wgpu::BindGroupLayout; 3], &wgpu::BindGroupLayout), p: Painter<'_>) -> Alone {
-        let layouts = [Some(&shared[0]), Some(&shared[1]), Some(&shared[2]), Some(own)];
-        let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some(p.name), bind_group_layouts: &layouts, immediate_size: 0 });
-        let texts = Texts { corners: Some(p.corners.into()), pixels: Some(p.pixels.into()), run: None };
-        Alone(Making::of(Order::painter(device, p.name, texts, layout, p.own, trust), pool, Need::UnderTheFeet, Arc::default()))
+    pub fn asked(device: &wgpu::Device, pool: &Pool, trust: &Trust, layouts: (&[wgpu::BindGroupLayout; 3], &wgpu::BindGroupLayout), p: Painter<'_>) -> Alone {
+        Alone(Making::of(order(device, trust, layouts, p), pool, Need::UnderTheFeet, Arc::default()))
     }
     pub fn take(&mut self) -> State<Result<wgpu::RenderPipeline, String>> {
         match self.0.take() {
@@ -37,6 +34,14 @@ impl Alone {
             State::Done(Ok(_)) => State::Done(Err("it draws nothing".into())),
         }
     }
+}
+
+/// What makes one.
+pub(crate) fn order(device: &wgpu::Device, trust: &Trust, (shared, own): (&[wgpu::BindGroupLayout; 3], &wgpu::BindGroupLayout), p: Painter<'_>) -> Order {
+    let layouts = [Some(&shared[0]), Some(&shared[1]), Some(&shared[2]), Some(own)];
+    let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some(p.name), bind_group_layouts: &layouts, immediate_size: 0 });
+    let texts = Texts { corners: Some(p.corners.into()), pixels: Some(p.pixels.into()), run: None };
+    Order::painter(device, p.name, texts, layout, p.own, trust)
 }
 
 /// What the three shared groups bind; what a program of the frame's list binds of its own by that name.

@@ -20,6 +20,9 @@ Part of [the lore](../LORE.md), whose page tells the marks.
   - *What it does here*: Rush held that there was no going home from such a thing, and would have stayed with whoever was willing (Uni 2.12, 2.13). On Earth some began to call it a sign from God, and a senator came to see (Uni 2.13).
 - **The bridge and the code** *(place)*: Locked for a million years; Rush opens it, and hides it from all (Uni 1.20, 2.01, 2.02).
 - **Destiny's chair** *(device; also the interface chair)*: It pours the ship into a mind, and may keep that mind (Uni 1.14, 1.16, 2.14).
+  - *Franklin*: He had sat in it, and since then neither spoke nor moved, until an attack, when he took a hand and named the chair (Uni 1.16).
+  - *Rush's dream*: He stayed in it by his own will, looking for the ship's key in a dream of his past, with Daniel Jackson and his dying wife Gloria; the others had to choose between him and those left behind on a world (Uni 1.14).
+  - *Other uses*: It was thought to have undone what the aliens had done to Chloe Armstrong, and had not (Uni 2.05). Rush proposed it to part Ginn and Amanda Perry from her and give them to the ship (Uni 2.14).
 - **The stones** *(device; also communication stones)*: How the crew speaks with home: two people change bodies (Uni 1.01, 1.07).
 - **The long sleep** *(event)*: To cross a whole empty galaxy away from the drones, all are put in pods for three years, or for a thousand; one has to stay up, and it is Eli (Uni 2.19, 2.20).
 
