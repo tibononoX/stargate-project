@@ -317,7 +317,7 @@ fn bracketed(p: &mut Painter, h: &Here<'_>, m: &Marking, w: [f64; 2], name: &str
     let y = w[1] - h.glass.raised([x, w[1] - 16.0 * u, x + wide, w[1] + 18.0 * u]);
     // (Behind a display out, its brackets are fainter; its words go to its other side where they would run over that one's, or are left out.)
     let on = |x0: f64| h.glass.kept([x0, y - 16.0 * u, x0 + wide, y + 18.0 * u], 2.0 * u);
-    let side = if !on(x) { Some((x, Align::Start)) } else { Some((w[0] - off, Align::End)).filter(|_| w[0] - off - wide > 6.0 * u && !on(w[0] - off - wide)) };
+    let side = if !on(x) { Some((x, Align::Start)) } else { (w[0] - off - wide > 6.0 * u && !on(w[0] - off - wide)).then_some((w[0] - off, Align::End)) };
     brackets(p, w, r, if h.glass.kept([w[0], w[1], w[0], w[1]], 0.0) { 0.4 } else { 1.0 });
     h.glass.take([w[0] + 40.0 * u, w[1]]);
     if let Some((x, align)) = side {

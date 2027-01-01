@@ -44,7 +44,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         let own = gates().find(|(f, _)| *f == For::Ground(c)).map(|g| g.1);
         for seed in own.into_iter().chain(OTHERS) {
             println!("world {seed}");
-            if one(&*Box::new(placed(seed, &pool)?), &ground(c))? {
+            if one(&Box::new(placed(seed, &pool)?), &ground(c))? {
                 break;
             }
         }

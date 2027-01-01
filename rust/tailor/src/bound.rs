@@ -214,7 +214,7 @@ impl<'a> Binder<'a> {
         (0..self.names.len()).map(|j| (0..3).map(|k| self.holds[on[k] as usize][j] * by[k]).sum()).collect()
     }
     /// What a cloth's corners go with evened along it: it does not turn as sharply as the skin under it.
-    fn evened(&self, holds: &mut Vec<Holds>, s: &Sheet) {
+    fn evened(&self, holds: &mut [Holds], s: &Sheet) {
         let mut beside: Vec<Vec<u32>> = vec![Vec::new(); s.at.len()];
         for t in &s.flat.triangles {
             for k in 0..3 {
@@ -223,7 +223,7 @@ impl<'a> Binder<'a> {
             }
         }
         for _ in 0..3 {
-            let was = holds.clone();
+            let was = holds.to_vec();
             for (i, b) in beside.iter().enumerate().filter(|(_, b)| !b.is_empty()) {
                 for j in 0..holds[i].len() {
                     let mean = b.iter().map(|k| was[*k as usize][j]).sum::<f32>() / b.len() as f32;
