@@ -8,7 +8,7 @@ Made from the code by `tools docs`, never by hand.
 | `base` |  |  | 22 | 4113 |
 | `desk` | `base`, `draw`, `forms`, `make`, `packet`, `rules`, `sim`, `ui`, `world`, `sound` |  | 353 | 78816 |
 | `draw` | `base`, `packet`, `rules`, `world` | `make` | 519 | 42503 |
-| `forms` | `base`, `rules` |  | 280 | 55890 |
+| `forms` | `base`, `rules` |  | 280 | 55891 |
 | `frames` | `draw`, `packet`, `ui` |  | 32 | 8051 |
 | `land_given` | `base` | `make` | 2 | 79 |
 | `land_ground` | `base`, `land_given` |  | 2 | 12 |
@@ -19,7 +19,7 @@ Made from the code by `tools docs`, never by hand.
 | `overview` | `painted`, `ui` |  | 124 | 26185 |
 | `packet` |  |  | 4 | 309 |
 | `painted` | `ui` |  | 4 | 678 |
-| `rules` | `base` | `today` | 97 | 19886 |
+| `rules` | `base` | `today` | 97 | 19872 |
 | `sim` | `base`, `rules`, `forms` |  | 148 | 27358 |
 | `site` |  | `base`, `desk`, `sound` | 7 | 443 |
 | `sound` | `base`, `rules` |  | 125 | 25836 |

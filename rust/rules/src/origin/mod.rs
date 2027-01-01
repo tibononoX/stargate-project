@@ -1,6 +1,6 @@
 //! A gate's own point of origin, drawn from its address: each gate its own, as in the show: then no address holds it, and every gate reaches every other.
 //! In a square 100 wide, a picture of something as cut in stone long ago: a body over the horizon, a bird, a gate, nails of cuneiform (`figures`, drawn
-//! with `pen`), each drawn in many ways; one in sixteen a few stars joined up (`stars`). A special place's may be of what it is known for (`special`, drawn
+//! with `pen`), each drawn in many ways; one in three a few stars joined up, as the ring's 38 signs are (`stars`, `joined`). A special place's may be of what it is known for (`special`, drawn
 //! by `places`), and the show's best known worlds have theirs picked by hand (`shown`). Which it is, is the gate's alone; how it is drawn is tried
 //! again while it cannot be cut in stone (`clean`), while two pieces of it nearly touch (`crowd`), or while it is too like one of the 40 glyphs
 //! (`glyphs`), any way round, or a cross with bent arms (`seen`). How it was settled: docs/GATE_PLAN.md, "Each gate's own point of origin".
@@ -9,6 +9,7 @@ mod clean;
 mod crowd;
 mod figures;
 mod glyphs;
+mod joined;
 mod kinds;
 mod life;
 mod pen;
@@ -22,7 +23,6 @@ mod stars;
 mod stroke;
 
 use std::f64::consts::PI;
-use std::sync::OnceLock;
 
 use base::sums::{cos, sin};
 
@@ -82,14 +82,16 @@ impl Chance {
 /// What a gate's own is a picture of.
 enum Of {
     Stars,
+    Joined,
     Figure(usize),
     /// What its world is known for.
     Place(special::Draw),
     /// Picked by hand, of one of the show's worlds.
     Shown(shown::Draw),
 }
-/// One in so many is of stars joined up.
-const STARS: f64 = 1.0 / 16.0;
+/// One in so many is of stars joined up, as the ring's 38 are (the owner, 2027-01-01: "we still have symbols looking close to the original ones, right?"),
+/// half of them drawn by `stars`, half by `joined`.
+const STARS: f64 = 1.0 / 3.0;
 /// The gate whose own the show itself shows, and no glyph is: the Gamekeeper's world, a leaning cone of stripes.
 const STRIPED: &str = "BkRFWX";
 fn of(address: &str, seed: u32, world: u32) -> Of {
@@ -100,7 +102,7 @@ fn of(address: &str, seed: u32, world: u32) -> Of {
         return Of::Place(place);
     }
     let mut r = Chance((seed ^ 0x3c6e_f372).wrapping_mul(0x9e37_79b1));
-    if r.under(STARS) { Of::Stars } else { Of::Figure(figures::picked(&mut r)) }
+    if r.under(STARS) { if r.under(0.5) { Of::Stars } else { Of::Joined } } else { Of::Figure(figures::picked(&mut r)) }
 }
 /// Its draw so many tries on, whatever it looks like; none: this try draws nothing.
 fn draw(of: &Of, seed: u32, tries: u32) -> Option<Vec<OriginShape>> {
@@ -122,6 +124,7 @@ fn draw(of: &Of, seed: u32, tries: u32) -> Option<Vec<OriginShape>> {
                 pen.companion(&mut r);
             }
         }
+        Of::Joined => joined::joined(&mut pen, &mut r),
         Of::Place(place) => place(&mut pen, &mut r),
         Of::Shown(by_hand) => {
             pen.lean = Some(0.0);
@@ -147,15 +150,10 @@ pub fn turned_origin(shapes: &[OriginShape], by: f64) -> Vec<OriginShape> {
     shapes.iter().map(|s| turned(s, by)).collect()
 }
 
-/// What each is compared with, made once.
-fn known() -> &'static Known {
-    static KNOWN: OnceLock<Known> = OnceLock::new();
-    KNOWN.get_or_init(Known::new)
-}
 /// The point of origin of the gate at this address, on the world of this seed, none but its own: its shapes (some thousandths of a second: whoever asks often keeps it). Empty:
 /// none in a thousand tries, where today's fails.
 pub fn origin_of(address: &str, world: u32) -> Vec<OriginShape> {
-    let (seed, known) = (address_seed(address), known());
+    let (seed, known) = (address_seed(address), Known::new());
     let of = of(address, seed, world);
     for tries in 0..1000 {
         let Some(shapes) = draw(&of, seed, tries) else { continue };
@@ -168,7 +166,7 @@ pub fn origin_of(address: &str, world: u32) -> Vec<OriginShape> {
         }
         let look = seen::seen(&shapes);
         let too_like = seen::most_like(&look, &known.glyphs, TOO_LIKE_UPRIGHT) > TOO_LIKE_UPRIGHT;
-        if too_like || seen::bent_cross(known, &look) || seen::like_as(known, &shapes, TOO_LIKE_ANY, &look).1 > TOO_LIKE_ANY {
+        if too_like || seen::bent_cross(&known, &look) || seen::like_as(&known, &shapes, TOO_LIKE_ANY, &look).1 > TOO_LIKE_ANY {
             continue;
         }
         return shapes;

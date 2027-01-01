@@ -60,7 +60,7 @@ pub(super) fn beating(b: &mut Pen, r: &mut Chance) {
             b.disc([50.0 + s * 30.0, 50.0], 7.0);
         }
     }
-    b.lean = Some(r.pick(&[18.0, -18.0, 35.0, -35.0, 60.0]));
+    b.lean = Some(r.between(-80.0, 80.0));
 }
 
 /// Two suns, the one larger and higher or lower than the other, or they are a face.
@@ -78,6 +78,7 @@ fn two(b: &mut Pen, r: &mut Chance) -> f64 {
     let small = r.between(7.5, 9.5);
     let up = r.between(0.0, 24.0);
     let full = r.under(0.6);
+    let ends = r.pick(&[0, 2]);
     let mut one = [50.0 - side * 20.0, 62.0 - big];
     let mut other = [50.0 + side * 23.0, 60.0 - small - up];
     if ground == "flat" {
@@ -105,8 +106,11 @@ fn two(b: &mut Pen, r: &mut Chance) -> f64 {
     if ground == "rayed" {
         one = [50.0 - side * 14.0, 58.0];
         other = [50.0 + side * 36.0, 18.0 + up * 0.5];
-        for i in 0..5 {
-            b.ray(one, big + 10.0, big + 25.0, 90.0 - side * (20.0 - 44.0 * f64::from(i)));
+        let n = r.pick(&[3.0, 4.0, 5.0]);
+        let (from, long) = (r.between(-60.0, 10.0), r.between(20.0, 34.0));
+        for i in 0..n as u32 {
+            let a = 90.0 + side * (from + 180.0 / n * f64::from(i));
+            b.ended(&[at(one, big + 11.0, a), at(one, big + 11.0 + long, a)], ends);
         }
     }
     if full {
@@ -141,41 +145,70 @@ pub(super) fn giant(b: &mut Pen, r: &mut Chance) {
         b.band(C, big, low + 9.0, big);
     }
     its_moons(b, r, big + 16.0);
-    b.lean = Some(r.pick(&[0.0, 18.0, -18.0, 30.0, -30.0]));
+    b.lean = Some(r.between(-40.0, 40.0));
 }
 pub(super) fn ringed_giant(b: &mut Pen, r: &mut Chance) {
     let big = r.between(24.0, 31.0);
-    b.half([50.0, 40.0], big, true);
-    b.half([50.0, 60.0], big, false);
-    b.line_of(&[[50.0 - big - 24.0, 50.0], [74.0 + big, 50.0]], r.pick(&[0, 3]), 8.0);
+    let out = r.between(16.0, 30.0);
+    let kind = r.pick(&["across", "across", "across", "behind", "round", "low", "low", "low"]);
+    let ends = r.pick(&[0, 3]);
+    if kind == "across" {
+        b.half([50.0, 37.0], big, true);
+        b.half([50.0, 63.0], big, false);
+        b.line_of(&[[50.0 - big - out, 50.0], [50.0 + big + out, 50.0]], ends, 8.0);
+    }
+    if kind == "low" {
+        let cut = big * r.between(0.1, 0.3);
+        b.band(C, big, -big, cut - 13.0);
+        b.band(C, big, cut + 13.0, big);
+        b.line_of(&[[50.0 - big - out, 50.0 + cut], [50.0 + big + out, 50.0 + cut]], ends, 8.0);
+    }
+    if kind == "behind" {
+        b.disc(C, big);
+        for s in SIDES {
+            b.area(&[[50.0 + s * (big + 9.0), 41.0], [50.0 + s * (big + 13.0 + out), 50.0], [50.0 + s * (big + 9.0), 59.0]]);
+        }
+    }
+    if kind == "round" {
+        b.disc(C, big * 0.72);
+        let from = r.between(0.0, 360.0);
+        b.arc(C, big + 11.0, from, from + r.between(150.0, 290.0));
+    }
     its_moons(b, r, big + 27.0);
-    b.lean = Some(r.pick(&[18.0, -18.0, 30.0, -30.0]));
+    b.lean = Some(r.between(12.0, 40.0) * r.one());
 }
 /// The world itself beside its giant, and now and then another.
 fn its_moons(b: &mut Pen, r: &mut Chance, far: f64) {
-    let a = r.pick(&[-50.0, -130.0, 50.0, 130.0]);
-    b.mark(r.pick(&[Mark::Disc, Mark::Disc, Mark::Ring, Mark::Moon]), at(C, far, a), r.between(0.8, 1.1));
+    let a = r.between(38.0, 80.0) * r.one() + r.pick(&[0.0, 180.0]);
+    b.mark(r.pick(&[Mark::Disc, Mark::Disc, Mark::Ring, Mark::Moon, Mark::Gem]), at(C, far, a), r.between(0.8, 1.4));
     if r.under(0.35) {
         b.disc(at(C, far, a + 180.0), 6.5);
     }
 }
 
 pub(super) fn moons(b: &mut Pen, r: &mut Chance) {
-    let kind = r.pick(&["row", "round", "growing", "held"]);
+    let kind = r.pick(&["row", "row", "row", "round", "growing", "growing", "growing", "held", "held", "held"]);
     let way = r.pick(&[-90.0, 0.0, 45.0, 180.0]);
     if kind == "row" {
-        let mark = r.pick(&[Mark::Disc, Mark::Ring, Mark::Half]);
-        b.mark(mark, [84.0, 14.0], 0.9);
-        b.mark(mark, [55.0, 38.0], 1.3);
-        b.mark(mark, [16.0, 74.0], 1.9);
-        b.lean = Some(r.pick(&[0.0, 45.0, -45.0]));
+        let bent = r.between(-26.0, 26.0);
+        let least = r.whole(3);
+        for i in 0..3 {
+            let x = f64::from(i) * 42.0 + 8.0;
+            let big = if i as usize == least { r.between(0.8, 1.0) } else { r.between(1.1, 1.9) };
+            b.mark(r.pick(&[Mark::Disc, Mark::Disc, Mark::Ring, Mark::Half, Mark::Moon]), [x, 50.0 + if i == 1 { bent } else { 0.0 }], big);
+        }
+        if r.under(0.5) {
+            b.line(&[[-6.0, 92.0], [106.0, 92.0]]);
+        } else {
+            b.lean = Some(r.between(-90.0, 90.0));
+        }
     }
     if kind == "round" {
         for i in 0..3 {
             let a = r.between(-102.0, -78.0) + f64::from(i) * 120.0;
             b.mark(r.pick(&[Mark::Disc, Mark::Disc, Mark::Ring, Mark::Half]), at(C, 36.0, a), r.between(1.0, 2.0));
         }
-        b.arc_of(C, 12.0, [0.0, 250.0], 0, 8.0);
+        b.mark(r.pick(&SMALL), C, 0.8);
     }
     if kind == "growing" {
         b.crescent([42.0, 56.0], 37.0, way, r.between(0.36, 0.48));
@@ -184,20 +217,33 @@ pub(super) fn moons(b: &mut Pen, r: &mut Chance) {
     }
     if kind == "held" {
         b.crescent(C, 38.0, -90.0, r.between(0.35, 0.5));
-        b.disc([50.0, 48.0], r.between(9.0, 12.0));
-        b.mark(r.pick(&[Mark::Disc, Mark::Ring, Mark::Half]), [50.0, 16.0], 0.9);
-        b.lean = Some(r.pick(&[0.0, 90.0, -35.0, 35.0]));
+        b.mark(r.pick(&[Mark::Disc, Mark::Ring, Mark::Gem]), [50.0, 48.0], r.between(0.9, 1.3));
+        b.mark(r.pick(&[Mark::Disc, Mark::Ring, Mark::Half]), [50.0 + r.between(-34.0, 34.0), r.between(-4.0, 14.0)], r.between(0.8, 1.1));
+        b.lean = Some(r.between(-90.0, 90.0));
     }
 }
 
 /// Half in the light for ever, half in the dark.
 pub(super) fn halved(b: &mut Pen, r: &mut Chance) {
     let big = r.between(30.0, 36.0);
-    let light = r.pick(&["sun", "rays", "wedges", "sun"]);
+    let light = r.pick(&["sun", "rays", "wedges", "bar"]);
+    let dark = r.pick(&["rim", "rim", "stripes", "small"]);
     b.area(&arc_at([44.0, 50.0], big, 90.0, 270.0, 16));
-    b.arc_of([54.0, 50.0], big - 4.0, [-90.0, 90.0], r.pick(&[0, 3]), 8.5);
+    if dark == "rim" {
+        b.arc_of([54.0, 50.0], big - 4.0, [-90.0, 90.0], r.pick(&[0, 3]), 8.5);
+    }
+    if dark == "stripes" {
+        b.line_of(&[[58.0, 50.0 - big * 0.85], [58.0, 50.0 + big * 0.85]], 0, 8.0);
+        b.line_of(&[[75.0, 50.0 - big * 0.5], [75.0, 50.0 + big * 0.5]], 0, 8.0);
+    }
+    if dark == "small" {
+        b.area(&arc_at([56.0, 50.0], big * 0.62, -90.0, 90.0, 12));
+    }
+    if light == "bar" {
+        b.line(&[[28.0 - big, 50.0 - big * 0.7], [28.0 - big, 50.0 + big * 0.7]]);
+    }
     if light == "sun" {
-        b.mark(r.pick(&[Mark::Disc, Mark::Ring, Mark::Gem]), [28.0 - big, 50.0], 1.0);
+        b.mark(r.pick(&[Mark::Disc, Mark::Ring, Mark::Gem]), [26.0 - big, 50.0 + r.between(-22.0, 22.0)], r.between(0.8, 1.5));
     }
     for a in [145.0, 180.0, 215.0] {
         if light == "rays" {
@@ -207,7 +253,7 @@ pub(super) fn halved(b: &mut Pen, r: &mut Chance) {
             b.tri(at([44.0, 50.0], big + 16.0, a), 8.5, a + 180.0);
         }
     }
-    b.lean = Some(r.pick(&[0.0, 90.0, 180.0, 30.0, -30.0, 60.0]));
+    b.lean = Some(r.between(-90.0, 90.0));
 }
 
 pub(super) fn crystals(b: &mut Pen, r: &mut Chance) {
@@ -225,6 +271,8 @@ pub(super) fn crystals(b: &mut Pen, r: &mut Chance) {
     }
     if r.under(0.4) {
         b.line(&[[2.0, 110.0], [98.0, 110.0]]);
+    } else if r.under(0.4) {
+        b.companion(r);
     }
 }
 
@@ -251,7 +299,11 @@ pub(super) fn volcano(b: &mut Pen, r: &mut Chance) {
     }
     if out == "plume" {
         let s = r.one();
-        b.curve_of(&[[50.0, 44.0], [50.0 - s * 10.0, 26.0], [50.0 + s * 12.0, 12.0], [50.0 + s * 40.0, 10.0]], 2, [8.0, 12.0]);
+        let (wave, top) = (r.between(4.0, 16.0), r.between(-8.0, 14.0));
+        b.curve_of(&[[50.0, 44.0], [50.0 - s * wave, 28.0], [50.0 + s * wave, top + 4.0], [50.0 + s * r.between(24.0, 48.0), top]], r.pick(&[0, 2]), [8.0, 12.0]);
+        if r.under(0.5) {
+            b.mark(r.pick(&SMALL), [50.0 - s * r.between(24.0, 34.0), r.between(8.0, 30.0)], r.between(0.8, 1.2));
+        }
     }
 }
 

@@ -130,9 +130,10 @@ Later: other gate types (docs/BACKLOG.md).
 - **The Rust game's are pictures of things** since 2027-01-01 (the owner: "see if we can improve it, for more varied and better unique symbols"): the ones before were mostly one bent
   line or a lopsided box of one breadth, a picture only one in twenty-five. Now, as cut in stone long ago: 44 figures (a body over the horizon, a bird, a gate, a beast, nails of cuneiform,
   plates, a stack, a sign of strokes with a solid one), each drawn in many ways, leant, drawn a little askew as by hand, its strokes from fine to broad, now and then with something small
-  beside it; one in sixteen still a few stars joined up. Which figure is the address's alone. Held as before unlike the 40, unlike a bent cross and fit to be cut; and no two pieces nearly
+  beside it. One in three is a few stars joined up by bent lines, a wedge at an end or apart, in the ring's own manner (one in sixteen at first; the owner, the same day: "we still have symbols
+  looking close to the original ones, right?"). Which figure is the address's alone. Held as before unlike the 40, unlike a bent cross and fit to be cut; and no two pieces nearly
   touching. Left out because they read as of today: Wi-Fi, a map pin, a bolt, an anchor, a crown, a smiling face, a peace sign, a lampstand. P7J-989 has the show's own: a leaning cone of six
-  stripes. In `rules::origin` (`figures` and its four files, `pen`, `crowd`, `stars`); on a sheet, as they are cut: `cargo run --profile live -p forms --example origins 224 16 1 > sheet.svg`.
+  stripes. In `rules::origin` (`figures` and its four files, `pen`, `crowd`, `stars`, `joined`); on a sheet, as they are cut: `cargo run --profile live -p forms --example origins 224 16 1 > sheet.svg`.
   The address book draws the line round the whole sign, its pieces that meet as one, and keeps it. The web game's stay as they were, as the next point has them.
 - **Special places tell their own sign** in the Rust game since 2027-01-01 (the owner: "made to look like something representing a feature of the star system or the planet it is on [...] Not
   always, but on special places (tbd) common enough to add variety"; of the list and the show's worlds: "Yes, build it"), some one world in four:

@@ -32,6 +32,7 @@ The Stargate's own shape and the DHD's, as today's game makes them: the gate's n
 - `rules/src/origin/stroke.rs`
 - `rules/src/origin/kinds.rs`
 - `rules/src/origin/stars.rs`
+- `rules/src/origin/joined.rs`
 - `rules/src/origin/figures.rs`
 - `rules/src/origin/pen.rs`
 - `rules/src/origin/sky.rs`
@@ -61,7 +62,7 @@ The Stargate's own shape and the DHD's, as today's game makes them: the gate's n
 
 **Door**: `gate` (its `lit`: [the displays'](the-jumpers-hud-displays.md)): `sector_mesh`, `side_mesh`, `back_mesh` (`back`: `EDGE_CUTS`, `edge_cut`), `ring_mesh` (its signs: `signs::ring_signs` a gate's, from `sign_of` a letter's and `origin_sign` a point of origin's), `rules::ring` (`ring_of`, `ring_slot_of`, `ring_angle_of`, `origin_key`, `GateSymbols`), `rules::origin` (`origin_of`, `tells_of_its_world`, `by_hand`, `outline_of`, `turned_origin`, `how_alike`, `address_seed`), `blade_mesh`, `blade_edges`, `raise`, `Build`, `Mesh`, `cut_angle`, `past_edge`, `SIGN`, `part`, `moves`, `stone`, `CORNER`, `LINE`, `LIT`, `joined`, `JOINED`; its pieces for the gate's back (`frame`, `chevron`, `maze`, `rim`). `dhd`: `mesh::dhd_mesh` (its keys given: `layout::dhd_keys`, `symbols::dhd_glyphs`), `DhdMesh`, `PART`; `look`, `place`, `pose`, `rise`.
 
-Door sum: `a6ad8475`
+Door sum: `e2dbb6ca`
 
 ## In and out
 
