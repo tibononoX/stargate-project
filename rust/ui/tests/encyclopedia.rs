@@ -106,6 +106,14 @@ fn the_timeline_and_the_net_map_lead_to_what_they_show() {
     assert_eq!(t.read(), "Apophis");
     t.click("On the net map");
     assert!(t.says("Read it"));
+    // (From a page found by a search too: the map is not left under the search.)
+    t.click("Search");
+    t.beat(Input { text: "abydos".into(), ..Input::default() });
+    t.idle(8);
+    t.click("Abydos");
+    assert_eq!(t.read(), "Abydos");
+    t.click("On the net map");
+    assert!(t.says("Read it") && t.s.lore.query.is_empty());
 }
 
 /// A world of the address book is shown on the star map from its page; its address is told nowhere in the encyclopedia.
