@@ -1,12 +1,10 @@
-//! uses: bound, onland
+//! uses: bound, near_there, onland, smoothing_told
 
 // Over the view as it is seen, by the depth it was drawn with: what lies on the land is on the very ground each pixel shows, over its bumps, hidden by
 // whatever stands before it. Laid as the HUD's own light is (pass/hud.wgsl).
 
 // How near a pixel is, 0.05 m over how far ahead of the eye (piece.wgsl `placed`); 0, the sky. As far off as one likes, a plane's goes evenly over the window.
-fn near_(p: vec2i) -> f32 {
-  return textureLoad(u_onceDepth, clamp(p, vec2i(0), vec2i(onland.window) - 1), 0);
-}
+fn near_(p: vec2i) -> f32 { return nearThere_(p, vec2i(onland.window)); }
 
 // How far outside its outline a place is, and what bears on the ground (m; under 0: within), right of its middle and ahead of it; evenly between the picture's places.
 fn printed_(q: vec2f) -> vec2f {
