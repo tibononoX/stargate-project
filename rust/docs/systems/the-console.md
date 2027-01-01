@@ -19,7 +19,7 @@ A line at the bottom of the screen where the player types a command (the owner, 
 
 **Door**: `desk::commands` (`Command`, `line`, `read`, `Doer`, `lands`, `TOLD`, `fits`; `be::sat_at_once`); `ui::console` (`Console`: `is_open`, `wants`, `told`, `answered`, `shut`; `Fit`); `Asked::typed`; `driven::Typed`.
 
-Door sum: `96884384`
+Door sum: `78d86253`
 
 ## In and out
 
