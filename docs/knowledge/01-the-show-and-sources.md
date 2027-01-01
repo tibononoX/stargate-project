@@ -6,6 +6,7 @@ Part of [KNOWLEDGE](../KNOWLEDGE.md), the way in to all we gathered: find your r
 
 | What | Where |
 |---|---|
+| **The lore, our encyclopedia**: every people, person, device, ship, weapon, word, rule of the gate and episode, one line each with its episodes; where the show contradicts itself, what it never tells. The reference, looked at first | [LORE](../LORE.md), its volumes in [lore/](../lore/) |
 | **Canon planets**: 236 worlds with a gate; counts, sources, glyph names, addresses that clash | [lore-planets/01](../lore-planets/01-in-short.md) |
 | The Milky Way's 183, world by world (address, land, sky, air) | [lore-planets/02](../lore-planets/02-milky-way-183.md) |
 | Pegasus, Ida, Destiny's galaxies; other canon addresses; what was left out; what the game uses | [lore-planets/03](../lore-planets/03-pegasus-47.md) |

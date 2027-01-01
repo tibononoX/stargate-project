@@ -180,7 +180,7 @@ A part of [LORE_PLANETS.md](../LORE_PLANETS.md), its index.
 | [Tartarus](https://www.gateworld.net/wiki/Tartarus) | `gbWZPe` |  | 33-28-23-26-16-31 | rocky |  | Anubis's Kull base; deep chasms. |
 | [Tegalus](https://www.gateworld.net/wiki/Tegalus) |  |  |  | plains\* |  | Two nations in an industrial age, with missiles, wrecked by war; the gate was shown in a museum. |
 | [Tevaris's planet](https://www.gateworld.net/wiki/Tevaris's_planet) |  |  |  | plains\* |  | Visited by a Prior who turned out to be Daniel. |
-| [Tok'ra homeworld](https://www.gateworld.net/wiki/Tok'ra_homeworld) |  | 11 |  | plains\* |  | A glittering Tok'ra city (in the timeline of "Continuum"). |
+| [Tok'ra homeworld](https://www.gateworld.net/wiki/Tok'ra_homeworld) |  | 11 |  | plains\* |  | A Tok'ra city like crystals, with a stone pyramid, seen by night ("Continuum"); it vanishes when the past is changed, and is back at the end. |
 | [Tollan (planet)](https://www.gateworld.net/wiki/Tollan_(planet)) | `FgakKR` | 2 | 06-33-27-37-11-18 | volcanic (hostile) |  | The first Tollan home, made uninhabitable when its orbit shifted, after the next world destroyed itself with a gift of theirs; massive volcanism. † |
 | [Tollana](https://www.gateworld.net/wiki/Tollana) | `DcHVRY` | 2 | 04-29-08-22-18-25 | plains\* |  | The second Tollan home: lawns, a pond and woods by a light city; settled by ship, the Nox built its gate; destroyed by Anubis. |
 | [Utopian planet](https://www.gateworld.net/wiki/Utopian_planet) | `CORKNJ` |  | 03-15-18-11-14-10 | heath\* |  | P5X-777: a Furling building on the edge of a huge precipice, with an arch to the moon. |

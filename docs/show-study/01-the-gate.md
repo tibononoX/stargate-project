@@ -19,6 +19,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index (how it was read, the marks)
 - **A string of gates through the void**: 34 of them, taken from empty worlds, each passing the traveller on to the next without letting him out, and a station half way, a long open frame with a gate at each end, where one changes galaxy. One flies it in a small ship, in a
   little over thirty minutes, with flashes of orange on the way (Atl 3.10). No gate is taken from a people who trade by it (Atl 3.03).
 - **The string of gates ended with its station**: it was made to blow up, and nobody crosses that way since. While it served, everyone who came through stayed a day there, in a tiny cabin with two bunks (Atl 4.08, 4.17).
+- **In the first film the opening throws out on both sides of the ring**, the whole base shakes, and the gate's hall is emptied first. The probe puts an arm in and is drawn through (Film 1994).
+- **The first crossing stuns**: one comes to on the steps, cold, and it wears off in a minute (Film 1994).
+- **Opened under a satellite, it is a ring of blue light on the ice**, and a helper is there within hours (Continuum). It warms a frozen hold by some degrees, for a few minutes (Continuum).
 
 ## How one dials
 
@@ -40,6 +43,10 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index (how it was read, the marks)
 - **Eight signs to another galaxy**: the six, one for the distance, the origin. It takes an Ancient power cell, and in the far city a crystal of its DHD that no other DHD has (Atl 1.01, 1.09). Short of power, one can still send a message: 1.3 seconds, with everything squeezed in (Atl 1.17).
 - **From a small ship**, on its own board, in flight; and out of the sky, since some gates are in orbit (Atl 1.01).
 - **With a remote in the hand.** The first gates, set down by empty ships, have no DHD. A small remote lists the gates within reach and dials them; it does not say where they are (Uni 1.02, 1.15).
+- **How it was understood**: the signs on the cover stone are no writing but constellations, seen by chance in a newspaper's picture of Orion. Six give a point in space, by lines that cross; a seventh, apart from the others, says where one starts (Film 1994).
+- **The far gate has other signs than ours**, so nobody can dial home who has not found the address there (Film 1994).
+- **A world's own sign is a picture of it**: for Earth a pyramid with the sun over it and two figures at prayer; for Abydos the pyramid under its three moons, joined by lines (Film 1994).
+- **A DHD in one hand**: a small panel stuck to the ring, which also gives the power. Ba'al carries one, and takes it off as he leaves (Continuum).
 
 ## How one finds an address
 
@@ -90,3 +97,4 @@ Its own page now: [11, addresses](11-addresses.md).
 - **A round of worlds of its own**: gates whose DHDs were altered to dial only each other, by themselves, every few hours (10.11).
 - **Of a Milky Way gate and a Pegasus one close together, the Pegasus one takes the calls** (Atl 5.20).
 - **The oldest gates reach only their neighbours**: a few each, along the road the ships took. One goes far by going from one to the next, and there is a right way and a wrong one (Uni 1.15).
+- **A whole ship goes through the great gate**, if one holds the address and a power cell to open it. Its enemies hoped to blow it up by its own power: four bombs between its blocks, set off by the next call (Ark).
