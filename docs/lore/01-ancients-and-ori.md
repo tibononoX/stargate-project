@@ -36,14 +36,23 @@ Part of [the lore](../LORE.md), whose page tells the marks. When each thing happ
   - *His end*: Woken after a thousand years, he takes SG-1 for his knights, and is too weak to finish what he began (10.11). He leaves his mind in a machine for Daniel Jackson to take up, and dies with his hand still on the work (10.11).
 - **Ganos Lal** *(Ancient; also Morgan Le Fay, Morgan)*: His rival, sent by the others to watch him; she ascended and came to think he was right (10.03). She breaks the rule to help, and is taken away as she speaks (10.03, 10.11). In the end she holds Adria in an endless fight (Ark).
 - **Janus** *(Ancient)*: A scientist of Atlantis who never stopped at a refusal. He built a ship that travels in time, and let Elizabeth Weir sleep ten thousand years so that the city would be saved (Atl 1.15). In a hidden room of his own he also left the Attero device (Atl 5.10, 5.11).
+  - *Against the council*: It had condemned his work on time and he had agreed to give it up; then a visitor arrived from the future in the very machine he was not to build (Atl 1.15). Moros would hear of no more meddling with time (Atl 1.15).
+  - *His hidden room*: Those who worked with him suspected that he had one; it was found because a young assistant had written down in which corridor she saw him turn (Atl 5.10).
+  - *What he left there*: He had noted himself that the Attero device had an effect he had not foreseen: while it runs, any gate in Pegasus that is dialled blows up (Atl 5.11).
 - **Chaya Sar** *(ascended Ancient; also Athar)*: She once saved her world from the Wraith by her own power. Her punishment is to keep that one world safe for ever, and no other (Atl 1.14).
 - **Helia** *(Ancient, captain of the Tria)*: Her ship, caught between two galaxies without its drive, flew close to the speed of light while ten thousand years went by outside. She asks for the city back, gets it, and dies there when the Asurans come (Atl 3.10).
 - **Trebal** *(Ancient, captain of the Aurora)*: Kept asleep with her crew for ten thousand years in an invented world. Her ship had found a weakness of the Wraith and never brought the news home (Atl 2.09).
 - **Hippaforalkus** *(Ancient)*: A general whose name was given to a warship, which became our Orion (Atl 2.19).
 - **The gene** *(trait; also ATA gene)*: Their machines answer only to those who carry a gene of theirs. Some of us have it from Ancients who came back and had children here; Carson Beckett found how to give it to others, and it takes in about half of them (Atl 1.01, 1.03). O'Neill and John Sheppard have it very strongly (7.22, Atl 1.01).
+  - *How it works*: It is a single gene, always awake, which makes the body give off something that the machines know (Atl 1.03).
+  - *The first trial*: Carson Beckett could not have tried his treatment on anyone on Earth, where it was not allowed; in Atlantis he began with Rodney McKay, who at once put on a shield of the Ancients' (Atl 1.03).
+  - *Not for everything*: Many machines only need to be woken by one who has it, and then obey anybody (Atl 1.03).
 - **Their knowledge poured into a head** *(device; also the repository, head sucker)*: Two such devices were found, in walls. Each gave O'Neill all they knew, in their own tongue, and would have killed him if the Asgard had not taken it out (2.16, 7.21, 8.01).
 - **The Ancients and time**: Three of their machines play with it: the one of P4X-639 that makes a day begin again (4.06), Janus's ship (8.19, Atl 1.15), and a place where time runs fast, made for those who wish to ascend (Atl 2.12).
 - **The Sangraal** *(device; also the Holy Grail, Sangreal, bloodstone)*: The red stone at the heart of Merlin's weapon. The quest of King Arthur's knights was for this (9.20, 10.10, 10.11).
+  - *Not always a cup*: In the older tellings it is a dish, or a stone fallen from the sky; the cup came into the tale late (9.20).
+  - *Its hiding place*: The knights had looked for it on three worlds, and all three were empty: their three addresses put together make that of a fourth (10.10).
+  - *How it was guarded*: The parchment left for the knights gives it to whoever says the name of its guardian, a dragon (10.10). The stone in the cave was only an image, which a hand goes through (10.11); past the last trial it is Merlin himself who was sleeping (10.11).
 
 ## Ascension
 
@@ -64,6 +73,9 @@ Part of [the lore](../LORE.md), whose page tells the marks. When each thing happ
   - *Daniel Jackson*: She came to him on his deathbed and told him that his fate was in his own hands (5.21). She stopped him herself when he would have struck Anubis, before the others could (6.22, 8.18). When he dies again she offers it to him once more, and will not press him (8.18).
   - *Her end*: She could not undo what she had done, for the others would have stopped her; then she took the fight upon herself, one that will never end (8.18).
 - **Shifu** *(Harcesis)*: The son of Apophis and of Sha're, born human with all that the Goa'uld know. His name means light. He grows into a boy in a year, teaches Daniel by a dream what such knowledge would make of him, and goes on with Oma (3.10, 3.20, 4.17).
+  - *His coming*: A storm of sand fell on Abydos, and he stepped out of it, a boy already, to meet Daniel Jackson (4.17).
+  - *How he speaks*: He answers in riddles, and asked Janet Fraiser whether she would give him back the blood she took (4.17).
+  - *What he keeps back*: Oma Desala taught him to forget what he was born knowing; asked for it as a weapon against the Goa'uld, he said that one must first put down one's burden (4.17).
 - **Orlin** *(ascended, then human)*: He taught the people of Velona to make a weapon against the Goa'uld; they then meant to conquer others with it, and the Others destroyed them and left him there alone (5.03). He follows Samantha Carter home, becomes human to stay with her, and gives that up to save his old world's gate from misuse (5.03). He comes back as a child to make the cure of the Ori's sickness, and loses his mind by it (9.10, 9.11).
   - *His fault*: Velona's people used what he taught to plan the conquest of other worlds (5.03). He was left there alone with the ruins as his punishment (5.03).
   - *In Carter's house*: He chose her because she had pity on him, and took flesh to stay, knowing that he could not rise again by himself (5.03). In her cellar he built a small gate that serves once (5.03).
