@@ -41,7 +41,12 @@ fn main_() {
   if (near_ > 0.0) {
     open_ = mix(1.0, openAt(v_at, n), near_);
   }
-  open_ *= seaOpen(v_rel, normalize(d * fr.u_eyeFrame));
+  // (Its land, which the pages hold, by its own slopes: held to level ground, a steep wall turned from a low sun lay in its own shade, in stripes, ticket 299.)
+  if (waterKept() && h < fr.u_land.x + 0.5) {
+    open_ *= seaOpen(v_rel, normalize(d * fr.u_eyeFrame));
+  } else {
+    open_ *= landFaced_(v_rel, n, d);
+  }
   mapWide_ = px;
   gullyUp_ = d;
   var w: vec4f;
@@ -50,9 +55,7 @@ fn main_() {
   // (What the pages baked for afar hold of it, `farGround`'s own way: all of it from far enough, and then no sea either is worked out here.)
   var page: Page_;
   let k: f32 = bakedGround(d, &page);
-  if (k > 0.0) {
-    page_ = page;
-  }
+  if (k > 0.0) { page_ = page; }
   let held: bool = k >= 0.9 || (k > 0.0 && h >= fr.u_land.x + 0.5);
   // (Its floor's relief, its dearest number, only where it is not told without: a held pixel's, water surely under the sea's level, is of no use to its light.)
   var first: Sea_;

@@ -33,12 +33,14 @@ fn main_() {
       let form: vec2f = pieceForm_;
       let rock: f32 = pieceRock_;
       let slab: f32 = pieceSlab_;
+      let shore: f32 = pieceShore_;
       let water: vec4f = pieceWater_;
       s = mix(s, slopesAt(v_slots.y, vec2f(v_slots.zw) * 32.0 + v_abk.xy), v_abk.z);
       pieceCraters_ = mix(craters, pieceCraters_, v_abk.z);
       pieceForm_ = formBetween_(form, pieceForm_, rock, pieceRock_, v_abk.z);
       pieceRock_ = mix(rock, pieceRock_, v_abk.z);
       pieceSlab_ = mix(slab, pieceSlab_, v_abk.z);
+      pieceShore_ = mix(shore, pieceShore_, v_abk.z);
       pieceWater_ = waterBetween_(water, pieceWater_, v_abk.z);
     }
     formSettled_();
@@ -489,7 +491,7 @@ fn main_() {
   if (waterKept() && !drowned() && sealess_ <= 0.0 && v_at.y < fr.u_land.x + 0.5) {
     open_ *= seaOpen(v_rel, normalize(normalize(v_way) * fr.u_eyeFrame));
   } else {
-    open_ *= landOpen(v_rel, n);
+    open_ *= landFaced_(v_rel, n, normalize(v_way));
   }
   // (Its woods' floor in their shade, where no map of the sun's has it.)
   let openOver_: f32 = open_;
