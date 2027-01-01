@@ -1,9 +1,14 @@
 # The show, read whole
 
-What SG-1 tells of its gate, its worlds, its ships and devices, its peoples and its missions, gathered by subject. Asked for by the owner on 2027-01-01: "analyze the show's transcripts (we already have some of it done from long
-ago, but I want to go further)". The earlier readings asked other things: what happens in the side stories ([SCENARIOS](SCENARIOS.md)) and how they are written ([STORY_STUDY](STORY_STUDY.md)). **Nothing here is planned or started.**
+What Stargate tells of its gate, its worlds, its ships and devices, its peoples and its missions, gathered by subject. Asked for by the owner on 2027-01-01: "analyze the show's transcripts (we already have some of it done from long
+ago, but I want to go further)". The earlier readings asked other things: what happens in the side stories ([SCENARIOS](SCENARIOS.md)) and how they are written ([STORY_STUDY](STORY_STUDY.md)). **What our game lacks of all this, for the owner to choose from: [MISSING_FEATURES](MISSING_FEATURES.md).** Nothing here is planned or started.
 
-**How far it is**: season 1 of 10 (22 episodes of 214), 2027-01-01. Each season is added to the same pages as it is read.
+**How far it is**: season 1 of SG-1 (22 episodes of 214), 2027-01-01. Then the rest of SG-1, Atlantis and Universe (the owner, that day: "Include Atlantis and Universe as well"). Each season is added to the same pages as it is read.
+From season 2 on three things more are noted, for [the RPG direction](STARGATE_RPG.md): each kind of place (who made it, why there, what happened, what is left), what ordinary people do and ask, and every way an address is found or lost;
+season 1 is gone through again for them at the end.
+
+**What the wiki holds**: a transcript for every episode of SG-1 (214), Atlantis (100) and Universe (40), two-part openings on one page at times, and for three films, which nobody asked for yet. Looked at by title and length on
+2027-01-01; whether each is whole is seen as it is read, and one that is not is named here.
 
 **How it is read**: each transcript on the [Stargate Wiki](https://stargate.fandom.com/wiki/Category:SG-1_episode_transcripts), from first line to last, by one reader. They are fans' work: what is said, and a short account of
 what is seen; not the picture, the music or the light. Everything is in our own words, and no transcript is kept here: they are copyrighted.
@@ -22,7 +27,6 @@ what is seen; not the picture, the music or the light. Everything is in our own 
 | [06-devices.md](show-study/06-devices.md) | Each device: what it does, how it is worked, its limits · What they have in common |
 | [07-peoples.md](show-study/07-peoples.md) | The Goa'uld · The Jaffa · Those who are stronger than both · People taken from Earth · How a meeting goes |
 | [08-missions.md](show-study/08-missions.md) | Step by step · Times told · Orders, and who gives them · What goes wrong, again and again |
-| [09-strongest-finds.md](show-study/09-strongest-finds.md) | **The strongest finds**, the soonest to serve first, each with the plan it touches |
 
 ## What the reading put right elsewhere
 
