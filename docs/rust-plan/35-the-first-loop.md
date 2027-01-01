@@ -4,7 +4,7 @@ Part of [RUST_PLAN](../RUST_PLAN.md). The owner, 2027-01-01: "let's make a dedic
 
 **What the game is to be** stays in [34, Gates to find](34-gates-to-find.md); **this page is how its loop gets built, and the only list of these steps**. Nothing is built yet. Hours are guesses. Marks: **[C]** read in the code; **[owner]**; **[proposed]**.
 
-Its parts: [1. What it is made of](35-the-first-loop/01-the-parts.md) (the parts and their doors), [2. The bare loop](35-the-first-loop/02-the-bare-loop.md) (steps FL1 to FL3 in full), [3. The reader](35-the-first-loop/03-the-reader.md) (FL4), [4. The traces](35-the-first-loop/04-the-traces.md) (FL5), [5. Something to solve](35-the-first-loop/05-something-to-solve.md) (FL6), [6. Places to go through](35-the-first-loop/06-places-to-go-through.md) (FL7), [7. No two rounds alike](35-the-first-loop/07-no-two-rounds-alike.md) (FL8, FL9).
+Its parts: [1. What it is made of](35-the-first-loop/01-the-parts.md) (the parts and their doors), [2. The bare loop](35-the-first-loop/02-the-bare-loop.md) (steps FL1 to FL3 in full), [3. The reader](35-the-first-loop/03-the-reader.md) (FL4), [4. The traces](35-the-first-loop/04-the-traces.md) (FL5), [5. Something to solve](35-the-first-loop/05-something-to-solve.md) (FL6), [6. Places to go through](35-the-first-loop/06-places-to-go-through.md) (FL7), [7. No two rounds alike](35-the-first-loop/07-no-two-rounds-alike.md) (FL8, FL9), [8. The encyclopedia one fills by playing](35-the-first-loop/08-the-encyclopedia.md) (EN1 to EN3, after the loop holds).
 
 ## The loop
 

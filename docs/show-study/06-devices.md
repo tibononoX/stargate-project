@@ -108,6 +108,12 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Weapons: [05](05-ships-and-
 | The empty suit | It closes round whoever steps in | One walks past the others as one of them | They may speak to one | Atl 5.11 |
 | The table of stones | Puts one in the body of whoever last touched a stone at its other end, and the other in one's own | A stone laid in its place | It has no switch: it is shot at. If the body dies, so does the guest | Atl 5.18 |
 | The seed of a dead people | Holds their story and what life is made of, one of fifty sent out. It speaks to one person at a time, as somebody only they see | Its book is opened | To read it is to kill the seed | Atl 5.15 |
+| The Ark of Truth | Whoever looks into its light believes what it was set to show, and that can only be what is true. One priest is enough: their staffs are tied together, all those of a galaxy | A ring of letters round its lid: a word, in the makers' tongue | Its own makers refused it, for it takes away one's self. Afterwards nobody knows where it would be safe | Ark |
+| The staff that joins all priests | What one sees, all see | Held | Within one galaxy only, so it was done twice | Ark |
+| The machine that quiets a priest | He can neither burn nor throw | Switched on near him | For a while, and he knows | Ark |
+| The time machine of Praxyon | The whole galaxy as a cloud of light; a sun comes down to eye level with its figures | A hand turning a ball | Only the dates the suns offer | Continuum |
+| The needle of the Tok'ra | Draws the parasite out of the head; the host lives, even after two thousand years | It slides on a rail, the prisoner tied | The parasite dies in the air | Continuum |
+| Ra's coffin | The dead get up healed, some minutes or hours after | One is laid in it, it shuts by itself | Nobody guards it | Film 1994 |
 
 ## What they have in common
 
