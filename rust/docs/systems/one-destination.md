@@ -18,7 +18,7 @@ from it and from how one travels, the way there is worked out each frame, a few 
 **Door**: `sim::way`: `To` (`new`, `same`, `line`, `read`), `What`, `way` (from a `From`, a `By`, a `Route`) and the `Way` it gives (`legs`, `first`, `goal`, `there`, `no`, `one_way`), `Leg`, `Goal`, `No`;
 `desk::placed::destined`: `Destined` (`at`, `way`, `came`), `Aimed`, `Flown::goes`, `goes_to_system`; `ui::going`: `Going` (told to the screens), `Sign` (what a place is shown by), `speaks`, `in_corner`.
 
-Door sum: `1d96f9f7`
+Door sum: `14ba32a5`
 
 ## In and out
 
@@ -39,7 +39,7 @@ corner's line, a short tone as one comes there.
 - **On the gate's ring** its symbols glow only where the DHD does not work, which is nowhere yet ([the gate drawn](the-gate-drawn.md)): `Dialled::called`.
 - **On the DHD** the address is lit while one goes to another system and the gate is not open; a symbol off it puts it out for that dialling alone, but one the gate does not take (pressed twice, or too soon: ticket 248).
 - **It lets go** on foot 10 m from it (300 m from a sight's middle, a whole lake or a mountain), in a ship as its list has it (60 and 300 m), and only once one has been twice as far; a mark taken off lets it go too.
-- **The corner** says the leg in hand for 8 s as it begins; an address with its symbols (`Symbols`), ticked off as they are dialled, and once begun it stays till the gate has them all: on foot, or where there is no way; on a walk of more than 20 km, one's ship on that world and how far it is.
+- **The corner** says the leg in hand for 8 s as it begins; an address with its symbols (`Symbols`, with the seed of the world they are dialled from, for its point of origin), ticked off as they are dialled, and once begun it stays till the gate has them all: on foot, or where there is no way; on a walk of more than 20 km, one's ship on that world and how far it is.
 
 ## What is modular
 
