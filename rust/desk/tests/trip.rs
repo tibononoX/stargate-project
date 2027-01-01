@@ -95,8 +95,6 @@ fn one_steps_through_the_gate_to_the_world_dialled() {
         if arrived.is_some_and(|a| going > a + 5) && f.trip.going() {
             assert!(f.at.y.abs() < 50.0 && (f.at.yaw - std::f64::consts::PI).abs() < 1e-9, "{} m up, turned {}", f.at.y, f.at.yaw);
         }
-        // (All hands at it, for as long as that world is waited for.)
-        assert!(!f.trip.going() || !f.trip.holds || going < 5 || pool.at_work() == pool.hands(), "{} of {} threads at frame {going}", pool.at_work(), pool.hands());
         f.trip.holds = going < 1200;
         // (From when it may end to when it does, in seconds: the jobs that make what is there take as many whatever the frames take.)
         let now = std::time::Instant::now();
@@ -122,8 +120,6 @@ fn one_steps_through_the_gate_to_the_world_dialled() {
     assert!(waits(&f).is_empty(), "all of it in as one comes out: {:?}", waits(&f));
     slowest(&mut frames);
     println!("there in {:.1} s, {after:.1} after let go of ({lately:.1?}); gone over to at frame {arrived:?} of {going}; a frame of the ride {:.1} ms at the half, {:.1} at 99 in 100, {:.1} at most", began.elapsed().as_secs_f64(), frames[frames.len() / 2].0, frames[frames.len() * 99 / 100].0, frames[frames.len() - 1].0);
-    f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
-    assert_eq!(pool.at_work(), pool.threads(), "those that always work, once it is there");
     let arrived = white(&seen(&card, &mut scene, "there-0"));
     assert!(arrived > 0.99, "all white as one arrives: {arrived:.3}");
     // (One's back to it: the view as the arrival left it.)
@@ -156,19 +152,18 @@ fn one_steps_through_the_gate_to_the_world_dialled() {
     assert!(f.gated.as_ref().and_then(|g| g.dialled.as_ref()).is_some_and(|d| d.here == 2 && d.moves.is_some_and(|m| m.wormhole.is_some())), "the gate there is the wormhole's other end, open");
 }
 
-/// How long a ride takes, and its frames, one each 60th of a second as in play: with the jobs' threads that always work, then with all of them (`Flown::all_at_it`), twice,
-/// nothing kept of any world. The world is dialled as one stands before its gate, and walked into at once.
+/// How long a ride takes, and its frames, one each 60th of a second as in play, nothing kept of any world: twice. The world is dialled as one stands before its gate, and
+/// walked into at once.
 #[test]
 #[ignore = "a timing: by itself, in a turn of --timing"]
 fn what_a_ride_takes() {
     let Some(card) = common::card(false) else { return };
-    for few in [true, false, true, false] {
+    for _ in 0..2 {
         let pool = Pool::for_this_computer();
         let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
         let from = From { hour: Some(14.0), now: Some(1_765_000_000_000.0), place: [0.4, 3.0, 1.7, 0.0, 0.0], dialled: Some(20_000.0), ..From::default() };
         let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([1920, 1080], common::PLAIN), trust).expect("a world");
         f.settled(&card, &pool, &mut scene).expect("settled");
-        f.trip.few = few;
         let (began, mut frames) = (std::time::Instant::now(), Vec::new());
         while f.trip.gone == 0 && began.elapsed().as_secs() < 180 {
             let from = std::time::Instant::now();
@@ -185,6 +180,6 @@ fn what_a_ride_takes() {
         let [whole, made, all] = f.trip.rode.expect("its ride");
         slowest(&mut frames);
         let (at, over) = (|q: f64| frames[((frames.len() - 1) as f64 * q) as usize].0, |ms: f64| frames.iter().filter(|f| f.0 > ms).count());
-        println!("RIDE {}: {whole:.1} s, its world made {made:.1} s after the step in, all it shows in {all:.1} s later; {} frames: {:.1} ms at the half, {:.1} at 99 in 100, {:.1} at most; {} over 16.7 ms, {} over 33", if few { "few" } else { "all hands" }, frames.len(), at(0.5), at(0.99), at(1.0), over(16.7), over(33.3));
+        println!("a ride: {whole:.1} s, its world made {made:.1} s after the step in, all it shows in {all:.1} s later; {} frames: {:.1} ms at the half, {:.1} at 99 in 100, {:.1} at most; {} over 16.7 ms, {} over 33", frames.len(), at(0.5), at(0.99), at(1.0), over(16.7), over(33.3));
     }
 }
