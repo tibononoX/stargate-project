@@ -5,7 +5,6 @@ use std::task::Poll;
 use base::jobs::Pool;
 use world::moment::At;
 
-use super::be::up;
 use super::by_gate::toward;
 use super::finds::{NOTHING, Finder, Found, Sought, What, from_there, to_there};
 use super::look::{Eye, Side, Where};
@@ -13,6 +12,7 @@ use super::meets::Meets;
 use super::over::Over;
 use super::sides::{by_gate, of_one_ship, thing};
 use crate::clocked::Pace;
+use crate::commands::be::up;
 use crate::flown::Flown;
 
 /// So high over the ground, m, where nothing is said: a man's eyes.

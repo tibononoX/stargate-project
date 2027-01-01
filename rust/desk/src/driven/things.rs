@@ -10,6 +10,7 @@ use sim::ship::STANDS;
 
 use super::round::named;
 use crate::boarding::{Inside, parked_of};
+use crate::commands::{be::BEFORE, named::pick};
 use crate::flown::Flown;
 use crate::walking::EYES;
 
@@ -22,8 +23,6 @@ pub enum Thing {
     Dial(Dial),
     Gate,
 }
-/// Before the gate one stands so far off its ring, on its chart, m; near enough to there.
-pub(super) const BEFORE: [f64; 2] = [0.0, 3.0];
 const NEAR: f64 = 0.4;
 /// Within so far of the DHD's foot, m, less than the game lets one: a step more or less leaves it in reach.
 const BY_DHD: f64 = 1.5;
@@ -55,22 +54,6 @@ pub fn named_thing(f: &Flown, what: &str) -> Result<Thing, String> {
 pub fn middle(f: &Flown, what: &str) -> Result<[f64; 3], String> {
     let thing = named_thing(f, what)?;
     Acts::of(f, thing).middle().ok_or(format!("\"{what}\" is not here"))
-}
-pub(super) fn pick(all: &[(String, Thing)], what: &str) -> Result<Thing, String> {
-    let bare = |s: &str| {
-        let s = s.trim().to_lowercase();
-        s.strip_prefix("the ").or(s.strip_prefix("its ")).unwrap_or(&s).to_string()
-    };
-    let want = bare(what);
-    let of = |is: &dyn Fn(&str) -> bool| all.iter().filter(|(n, _)| is(&bare(n))).collect::<Vec<_>>();
-    let found = [of(&|n| n == want), of(&|n| n.starts_with(&want)), of(&|n| n.contains(&want))].into_iter().find(|v| !v.is_empty()).unwrap_or_default();
-    let names = |v: &[&(String, Thing)]| v.iter().map(|(n, _)| format!("\"{n}\"")).collect::<Vec<_>>().join(", ");
-    match found[..] {
-        [(_, thing)] => Ok(*thing),
-        [] if all.is_empty() => Err(format!("no \"{what}\" here: neither the gate nor a ship is near")),
-        [] => Err(format!("no \"{what}\" here: {}", names(&all.iter().collect::<Vec<_>>()))),
-        _ => Err(format!("\"{what}\" is several: {}", names(&found))),
-    }
 }
 
 /// From where the use key acts on a thing, as all is now: kept apart from the world, whose ground is asked meanwhile.
@@ -239,6 +222,6 @@ mod tests {
         assert_eq!((pick(&all, "the Tel'tak"), pick(&all, "hatch"), pick(&all, "the Tel'tak's pilot's seat")), (tel(ShipPart::Ramp), tel(ShipPart::Ramp), tel(ShipPart::Place(0))));
         assert!(pick(&all, "rear seat").is_err_and(|e| e.contains("several") && e.contains("the left rear seat") && e.contains("the right rear seat")));
         assert!(pick(&all, "moon").is_err_and(|e| e.contains("no \"moon\" here") && e.contains("the door")));
-        assert!(pick(&[], "ramp").is_err_and(|e| e.contains("neither")));
+        assert!(pick::<usize>(&[], "ramp").is_err_and(|e| e.contains("neither")));
     }
 }

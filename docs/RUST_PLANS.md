@@ -106,6 +106,7 @@ Quick on every card, installed or in a page, in place of the web game.
 | Smooth edges, DLSS, crash reports | Edges smoothed over several frames, reports kept when the game stops, simpler menus, DLSS | [items](rust-plan/09-edges-and-crash-reports.md) | Items 1, 2, 3 and 5 done. DLSS comes late, once nothing more changes what a frame costs; NVIDIA's terms are the owner's to accept. |
 | Playing together | Two players or more in one game, through the site's own server: each sees the others walk, dial and cross the gate, fly their own jumper or ride in another's | [first steps](rust-plan/23-playing-together/09-one-state-and-seeing.md#its-steps), [through the site](rust-plan/23-playing-together/10-through-the-site.md#its-steps), [gate and jumper](rust-plan/23-playing-together/11-gate-and-jumper.md#its-steps), [space and the rest](rust-plan/23-playing-together/12-space-and-the-rest.md#its-steps) | Agreed by the owner on 2026-12-24, for signed-in admins. Nothing of it built; the first phase waits for a quiet week. Brought up to the game of 2026-12-29: every gate's own ships, the Tel'tak, the jumper through the gate, the new body ([what changed](rust-plan/23-playing-together/13-the-game-since.md)). |
 | The free camera | The camera that flies by itself (F6) goes where you point, anywhere in the system, and comes down on any world | [steps](rust-plan/32-the-free-camera.md#the-steps) | Asked and built on 2026-12-30; its speed, its up and going round a body mended the same evening (FC6 to FC8); since 2026-12-31 it speeds up as a ship does and there are three of it, Fly, Reference and Orbit, by key C (FC9 to FC13); its worlds ahead, one rule with the ships', by Game - Spaceships. |
+| The console | A line opened by the key left of 1, to type commands in: another world, the hour, the gate dialled, dev mode on or off; the driving tool does the same ones | [steps](rust-plan/36-the-console.md#the-steps) | Asked by the owner on 2027-01-01. Begun. |
 | The finishing touches | What the first plan left over, the older mended bugs, a lost graphics card | [steps](rust-plan/14-finishing-the-game.md#the-finishing-touches) | |
 | A setting for each costly part | Terrain, plants, water, clouds, shadows and light each with its own settings, in groups, under plain names; Low to Ultra changing them all | [steps](rust-plan/14-finishing-the-game/graphics-settings.md#the-steps) | Asked by the owner on 2027-01-01. Its page with the new names is built (GS0); the new settings are not. |
 
@@ -124,6 +125,7 @@ Only those given to a session, and not finished.
 
 | Plan | Whose |
 |---|---|
+| The console | Tool - Ascended Editor |
 | Where gates stand | Game - Wormhole look |
 | The ground | Game - Rust conversion |
 | Rivers and lakes | World - Rivers and lakes |

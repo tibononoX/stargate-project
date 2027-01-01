@@ -27,8 +27,6 @@ The game and the Ascended Editor used while open by who works on them without a 
 - `desk/src/driven/walk.rs`
 - `desk/src/driven/way.rs`
 - `desk/src/driven/meets.rs`
-- `desk/src/driven/dial.rs`
-- `desk/src/driven/be.rs`
 - `desk/src/driven/begins.rs` (where a copy opened for a list begins), `desk/src/driven/apart.rs` (what each order hangs on and leaves)
 - `desk/src/driven/sat.rs`
 - `desk/tests/driven.rs`, `desk/tests/finds.rs`
@@ -36,7 +34,7 @@ The game and the Ascended Editor used while open by who works on them without a 
 - `desk/src/window/driven.rs`
 - `desk/src/ear.rs`
 - `ascended/src/host/driven.rs`
-- `desk/src/driven/by_gate.rs`, `desk/src/driven/skies.rs` (the sky's bodies by name, for [the free camera](the-free-camera.md))
+- `desk/src/driven/by_gate.rs`, `desk/src/driven/skies.rs` (the sky's bodies told, and faced, for [the free camera](the-free-camera.md))
 - `ui/src/told.rs`
 - `tools/drive.mjs`
 - `tools/drive.test.mjs`
@@ -84,7 +82,7 @@ In: `--drive=<folder>`, files of orders in it (`<name>.orders`, a line each, wri
 ## What is modular
 
 - **A thing to walk to and use**: its name, its place, from where F acts on it (`things.rs`).
-- **An order**: its line in `help.rs`, its case in `orders::read`, its acts in `hand::plan`; one no hand does, in `Over::does`, or in a program's own `does`.
+- **An order**: its line in `help.rs`, its case in `orders::read`, its acts in `hand::plan`; one no hand does, a command of [the console](the-console.md), where a player may have it too; else in `Over::does`, or in a program's own `does`.
 - **Another program driven**: its `Drives`. **A widget of ours that egui cannot name**: `widget_info` where it is drawn, as the bars have.
 
 ## What must hold

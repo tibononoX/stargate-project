@@ -3,6 +3,7 @@
 //! the window did (`Input`) and where one is (`Here`); gives what the game is asked (`Asked`). Knows nothing of the card nor the window.
 pub mod book;
 pub mod chrome;
+pub mod console;
 pub mod controls;
 mod controls_page;
 mod dev;
@@ -164,6 +165,8 @@ pub struct Asked {
     pub grounds: Vec<map::Want>,
     /// What is done to the player's own places.
     pub places: Vec<Placing>,
+    /// A line given in the console.
+    pub typed: Option<String>,
 }
 pub use dev::{DevLine, Do};
 
@@ -216,6 +219,7 @@ pub struct Screens {
     /// The game's version, for the paused menu to say.
     pub version: String,
     pub pick: pick::Pick,
+    pub console: console::Console,
     /// The toast last shown, and when it came, s.
     toasted: (Option<Toast>, f64),
     out: Shapes,
@@ -264,6 +268,7 @@ impl Screens {
             dev: (false, dev),
             version: String::new(),
             pick: pick::Pick::default(),
+            console: console::Console::default(),
             toasted: (None, 0.0),
             out: Shapes::default(),
             raw: RawInput::default(),
@@ -358,7 +363,7 @@ impl Screens {
 
     /// The keys the game is not to see: Esc, and while a screen is open, all.
     pub fn holds(&self) -> bool {
-        self.shown.is_some() || self.typing
+        self.shown.is_some() || self.typing || self.console.is_open()
     }
     /// How far the star map's eye is on its way to, over the galaxy: for the tests.
     #[doc(hidden)]
@@ -433,6 +438,9 @@ impl Screens {
                 self.tunnelled(input);
             }
         }
+        // (Over play alone: a menu, the map, the book, a world being opened have the keys.)
+        let may = self.shown.is_none() && here.loading.is_none() && !here.tunnel && here.book.is_none();
+        asked.typed = self.console.keys(input, self.settings.controls.own.get(controls::CONSOLE).map_or(Key::of(controls::OWN_KEYS[controls::CONSOLE]), |w| Key::of(w)), may);
         let map = core::mem::take(&mut input.map).then(|| self.settings.controls.controls().own[2]);
         let pressed: Vec<Key> = input.keys.iter().filter(|(_, down)| *down).map(|(k, _)| *k).chain(map).collect();
         // (A key being bound takes what is pressed, Esc and the map's key with them.)
@@ -526,7 +534,7 @@ impl Screens {
     }
     /// Whether anything is to be drawn: a menu, a loading screen, or what is play's own, none of it over the tunnel between two gates.
     fn anything(&self, here: &Here) -> bool {
-        let plays = self.dev.0 || (!here.hints.is_empty() && !here.hints_apart) || here.toast.is_some() || here.book.is_some() || here.aim || here.pointed.is_some() || here.speed.is_some() || here.camera.is_some() || here.compass.is_some() || going::speaks(&here.places);
+        let plays = self.dev.0 || self.console.shows() || (!here.hints.is_empty() && !here.hints_apart) || here.toast.is_some() || here.book.is_some() || here.aim || here.pointed.is_some() || here.speed.is_some() || here.camera.is_some() || here.compass.is_some() || going::speaks(&here.places);
         self.drawn.is_some() || here.loading.is_some() || (plays && !here.tunnel)
     }
 
@@ -616,6 +624,7 @@ impl Screens {
             Some(Shown::Map(MapLevel::Ground | MapLevel::Planet)) if here.places.marks.is_some() => &[("Esc", "Back, or close the map"), ("P", "Mark the place under the pointer")],
             Some(Shown::Map(_)) => &[("Esc", "Back, or close the map")],
             None if here.book.is_some() && !here.tunnel => &[("Esc", "Close the address book")],
+            None if self.console.is_open() => &[("Esc", "Close the console"), ("Up", "A line given before"), ("Tab", "Complete")],
             None => &[],
         }
     }
@@ -668,6 +677,9 @@ impl Screens {
                 None => {}
             }
         }
+        if self.drawn.is_none() && playing && self.console.shows() {
+            self.console.drawn(ui, screen);
+        }
         // (Between two gates one is nowhere.)
         if self.drawn.is_some() && !here.tunnel {
             menu::where_one_is(ui, screen, here, &self.settings, words);
@@ -705,7 +717,7 @@ impl Screens {
         let mut y = screen.bottom() - 1.6 * look::UNIT;
         let right = screen.right() - 2.0 * look::UNIT;
         let p = ui.painter();
-        let game_hints = if self.shown.is_none() && playing { here.hints.iter().map(|(v, k, d)| (*v, k.as_str(), *d)).collect() } else { Vec::new() };
+        let game_hints = if self.shown.is_none() && playing && !self.console.is_open() { here.hints.iter().map(|(v, k, d)| (*v, k.as_str(), *d)).collect() } else { Vec::new() };
         for (verb, k, does) in self.menu_hints(here).iter().map(|(k, d)| (help::Verb::Press, if self.padded.on && *k == "Esc" && !self.pick.taking() { "B" } else { *k }, *d)).chain(turns.iter().map(|(k, d)| (help::Verb::Press, k.as_str(), *d))).chain(game_hints).filter(|_| !here.hints_apart) {
             look::hinted(p, pos2(right, y), verb.word(), k, does, 1.0);
             y -= 2.0 * look::UNIT;

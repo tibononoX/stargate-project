@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 use world::other_world::Which;
 
-use super::orders::Words;
+use crate::commands::words::Words;
 
 /// Where the eye is put: on a world (none named: the one it is on), at a latitude and a longitude; or by a thing that stands there, by its name.
 #[derive(Clone, Debug, PartialEq)]
@@ -160,7 +160,7 @@ pub(super) fn read(w: &mut Words, film: bool) -> Result<Look, String> {
             }
             _ if way.is_some() => eye.way = way.map(|k| 45.0 * k as f64),
             _ => {
-                if let Some(at) = super::orders::pair(&word) {
+                if let Some(at) = crate::commands::words::pair(&word) {
                     eye.place = Some(Where::On(None, at));
                 } else if let Ok(v) = word.trim_end_matches('m').parse::<f64>() {
                     // (30 m, or 30m: how high.)

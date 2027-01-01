@@ -13,6 +13,7 @@ use world::worlds::Which;
 
 use crate::berths::Berth;
 use crate::boarding::{Boarding, Inside};
+use crate::commands::NO_GROUND;
 use crate::fleet::Left;
 use crate::flown::Flown;
 use crate::piloting::Piloting;
@@ -20,8 +21,6 @@ use crate::piloting::Piloting;
 /// Put back there, its ground is waited for so many frames at the most; once it is read, its gate so many.
 const LANDS: u32 = 3600;
 const GATE: u32 = 600;
-/// So high over the sea, m, no ground is read: a few frames, and it is there.
-const NO_GROUND: (f64, u32) = (60_000.0, 90);
 
 struct Ship {
     id: ShipId,
@@ -156,7 +155,7 @@ impl Moments {
 impl Kept {
     /// The eye there, flying, no ship on its way.
     fn eye(&self, f: &mut Flown) {
-        super::be::up(f);
+        crate::commands::be::up(f);
         if f.walks {
             f.walk();
         }

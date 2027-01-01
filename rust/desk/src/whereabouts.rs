@@ -24,6 +24,17 @@ pub fn fits(f: &Flown) -> ui::MapLevel {
     ui::MapLevel::fitting(f.on_the_land() || stands, space)
 }
 
+/// The hour where one is, 0 to 24.
+pub fn hour(f: &Flown) -> f64 {
+    let place = f.over.place();
+    let east = |up: [f64; 3]| lat_lon_on_planet(place.mapped.facts.seed, up)[1].to_degrees();
+    hour_at(f, east(place.globe.to_map(f.at.up)), east(place.gate.place.up))
+}
+/// The hour at the gate, and as far again as one is east of it, degrees.
+fn hour_at(f: &Flown, here: f64, gate: f64) -> f64 {
+    (f.over.light.hour.heavens.hour + (here - gate) / 15.0).rem_euclid(24.0)
+}
+
 /// Where one is, its world, its system, as the screens tell them; `on` the world last named in its system, and the body the rules call it.
 /// The world one is on, its body as its system has it, what it is called: made once a world.
 pub type Named = (Which, Option<String>, String);
@@ -33,10 +44,8 @@ pub fn here_of(here_is: &mut ui::Here, on: &mut Option<Named>, f: &Flown, (dev, 
     let seed = facts.seed;
     let here = lat_lon_on_planet(seed, place.globe.to_map(f.at.up)).map(f64::to_degrees);
     let gate = lat_lon_on_planet(seed, place.gate.place.up).map(f64::to_degrees);
-    let heavens = &f.over.light.hour.heavens;
     let in_space = f.ship.as_ref().is_some_and(|s| s.flying.aloft.is_some());
-    // (The hour at the gate, and as far again as one is east of it.)
-    here_is.hour = Some((heavens.hour + (here[1] - gate[1]) / 15.0).rem_euclid(24.0));
+    here_is.hour = Some(hour_at(f, here[1], gate[1]));
     // (On foot, of the feet: the eye goes up with the map.)
     let high = f.walking.feet().filter(|_| f.walks && !f.seated).map_or_else(|| f.high(), |p| (p[1] - f.over.under.high).max(0.0));
     here_is.on = (!in_space).then_some([here[0], here[1], high]);

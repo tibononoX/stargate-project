@@ -9,14 +9,15 @@ use sim::dhd_use::Spot;
 use sim::seated::flies_from;
 use winit::keyboard::KeyCode;
 
-use super::dial::{self, Next};
 use super::hand::Held;
 use super::meets::{Meets, lie};
-use super::round::{named, seat};
+use super::round::named;
+use crate::commands::named::seat;
 use super::things::{Acts, Thing, named_thing};
 use super::walk::Walk;
 use super::way::{End, HIGH, Stop, way};
 use super::{Drives, Input};
+use crate::commands::dial::{self, Next};
 use crate::flown::Flown;
 
 /// What is asked.

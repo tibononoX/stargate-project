@@ -196,7 +196,7 @@ fn plan(order: &Order, held: &Held) -> Vec<Act> {
         Order::Goal(_) => vec![Act::Catch(true), Act::Goal],
         Order::Fly(Fly::To(..)) => vec![Act::Catch(true), Act::Own, Act::Fly],
         Order::Fly(_) => vec![Act::Catch(true), Act::Fly],
-        Order::Shot(..) | Order::Held | Order::Person(_) | Order::Passes(_) | Order::Bears(_) | Order::Sheet(_) | Order::World(_) | Order::Respawn | Order::Keep(_) | Order::Back(_) | Order::Go(..) | Order::Near(..) | Order::NearBody(..) | Order::Spot(_) | Order::Be(_) | Order::Hour(_) | Order::Worn(_) | Order::Flare(..) | Order::Weather(_) | Order::State(_) | Order::Ground(_) | Order::Grounds(..) | Order::Sound(_) | Order::Sounds(..) | Order::Wormhole(_) | Order::Wormholes(..) => vec![Act::Own],
+        Order::Shot(..) | Order::Held | Order::Person(_) | Order::Passes(_) | Order::Bears(_) | Order::Sheet(_) | Order::Does(_) | Order::Keep(_) | Order::Back(_) | Order::Near(..) | Order::Spot(_) | Order::Worn(_) | Order::Flare(..) | Order::State(_) | Order::Ground(_) | Order::Grounds(..) | Order::Sound(_) | Order::Sounds(..) | Order::Wormhole(_) | Order::Wormholes(..) => vec![Act::Own],
         Order::Eye(_) | Order::Level | Order::Looked | Order::SheetOf(..) | Order::Stay(_) | Order::Stops | Order::Help | Order::Close => Vec::new(),
     }
 }
