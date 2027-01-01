@@ -153,6 +153,8 @@ pub struct Afield {
     there: Vec<There>,
     /// Whether the card may work out what would grow there: not as `STARGATE_TREES_HERE` says, to time the one against the other.
     by_the_card: bool,
+    /// How many of this world's the card did.
+    by_card: usize,
     /// How high the trees of its tiles stand, for the jumper.
     pub crests: Crests,
     shown: Vec<(u64, u32, bool)>,
@@ -174,7 +176,7 @@ const TRIMMED: u64 = 1 << 63;
 impl Default for Afield {
     fn default() -> Afield {
         let hands = (0..AT_ONCE * 6).map(|_| (Hand::new(Room::default(), tiled), None)).collect();
-        Afield { world: None, by_the_card: std::env::var_os("STARGATE_TREES_HERE").is_none(), spread: Spread::with_room(KEPT + AT_ONCE * 6), hands, there: Vec::with_capacity(KEPT + AT_ONCE * 6), crests: Crests::with_room(KEPT + AT_ONCE * 6), shown: Vec::with_capacity(2 * KEPT), seen: Vec::with_capacity(2 * KEPT), afar: Vec::with_capacity(1 << 15), cleared: None, kept: None, trimmed: Vec::new(), trimmed_to: None }
+        Afield { world: None, by_card: 0, by_the_card: std::env::var_os("STARGATE_TREES_HERE").is_none(), spread: Spread::with_room(KEPT + AT_ONCE * 6), hands, there: Vec::with_capacity(KEPT + AT_ONCE * 6), crests: Crests::with_room(KEPT + AT_ONCE * 6), shown: Vec::with_capacity(2 * KEPT), seen: Vec::with_capacity(2 * KEPT), afar: Vec::with_capacity(1 << 15), cleared: None, kept: None, trimmed: Vec::new(), trimmed_to: None }
     }
 }
 
@@ -388,6 +390,7 @@ impl Afield {
             }
             self.let_go(scene, 0);
             scene.sprouts.let_go();
+            self.by_card = 0;
             self.spread.forgets_all();
         }
         self.spread.onto(chart);
@@ -399,7 +402,7 @@ impl Afield {
             };
             // (What would grow there asked of the card: it is gone on with once that is there.)
             if scene.sprouts.asked(key(tile)) {
-                scene.sprouts.take(key(tile), |cells| goes_on(hand, pool, cells));
+                self.by_card += usize::from(scene.sprouts.take(key(tile), |cells| { goes_on(hand, pool, cells); cells.is_some() }) == Some(true));
                 continue;
             }
             let mut told = None;
@@ -434,7 +437,7 @@ impl Afield {
             }
         }
         self.spread.look(p, up, round, What::Trees);
-        self.spread.only(p, chart, (asks.haste == Haste::OneView).then_some(sight));
+        self.spread.only(p, chart, sight.alone.then_some(sight));
         // (A picture of one view: by the processor alone, the same each time.)
         self.ask(pool, asks, self.by_the_card && asks.haste != Haste::OneView && scene.sprouts_able());
         scene.sprouts_worked((&card.device, &card.queue), BY_THE_CARD[usize::from(asks.haste != Haste::Played)]);
@@ -573,13 +576,20 @@ impl Afield {
     pub fn there(&self) -> usize {
         self.there.len()
     }
-    /// How many of the tiles within reach are there, how many are not.
+    /// How many of the tiles waited for are there, how many are not.
     pub fn come(&self) -> (usize, usize) {
-        let round = self.spread.round().len();
+        let round = self.spread.awaited();
         let there = self.there.len().min(round);
         (there, round - there)
     }
-    /// Whether some of the tiles within reach are still to come.
+    /// How many of the tiles within reach are still to come, waited for or not, as the log tells it; nothing where none is.
+    pub fn later(&self) -> String {
+        let n = self.spread.unknown() + self.hands.iter().filter(|h| h.1.is_some()).count();
+        let seen = if self.waits() { ", some of them in the view" } else { "" };
+        let card = if self.by_card > 0 { format!(", {} tiles of its far trees by the card", self.by_card) } else { String::new() };
+        if n > 0 { format!("{card}, {n} tiles of its far trees still to come{seen}") } else { card }
+    }
+    /// Whether some of the tiles waited for are still to come.
     pub fn waits(&self) -> bool {
         self.hands.iter().any(|h| h.1.is_some()) || self.spread.lacks(0).is_some()
     }

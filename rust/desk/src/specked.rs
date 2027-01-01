@@ -164,7 +164,7 @@ impl Specked {
             }
         }
         self.spread.look(p, up, round, self.what);
-        self.spread.only(p, chart, (asks.haste == Haste::OneView).then_some(sight));
+        self.spread.only(p, chart, sight.alone.then_some(sight));
         self.ask(pool, asks);
         while self.there.len() > KEPT {
             let Some(old) = self.there.iter().position(|h| !self.spread.holds(h.tile)) else { break };
