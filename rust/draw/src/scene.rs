@@ -461,6 +461,7 @@ impl Scene {
         self.given.frame.u_globe.y * self.given.world.R_
     }
     /// The window's size: its view's, and what is laid over it.
+    #[allow(clippy::misnamed_getters, reason = "the scene's size is its window's; the pictures' own `size` is `drawn_size`")]
     pub fn size(&self) -> [u32; 2] {
         self.pictures.window
     }

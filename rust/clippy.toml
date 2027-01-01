@@ -1,3 +1,6 @@
+# A test that finds nothing where there should be something is to stop there: `unwrap` is refused in the game alone (Cargo.toml). A test program's own helpers, outside its
+# `#[test]`s, are not covered: `#![allow(clippy::unwrap_used)]` at its top.
+allow-unwrap-in-tests = true
 # Every player is given the same world from the same seed: nothing that makes it, or moves it, reads a clock or chance. Refused in those crates alone: each says so at the top of its
 # lib.rs, and Cargo.toml allows it in the others, whose jobs are shared out by the clock. (`allow-invalid`: a crate we have not, refused if it comes.)
 disallowed-methods = [

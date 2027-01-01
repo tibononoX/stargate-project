@@ -7,7 +7,7 @@
 //!   driest hour's thirst; its low, middle and high clouds and its towers over the year;
 //! - `jumps <hours since the epoch: a spot's t is its minutes>`: where its covers change most in 4 km at a moment, each layer's: a line in the sky is found so;
 //! - `find <low|cyclone|block> <days from> [hPa]`: when next, and where. Days are 24 hours of its time since the epoch, not of ours: a spot's t / 1440; places
-//! are the game's own (its `go`).
+//!   are the game's own (its `go`).
 mod png;
 
 use std::error::Error;
