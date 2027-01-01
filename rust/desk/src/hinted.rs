@@ -238,14 +238,15 @@ mod tests {
         d.called.call(crate::displays::hand::Icon::Ship);
         let said = Hinted { pad: true, ..of(&d) }.said(&c, &Default::default());
         let keys: Vec<&str> = said.iter().map(|h| h.1.as_str()).collect();
-        assert_eq!(keys, ["B", "A", "D-pad ↑↓"], "{said:?}");
+        assert_eq!(keys, ["B", "A", "D-pad ↑↓", "LB / RB"], "{said:?}");
         let mut d = Displays::default();
         d.called.call(Icon::Go);
         let said = Hinted { pad: true, ..of(&d) }.said(&c, &Default::default());
-        assert!(said.iter().any(|h| h.1 == "LB / RB" && h.2 == "Filter, options"), "{said:?}");
-        // (With the keyboard too the list tells of its details, in the cursor's place.)
+        assert!(said.iter().any(|h| h.1 == "LB / RB" && h.2 == "Its filter"), "{said:?}");
+        // (With the keyboard too the list tells of its details and its pages, before the cursor.)
         let keyed = of(&d).said(&c, &Default::default());
-        assert!(keyed.iter().any(|h| h.1 == "→" && h.2 == "Its details") && keyed.iter().all(|h| h.2 != "The cursor"), "{keyed:?}");
+        let at = |does: &str| keyed.iter().position(|h| h.2 == does);
+        assert!(at("Its details").zip(at("Its filter")).is_some_and(|(a, b)| at("The cursor").is_none_or(|c| c > a.max(b))), "{keyed:?}");
         let said = Hinted { pad: true, uses: Some("Sit down"), ..Hinted::default() }.said(&c, &Default::default());
         assert_eq!(said, [(Verb::Press, "Y".to_string(), "Sit down")]);
         // (What its key is held for is said so.)
@@ -301,9 +302,9 @@ mod tests {
         d.called.call(crate::displays::hand::Icon::Ship);
         let said = of(&d).said(&c, &Default::default());
         assert!(said.iter().all(|h| h.2 != "Leave the seat") && said.len() <= MOST[1], "{said:?}");
-        // (From the corner up: put away, what is in hand done, the cursor, up and down.)
+        // (From the corner up: put away, what is in hand done, up and down, its pages.)
         let keys: Vec<&str> = said.iter().map(|h| h.1.as_str()).collect();
-        assert_eq!(keys, ["H", "Enter", "F", "↑↓"], "{said:?}");
+        assert_eq!(keys, ["H", "Enter", "↑↓", ", / ."], "{said:?}");
         c.binds.buttons[DISPLAY_DO] = vec![Press::Key(sim::binds::Key::of("KeyG"))];
         c.binds.buttons[DISPLAY_LEFT] = Vec::new();
         let said = of(&d).said(&c, &Default::default());
