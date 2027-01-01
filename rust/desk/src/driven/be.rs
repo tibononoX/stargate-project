@@ -98,10 +98,12 @@ fn in_the_cave(f: &mut Flown, far: f64) -> Result<String, String> {
     if !f.walks {
         f.walk();
     }
+    // (How the land lies there as it is drawn, over its mouth's own floor: what its maker read must say the same.)
+    let land = f.made.squares().and_then(|s| f.over.under.bed(chart.way([x, z], r), s, f64::INFINITY)).map_or(String::new(), |l| format!(", the land {:.2} m over its mouth's floor", l - at[1]));
     f.walking.stands_at([x, y, z], facing);
     let ([x, y, z], [wx, wy, wz]) = f.walking.stood_eye(None, facing);
     f.at = At { up: chart.way([x, z], r), y, yaw: (-wx).atan2(-wz), pitch: (-wy).clamp(-1.0, 1.0).asin(), roll: 0.0 };
-    Ok(format!("{far:.0} m into a cave {:.0} m long, {PUT}", line.long()))
+    Ok(format!("{far:.0} m into a cave {:.0} m long, {:?}{land}, {PUT}", line.long(), site.cave.mouth()))
 }
 /// Which seat; none: before the gate.
 fn place(what: &str) -> Result<Option<(Craft, usize)>, String> {

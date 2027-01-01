@@ -112,8 +112,8 @@ fn its_mouth_is_as_its_sheets() {
         let w = net(&Field::new(&*cave, (seed, lava), Land::over(&*cave, over)));
         for c in &w.corners {
             let [x, y, z] = c.at.map(f64::from);
-            // (By the highest its roof is within a hand's breadth: by its walls it falls steeply.)
-            if let Some(roof) = round([x, z], 0.3).filter_map(|at| cave.at(at)).map(|h| h.roof).reduce(f64::max) {
+            // (By the highest its roof is within two hands' breadth: by its walls it falls steeply, and in steps where its face hangs over.)
+            if let Some(roof) = round([x, z], 0.45).filter_map(|at| cave.at(at)).map(|h| h.roof).reduce(f64::max) {
                 assert!(y < roof + 0.25, "{seed}: {:.2} m over its roof", y - roof);
             }
         }

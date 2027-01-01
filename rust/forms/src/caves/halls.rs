@@ -306,7 +306,7 @@ impl Hollowed for Halls {
         self.face
     }
     fn here(&self, [s, right]: [f64; 2]) -> Option<Sheets> {
-        mouths::widened(self, (self.own, 0.0), [s, right], |right| self.passage([s, right]))
+        mouths::widened(self, (self.own, &mouths::LIME), [s, right], |right| self.passage([s, right]))
     }
 }
 impl Halls {
@@ -340,6 +340,6 @@ impl Halls {
             let edge = h.wide * (1.0 + 0.14 * over([x / 1.3, z / 1.3], self.own ^ 12));
             roof = mix(roof, h.top, 1.0 - smooth(edge, edge + EDGE * h.wide, length_of([x, z])));
         }
-        fell_in(self, (self.own, self.half), [s, right], [floor, roof])
+        fell_in(self, (self.own, &mouths::LIME), self.half, [s, right], [floor, roof])
     }
 }

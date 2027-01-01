@@ -192,7 +192,7 @@ impl Hollowed for Tube {
         self.face
     }
     fn here(&self, [s, right]: [f64; 2]) -> Option<Sheets> {
-        mouths::widened(self, (self.own, 0.3), [s, right], |right| self.passage([s, right]))
+        mouths::widened(self, (self.own, &mouths::LAVA), [s, right], |right| self.passage([s, right]))
     }
 }
 impl Tube {
@@ -222,12 +222,12 @@ impl Tube {
         if let Some([_, room]) = self.low {
             roof = mix(roof, ground + 0.12 + room * arch(out), self.lowers(s));
         }
-        fell_in(self, (self.own, self.half), [s, right], [floor, roof])
+        fell_in(self, (self.own, &mouths::LAVA), self.half, [s, right], [floor, roof])
     }
 }
 /// A floor and a roof there, all of that roof gone where it fell in: what it was lies there as a ramp up to the land. None where there is no room.
-pub(super) fn fell_in(of: &impl Hollowed, (own, half): (u32, f64), [s, right]: [f64; 2], [floor, roof]: [f64; 2]) -> Option<Sheets> {
-    let roof = mouths::roofed(of, own, [s, right], roof);
+pub(super) fn fell_in(of: &impl Hollowed, face: (u32, &mouths::Face), half: f64, [s, right]: [f64; 2], [floor, roof]: [f64; 2]) -> Option<Sheets> {
+    let roof = mouths::roofed(of, face, [s, right], roof);
     let floor = if let Mouth::Fallen { deep } = of.mouth() {
         let climbs = mouths::climbs(of, s);
         floor * (1.0 - climbs / deep) + climbs + LIP * climbs / deep * smooth(0.0, 0.8, -s / half)

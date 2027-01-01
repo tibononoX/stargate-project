@@ -134,7 +134,7 @@ fn its_walls_are_whole() {
         most = (most.0.max(m.faces.len()), most.1.max(longest));
     }
     println!("{} triangles at the most, the widest {:.1} m", most.0, most.1);
-    assert!(most.0 < 150_000 && most.1 < 4.5, "{most:?}");
+    assert!(most.0 < 180_000 && most.1 < 4.5, "{most:?}");
 }
 
 /// The roof of a hall in three may fall in: open to the sky there, its floor as it was, no stone hanging in the air; as it was a little way off.

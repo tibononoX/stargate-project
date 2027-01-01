@@ -306,7 +306,9 @@ impl Site {
         for (n, b) in self.cave.blocks().iter().enumerate() {
             let Some(h) = self.cave.at(b.at) else { continue };
             let (ring, under) = self.under(mesh, b.at);
-            laid(&forms[n % SHAPES], b, h.floor, sky[ring * mesh.ring + under], all);
+            // (Under the open sky it is as light as what stands on the land.)
+            let open = over[mesh.roof(ring, under)] <= 0.0;
+            laid(&forms[n % SHAPES], b, h.floor, sky[ring * mesh.ring + under].max(if open { 0.85 } else { 0.0 }), all);
         }
         // (Beside its mouth, as far as it is open.)
         let mut r = Stream::new(self.cell.i ^ (self.cell.j << 12), LOOSE);

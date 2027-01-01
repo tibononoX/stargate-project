@@ -48,7 +48,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             found.extend(cave_of(p, *c, &mut ground, &mut own));
             worst = worst.max(one.elapsed().as_secs_f64());
         }
-        let hills = found.iter().filter(|f| f.cave.mouth() == Mouth::Hillside).count();
+        let hills = found.iter().filter(|f| matches!(f.cave.mouth(), Mouth::Hillside { .. })).count();
         let share = squares.len() as f64 / f64::from(asked);
         println!("{seed}: dry ground for them on {:.3} % of it; {} squares, {} caves, {hills} from a hillside; {:.1} ms a square, {:.0} the worst", 100.0 * share, squares.len(), found.len(), 1000.0 * from.elapsed().as_secs_f64() / squares.len().max(1) as f64, 1000.0 * worst);
         // (Its walls whole, twice each; of that, its rings and its rock's walls, told apart on land that lies flat over it.)
@@ -65,14 +65,18 @@ fn main() -> Result<(), Box<dyn Error>> {
             println!("  {:.0} m long, {:.0} wide: {faces} triangles, whole {:.2} s, {:.2}, {:.2}; its rings {rings:.2}, its rock's walls {walls:.2}", f.cave.line().long(), 2.0 * f.cave.half(), whole[0], whole[1], whole[2]);
         }
         // (Two of a kind at the most, and two with a hole in a roof.)
-        let kind = |m: Mouth| found.iter().filter(move |f| (f.cave.mouth() == Mouth::Hillside) == (m == Mouth::Hillside)).take(2);
+        let kind = |hill: bool| found.iter().filter(move |f| matches!(f.cave.mouth(), Mouth::Hillside { .. }) == hill).take(2);
         let holed = found.iter().filter(|f| f.cave.hole().is_some()).take(2);
         println!("  {} with a hole in a roof", found.iter().filter(|f| f.cave.hole().is_some()).count());
-        for f in kind(Mouth::Hillside).chain(kind(Mouth::Fallen { deep: 0.0 })).chain(holed) {
+        for f in kind(true).chain(kind(false)).chain(holed) {
             // (Views as `spot` takes them, each at its mouth over the land as it lies: from before it, from near it, from over it.)
             let way = |z: f64| f.chart.way([0.0, z], p.globe.radius);
             let place = |z: f64| lat_lon_on_planet(*seed, p.globe.to_map(way(z))).map(f64::to_degrees);
             let [lat, lon] = place(0.0);
+            // (The land as its maker reads it, over its mouth's floor: `be "the cave -5"` tells it as it is drawn.)
+            let held = ground.hold_own(p, way(0.0), &mut own);
+            let told: Vec<String> = [-10.0, -5.0, -1.0, 2.0, 6.0].map(|z| format!("{z:.0}: {:.2}", ground.bed(p, way(z)) - f.high)).into();
+            println!("  {:?}, held {held}, the land by how far in, m: {}", f.cave.mouth(), told.join(", "));
             let ([a, b], [c, d]) = (place(-14.0), place(14.0));
             let to = ((d - b) * lat.to_radians().cos()).atan2(c - a).to_degrees().rem_euclid(360.0);
             println!("    {lat:.5} {lon:.5}  {:?}, {:.0} m long, {:.1} wide at the most, {} stones dripped", f.cave.mouth(), f.cave.line().long(), 2.0 * f.cave.half(), f.cave.drips().len());
@@ -93,7 +97,7 @@ fn main() -> Result<(), Box<dyn Error>> {
                 let [ns, ew] = [if lat < 0.0 { 'S' } else { 'N' }, if lon < 0.0 { 'W' } else { 'E' }];
                 println!("      over {seed} {:.6}{ns} {:.6}{ew} 5m h{to:.0} d32", lat.abs(), lon.abs());
             }
-            let aim = if f.cave.mouth() == Mouth::Hillside { f.high + 0.5 * f.cave.high() } else { bed(6.0) - 1.0 };
+            let aim = if matches!(f.cave.mouth(), Mouth::Hillside { .. }) { f.high + 0.5 * f.cave.high() } else { bed(6.0) - 1.0 };
             // (Walked in: how far one turns, degrees, then goes, m, to each 5 m of its middle.)
             let line = f.cave.line();
             let (mut told, mut faces) = (String::new(), 0.0f64);

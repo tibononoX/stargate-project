@@ -11,10 +11,9 @@ use crate::map::ways::V3;
 /// How long a block is along the rim, m; how thick a bed is; from how deep under the land they stand, and how high over it the highest may.
 const LONG: [f64; 2] = [0.45, 2.1];
 const THICK: [f64; 2] = [0.13, 0.42];
-const STANDS: [f64; 2] = [-1.3, 0.62];
-/// Lava's: a wall of it, in blocks as high as wide, down to where the cave goes in under.
-const LAVA: [f64; 2] = [0.3, 0.95];
-const DEEP: f64 = -4.5;
+const STANDS: [f64; 2] = [-1.3, 0.34];
+/// Lava's: as high as wide.
+const LAVA: [f64; 2] = [0.25, 0.7];
 /// They stop so far over the roof of what goes in there, m.
 const OVER: f64 = 0.12;
 /// How far a bed leans out over the hole, m, each of its blocks more or less than that; how far it steps back for each metre it is over the land.
@@ -108,7 +107,7 @@ pub(super) fn browed(rim: &[Side], (own, lava): (u32, bool), (land, roof): (impl
     for line in lines(rim) {
         let rim = Rim::of(&line);
         let thickness = if lava { LAVA } else { THICK };
-        let mut foot = if lava { DEEP } else { STANDS[0] };
+        let mut foot = STANDS[0];
         while foot < STANDS[1] {
             let [thick, leans] = core::array::from_fn(|_| r.share());
             let top = foot + mix(thickness[0], thickness[1], thick * thick);

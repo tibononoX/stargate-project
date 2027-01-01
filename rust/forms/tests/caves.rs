@@ -5,11 +5,11 @@ use forms::caves::mesh::Mesh;
 use forms::caves::sheets::{Hollowed, STEP, Sheets};
 use forms::caves::tube::{Mouth, Tube};
 
-/// A tube of each seed: on the Earth, on the Moon, in between; from a hillside, or where its roof fell in, 6 to 14 m under the land.
+/// A tube of each seed: on the Earth, on the Moon, in between; from a hillside, or where its roof fell in, as deep under the land as a world has them.
 fn tubes() -> impl Iterator<Item = (u32, Tube)> {
     (0..1000).map(|seed| {
         let pull = [9.81, 1.62, 3.7, 14.0][seed as usize % 4];
-        let mouth = if seed % 3 == 0 { Mouth::Fallen { deep: 6.0 + f64::from(seed % 9) } } else { Mouth::Hillside { face: 11.0 } };
+        let mouth = if seed % 3 == 0 { Mouth::Fallen { deep: 1.15 * Tube::high_of(seed, pull) + 2.3 + 0.18 * f64::from(seed % 9) } } else { Mouth::Hillside { face: 11.0 } };
         (seed, Tube::new(seed, pull, mouth))
     })
 }
