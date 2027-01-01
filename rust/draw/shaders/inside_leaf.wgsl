@@ -89,7 +89,8 @@ fn cardInside_(which: i32, n: ptr<function, vec3f>, uv: vec2f, at: vec3f, tiles:
   let by: vec2f = vec2f(tiles, 0.5);
   let t: vec4f = insideAt_(which, uv * by + vec2f(0.0, 0.5), dpdx(uv) * by, dpdy(uv) * by);
   leant_(n, -STEEP_ * t.zw, uv, at);
-  return insideTone_(t);
+  // (So large a leaf shows its picture magnified: its veins quieter, or they were painted stripes.)
+  return insideTone_(0.6 * t);
 }
 // The same of a leaflet, `strip` counting them along their card, each from the card's rib out.
 fn stripInside_(which: i32, n: ptr<function, vec3f>, uv: vec2f, at: vec3f, strip: f32) -> vec3f {

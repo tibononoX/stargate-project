@@ -956,7 +956,7 @@ fn paintedFlora(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f, n: pt
   if (mat == 49 || mat == 50) {
     *foliage = 1.0;
     let rib: f32 = select(smoothstep(0.05, 0.0, abs(abs(uv.y) - 0.5 * uv.x) * (1.0 - uv.x)) * 0.5, smoothstep(0.07, 0.03, abs(uv.y)), mat == 49);
-    return year_trees(foldedLeaf_(n, uv, at, PLEATED_, select(2.0, 5.0, mat == 49)) * mix(colour * (0.88 + 0.2 * uv.x), colour * 1.45 + 0.08, rib), uv, k, is);
+    return year_trees(foldedLeaf_(n, uv, at, PLEATED_, select(2.0, 12.0, mat == 49)) * mix(colour * (0.88 + 0.2 * uv.x), colour * 1.45 + 0.08, rib), uv, k, is);
   }
   // The big leaves: paler towards their tips, a fan's pleats in light and shade.
   if (bigLeaf(mat)) {
@@ -3138,7 +3138,7 @@ fn paintedFlora_plant(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f,
   if (mat == 49 || mat == 50) {
     *foliage = 1.0;
     let rib: f32 = select(smoothstep(0.05, 0.0, abs(abs(uv.y) - 0.5 * uv.x) * (1.0 - uv.x)) * 0.5, smoothstep(0.07, 0.03, abs(uv.y)), mat == 49);
-    return year_plant(foldedLeaf_(n, uv, at, PLEATED_, select(2.0, 5.0, mat == 49)) * mix(colour * (0.88 + 0.2 * uv.x), colour * 1.45 + 0.08, rib), uv, k, is);
+    return year_plant(foldedLeaf_(n, uv, at, PLEATED_, select(2.0, 12.0, mat == 49)) * mix(colour * (0.88 + 0.2 * uv.x), colour * 1.45 + 0.08, rib), uv, k, is);
   }
   // The big leaves: paler towards their tips, a fan's pleats in light and shade.
   if (bigLeaf(mat)) {
