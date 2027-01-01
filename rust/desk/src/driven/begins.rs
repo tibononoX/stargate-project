@@ -3,6 +3,7 @@
 use world::other_world::{Body, Which};
 
 use super::orders::{For, Order};
+use crate::commands::Command;
 
 /// The options it is opened with, and whether they are all that this first order asks: it is then done by them.
 #[derive(Clone, Debug, PartialEq)]
@@ -12,7 +13,7 @@ pub struct Begins {
 }
 /// Whether an order is done the same wherever one is.
 fn anywhere(o: &Order) -> bool {
-    matches!(o, Order::Wait(For::Seconds(_) | For::Settled(_), _) | Order::Hour(_) | Order::Weather(_) | Order::Stay(_) | Order::Stops)
+    matches!(o, Order::Wait(For::Seconds(_) | For::Settled(_), _) | Order::Does(Command::Hour(_)) | Order::Does(Command::Weather(_)) | Order::Stay(_) | Order::Stops)
 }
 /// None: where a run begins, by its gate.
 pub fn begins(all: &[(String, Order)]) -> Option<Begins> {
@@ -21,9 +22,9 @@ pub fn begins(all: &[(String, Order)]) -> Option<Begins> {
     let over = |[lat, lon]: [f64; 2], high: f64| [format!("--at={lat},{lon}"), format!("--from=0,0,{high},0,5")];
     let (options, done) = match order {
         // (As `world` leaves the eye, once it is open: `opening::START`.)
-        Order::World(w) => (vec![world(*w), format!("--from={}", crate::opening::START.map(|v| v.to_string()).join(","))], true),
+        Order::Does(Command::World(w)) => (vec![world(*w), format!("--from={}", crate::opening::START.map(|v| v.to_string()).join(","))], true),
         Order::Spot(_) => (vec![format!("--spot={}", line.split_once(char::is_whitespace)?.1.trim().trim_matches('"'))], false),
-        Order::Go(on, high) => (over(*on, *high).into(), false),
+        Order::Does(Command::Go(on, high)) => (over(*on, *high).into(), false),
         Order::Look(l) | Order::Find(l) => {
             let eye = &l.eyes.first()?.1;
             let mut options: Vec<String> = eye.which().map(world).into_iter().collect();

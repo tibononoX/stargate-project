@@ -14,7 +14,6 @@ use crate::flown::Flown;
 use crate::told::which;
 
 mod alone;
-#[cfg(feature = "driven")]
 pub(crate) use alone::put_flown;
 #[cfg(feature = "watch")]
 pub(crate) use alone::slid;

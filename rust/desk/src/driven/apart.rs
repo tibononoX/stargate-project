@@ -3,17 +3,18 @@
 use std::path::Path;
 
 use super::orders::Order;
+use crate::commands::Command;
 
 /// Whether it leaves nothing behind it but the eye, the world and the hour. (A turn moves a ship only from a seat, where another order has put one.)
 fn still(o: &Order) -> bool {
     use Order::*;
     let looks = matches!(o, Look(_) | Find(_) | What(_) | Shot(..) | Sheet(_) | Turn(..) | Face(..) | Mouse(..) | Screen(..) | Here(_) | Held | Frames(_));
-    let goes = matches!(o, World(_) | Spot(_) | Go(..) | Hour(_) | Wait(..) | Expect(_) | Stay(_) | Help | Close);
+    let goes = matches!(o, Does(Command::World(_) | Command::Go(..) | Command::Hour(_)) | Spot(_) | Wait(..) | Expect(_) | Stay(_) | Help | Close);
     looks || goes || lasts(o) || matches!(o, Grounds(..) | Wormholes(..) | Sounds(..))
 }
 /// Whether what it asks holds for all that comes after it.
 fn lasts(o: &Order) -> bool {
-    matches!(o, Order::Weather(_) | Order::Worn(_) | Order::Flare(..) | Order::Stops)
+    matches!(o, Order::Does(Command::Weather(_)) | Order::Worn(_) | Order::Flare(..) | Order::Stops)
 }
 /// The picture it writes, if it writes one.
 fn picture(o: &Order) -> Option<&Path> {
@@ -28,7 +29,7 @@ fn picture(o: &Order) -> Option<&Path> {
 pub(super) fn told(line: &str, o: &Order) -> String {
     let eyes = |all: fn(&super::look::Eye) -> bool| matches!(o, Order::Look(l) if l.eyes.iter().all(|e| all(&e.1)));
     let on = match o {
-        Order::World(w) => Some(*w),
+        Order::Does(Command::World(w)) => Some(*w),
         Order::Spot(s) => Some(s.which),
         Order::Look(l) => l.eyes.last().and_then(|e| e.1.which()),
         _ => None,
@@ -38,10 +39,10 @@ pub(super) fn told(line: &str, o: &Order) -> String {
         "line": line,
         "picture": picture(o).map(|p| p.to_string_lossy().replace('\\', "/")),
         "anew": o.begins_anew(false),
-        "places": sheets || matches!(o, Order::World(_) | Order::Spot(_) | Order::Go(..)) || eyes(|e| e.place.is_some()),
+        "places": sheets || matches!(o, Order::Does(Command::World(_)) | Order::Spot(_) | Order::Does(Command::Go(..))) || eyes(|e| e.place.is_some()),
         "timed": sheets || matches!(o, Order::Spot(_)) || eyes(|e| e.hour.is_some()),
         "on": on.map(crate::resume::named),
-        "sets": matches!(o, Order::Hour(_) | Order::Spot(_)) || matches!(o, Order::Look(l) if l.eyes.iter().any(|e| e.1.hour.is_some())),
+        "sets": matches!(o, Order::Does(Command::Hour(_)) | Order::Spot(_)) || matches!(o, Order::Look(l) if l.eyes.iter().any(|e| e.1.hour.is_some())),
         "lasts": lasts(o),
         "still": still(o),
         "gathers": matches!(o, Order::Sheet(_)),

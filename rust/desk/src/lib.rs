@@ -65,6 +65,7 @@ pub mod dhd_hand;
 pub mod dialled;
 pub mod dialling;
 pub mod displays;
+pub mod commands;
 #[cfg(feature = "driven")]
 pub mod driven;
 #[cfg(feature = "driven")]

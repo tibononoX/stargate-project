@@ -6,10 +6,8 @@
 //! browser's storage (`in_a_page.rs`).
 mod answer;
 mod apart;
-pub(crate) mod be;
 mod begins;
 pub mod by_gate;
-mod dial;
 #[cfg(not(target_arch = "wasm32"))]
 mod files;
 #[cfg(target_arch = "wasm32")]
@@ -36,6 +34,7 @@ mod skies;
 #[cfg(test)]
 mod tests;
 mod things;
+mod typed;
 mod walk;
 mod way;
 mod what;
@@ -50,18 +49,20 @@ use winit::event::WindowEvent;
 use winit::keyboard::KeyCode;
 use winit::window::{WindowAttributes, WindowLevel};
 
+use crate::commands::{Command, NO_GROUND, be::up};
 use crate::flown::Flown;
 use answer::{Answer, CLOSED, Failed, told};
 use files::Files;
 use hand::{Hand, Held};
-pub use be::sat_at_once;
+pub use crate::commands::be::sat_at_once;
 pub use goals::{Goal, to_walk};
-pub use help::HELP;
+pub use help::{HELP, offered};
 pub use orders::{Button, Order};
 pub use over::Over;
 pub use pictured::{Picture, Shooting, of_card, written};
 pub use round::State;
 pub use sheet::lettered;
+pub use typed::Typed;
 
 /// With no order in hand, a frame each so long.
 const IDLE: Duration = Duration::from_millis(100);
@@ -185,7 +186,7 @@ impl Batch {
                 break;
             }
             lost |= order.moves_world();
-            if !self.stops && matches!(order, Order::Hour(_) | Order::Weather(_)) {
+            if !self.stops && matches!(order, Order::Does(Command::Hour(_)) | Order::Does(Command::Weather(_))) {
                 kept.push((line, order));
             } else {
                 left.push(line);
