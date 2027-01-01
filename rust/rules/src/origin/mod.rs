@@ -1,21 +1,31 @@
-//! A gate's own point of origin, drawn from its address (today's shared `origin.ts`): each gate its own, in the glyphs' own style, as in the show: then no
-//! address holds it, and every gate reaches every other. In a square 100 wide: of the 40, 27 are of one piece, of one to four strokes, lopsided, leaning,
-//! uneven in thickness, their ends flared: a few stars joined up. So a path that bends, an arc, a path with a branch, a loop with a tail, a line broken, a
-//! long ring, two side by side, a frame as a bone, wedges alone (`stars`); one in six has a small piece apart; one in twenty-five is of a rarer kind, more
-//! of a picture (`parts`). Drawn again while too like one of the 40 (`glyphs`), any way round, or a cross with bent arms (`seen`), or while it cannot be
-//! cut in stone (`clean`). How it was settled: docs/point-of-origin/. The same number, the same symbol, to the bit as today's.
-//! (Not here: today's `originPath`, the symbol as an SVG path, which only the page's DHD draws.)
+//! A gate's own point of origin, drawn from its address: each gate its own, as in the show: then no address holds it, and every gate reaches every other.
+//! In a square 100 wide, a picture of something as cut in stone long ago: a body over the horizon, a bird, a gate, nails of cuneiform (`figures`, drawn
+//! with `pen`), each drawn in many ways; one in sixteen a few stars joined up (`stars`). Which it is, is the address's alone; how it is drawn is tried
+//! again while it cannot be cut in stone (`clean`), while two pieces of it nearly touch (`crowd`), or while it is too like one of the 40 glyphs
+//! (`glyphs`), any way round, or a cross with bent arms (`seen`). How it was settled: docs/GATE_PLAN.md, "Each gate's own point of origin".
+mod built;
 mod clean;
+mod crowd;
+mod figures;
 mod glyphs;
 mod kinds;
-mod parts;
+mod life;
+mod pen;
 mod seen;
+mod signs;
+mod sky;
 mod stars;
 mod stroke;
 
+use std::f64::consts::PI;
+use std::sync::OnceLock;
+
 use base::sums::{cos, sin};
 
-pub use seen::{is_bent_cross, like_glyphs};
+pub use crowd::outline_of;
+use pen::Pen;
+use seen::Known;
+pub use seen::{how_alike, is_bent_cross, like_glyphs};
 
 /// A place in the symbol's square, 100 wide, y down.
 pub type P = [f64; 2];
@@ -26,13 +36,13 @@ pub type OriginShape = (Vec<P>, Option<Vec<P>>);
 pub const TOO_LIKE_UPRIGHT: f64 = 0.7;
 pub const TOO_LIKE_ANY: f64 = 0.85;
 
-/// A turn and a half turn as today's has them, rounded: kept, or the symbols would be others.
+/// A turn and a half turn rounded, as the stars' lines are drawn by.
 #[allow(clippy::approx_constant)]
 const ROUND: f64 = 6.283;
 #[allow(clippy::approx_constant)]
 const HALF: f64 = 3.14;
 
-/// A draw's own run of numbers, from 0 to under 1 (today's, in `draw`).
+/// A draw's own run of numbers, from 0 to under 1 .
 struct Chance(u32);
 impl Chance {
     fn share(&mut self) -> f64 {
@@ -56,38 +66,93 @@ impl Chance {
     fn one(&mut self) -> f64 {
         if self.share() < 0.5 { -1.0 } else { 1.0 }
     }
-    fn near(&mut self, v: f64, by: f64) -> f64 {
-        v + (self.share() - 0.5) * 2.0 * by
-    }
     /// A whole number from one to another, both among them.
     fn some(&mut self, from: f64, to: f64) -> f64 {
         from + (self.share() * (to - from + 1.0)).floor()
     }
+    fn pick<T: Copy>(&mut self, of: &[T]) -> T {
+        of[self.whole(of.len())]
+    }
 }
 
-/// Its draw so many tries on, whatever it looks like.
-fn draw(seed: u32, tries: u32) -> Vec<OriginShape> {
+/// What a gate's own is a picture of.
+enum Of {
+    Stars,
+    Figure(usize),
+    /// The stripes of P7J-989.
+    Stripes,
+}
+/// One in so many is of stars joined up.
+const STARS: f64 = 1.0 / 16.0;
+/// The gate whose own the show tells of, and the figures do not draw: the Gamekeeper's world, a leaning cone of stripes.
+const STRIPED: &str = "BkRFWX";
+fn of(address: &str, seed: u32) -> Of {
+    let mut r = Chance((seed ^ 0x3c6e_f372).wrapping_mul(0x9e37_79b1));
+    if address == STRIPED {
+        Of::Stripes
+    } else if r.under(STARS) {
+        Of::Stars
+    } else {
+        Of::Figure(figures::picked(&mut r))
+    }
+}
+/// Its draw so many tries on, whatever it looks like; none: this try draws nothing.
+fn draw(of: &Of, seed: u32, tries: u32) -> Option<Vec<OriginShape>> {
     let mut r = Chance((seed ^ 0x5bd1_e995 ^ tries.wrapping_mul(0x27d4_eb2f)).wrapping_mul(0x9e37_79b1));
-    let common = if r.under(1.0 / 25.0) { None } else { stars::stars_of(&mut r) };
-    common.unwrap_or_else(|| parts::parts_of(&mut r))
+    let mut pen = match of {
+        Of::Stars => return stars::stars_of(&mut r),
+        _ => Pen::new(&mut r, Chance((seed ^ tries).wrapping_mul(0x85eb_ca6b))),
+    };
+    if let Of::Figure(which) = of {
+        let (name, figure, _) = figures::FIGURES[*which];
+        figure(&mut pen, &mut r);
+        let odds = match pen.many() {
+            0..=2 => 0.6,
+            3 | 4 => 0.3,
+            _ => 0.06,
+        };
+        if name != "pairs" && r.under(odds) {
+            pen.companion(&mut r);
+        }
+    } else {
+        signs::stripes(&mut pen);
+    }
+    let mut pieces = pen.shapes(if matches!(of, Of::Stripes) { 1.0 } else { r.one() });
+    if pen.lean.is_none() && r.under(0.25) {
+        let by = (r.pick(&[-14.0, -9.0, 9.0, 14.0]) * PI) / 180.0;
+        pieces.iter_mut().for_each(|(shape, _)| *shape = turned(shape, by));
+    }
+    if crowd::crowded(&pieces) { None } else { Some(pieces.into_iter().map(|p| p.0).collect()) }
+}
+/// A shape turned so far, radians, about the square's middle.
+fn turned((line, hole): &OriginShape, by: f64) -> OriginShape {
+    let (c, s) = (cos(by), sin(by));
+    let at = |p: &P| -> P { [50.0 + (p[0] - 50.0) * c - (p[1] - 50.0) * s, 50.0 + (p[0] - 50.0) * s + (p[1] - 50.0) * c] };
+    (line.iter().map(at).collect(), hole.as_ref().map(|h| h.iter().map(at).collect()))
 }
 /// Its shapes turned so far, radians, about its middle.
 pub fn turned_origin(shapes: &[OriginShape], by: f64) -> Vec<OriginShape> {
-    let (c, s) = (cos(by), sin(by));
-    let at = |p: &P| -> P { [50.0 + (p[0] - 50.0) * c - (p[1] - 50.0) * s, 50.0 + (p[0] - 50.0) * s + (p[1] - 50.0) * c] };
-    shapes.iter().map(|(line, hole)| (line.iter().map(at).collect(), hole.as_ref().map(|h| h.iter().map(at).collect()))).collect()
+    shapes.iter().map(|s| turned(s, by)).collect()
 }
 
+/// What each is compared with, made once.
+fn known() -> &'static Known {
+    static KNOWN: OnceLock<Known> = OnceLock::new();
+    KNOWN.get_or_init(Known::new)
+}
 /// The point of origin of the gate at this address, none but its own: its shapes (some thousandths of a second: whoever asks often keeps it). Empty:
 /// none in a thousand tries, where today's fails.
 pub fn origin_of(address: &str) -> Vec<OriginShape> {
-    let (seed, known) = (address_seed(address), seen::Known::new());
+    let (seed, known) = (address_seed(address), known());
+    let of = of(address, seed);
     for tries in 0..1000 {
-        let shapes = draw(seed, tries);
-        // (The cheapest to tell first.)
+        let Some(shapes) = draw(&of, seed, tries) else { continue };
+        if !clean::is_clean(&shapes) {
+            continue;
+        }
         let look = seen::seen(&shapes);
         let too_like = seen::most_like(&look, &known.glyphs, TOO_LIKE_UPRIGHT) > TOO_LIKE_UPRIGHT;
-        if too_like || seen::bent_cross(&known, &look) || !clean::is_clean(&shapes) || seen::like_as(&known, &shapes, TOO_LIKE_ANY, &look).1 > TOO_LIKE_ANY {
+        if too_like || seen::bent_cross(known, &look) || seen::like_as(known, &shapes, TOO_LIKE_ANY, &look).1 > TOO_LIKE_ANY {
             continue;
         }
         return shapes;

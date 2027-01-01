@@ -4,11 +4,13 @@
 //! on each address bookmarks it; each kind of route in its colour and said in words. A click lights its sequence on the DHD, again clears it.
 //! Not today's: the players' planets, the canon worlds and the found ones apart (this program's book is its own few worlds). And the dot in
 //! the middle of the view.
+use std::sync::Arc;
+
 use egui::{Align2, Color32, Pos2, Rect, Sense, Shape, Stroke, Ui, UiBuilder, pos2, vec2};
 use serde::{Deserialize, Serialize};
 
-use crate::map::marked::{Own, Places};
 use crate::look::{self, AMBER, CHOSEN, CYAN, DEEP, GREEN, LINE, SECOND, TEXT, UNIT};
+use crate::map::marked::{Own, Places};
 
 /// The route to a planet from where one is (`rules::address::route_kind`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -134,7 +136,13 @@ fn star(p: &egui::Painter, c: Pos2, r: f32, on: bool, lit: bool) {
             pos2(c.x + d * a.cos(), c.y + d * a.sin())
         })
         .collect();
-    let colour = if on { AMBER } else if lit { CYAN } else { SECOND };
+    let colour = if on {
+        AMBER
+    } else if lit {
+        CYAN
+    } else {
+        SECOND
+    };
     if on {
         // (A star is not convex: its middle, then a point at a time.)
         let mut m = egui::Mesh::default();
@@ -220,13 +228,31 @@ pub fn shown(ui: &mut Ui, screen: Rect, book: &Book, (shown, own): (&mut Shown, 
                 let said: Vec<&str> = [Some(e.name.as_str()), Some(if lit { tip } else { gone.as_deref().unwrap_or(tip) }), e.about.as_deref()].into_iter().flatten().collect();
                 let response = ui.interact(row, egui::Id::NULL.with(("book", e.id)), Sense::click()).on_hover_text(said.join("\n"));
                 let pointed = response.hovered();
-                let fill = if lit { CHOSEN } else if pointed { DEEP } else { look::faded(DEEP, 0.55) };
+                let fill = if lit {
+                    CHOSEN
+                } else if pointed {
+                    DEEP
+                } else {
+                    look::faded(DEEP, 0.55)
+                };
                 p.rect_filled(r, 0.0, fill);
                 p.rect_stroke(r, 0.0, Stroke::new(1.0, if lit || pointed { CYAN } else { look::faded(LINE, 0.6) }), egui::StrokeKind::Inside);
                 let (colour, word) = route_of(e.route);
                 p.rect_filled(Rect::from_min_size(r.min, vec2(0.25 * UNIT, r.height())), 0.0, colour);
                 named(&p, r, e, word.map(|w| (w, colour)));
-                p.text(r.left_bottom() + vec2(0.7 * UNIT, -0.3 * UNIT), Align2::LEFT_BOTTOM, &e.address, look::glyphs(1.45), if lit { look::WHITE } else if can { CYAN } else { SECOND });
+                p.text(
+                    r.left_bottom() + vec2(0.7 * UNIT, -0.3 * UNIT),
+                    Align2::LEFT_BOTTOM,
+                    &e.address,
+                    look::glyphs(1.45),
+                    if lit {
+                        look::WHITE
+                    } else if can {
+                        CYAN
+                    } else {
+                        SECOND
+                    },
+                );
                 if response.clicked() {
                     *asked = Some(Asks::Pick(e.id));
                 }
@@ -284,17 +310,28 @@ fn named(p: &egui::Painter, r: Rect, e: &Entry, word: Option<(&str, Color32)>) {
 }
 
 /// A point of origin in this square: a glyph of the font, or a gate's own, the gate at `address`, drawn as the font draws the others, in outline
-/// (rules `origin`, today's `OwnSign`: its pieces each outlined, not yet merged into one).
+/// (rules `origin`: made once, then kept).
 pub fn sign(p: &egui::Painter, square: Rect, poo: char, address: &str, colour: Color32) {
     if poo != rules::glyphs::OWN.letter {
         p.text(square.center_bottom(), Align2::CENTER_BOTTOM, poo.to_string(), look::glyphs(square.height() / UNIT / 0.86), colour);
         return;
     }
-    let at = |[u, v]: [f64; 2]| square.min + vec2(u as f32, v as f32) * (square.width() / 100.0);
-    for (outline, hole) in rules::origin::origin_of(address) {
-        for ring in std::iter::once(outline).chain(hole) {
-            p.add(Shape::closed_line(ring.into_iter().map(at).collect(), Stroke::new((square.width() * 0.05).max(1.0), colour)));
+    let key = egui::Id::new(("point of origin", address));
+    let kept: Option<Arc<Vec<Vec<[f64; 2]>>>> = p.ctx().data(|d| d.get_temp(key));
+    let lines = kept.unwrap_or_else(|| {
+        let made = Arc::new(rules::origin::outline_of(&rules::origin::origin_of(address)));
+        p.ctx().data_mut(|d| d.insert_temp(key, made.clone()));
+        made
+    });
+    let at = |[u, v]: &[f64; 2]| square.min + vec2(*u as f32, *v as f32) * (square.width() / 100.0);
+    let stroke = Stroke::new((square.width() * 0.05).max(1.0), colour);
+    for line in lines.iter() {
+        let whole = line.first() == line.last();
+        let mut at: Vec<Pos2> = line.iter().map(at).collect();
+        if whole {
+            at.pop();
         }
+        p.add(if whole { Shape::closed_line(at, stroke) } else { Shape::line(at, stroke) });
     }
 }
 
@@ -302,7 +339,11 @@ pub fn sign(p: &egui::Painter, square: Rect, poo: char, address: &str, colour: C
 fn starred(ui: &Ui, p: &egui::Painter, r: Rect, e: &Entry, own: &mut Own) {
     let at = Rect::from_center_size(pos2(r.right() - 1.0 * UNIT, r.center().y), vec2(1.8 * UNIT, 1.8 * UNIT));
     let on = own.told.starred(e.id);
-    let response = ui.interact(at, egui::Id::NULL.with(("star", e.id)), Sense::click()).on_hover_text(if on { "Bookmarked: click to remove it from your favourites" } else { "Bookmark this address" });
+    let response = ui.interact(at, egui::Id::NULL.with(("star", e.id)), Sense::click()).on_hover_text(if on {
+        "Bookmarked: click to remove it from your favourites"
+    } else {
+        "Bookmark this address"
+    });
     star(p, at.center(), 0.6 * UNIT, on, response.hovered());
     if response.clicked() {
         own.star(e.id, &e.name);
