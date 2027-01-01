@@ -200,6 +200,10 @@ pub(super) fn like_as(known: &Known, shapes: &[OriginShape], enough: f64, look: 
 pub fn like_glyphs(shapes: &[OriginShape], enough: f64) -> (f64, f64) {
     like_as(&Known::new(), shapes, enough, &seen(shapes))
 }
+/// How like one another two symbols are as they stand, 1 the same.
+pub fn how_alike(a: &[OriginShape], b: &[OriginShape]) -> f64 {
+    alike(&seen(a), &seen(b))
+}
 /// Whether a picture looks like a cross with bent arms.
 pub(super) fn bent_cross(known: &Known, look: &Look) -> bool {
     let [left, right] = [0, 1].map(|way| most_like(look, &known.never[way], f64::INFINITY));

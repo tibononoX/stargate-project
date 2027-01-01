@@ -33,9 +33,9 @@ impl Dhded {
     pub fn triangles(&self) -> usize {
         self.mesh.triangles.len() / 3
     }
-    /// The DHD of the gate of this address and point of origin; none: its keys cannot be laid (said).
-    pub fn new(address: &str, poo: u32) -> Option<Dhded> {
-        let keys = dhd_keys(&dhd_glyphs(poo, Some(address)));
+    /// The DHD of the gate of this address and point of origin, on the world of this seed; none: its keys cannot be laid (said).
+    pub fn new(address: &str, poo: u32, world: u32) -> Option<Dhded> {
+        let keys = dhd_keys(&dhd_glyphs(poo, Some((address, world))));
         let symbols: Vec<_> = keys.iter().map(forms::dhd::symbols::symbol_of).collect();
         let first = symbol_picture(&symbols);
         let mut pictures = smaller(&first);
