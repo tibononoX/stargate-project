@@ -134,6 +134,13 @@ Later: other gate types (docs/BACKLOG.md).
   touching. Left out because they read as of today: Wi-Fi, a map pin, a bolt, an anchor, a crown, a smiling face, a peace sign, a lampstand. P7J-989 has the show's own: a leaning cone of six
   stripes. In `rules::origin` (`figures` and its four files, `pen`, `crowd`, `stars`); on a sheet, as they are cut: `cargo run --profile live -p forms --example origins 224 16 > sheet.svg`.
   The address book draws the line round the whole sign, its pieces that meet as one, and keeps it. The web game's stay as they were, as the next point has them.
+- **Asked for, its list not settled: special places tell their own sign** (the owner, 2027-01-01: "made to look like something representing a feature of the star system or the planet it is on [...]
+  Not always, but on special places (tbd) common enough to add variety"). Proposed: the rarest always, the others one in two or three, so that some one world in four has one.
+  How common each is, of 3,000 seeds, and of the book's 183 in brackets: two or three suns by day 19 % (1), moon of a giant 20 % (0.5; of a ringed one 11 %), one side always to its sun 13 % (1),
+  three moons 15 % (14), crystal 9 % (0.5), volcanic 6 % (1.6), fungal 3 %, spires 2 %, floaters 2 %, black hole 0.6 %, neutron star 1.2 %, undersea and caves 0.3 % (2.7). **The book's worlds have
+  next to none**: 79 % are forest, plains or rocky round one plain sun; theirs would come from what the show tells of each, picked by hand.
+  To build: what a seed's world is known for, in `rules::origin` beside `of`; `origin_of` is given an address alone, and whoever calls it knows the seed (desk `Gated::of_seed`, `dhded.rs`; ui `book.rs`,
+  `map/galaxy.rs`, `map/going.rs`; forms `gate/signs.rs`, `dhd/picture.rs`).
 - **In the glyphs' own style** (the web game's; the owner: "most of them are simple, without an accent or detached shape"): of the 40, 27 are one piece. A few stars joined up, lopsided, uneven, in twelve
   families; one in six with a small piece apart, one in twenty-five a rarer picture. Drawn again while like one of the 40 (0.7 as it stands, 0.85 any way round, as on the ring: they are up to
   0.83 to one another), like a cross with bent arms, or where an outline would fold over itself once cut in stone. How it was settled: docs/point-of-origin/ (draft.html, a page to open).
