@@ -295,7 +295,7 @@ impl Scene {
         }
     }
     /// The land's shape; or what of it stands behind a cave's mouth, once more (`caves.rs`).
-    fn land(&self, p: &mut wgpu::RenderPass<'_>, base: &str) {
+    fn land_drawn(&self, p: &mut wgpu::RenderPass<'_>, base: &str) {
         if base == "cavePack" {
             return self.pieces(p, base, crate::caves::AGAIN, Pieces::Fine);
         }
@@ -304,7 +304,7 @@ impl Scene {
     }
     fn drawn(&self, p: &mut wgpu::RenderPass<'_>, base: &'static str) {
         match base {
-            "pack" | "cavePack" => self.land(p, base),
+            "pack" | "cavePack" => self.land_drawn(p, base),
             "bed" | "water" | "water_early" | "water_laid" => self.water_drawn(p, base),
             "coarse" if self.given.fine == self.given.all => {}
             "mark" | "colour" => {
