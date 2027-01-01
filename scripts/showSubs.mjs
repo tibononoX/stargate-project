@@ -1,7 +1,7 @@
 // The subtitles inside the owner's videos of the show, read fast.
 //
-//   node F:/devWeb/stargate-react/scripts/showSubs.mjs --find=<regex> [--in="4.05"] [--around=3]        in all that is kept: every episode
-//   ... --in="4.05"                                                                                     an episode's lines, all of them
+//   node F:/devWeb/stargate-react/scripts/showSubs.mjs --find=<regex> [--in="4.05"] [--around=3] [--all]   in all that is kept: every episode, 40 lines at most unless --all
+//   ... --in="4.05" [--at=23:12]                                                                           where its video is; what is said within a minute of that moment
 //   ... <file or folder>... [--lang=eng] [--find=<regex>] [--kept=<folder>]                             videos, read and kept
 //
 // How to look something up in the show: docs/SHOW_LOOKUP.md. --in is an episode as our docs write it ("4.05", "Atl 1.01", "Uni 2.12"), a season ("4", "Atl 1") or a show ("SG-1", "Atl", "Uni").
@@ -210,27 +210,53 @@ export function keptFiles(kept, lang) {
 }
 const bare = (t) => t.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
 
+/** So many lines at most are told unless all are asked for: who reads them pays for each ("gate" is said 3,400 times, 250 KB). */
+const MOST = 40;
+const secs = (t) => String(t).split(':').reduce((n, x) => n * 60 + Number(x), 0);
+
+/** What is found, in as few words as tell it: an episode's mark once, its lines under it, two places that touch as one. `episodes`: { mark, all: [{ s, text }] }. */
+export function told(episodes, { find, around = 0, at, most = MOST }) {
+  const is = find && new RegExp(find, 'i');
+  const out = [];
+  const many = [];
+  let lines = 0;
+  for (const { mark, all } of episodes) {
+    const hits = all.flatMap((l, i) => ((is ? is.test(l.text) : at === undefined || Math.abs(l.s - secs(at)) <= 60) ? [i] : []));
+    if (!hits.length) continue;
+    many.push([mark, hits.length]);
+    let last = -1;
+    for (const i of hits) {
+      if (lines >= most) break;
+      for (let k = Math.max(last + 1, i - around); k <= Math.min(all.length - 1, i + around); k++) {
+        const clock = `${Math.floor(all[k].s / 60)}:${String(Math.floor(all[k].s % 60)).padStart(2, '0')}`;
+        out.push(`${last < 0 ? `${mark}\n` : around && k > last + 1 ? ' ..\n' : ''}${around && hits.includes(k) ? '>' : ' '}${clock} ${all[k].text}`);
+        last = k;
+        lines++;
+      }
+    }
+  }
+  const n = many.reduce((s, [, c]) => s + c, 0);
+  if (lines >= most && n) out.push(`The first ${lines} lines of ${n} found, in ${many.length} episodes; most in ${many.sort((x, y) => y[1] - x[1]).slice(0, 8).map(([m, c]) => `${m} (${c})`).join(', ')}. Ask for less: more words, --in="4.05"; or --all.`);
+  else if (is) out.push(`${n} found`);
+  return out;
+}
+
 /** What is asked of all that is kept: no video is opened. */
-function inKept({ find, lang = 'eng', kept = KEPT, around = 0, ...opt }) {
+function inKept({ find, lang = 'eng', kept = KEPT, around, at, all, ...opt }) {
   const files = keptFiles(kept, lang).map((name) => ({ name, marks: marksOf(name) })).filter(({ marks }) => marks.some((m) => meant(m, opt.in)));
   if (!files.length) return console.log(`Nothing kept of "${opt.in ?? lang}" in ${kept}`);
-  const is = find && new RegExp(find, 'i');
-  let many = 0;
-  for (const { name, marks } of files) {
-    const all = unsrt(readFileSync(name, 'utf8')).map((l) => ({ at: clock(l.from, ''), text: bare(l.text) }));
-    const hits = all.flatMap((l, i) => (!is || is.test(l.text) ? [i] : []));
-    many += hits.length;
-    if (is && around) for (const i of hits) console.log(`${marks.join(', ')}\n${all.slice(Math.max(0, i - around), i + around + 1).map((l) => `  ${l === all[i] ? '>' : ' '} ${l.at} | ${l.text}`).join('\n')}`);
-    else for (const i of hits) console.log(`${marks.join(', ')} | ${all[i].at} | ${all[i].text}`);
+  const whole = all !== undefined;
+  if (find || at || whole) {
+    const episodes = files.map(({ name, marks }) => ({ mark: marks.join(', '), all: unsrt(readFileSync(name, 'utf8')).map((l) => ({ s: l.from / 1000, text: bare(l.text) })) }));
+    console.log(told(episodes, { find, at, around: Number(around ?? 0), most: whole ? Infinity : MOST }).join('\n'));
   }
-  if (is) console.log(`${many} found, in ${files.length} files`);
-  if (files.length === 1) console.log(`Its video: ${path.join(VIDEOS, path.relative(path.join(kept, lang), files[0].name)).replace(/\\/g, '/').replace(/\.srt$/, '.mkv')}`);
+  if (files.length === 1 && !find) console.log(`${path.join(VIDEOS, path.relative(path.join(kept, lang), files[0].name)).replace(/\\/g, '/').replace(/\.srt$/, '.mkv')}`);
 }
 
 async function main(args) {
   const opt = Object.fromEntries(args.filter((a) => a.startsWith('--')).map((a) => [a.slice(2).split('=')[0], a.slice(a.indexOf('=') + 1)]));
   const given = args.filter((a) => !a.startsWith('--'));
-  if (!given.length && (opt.find || opt.in)) return inKept({ ...opt, around: Number(opt.around ?? 0) });
+  if (!given.length && (opt.find || opt.in)) return inKept(opt);
   const files = given.flatMap(videos);
   if (!files.length) { console.log('node scripts/showSubs.mjs --find=<regex> [--in="4.05"] [--around=3], or <file or folder>... [--lang=eng] [--find=<regex>] [--kept=<folder>] (docs/SHOW_LOOKUP.md)'); return; }
   const find = opt.find && new RegExp(opt.find, 'i');

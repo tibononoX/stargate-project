@@ -1,52 +1,46 @@
 # Look something up in the show
 
-For every session that needs to know something of Stargate: what was said, how a thing works, how it looks, what a name is. Asked for by the owner on 2027-01-01: "Have a doc for that and a rule to tell
-all sessions that they can do that when they need informations about the show". **Look it up, never tell it from memory**; and say where it is from, by its episode: 4.05 is SG-1's season 4, episode 5; Atl 1.01 Atlantis; Uni 2.12 Universe.
+The owner, 2027-01-01: "a rule to tell all sessions that they can do that when they need informations about the show"; "make sure it's efficient and not token hungry". **Look it up, never from memory**, and say its
+episode: 4.05 is SG-1's season 4, episode 5; Atl 1.01 Atlantis; Uni 2.12 Universe.
 
-## Where to look, in this order
+Stop at the first that answers:
 
-| You want | Look in |
-|---|---|
-| A fact: who, what, when, how it works | [The lore](LORE.md), our encyclopedia, each fact with its episode: `grep -rn "Tel'tak" docs/lore` |
-| How the gate, the worlds, the ships, the ruins behave, by subject | [SHOW_STUDY](SHOW_STUDY.md): all of it read, each fact with its episode |
-| **A line, a word, a name's spelling, the moment it is said** | The subtitles, below: every episode, in two seconds |
-| How a thing looks | The owner's folder of pictures first, `scripts/showRef.mjs` ([references](workflow/10-show-references.md)); else a still from the video, below |
-| Who says it, what is seen and done, a scene whole | The episode's transcript, below |
+| | You want | Look in |
+|---|---|---|
+| 1 | A fact: who, what, how it works | `grep -rhn "Tel'tak" docs/lore \| cut -c1-400`: [the lore](LORE.md), each fact with its episode. Never a volume whole |
+| 2 | How gates, worlds, ships, ruins behave | The one part of [SHOW_STUDY](SHOW_STUDY.md) its index names |
+| 3 | A line, a name's spelling, the moment it is said | The subtitles, below |
+| 4 | How a thing looks | `scripts/showRef.mjs --find="<tags>"` ([references](workflow/10-show-references.md)); else a still, below |
+| 5 | Who says it, what is done | The transcript, below: the dearest, last |
 
-What you find and our docs lack goes in them: a fact in the lore's volume, in its one shape ([how](LORE.md)), or a note to `doc`.
+A fact our docs lacked goes in them, in [the lore's shape](LORE.md), or in a note to `doc`: nobody looks for it twice.
 
-## The subtitles: what is said, and when
+## The subtitles
 
-English, for every episode of SG-1, Atlantis and Universe, in `F:/Stargate/shows-subs`. No video is opened and no turn is needed.
-
-```
-node F:/devWeb/stargate-react/scripts/showSubs.mjs --find="chaapa-?ai"                           in every episode: its mark, the moment, the line
-node F:/devWeb/stargate-react/scripts/showSubs.mjs --find="ring platform" --in="Atl" --around=3  in one show ("SG-1", "Atl", "Uni"), with three lines before and after
-node F:/devWeb/stargate-react/scripts/showSubs.mjs --in="4.05"                                   one episode whole ("4": the season), and where its video is
-```
-
-- `--find` is a regular expression, capitals or not. A word may be spelt another way than ours, or cut between two lines: try a short piece of it.
-- **Fewer words than the transcripts**, some 20 to 40 %, and seldom who speaks: good for a name, a doubtful line or a moment, not for what happens. A word not found in them may still be in the episode.
-- **The moments** are exact where the lines come from the owner's videos: SG-1, Atlantis, and Universe to 1.10. From Uni 1.11 on they were found online and fitted to the videos, to a second or so; some seconds in the
-  middle of 1.11 (minutes 24 to 28) and the first four minutes of 1.13.
-- **The three films have none**: their transcripts alone. Stargate Origins is not canon ([the lore](LORE.md)): never read.
-- A new video is read once by giving its path (`showSubs.mjs "<a video or a folder>"`), then kept.
-
-## A still, at that moment
-
-`--in` of one episode ends with the path of its video. With the moment, the still goes straight into the owner's folder, tagged ([how to tag](workflow/10-show-references.md)):
+English, every episode of the three series, in `F:/Stargate/shows-subs`. Two seconds, no turn.
 
 ```
-node F:/devWeb/stargate-react/scripts/showRef.mjs --who=<you> --tags="<those there are>" --at=23:12 --note="<what to look at>" "<the video>"
+node F:/devWeb/stargate-react/scripts/showSubs.mjs --find="chaapa-?ai"                every episode: its mark, the minute, the line
+... --find="ring platform" --in="Atl" --around=3                                      one show ("SG-1", "Atl", "Uni"), season ("4") or episode, with the lines round it
+... --in="4.05" --at=23:12                                                            what is said within a minute of it, and where the video is
 ```
 
-The line is said at that moment; what you want to see may be some seconds before or after: take two or three, look, and keep the good one.
+- **40 lines at most are told**, then how many there are and where most. Ask for more words or one episode rather than `--all`: "gate" whole is 75,000 tokens, an episode 9,000.
+- `--find` is a regular expression, capitals or not. Nothing found: a shorter piece of the word, which may be spelt otherwise or cut between two lines.
+- Some 20 to 40 % fewer words than the transcripts, and seldom who speaks: for a name, a line, a moment; not for what happens.
+- The moment is exact; from Uni 1.11 on, to a second or so, but some seconds in 1.11 (minutes 24 to 28) and 1.13 (the first four).
+- The three films have none. Stargate Origins is not canon: never read.
+- A new video: give its path, it is read once, then kept.
 
-## The transcripts: who says it, and what is seen
+## A still at that moment
 
-On the Stargate Wiki, for every episode and the three films: [SG-1](https://stargate.fandom.com/wiki/Category:SG-1_episode_transcripts), and the same for the others. An episode's is at `<its title>/Transcript`; [how to read
-several](story-study/04-the-side-stories-measured.md#how-to-read-the-transcripts-again). Written by fans, by ear: names are spelt several ways, and each is 25 to 50 KB: read the part you need. Find the episode by the subtitles first.
+`node F:/devWeb/stargate-react/scripts/showRef.mjs --who=<you> --tags="<those there are>" --at=23:12 --note="<what to look at>" "<the video>"`: kept and tagged in the owner's folder. Look at one; what is spoken of may be shown some seconds away.
 
-## What never goes in the repository
+## The transcripts
 
-It is public. **Neither a line of the subtitles, nor a passage of a transcript, nor a picture**: our own words, the episode, and the name of the file in the owner's folder.
+The [Stargate Wiki](https://stargate.fandom.com/wiki/Category:SG-1_episode_transcripts)'s, for every episode and the films, at `<title>/Transcript`; by fans, by ear. One is 25 to 50 KB, some 10,000 tokens: have a helper read it and answer your one
+question, or [take it by its API](story-study/04-the-side-stories-measured.md#how-to-read-the-transcripts-again) to a file and search that.
+
+## Never in the repository, which is public
+
+No line of the subtitles, no passage of a transcript, no picture: our own words, the episode, the file's name.

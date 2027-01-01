@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import { clock, elements, keptFiles, keptOr, marksOf, meant, srt, subtitles, unsrt, videos, vint } from './showSubs.mjs';
+import { clock, elements, keptFiles, keptOr, marksOf, meant, srt, subtitles, told, unsrt, videos, vint } from './showSubs.mjs';
 
 let root;
 beforeEach(() => { root = mkdtempSync(path.join(os.tmpdir(), 'showsubs-')); });
@@ -92,4 +92,16 @@ test('what is kept is listed season by season, the tenth after the ninth, and ne
   expect(keptFiles(kept, 'eng').map((n) => path.basename(path.dirname(n)))).toEqual(['Saison 9', 'Saison 10']);
   expect(keptFiles(kept, 'fre')).toEqual([]);
   rmSync(kept, { recursive: true });
+});
+
+test('what is found is told in few lines: an episode named once, places that touch as one, a common word cut short with where it is said most', () => {
+  const ep = (mark, ...said) => ({ mark, all: said.map((text, i) => ({ s: i * 61, text })) });
+  const two = [ep('1.01', 'a gate', 'no', 'the gate', 'x', 'y', 'z', 'Gate'), ep('4.05', 'none')];
+  expect(told(two, { find: 'gate' })).toEqual(['1.01\n 0:00 a gate', ' 2:02 the gate', ' 6:06 Gate', '3 found']);
+  expect(told(two, { find: 'gate', around: 1 })).toEqual(['1.01\n>0:00 a gate', ' 1:01 no', '>2:02 the gate', ' 3:03 x', ' ..\n 5:05 z', '>6:06 Gate', '3 found']);
+  expect(told(two, { at: '00:02:02' })).toEqual(['1.01\n 2:02 the gate']);
+  const many = told([ep('1.01', 'gate', 'gate'), ep('1.03', ...Array(60).fill('gate'))], { find: 'gate' });
+  expect(many.length).toBe(41);
+  expect(many.at(-1)).toMatch(/^The first 40 lines of 62 found, in 2 episodes; most in 1\.03 \(60\), 1\.01 \(2\)\./);
+  expect(told([ep('1.03', ...Array(60).fill('gate'))], { find: 'gate', most: Infinity }).length).toBe(61);
 });
