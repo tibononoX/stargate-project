@@ -1,0 +1,79 @@
+# The show, read whole: the gate in trouble, and the tricks
+
+A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The gate at work: [01](01-the-gate.md).
+
+## How the way home closes
+
+| What went wrong | How it shows | How it ends | Episode |
+|---|---|---|---|
+| The DHD's centre crystal is in pieces | The camera saw a DHD, and nothing wrong with it | Lightning led into the ring | 1.11 |
+| The DHD buried in ice, away from the gate | Found by chipping; switched off and on again it half works | The address was one's own world | 1.18 |
+| The gate hit by fire while people are in it | They come out of another gate on the line between the two worlds | Searched world by world, then by tremors | 1.18 |
+| The code sender lost | One can dial, but the iris is shut: going through is death | Someone notices the silence | 1.06 |
+| The gate hidden while one walked away from it | The meadow is empty | Its owners give it back | 1.08 |
+| The ship that carried it has left | The lights go out at the centre press | None: on to the ship's own way | 1.22 |
+| Guards, priests and a horn that passes the alarm on | A challenge on arrival | Robes, a shut helmet, a friend inside | 1.12 |
+| Someone outside keeps calling | The base cannot dial out | A short gap when they let go | 1.20 |
+| An illness that must not travel | The base forbids people, but not objects | Help sent in boxes, talk by video | 1.09 |
+| The ground or the sea takes it | The seventh chevron will not hold any more | Never | 1.11, 1.17 |
+| A DHD seized in the middle of an address | The symbols stay lit, and turning the ring by hand fails too: it holds the gate | Its makers' way of repair, drawn and sent through by radio and paper | 2.15 |
+| A world whose gate is only a door in | No DHD; food falls through once a day at the same hour | A power grown on the spot, and a friend's timetable remembered | 2.03 |
+| The world beyond is at a black hole's edge | The code arrives hundreds of times too slow; the picture is red and stands still | A shaped bomb makes the wormhole jump to another world; then it shuts | 2.16 |
+| The sun flares as one passes near it | One comes out at home, thirty years too early | The next flare, whose hour must be known; a few seconds early throws one far ahead | 2.21 |
+| One crystal taken out of the DHD | It lights, and does nothing. Nobody told them it was a trap | The one who took it gives it back, at a price | 3.07 |
+| A wall nobody sees closes round the gate; towers rise out of the ground | It flares blue, or red, where something hits it, for kilometres, and under the ground too | Someone at home asks for help from the other side of the lord's own world | 3.01, 3.07 |
+| A stone from the sky strikes near it | Dust, then a silence of weeks: it lies flat, under a skin of melted ground | Dug from both ends: a beam from the base, hands from above, with four hours of air | 3.17 |
+| The gate stands in the land of those who deny it exists | Lights in the night, small craft, a field round the camp | A young digger of the same people | 3.19 |
+
+## Buried, shut and destroyed
+
+- **Under stones nothing passes**: a probe sent there is flattened at once (1.01). Whole peoples bury theirs to be left alone, and promise to dig it out in a year (1.01) or never (1.19).
+- To bury it also tells a visitor that someone is there, so those who hide leave theirs as it is (1.08).
+- **Nobody answers** and **it is gone** look the same from the base: the seventh symbol does not hold (1.11, 1.22).
+- It can be destroyed by the right bomb carried through it: a peace envoy once was one (1.15).
+- **A promise kept**: Abydos dug its gate out a year later, to the day (2.09). **A promise broken**: the Salish shut theirs for good after our people dug in secret (2.13).
+- Buried or not, its address may be lost: two thieves went through, the DHD's lights went out, and nobody had read the symbols (2.14).
+- **Under two thousand years of quakes**, and the DHD still beside it below (3.19). A village buried theirs after one visit of ours, out of fear of the demons' anger (3.08).
+- **Left unused in a dark store under sheets**: the town had taken it for an old work of art (3.11).
+
+## The iris, and the base's door
+
+- A shield of titanium so near the surface that what arrives has no room to become whole: one hears a thud for each (1.01, 1.03).
+- Each team carries a code sender. The signal comes first, the computer names the team, the iris opens (1.13). Late teams lose their code: 24 hours (1.01).
+- A team early, late or not expected brings the same alarm, soldiers with weapons raised, then a doctor (1.07, 1.13, 1.18).
+- A stronger people simply makes it fail (1.17).
+- Last resort: the base destroys itself; two senior people can stop it (1.03).
+- **It can be burnt through**: a beam of tiny particles passes where matter cannot, for 38 minutes at a time, again and again. The iris glows red, the room goes from 54 to over 90 °C; cooled with liquid nitrogen. A face appeared on the
+  glowing metal, and spoke (2.18). The way out is to dial first in the second between two calls.
+- **Small things get past it in time**: a large insect flew in before it shut, others burst on it (2.10). An arrow came through, and through the window (2.13).
+- **Whoever watches long enough can open it**: an unseen guest learnt the keys by looking; a lock for the hand's print followed (2.20).
+- Closed on the base's own opening, it holds back a black hole's pull for a while, then bends inward (2.16). The new one has trinium in it.
+- **The code is no proof of who carries it**: strangers came home with the faces of a team, and had the base by evening. Since then a certain tone is played at every return, and their address is locked (3.14).
+- A cat walked through it, shut, and people after her (3.15).
+
+## Tricks with a gate
+
+- Throw something through first: a box of handkerchiefs meant "still alive" (1.01).
+- Dial while another holds the enemy; one goes first with the code, the others follow backwards (1.01, 1.06).
+- Lay it flat and its opening becomes a weapon or a wonder for believers (1.06).
+- Use its opening as an alarm: a village flees to its caves at the first lit chevron (1.16).
+- Hang something in the empty ring: the Goa'uld put a sphere there that shows a face from far away (1.22).
+- A device that finds the gate again, for those who lose it (1.08). The team's own was in the bags it left at the gate.
+- **Gas and a flash first**, then the team in masks (2.08, 2.01 with a metal ball that blinds).
+- **Something with a known trace thrown in first**: a box whose metal the friends recognise means "it is us", or "come" (2.06, 2.12, 2.18).
+- **Two gates at home**: the second opened in the same instant as the first, by night, hides in its noise for months (2.14).
+- **A gate lying flat in a crate**: it opens upward, and thieves jump down into it (2.14).
+- **The guest dials**, so that the host never learns where they live (2.12, 2.18).
+- The vortex is a weapon at close quarters: a guard pushed into it (2.09); prisoners stand in it hoping to leave, and only their feet are found (2.03).
+- **An old glider flown through it**, its wings nearly as wide as the ring (3.01).
+- **Goods left under a stone near the DHD**, for someone who passes later (3.18).
+- **A gate taken away by a beam** from under its own roof, and the spare one brought out of its store (3.22).
+
+## Where the episodes disagree
+
+- **What it is made of**: like quartz (1.01), then a metal of its own that conducts without loss (1.11), which is kept afterwards.
+- **Why worlds have moved**: the whole universe growing (1.01). Stars turning round the galaxy is the sound reason, and ours ([GATE_SYSTEM](../GATE_SYSTEM.md)).
+- **How long it stays open**: 38 minutes from outside, half an hour from the base (1.20). Most openings last well under a minute (*worked out*).
+- **How rough the ride is**: frost and sickness in 1.01, nothing in most others; thrown hard from another galaxy (2.15).
+- **How long it stays open**, again: a black hole at the far end undoes the 38 minutes (2.16).
+- **Names**: the same worlds are called by two or three numbers in one episode (1.03, 1.19, 1.21).

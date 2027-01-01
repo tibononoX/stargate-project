@@ -1,0 +1,36 @@
+# The show, read whole: kinds of place
+
+A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for [the RPG direction](../STARGATE_RPG.md): each place by four answers. What a transcript does not say is left open.
+
+| Place | Who made it | Why there | What happened | What is left | Episode |
+|---|---|---|---|---|---|
+| A prison with one door | An old gate hall, older than its use | The world is dead: only the gate leads in | A people far away throws in whoever it has judged | Roots through the walls, a vat where food falls once a day, a law of the strongest | 2.03 |
+| A dome of sleepers | A people who ruined their land | To wait inside until it healed | It healed; the one who runs the dream did not tell | A garden in full flower, and nobody in it | 2.04 |
+| A palace and its mine | A lord, for the ore | The vein is there | Killed by his own people; their king hid it and still pays the tribute, so that no other comes | Everything works as before, chains too | 2.05 |
+| A hall of tests | The Asgard | Under the stone that guards the world | It waits for the people to be old enough | A pit, a riddle, a voice | 2.06 |
+| A hall on an airless world | A people whose world died | It is where they died | They put themselves in a ball, and waited | One pedestal under a black sky | 2.07 |
+| A town with no one | A people as advanced as we | Not told | Insects, in one season | Clean streets, power off, droppings | 2.10 |
+| Rooms that are grown | The Tok'ra | Under sand that keeps no tracks | They leave at the first doubt | Nothing at all | 2.11, 2.12 |
+| A lodge and a carved post | People brought from the north of Earth | A river that brings metal down; they move with the seasons | Freed long ago by the spirits | A post that tells it, figure by figure | 2.13 |
+| A temple with the weather in its hand | Older visitors, 900 years ago | By the water, near the gate | They made the world fit to live in, and left the key | Priests who know the order, not the reason | 2.14 |
+| A room with no door | The Ancients | Nowhere: only the gate leads to it | They left what they knew | A ring of writing, light, air to breathe | 2.15 |
+| A hunted man's workshop | One inventor | Nobody would look | Fifty years of hiding; two thousand million of his people died rather than name him | Machines under cloths, notes in a script he made up | 2.17 |
+| A village of round huts | Those who live there | Among the plants that hum | One plant crushed by a stranger | Silence | 2.19 |
+| A copy of someone's home | A lord, inside her fortress | To make prisoners talk | They noticed | Doors that open on a wall; behind a lift, gold corridors | 2.22 |
+| A sealed council room | Lords who plotted together | Out of sight of the others | One gift at the table killed them all; the door was broken from the inside | Nine bodies, a tablet | 3.04 |
+| A camp that trains for a war | A lord, now dead | A wood like ours | Nobody told them it was over | Boys in our uniforms, rules, a horn | 3.09 |
+| A town without a yesterday | Its own people | | One of them gave all the same water | Photographs of old people who are still there, young | 3.11 |
+| A moon made into a hell | A lord, in an old mine | To be feared; no gate, no landing | A mine ran out, prisoners came | Tunnels, a pit, a ruler of prisoners | 3.12, 3.13 |
+| A closed laboratory | One maker, afraid to go out | Where nobody would pass | He sends a false picture, to have visitors | Benches, and what he lost | 3.16 |
+| Caves with old pots | The village's forebears | Above the fields | They waited there for the sky to calm, some 150 years ago | Ash in layers: one can count the strikes | 3.17 |
+| A thieves' base | Our own side | No one asks there | Their gate room, a friend at home | Stolen things on shelves, a last address in the DHD | 3.18 |
+| A dig against a rock | Two young diggers | They followed an old story | They were right, and it is a crime | A ring half out of the stone | 3.19 |
+| A temple far from the gate | Those who passed here | A valley nobody crosses by chance | A light stayed to keep it | Writing on a wall, candles, boots by the door | 3.20 |
+| A cavern in a pyramid | Not told | At the end of a road over nothing | Its skull was taken; a twin was found on Earth in 1971 | A bridge, a stone table, what lives in the dark | 3.21 |
+
+## What makes them good
+
+- **The reason for the place is a fact of the land**: the vein, the river, the sand that forgets footprints, the dead surface.
+- **It still does its work.** Food falls, tribute leaves, sleepers dream, the stone holds the weather. One finds a thing running, and asks for whom.
+- **Someone profits from nobody knowing**: the keeper, the king, the lord.
+- **It changes when one leaves it**: a prison learns to open its door, a garden is full of people, a mine stops.
