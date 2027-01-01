@@ -64,4 +64,17 @@ World 1's limestone, 2027-01-01, with the flashlight.
 - **A stone too pale burns out a metre from the flashlight**, and its steep lines alone are left: folds and swirls again, whatever its grain. Cave walls are darker than a quarry's limestone (`caved.rs` `BARE`), and their pits hold dirt, so that grain shows with the lamp beside the eye.
 - A stalactite is rooted in the walls as they are made, looked up at from under it as wide as its root (`forms/src/caves/drips.rs` `rooted`): by how the rock is said to be, some stopped short of the roof. Near the rock it grew on it takes that rock's colour and its shade (`by_its_rock`): cut off at one line, it seemed to hang in the air. One by a ledge's edge is left out. It flares over the last hand or two under the roof and is as light there as the roof (`FLARES`): a straight cone ended in a flat cut. No corner is brighter than 1.7 times what lies round it (`BRIGHTER`).
 - **Flakes one behind the other, cut where a surface dips under a level, are a map's contour lines by their making**, and read so from near with the lamp beside the eye. The broken and the bedded picture (`looks/cave/b.wgsl`, `c.wgsl`) are drawn in flats that lean and meet in worn edges, rough at every size; steps are left to the beds, the cracks and a great flake here and there.
-- **Shown to the owner on 2027-01-01**, the limestone hall, old beside new, the same four places; every cave gets it on their word.
+- **Shown to the owner on 2027-01-01**, the limestone hall, old beside new, the same four places. Their word: **"That's already much much better! Can you improve them even more? Do that and then yes, put them in, being the new reference for cave quality"**.
+
+## The reference for every cave
+
+Limestone's walls as they go in on 2027-01-01 are what every other kind is held to: lava tubes next, then sea and ice. A lava tube has no rock of its own drawn yet, so it has gone back to its smooth walls of before C12 (`walled.rs` `cut`), its mouth's mends kept: nothing of the look that was turned down is left.
+
+What was made better for that word:
+
+- **A foot of broken stone** along both walls (`halls.rs` `footed`): heaps and gaps, large and small together, slabs and blocks (`Block::flat`), none in the way through.
+- **Beds and cracks unevenly apart** (`build.rs` `Planes::new`): many thin, a few thick. All alike, they were courses of bricks.
+- **Straws round a large stalactite**, up to six, for water that finds one way through finds others beside it (`dripped`).
+- **What seeps out of a joint** runs straight down the bed under it, white or black (`cave_skin.wgsl` `skinStained_`): a noise drawn out along its fall, which cannot wave.
+- **The day comes from where it comes in** (`cave.wgsl` `caveFrom_`): with the flashlight off the relief was gone.
+- A cave that ends at its last hall ends in that hall's own wall, not in a niche like a door (`SHUT`).
