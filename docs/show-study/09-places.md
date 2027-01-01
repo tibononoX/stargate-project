@@ -56,6 +56,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 | The mine of P3X-403 | A lord, by Unas slaves | Ore | The slaves stayed, free | Yokes too large for a man; a grave nobody may dig | 7.07 |
 | Ha'ktyl | A priestess | To hide girls | It lives | Tents; signs in the trees | 7.10 |
 | The outpost of Taonas | The Ancients | A world like ours, then | Its sun swelled | A dome under a crust of lava, columns, a chair, one source of power | 7.22 |
+| The museum of Tegalus | Those who dug it up, 150 years ago | To show an old stone ring | It turned | A bunker round it, cities in ash | 8.05 |
+| The temple of Dakara | The Ancients | To begin life again after the great plague | The lords made it a holy place | A weapon under it, then a memorial | 8.16 to 8.18 |
+| The columns of Arkhan's world | One who travelled in time | To write down what he saw | Forgotten beside the mines | Columns, and his ship under the leaves | 8.13 |
 
 ## What makes them good
 

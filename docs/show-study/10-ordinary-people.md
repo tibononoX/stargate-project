@@ -14,6 +14,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 - Bring baskets to the foot of the gate (5.05). Plough round a piece of iron that has always been there (5.10). Keep a flame, and watch that it burns (5.20).
 - Dig the same ruin for a hundred years with brushes (6.10). Work a mine for a visit at full moon (6.21). Keep a box of forbidden old things in an office (6.20). Watch a forecast, for one who comes from a world without any (6.01).
 - Tell tales for a place by the fire (7.01). Follow a race on a screen, and its advertisements (7.08). Ask a stranger for his cap against a guided walk (7.05).
+- **A wedding**: a lamp's flame between the two, a horn of two notes, a ring of leaves on her head, a token round his neck. She will not kneel unless he does; both do (8.09).
+- Name things after their king's whim, feed him fruit, and use the mill, the laws and the medicine he gave them (8.13).
 
 ## What they need and fear
 
@@ -49,6 +51,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 | One man with a thousand sleepers | Power, and a world to wake them on | That a stranger would have said no | 7.06 |
 | Three nations under one threat | Places for their own, or a world apart | Each other's lies, more than the end | 7.14 |
 | A hidden people | Food, medicine, arms | To be found through their raids | 7.10 |
+| A beaten lord's man | A place to hide | His own | 8.01 |
+| A sect | Proof that its gods come back | To be shown wrong | 8.05 |
+| One who steals ships | A chest of naquadah | The buyers | 8.12 |
 
 ## What they ask of a stranger
 
@@ -69,6 +74,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 - **In certain families**, from father to son, as a secret worth a fortune (5.07). By an old newspaper nobody can read to the end (5.10). By the silence of a team that is late (5.20).
 - **By a voice before the visit**: they call through the gate, sound only, and ask to be received (6.07). By an invitation wrapped round a stone, thousands of years late (6.15). By a ball in a traitor's pocket (6.21).
 - **By a strange signal** noted in the book at home, and understood three months later (7.04). By a rebel met alone in a wood, with a word to say (7.10).
+- **From the museum to the whole country in a day**, by rumour, for the gate had opened before visitors (8.05). By a barber who tells his customers of worlds he has never seen (8.15).
 
 ## How trust is won
 
@@ -97,6 +103,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 | A night by the fire, without arms, a gift each way | 7.07 |
 | Bringing paper to those who forgot: their own names on old deeds | 7.05 |
 | Coming to the help of a rival in the race | 7.08 |
+| Owning up before the whole village; what one did for them counts more | 8.13 |
+| Shutting two rivals in one room until they agree | 8.04 |
 
 ## How it is lost
 
@@ -110,3 +118,4 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Noted from season 2 on, for
 - Helping by force those who would rather pray (5.05). Buying one slave, and haggling (5.07). Taking a guardian apart by night, after giving one's word (5.20).
 - Keeping what one knows from an ally until a treaty is waved (6.06). Asking for fighters and being offered medicine (6.07). Promising to wait (6.12).
 - Putting others' minds into a guest without asking (7.06). Keeping from an ally that one has a spy (7.16). Hiding that one takes the medicine one praises (7.10).
+- Telling a new lie each time the last one is found out (8.12). Asking for arms when food is offered (8.05).

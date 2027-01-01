@@ -28,6 +28,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 - **Those who stay with the cases** are ordered home, and go in with a tool bag (6.08).
 - **A bet at the gate** on what will be found: mine, trees, two-headed people, ruins (7.17).
 - **A friend's ship is late**: every world with a gate along its route is visited, one by one (7.13).
+- **A friend who does not come** to an appointment is reason enough for a whole people to leave in a day, children and horses through the gate (8.09).
+- **To reach a friend hidden among the enemy**, one lets oneself be taken (8.10).
 
 ## Times told
 
@@ -62,6 +64,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 | Lost by ship, as far as could be told | 1,200 light years in one jump | 6.11 |
 | A fault to reach every gate | two hours | 7.09 |
 | A great ship's jump, then its rest | 49 light years, then two hours | 7.13 |
+| To another galaxy in a mended cargo ship | ten days | 8.01 |
+| A detour of fifty light years | twenty minutes | 8.12 |
 
 ## Orders, and who gives them
 
@@ -95,3 +99,6 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 - **A warning made the thing happen** (6.21). **They searched a friend's tent**, and had to say so (6.10).
 - **Half the teams are away when the gates fail**: three of fifteen came back; the rest learn what it is to wait (7.09).
 - **The help is what the enemy waited for**: his ships come down only when the great names have arrived (7.18).
+- **One's coming was the harm**: a gate that turned before a crowd began a war, and the help one offers afterwards is not the help they ask for (8.05).
+- **A false call**: "I have your friends", when he has not (8.04).
+- **The fleet is drawn away** to an empty fortress whose guns fire by themselves, while the enemy goes where it was (8.18).

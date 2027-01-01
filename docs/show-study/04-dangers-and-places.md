@@ -51,6 +51,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The worlds one by one: [03]
 | One that follows and does not stop | Heavy prints, shots that do nothing to it | The land, a height, a weapon made of two halves carried by two people | 7.16 |
 | A moon that falls | Small quakes, a wave, rain without an end | Higher ground, but away from the gate | 7.09 |
 | A cloud between the stars that eats a hull | Engines that will not start, metal that groans | To close the doors one by one, to leave by half a jump | 7.13 |
+| A plant from elsewhere | Grows with any lamp, comes out of the walls | The cold, the dark, a poison made for it | 8.04 |
+| A jump that ends beside a black hole | No sun where there was one; the hull creaks | To be lifted out by a friend's light | 8.01 |
+| Poison through the gate | A rocket bursting over the sea, a pain in the neck | Nothing, for a Jaffa | 8.10 |
 
 - **A probe's word is only good for its moment**: calm before the ash (1.17), a whole DHD that was broken (1.11), black pictures because the lamps broke (1.05) or the place is unlit (1.22).
 - The air, the temperature and the radiation are the three figures given before every crossing (1.05).
@@ -70,6 +73,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The worlds one by one: [03]
 - **A town that works by night and forgets by day**: too much sugar in the cup, the same page for half an hour, tracks that all lead to one shed (6.05, on Earth).
 - **A camp in hiding**: tents in a ring, fires, horses, children who have never seen a man; a clearing where woven signs hang, each one a virtue (7.10).
 - **A town under a dome**: brick, cobbles, baskets of flowers; the sky is a picture, and a tingling warns of its edge. The dome shrinks with its power, by a street at a time (7.05).
+- **A stone village on high ground**: banners on the upper walk, a fountain, tables and bread for all in the open, a hall with a throne. It was moved up there before a flood (8.13).
 
 ## Ruins, and what is in them
 
@@ -89,6 +93,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. The worlds one by one: [03]
 - **A jewel in a painted sun.** White light does nothing; the painted rays are red, and red light opens the wall. Behind it, a second hiding place, found by knocking (6.22).
 - **The place answers to what one pours**: an empty room without writing; water on the floor runs to one slab, and under it is the thing. Lifting it floods the room (7.11).
 - **A statue, columns, and no inside**: the text says which signs to press, and in what order; the wall opens (7.21).
+- **Words that turn over**: five round stones in a wall of writing; upside down, "darkness" reads "sun". Turned until the sentence makes sense, the wall rises. Behind it, stones one slides up or down until two curves agree (8.16, 8.17).
+- **Columns that tell what is to come**: the land's history by its moons, with days not yet lived: falling stars, a flood, an enemy's return. An hour from the village, and avoided, since it lies by the old mines (8.13).
 
 ## Creatures
 

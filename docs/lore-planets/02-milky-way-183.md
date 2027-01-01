@@ -16,7 +16,7 @@ A part of [LORE_PLANETS.md](../LORE_PLANETS.md), its index.
 | [Apophis's training camp](https://www.gateworld.net/wiki/Apophis's_training_camp) |  |  |  | forest\* |  | A mock army camp where Apophis trained humans to pass for SGC teams. |
 | [Argos](https://www.gateworld.net/wiki/Argos) |  |  |  | mediterranean |  | P3X-8596. Pleasant weather and scenery, clean water, tempting food; the people build and dress as ancient Greeks did. |
 | [Arkad's planet](https://www.gateworld.net/wiki/Arkad's_planet) |  |  |  | forest\* |  | Base of the Jaffa warlord Arkad. |
-| [Arkhan's planet](https://www.gateworld.net/wiki/Arkhan's_planet) | `damiUP` |  | 30-27-39-35-21-16 | plains |  | A village whose region was threatened by a flood; Ancient ruins nearby; Maybourne became its king. |
+| [Arkhan's planet](https://www.gateworld.net/wiki/Arkhan's_planet) | `damiUP` |  | 30-27-39-35-21-16 | plains |  | The gate in a clearing of a wood, its DHD in tall grass; a stone village moved to high ground before a flood; Ancient columns an hour away; Maybourne became its king. |
 | [Baal's outpost](https://www.gateworld.net/wiki/Baal's_outpost) |  |  |  | rocky\* |  | A fortress of Baal said to be impregnable. |
 | [BP6-3Q1](https://www.gateworld.net/wiki/BP6-3Q1) | `cdmJcf` |  | 29-30-39-10-29-32 | forest\* | `repeated_glyph` | † The gate stands in the square of an empty modern town: an advanced people wiped out by giant stinging insects. |
 | [Burrock's homeworld](https://www.gateworld.net/wiki/Burrock's_homeworld) | `HUMPDY` |  | 08-21-13-16-04-25 | forest |  | Rainy, with silt hills; the gate is in thick woods cut by streams, some 3 km from the town. |
@@ -178,7 +178,7 @@ A part of [LORE_PLANETS.md](../LORE_PLANETS.md), its index.
 | [Shavadai homeworld](https://www.gateworld.net/wiki/Shavadai_homeworld) |  |  |  | plains |  | Simarka: rich, fertile land of horse-riding tribes. |
 | [Tagrea](https://www.gateworld.net/wiki/Tagrea) | `ERUSGl` | 25 | 05-18-21-19-07-38 | desert |  | P3X-744. Industrial Tagreans; desert plains and the wastelands of Anhur, where the gate lay buried. |
 | [Tartarus](https://www.gateworld.net/wiki/Tartarus) | `gbWZPe` |  | 33-28-23-26-16-31 | rocky |  | Anubis's Kull base; deep chasms. |
-| [Tegalus](https://www.gateworld.net/wiki/Tegalus) |  |  |  | plains\* |  | Two nations in a 1920s-like industrial age, wrecked by war. |
+| [Tegalus](https://www.gateworld.net/wiki/Tegalus) |  |  |  | plains\* |  | Two nations in an industrial age, with missiles, wrecked by war; the gate was shown in a museum. |
 | [Tevaris's planet](https://www.gateworld.net/wiki/Tevaris's_planet) |  |  |  | plains\* |  | Visited by a Prior who turned out to be Daniel. |
 | [Tok'ra homeworld](https://www.gateworld.net/wiki/Tok'ra_homeworld) |  | 11 |  | plains\* |  | A glittering Tok'ra city (in the timeline of "Continuum"). |
 | [Tollan (planet)](https://www.gateworld.net/wiki/Tollan_(planet)) | `FgakKR` | 2 | 06-33-27-37-11-18 | volcanic (hostile) |  | The first Tollan home, made uninhabitable when its orbit shifted, after the next world destroyed itself with a gift of theirs; massive volcanism. † |

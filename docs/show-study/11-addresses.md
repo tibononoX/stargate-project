@@ -45,6 +45,9 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Every way an address is fou
 | Said aloud, one sound a symbol, and written into a crossword | 7.22 |
 | From the stars seen above it | 7.11 |
 | From a chair that shows every world its makers settled | 7.22 |
+| Given by an ally as a place to spy on: a base with no way out | 8.04 |
+| By an old code of one's own, from someone with one's own face | 8.11 |
+| Carved on a stone for whoever digs there five thousand years later | 8.19 |
 
 ## Stolen, hidden, lost
 
@@ -68,6 +71,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Every way an address is fou
 | A false tablet, left to bring a lord where one wants him | 7.01 |
 | Drawn out of a sleeper's dreams, night after night | 7.15 |
 | New, known to three peoples, and given away by one of them: nobody ever learns which | 7.16 |
+| Dialled, then changed at the last sign by the one who watches | 8.03 |
 
 ## What it means
 

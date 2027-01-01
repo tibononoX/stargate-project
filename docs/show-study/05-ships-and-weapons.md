@@ -49,6 +49,8 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 - **Rings that bore**: altered, they melt a shaft through a mile of ice, then lower one to the bottom (7.22). Rings also throw an intruder out into the air (7.12).
 - **A race of ships**, once a year, ten at the start: guns that fire until one's ship is dead, the skin of a sun with radio and shields gone, a field of ice, a straight run. To go round the sun is to gain speed; to stop for a rival is to lose, or not (7.08).
 - **A ship of sleepers**, without the jump, hundreds of years under way, lost against a rock with a thousand aboard (7.06).
+- **Two wrecks side by side, calling for help**: a trap. One person in black armour sends the whole crew across by rings and leaves with their ship. They mend one wreck with crystals from the other, where there is air for two minutes (8.12).
+- **A small ship that fits the gate**: it answers only to some people's thought, hides from sight, and carries a machine for travelling in time. Hidden in the desert, it was given away by the sand one night's wind had laid over it (8.13, 8.19).
 
 ## Weapons
 
@@ -76,6 +78,7 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index.
 | The six jewels | One makes a lord strong; all six in one ship burn a world | The sixth is hidden | 6.22 |
 | The black soldier | Walks through shots and mines; grown in three weeks | Lives a short time; a dart passes, an explosion slows him | 7.11, 7.12, 7.16 |
 | The Ancients' swarm of lights | Thousands of yellow lights that pass through hulls and spare friends | A chair, a source of power, one who can sit there | 7.22 |
+| The wave of Dakara | Takes matter apart, or only the machines, on every world at once | It must be set within a hair; whoever holds it frightens the others | 8.17, 8.18 |
 
 - The Tollan carry no weapon and say so (1.17). The Nox make weapons vanish out of people's hands (1.17).
 - Our side's: rifles, mines along a ridge ten metres apart (1.01), charges on a clock (1.22), sleep darts (1.05, 1.08, 1.14), smoke (1.22). Darts solve what guns make worse.

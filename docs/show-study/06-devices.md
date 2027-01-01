@@ -70,6 +70,10 @@ A part of [SHOW_STUDY](../SHOW_STUDY.md), its index. Weapons: [05](05-ships-and-
 | The scarab chest | Opens when four scarabs are turned to the right angles | By hand | It is a bomb, and its signs go out one by one | 7.19 |
 | The chair | Shows a chart of every world its makers settled, overhead, near or far; commands their weapon | One sits and lays the hands | It knows only some people | 7.22 |
 | The boring machine | 80 m an hour; 1.5 m a second with crystals | A crew of four: drills, way, shields, heat | No radio from below; a river of melted rock on the way | 7.14 |
+| The wristband of a hidden base | Calls the rings up through bare ground | On one's arm | It takes one in, and not out | 8.04 |
+| The training chair | A game that learns from the one who plays: a new twist after each win | One lies back | It will not let go of one who never gives up; a second player frees the first | 8.06 |
+| The two stones | Whoever carries one sees what the holder of the other lived, as he tells it | In a pocket | Only for some people, and it eats a life | 8.15 |
+| The trapped source of power | Looks like a gift; would blow up the whole system | By being used | Somebody led one to it | 8.04 |
 
 ## What they have in common
 
