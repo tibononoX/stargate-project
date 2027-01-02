@@ -21,8 +21,8 @@ export const MOST = { piece: 256 << 10, unpacked: MB, run: 64 * MB, runs: 500, d
 const AGO = 60_000;
 
 const SECRET = /^[0-9a-f]{64}$/;
-/** The branch and when it began, ms: what the launcher names it. */
-const RUN = /^(live|dev)-\d{13}$/;
+/** The branch and when it began, ms: what the launcher names it. With `wrong`, what a player told is wrong by the game's own button, sent by that press alone: kept as a run is. */
+const RUN = /^(live|dev)(-wrong)?-\d{13}$/;
 const LIST = 'player.json';
 
 const whole = z.int().min(0);

@@ -70,6 +70,16 @@ describe('a player\'s run', () => {
     const first = await give(app, who(1), named(2), 'on', 6, 8);
     expect([first.status, first.body]).toEqual([409, { has: 0 }]);
   });
+  it('has beside it what the player told is wrong, which goes with the rest', async () => {
+    const app = site();
+    const told = 'live-wrong-1800000000000';
+    expect((await give(app, who(1), told, '{"wrong":"a stone in the air"}\n')).status).toBe(200);
+    const [p] = await all(app);
+    expect(p!.runs.map((r) => r.run)).toEqual([told]);
+    expect(await read(app, p!.player, told)).toBe('{"wrong":"a stone in the air"}\n');
+    expect((await request(app).delete('/galaxy/runs').set('X-Player', who(1))).status).toBe(204);
+    expect([await all(app), files()]).toEqual([[], 0]);
+  });
   it('is not spoilt by a stop between the file and the list', async () => {
     await give(site(), who(1), named(1), 'one\n', 0, 8);
     const [folder] = fs.readdirSync(dir);
@@ -87,7 +97,7 @@ describe('a player\'s run', () => {
     expect(await status(give(app, who(1), named(1), 'one', 0, MOST.run + 1))).toBe(413);
     expect(await status(raw(app, who(1), named(1), 0, 10, Buffer.from('not packed')))).toBe(400);
     expect(await status(give(app, who(1), named(1), 'longer than told', 0, 3))).toBe(400);
-    for (const wrong of ['player.json', 'live-12', '..%2f..%2fapp', 'other-1800000000000']) expect(await status(give(app, who(1), wrong, 'one')), wrong).toBe(400);
+    for (const wrong of ['player.json', 'live-12', 'live-wrong-12', 'wrong-1800000000000', '..%2f..%2fapp', 'other-1800000000000']) expect(await status(give(app, who(1), wrong, 'one')), wrong).toBe(400);
     for (const secret of ['', 'short', who(1).toUpperCase()]) expect(await status(give(app, secret, named(1), 'one'))).toBe(403);
     expect([await all(app), fs.readdirSync(dir)]).toEqual([[], []]);
   });

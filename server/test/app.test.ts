@@ -86,10 +86,12 @@ describe('security headers', () => {
   });
 
   it('lets no page be in a frame, and WebAssembly run in the 3D game alone, which shares its memory with its threads', async () => {
-    for (const path of ['/', '/play', '/viewer', '/tools/sound', '/tools', '/tools/cameras', '/api/health']) expect((await request(app()).get(path)).headers['content-security-policy'], path).toContain("frame-ancestors 'none'");
-    const { headers } = await request(app()).get('/tools/camera?seed=1700000107');
-    const { headers: code } = await request(app()).get('/assets/tools/galaxy/hand.js');
-    const { headers: game } = await request(app()).get('/play');
+    // (One server for all it asks: ten, each made anew, came near the test's five seconds.)
+    const one = app();
+    for (const path of ['/', '/play', '/viewer', '/tools/sound', '/tools', '/tools/cameras', '/api/health']) expect((await request(one).get(path)).headers['content-security-policy'], path).toContain("frame-ancestors 'none'");
+    const { headers } = await request(one).get('/tools/camera?seed=1700000107');
+    const { headers: code } = await request(one).get('/assets/tools/galaxy/hand.js');
+    const { headers: game } = await request(one).get('/play');
     for (const h of [headers, code]) {
       expect(h['content-security-policy']).toBe(game['content-security-policy']!.replace("script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'"));
       expect([h['cross-origin-opener-policy'], h['cross-origin-embedder-policy']]).toEqual(['same-origin', 'require-corp']);
